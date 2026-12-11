@@ -1,0 +1,118 @@
+// dita-check.json: what a project fixes once so that CI and every colleague run the same check.
+//
+//   {
+//     "root": "..",                                   // what may be read; default: the repository
+//     "failOn": "warning",                            // "error" (default) or "warning"
+//     "maps": [ "docs/guide.ditamap",                 // a path, or a map with a DITAVAL of its own
+//               { "map": "docs/admin.ditamap", "ditaval": "docs/admin.ditaval" } ],
+//     "checks": { "reportUnreferencedLinks": false }  // switch checks on or off, by core's names
+//   }
+//
+// Paths are relative to the folder of the file. The file is read strictly: a key or a check name it does not
+// know is an error and not ignored, because a typo would otherwise leave a check on that someone meant to
+// turn off, or the other way round, and nothing would say so.
+
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { CHECK_FLAGS, isCheckFlag, type ChecksOverride, type MapEntry } from './check';
+import { isFailOn, type FailOn } from './exitCodes';
+
+export const CONFIG_FILE_NAME = 'dita-check.json';
+
+/** The file is wrong. The message starts with its path and names the key. */
+export class ConfigError extends Error {}
+
+export interface Config {
+  /** Absolute. */
+  file: string;
+  /** Absolute. */
+  root?: string;
+  failOn?: FailOn;
+  /** Absolute paths. */
+  maps?: MapEntry[];
+  checks?: ChecksOverride;
+}
+
+const TOP_LEVEL_KEYS = ['root', 'failOn', 'maps', 'checks'];
+const MAP_KEYS = ['map', 'ditaval'];
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** `<dir>/dita-check.json` if there is one. It is looked for in that folder only. */
+export function findConfig(dir: string): string | undefined {
+  const file = join(dir, CONFIG_FILE_NAME);
+  return existsSync(file) ? file : undefined;
+}
+
+export function loadConfig(file: string): Config {
+  let text: string;
+  try {
+    text = readFileSync(file, 'utf8');
+  } catch (err) {
+    throw new ConfigError(`${file}: ${err instanceof Error ? err.message : String(err)}`);
+  }
+  return parseConfig(text, file);
+}
+
+export function parseConfig(text: string, file: string): Config {
+  const abs = resolve(file);
+  const fail = (message: string): never => {
+    throw new ConfigError(`${abs}: ${message}`);
+  };
+  const base = dirname(abs);
+  const path = (value: unknown, where: string): string => {
+    if (typeof value !== 'string' || value === '') return fail(`${where} must be a path, as a string`);
+    return resolve(base, value);
+  };
+
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch (err) {
+    return fail(`not valid JSON (${err instanceof Error ? err.message : String(err)})`);
+  }
+  if (!isObject(data)) return fail('must be an object');
+  for (const key of Object.keys(data)) {
+    if (!TOP_LEVEL_KEYS.includes(key)) fail(`unknown key "${key}" (known: ${TOP_LEVEL_KEYS.join(', ')})`);
+  }
+
+  const config: Config = { file: abs };
+
+  if (data.root !== undefined) config.root = path(data.root, 'root');
+
+  if (data.failOn !== undefined) {
+    if (typeof data.failOn !== 'string' || !isFailOn(data.failOn)) fail('failOn must be "error" or "warning"');
+    config.failOn = data.failOn as FailOn;
+  }
+
+  if (data.maps !== undefined) {
+    if (!Array.isArray(data.maps)) fail('maps must be a list');
+    const list = data.maps as unknown[];
+    if (list.length === 0) fail('maps is empty; leave it out to take the maps from the command line');
+    config.maps = list.map((entry, i): MapEntry => {
+      const where = `maps[${i}]`;
+      if (typeof entry === 'string') return { map: path(entry, where) };
+      if (!isObject(entry)) return fail(`${where} must be a path or an object with a "map"`);
+      for (const key of Object.keys(entry)) {
+        if (!MAP_KEYS.includes(key)) fail(`${where}: unknown key "${key}" (known: ${MAP_KEYS.join(', ')})`);
+      }
+      if (entry.map === undefined) fail(`${where}.map is missing`);
+      const out: MapEntry = { map: path(entry.map, `${where}.map`) };
+      if (entry.ditaval !== undefined) out.ditaval = path(entry.ditaval, `${where}.ditaval`);
+      return out;
+    });
+  }
+
+  if (data.checks !== undefined) {
+    if (!isObject(data.checks)) fail('checks must be an object');
+    const checks: ChecksOverride = {};
+    for (const [name, value] of Object.entries(data.checks as Record<string, unknown>)) {
+      if (name === 'useDitaval') fail('checks.useDitaval cannot be set: a DITAVAL is applied when a map names one');
+      if (!isCheckFlag(name)) fail(`unknown check "${name}" (known: ${CHECK_FLAGS.join(', ')})`);
+      if (typeof value !== 'boolean') fail(`checks.${name} must be true or false`);
+      checks[name as keyof ChecksOverride] = value as boolean;
+    }
+    config.checks = checks;
+  }
+  return config;
+}
