@@ -5,6 +5,7 @@ import { existsSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
   analysisHostFromFileSystem,
+  CHECK_IDS,
   crawlMaps,
   DEFAULT_COMPLETENESS_OPTIONS,
   isPathInside,
@@ -32,6 +33,8 @@ export interface Finding {
 }
 
 export interface CheckOptions {
+  /** Checks to switch on or off, by the names of core's check flags. */
+  checks?: ChecksOverride;
   /** A DITAVAL to apply; it must be inside the root. */
   ditaval?: string;
   /** What the analysis may read. Default: the repository the map is in, or the map's folder. */
@@ -58,6 +61,32 @@ export const CHECK_OPTIONS: CompletenessOptions = {
   reportDuplicateKeys: true,
 };
 
+/** The checks a caller can switch: core's list less `useDitaval`, which a DITAVAL file implies. */
+export type CheckFlag = Exclude<(typeof CHECK_IDS)[number], 'useDitaval'>;
+
+export const CHECK_FLAGS: readonly CheckFlag[] = CHECK_IDS.filter((id): id is CheckFlag => id !== 'useDitaval');
+
+export function isCheckFlag(name: string): name is CheckFlag {
+  return (CHECK_FLAGS as readonly string[]).includes(name);
+}
+
+/** Checks to switch on or off; what is not named keeps its default. */
+export type ChecksOverride = Partial<Record<CheckFlag, boolean>>;
+
+/**
+ * The options handed to core: `CHECK_OPTIONS` with the caller's switches on top. Like core's own
+ * `optionsFromSettings`, the network is only used when non-DITA files are checked at all.
+ */
+export function completenessOptions(checks: ChecksOverride | undefined, ditavalFiles: string[]): CompletenessOptions {
+  const o: CompletenessOptions = { ...CHECK_OPTIONS, ditavalFiles };
+  for (const flag of CHECK_FLAGS) {
+    const on = checks?.[flag];
+    if (typeof on === 'boolean') o[flag] = on; // an undefined value is "not told", not "off"
+  }
+  o.includeRemote = o.includeRemote && o.checkNonDita;
+  return o;
+}
+
 /**
  * Map roots from the OASIS shells that core 1.1.0 has no default @class for. Without this, a file that has
  * only its DOCTYPE to say what it is would be refused.
@@ -81,7 +110,7 @@ export interface MapEntry {
  * DITAVAL files cannot share a crawl (a DITAVAL changes what the crawl keeps), so each file gets a run of its
  * own and those maps do not see each other. A finding that several runs report is returned once.
  */
-export async function checkMaps(entries: readonly MapEntry[], options: { root?: string } = {}): Promise<CheckResult> {
+export async function checkMaps(entries: readonly MapEntry[], options: { root?: string; checks?: ChecksOverride } = {}): Promise<CheckResult> {
   if (entries.length === 0) throw new Error('no map given');
   const wanted = entries.map((e) => ({
     given: e.map,
@@ -136,7 +165,7 @@ export async function checkMaps(entries: readonly MapEntry[], options: { root?: 
           throw new Error(`${given}: not a DITA map (its root element is <${top.tag}>)`);
         }
       }
-      const issues = await runChecks(crawl, { ...CHECK_OPTIONS, ditavalFiles: run.ditaval === undefined ? [] : [run.ditaval] }, { host: boundary.host });
+      const issues = await runChecks(crawl, completenessOptions(options.checks, run.ditaval === undefined ? [] : [run.ditaval]), { host: boundary.host });
       for (const i of issues) {
         const f: Finding = { file: reportPath(root, i.file), line: i.line, severity: i.severity, category: i.category, message: i.message };
         found.set(JSON.stringify([f.file, f.line, f.severity, f.category, f.message]), f);
@@ -151,5 +180,5 @@ export async function checkMaps(entries: readonly MapEntry[], options: { root?: 
 }
 
 export async function check(mapPath: string, options: CheckOptions = {}): Promise<CheckResult> {
-  return checkMaps([{ map: mapPath, ditaval: options.ditaval }], { root: options.root });
+  return checkMaps([{ map: mapPath, ditaval: options.ditaval }], { root: options.root, checks: options.checks });
 }
