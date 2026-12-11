@@ -2,7 +2,7 @@ import * as assert from 'node:assert';
 import type { CheckResult } from '../src/check';
 import { formatJson, formatText } from '../src/format';
 
-const result = (over: Partial<CheckResult>): CheckResult => ({ root: '/r', findings: [], refused: [], ...over });
+const result = (over: Partial<CheckResult>): CheckResult => ({ root: '/r', maps: [], findings: [], refused: [], ...over });
 
 describe('formatText', () => {
   it('prints one line per finding and a count', () => {

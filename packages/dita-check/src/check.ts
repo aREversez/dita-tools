@@ -11,6 +11,7 @@ import {
   runChecks,
   setReadRoots,
   type CompletenessOptions,
+  type DitavalFilter,
   type IssueCategory,
 } from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
@@ -40,6 +41,8 @@ export interface CheckOptions {
 export interface CheckResult {
   /** Absolute. */
   root: string;
+  /** The maps that were checked, relative to the root, each once, in the order given. */
+  maps: string[];
   findings: Finding[];
   /** What the analysis tried to read outside the root and was refused, relative to the root. */
   refused: string[];
@@ -64,41 +67,89 @@ const OTHER_MAP_ROOTS = new Set(['subjectScheme', 'learningMap', 'learningBookma
 /** By character code: localeCompare follows the language of the machine, which orders Chinese names differently. */
 const byCode = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
-export async function check(mapPath: string, options: CheckOptions = {}): Promise<CheckResult> {
-  const map = resolve(mapPath);
-  if (!existsSync(map)) throw new Error(`${mapPath}: no such file`);
-  if (!statSync(map).isFile()) throw new Error(`${mapPath}: not a file`);
-  const root = resolve(options.root ?? findRoot(map));
-  if (!existsSync(root)) throw new Error(`${options.root}: no such folder`);
-  if (!statSync(root).isDirectory()) throw new Error(`${options.root}: the root is not a folder`);
-  if (!isPathInside(root, map)) throw new Error(`${mapPath} is outside the root ${root}`);
+export interface MapEntry {
+  map: string;
+  /** A DITAVAL to apply to this map; it must be inside the root. */
+  ditaval?: string;
+}
 
-  let ditaval: string | undefined;
-  let filter;
-  if (options.ditaval !== undefined) {
-    ditaval = resolve(options.ditaval);
-    if (!isPathInside(root, ditaval)) throw new Error(`${options.ditaval} is outside the root ${root}`);
-    filter = readCrawlFilter(ditaval);
+/**
+ * Check several maps in one run, with one root.
+ *
+ * Maps that use the same DITAVAL file, or none, are crawled together, as one publication: a topic that one map
+ * links to and another lists is then not reported as "not referenced in any map". Maps that use different
+ * DITAVAL files cannot share a crawl (a DITAVAL changes what the crawl keeps), so each file gets a run of its
+ * own and those maps do not see each other. A finding that several runs report is returned once.
+ */
+export async function checkMaps(entries: readonly MapEntry[], options: { root?: string } = {}): Promise<CheckResult> {
+  if (entries.length === 0) throw new Error('no map given');
+  const wanted = entries.map((e) => ({
+    given: e.map,
+    map: resolve(e.map),
+    givenDitaval: e.ditaval,
+    ditaval: e.ditaval === undefined ? undefined : resolve(e.ditaval),
+  }));
+  for (const w of wanted) {
+    if (!existsSync(w.map)) throw new Error(`${w.given}: no such file`);
+    if (!statSync(w.map).isFile()) throw new Error(`${w.given}: not a file`);
   }
+
+  let root: string;
+  if (options.root !== undefined) {
+    root = resolve(options.root);
+    if (!existsSync(root)) throw new Error(`${options.root}: no such folder`);
+    if (!statSync(root).isDirectory()) throw new Error(`${options.root}: the root is not a folder`);
+  } else {
+    const roots = [...new Set(wanted.map((w) => findRoot(w.map)))];
+    if (roots.length > 1) throw new Error(`the maps are in different repositories (${roots.join(', ')}); name the root with --root`);
+    root = roots[0];
+  }
+  for (const w of wanted) {
+    if (!isPathInside(root, w.map)) throw new Error(`${w.given} is outside the root ${root}`);
+    if (w.ditaval !== undefined && !isPathInside(root, w.ditaval)) throw new Error(`${w.givenDitaval} is outside the root ${root}`);
+  }
+
+  // One run per DITAVAL file (and one for none); a map given twice with the same DITAVAL is one entry.
+  const runs = new Map<string, { ditaval?: string; maps: Map<string, string> }>();
+  for (const w of wanted) {
+    const key = w.ditaval ?? '';
+    const run = runs.get(key) ?? { ditaval: w.ditaval, maps: new Map<string, string>() };
+    if (!run.maps.has(w.map)) run.maps.set(w.map, w.given);
+    runs.set(key, run);
+  }
+  const filters = new Map<string, DitavalFilter>();
+  for (const run of runs.values()) if (run.ditaval !== undefined) filters.set(run.ditaval, readCrawlFilter(run.ditaval));
 
   const boundary = enforceRoots(analysisHostFromFileSystem(nodePlatform), [root]);
   // The renderers and resolvers of core consult this; the crawl is held by the host above. Both, so that a
   // later core that widens one cannot open the other. It is process-wide state: put it back when done.
   setReadRoots([root]);
   try {
-    const crawl = await crawlMaps([map], boundary.host, { filter });
-    // A topic passes every check on its own, so a wrong path in a build job would stay green. A file that
-    // does not parse has no entry here and is reported as a finding.
-    const top = crawl.fileRoots.find((f) => f.file === map);
-    if (top && !/\bmap\/map\b/.test(top.classValue ?? '') && !OTHER_MAP_ROOTS.has(top.tag)) {
-      throw new Error(`${mapPath}: not a DITA map (its root element is <${top.tag}>)`);
+    const found = new Map<string, Finding>();
+    for (const run of runs.values()) {
+      const crawl = await crawlMaps([...run.maps.keys()], boundary.host, { filter: run.ditaval === undefined ? undefined : filters.get(run.ditaval) });
+      // A topic passes every check on its own, so a wrong path in a build job would stay green. A file that
+      // does not parse has no entry here and is reported as a finding.
+      for (const [map, given] of run.maps) {
+        const top = crawl.fileRoots.find((f) => f.file === map);
+        if (top && !/\bmap\/map\b/.test(top.classValue ?? '') && !OTHER_MAP_ROOTS.has(top.tag)) {
+          throw new Error(`${given}: not a DITA map (its root element is <${top.tag}>)`);
+        }
+      }
+      const issues = await runChecks(crawl, { ...CHECK_OPTIONS, ditavalFiles: run.ditaval === undefined ? [] : [run.ditaval] }, { host: boundary.host });
+      for (const i of issues) {
+        const f: Finding = { file: reportPath(root, i.file), line: i.line, severity: i.severity, category: i.category, message: i.message };
+        found.set(JSON.stringify([f.file, f.line, f.severity, f.category, f.message]), f);
+      }
     }
-    const issues = await runChecks(crawl, { ...CHECK_OPTIONS, ditavalFiles: ditaval ? [ditaval] : [] }, { host: boundary.host });
-    const findings = issues
-      .map((i): Finding => ({ file: reportPath(root, i.file), line: i.line, severity: i.severity, category: i.category, message: i.message }))
-      .sort((a, b) => byCode(a.file, b.file) || a.line - b.line || byCode(a.category, b.category) || byCode(a.message, b.message));
-    return { root, findings, refused: boundary.refused().map((p) => reportPath(root, p)) };
+    const findings = [...found.values()].sort((a, b) => byCode(a.file, b.file) || a.line - b.line || byCode(a.category, b.category) || byCode(a.message, b.message));
+    const maps = [...new Set(wanted.map((w) => reportPath(root, w.map)))];
+    return { root, maps, findings, refused: boundary.refused().map((p) => reportPath(root, p)) };
   } finally {
     setReadRoots(undefined);
   }
+}
+
+export async function check(mapPath: string, options: CheckOptions = {}): Promise<CheckResult> {
+  return checkMaps([{ map: mapPath, ditaval: options.ditaval }], { root: options.root });
 }
