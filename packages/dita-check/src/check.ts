@@ -55,6 +55,12 @@ export const CHECK_OPTIONS: CompletenessOptions = {
   reportDuplicateKeys: true,
 };
 
+/**
+ * Map roots from the OASIS shells that core 1.1.0 has no default @class for. Without this, a file that has
+ * only its DOCTYPE to say what it is would be refused.
+ */
+const OTHER_MAP_ROOTS = new Set(['subjectScheme', 'learningMap', 'learningBookmap']);
+
 export async function check(mapPath: string, options: CheckOptions = {}): Promise<CheckResult> {
   const map = resolve(mapPath);
   if (!existsSync(map)) throw new Error(`${mapPath}: no such file`);
@@ -75,6 +81,12 @@ export async function check(mapPath: string, options: CheckOptions = {}): Promis
   setReadRoots([root]);
   try {
     const crawl = await crawlMaps([map], boundary.host, { filter });
+    // A topic passes every check on its own, so a wrong path in a build job would stay green. A file that
+    // does not parse has no entry here and is reported as a finding.
+    const top = crawl.fileRoots.find((f) => f.file === map);
+    if (top && !/\bmap\/map\b/.test(top.classValue ?? '') && !OTHER_MAP_ROOTS.has(top.tag)) {
+      throw new Error(`${mapPath}: not a DITA map (its root element is <${top.tag}>)`);
+    }
     const issues = await runChecks(crawl, { ...CHECK_OPTIONS, ditavalFiles: ditaval ? [ditaval] : [] }, { host: boundary.host });
     const findings = issues
       .map((i): Finding => ({ file: reportPath(root, i.file), line: i.line, severity: i.severity, category: i.category, message: i.message }))

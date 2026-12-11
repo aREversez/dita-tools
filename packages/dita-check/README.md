@@ -34,7 +34,7 @@ RELAX NG validator in the build for that.
 | --- | --- |
 | 0 | Nothing at or above the failing severity. |
 | 1 | The project has issues at or above it. |
-| 2 | The tool could not do its job: no such map, a DITAVAL that is not well-formed or is outside the root, a wrong option. The reason is on stderr; stdout stays empty. |
+| 2 | The tool could not do its job: no such map, a file given as the map that is not a DITA map, a DITAVAL that is not one, is not well-formed or is outside the root, a wrong option. The reason is on stderr; stdout stays empty. |
 
 `--fail-on error` (the default) fails on errors only; `--fail-on warning` fails on warnings too. Findings of
 severity `info` never fail a build.

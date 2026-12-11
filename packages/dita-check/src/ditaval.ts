@@ -5,9 +5,9 @@
 // profiling values and the crawl would drop nearly every reference.
 
 import { readFileSync } from 'node:fs';
-import { parseDitaval, parseDitavalFilter, type DitavalFilter } from '@dita-viewer/core';
+import { parseDita, parseDitaval, parseDitavalFilter, preprocessEntities, type DitavalFilter } from '@dita-viewer/core';
 
-/** The DITAVAL at `file` as the crawl's filter. Throws, naming the file, when it cannot be read or parsed. */
+/** The DITAVAL at `file` as the crawl's filter. Throws, naming the file, when it cannot be read, parsed or is not a DITAVAL. */
 export function readCrawlFilter(file: string): DitavalFilter {
   let text: string;
   try {
@@ -17,5 +17,13 @@ export function readCrawlFilter(file: string): DitavalFilter {
   }
   const parsed = parseDitaval(text);
   if (parsed.error) throw new Error(`${file}: ${parsed.error}`);
+  // parseDitaval reads any well-formed XML as "no rules", so a map named here by mistake would filter nothing.
+  let rootName: string | undefined;
+  try {
+    rootName = parseDita(preprocessEntities(text)).root.tagName;
+  } catch (err) {
+    throw new Error(`${file}: ${err instanceof Error ? err.message : String(err)}`);
+  }
+  if (rootName !== 'val') throw new Error(`${file}: not a DITAVAL file (its root element is <${rootName}>)`);
   return parseDitavalFilter(text);
 }

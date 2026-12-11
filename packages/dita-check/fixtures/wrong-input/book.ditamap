@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bookmap xml:lang="en">
+  <booktitle><mainbooktitle>Book</mainbooktitle></booktitle>
+  <chapter href="one.dita"/>
+</bookmap>

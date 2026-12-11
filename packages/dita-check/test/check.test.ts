@@ -74,6 +74,31 @@ describe('check', () => {
       await assert.rejects(check(fixture('clean', 'nope.ditamap'), { root: fixture('clean') }), /nope\.ditamap/);
     });
 
+    it('rejects a topic given as the map, although the topic itself is fine', async () => {
+      await assert.rejects(check(fixture('wrong-input', 'one.dita'), { root: fixture('wrong-input') }), /one\.dita: not a DITA map \(its root element is <topic>\)/);
+    });
+
+    it('rejects an XML file that is not DITA given as the map', async () => {
+      await assert.rejects(check(fixture('wrong-input', 'other.xml'), { root: fixture('wrong-input') }), /not a DITA map \(its root element is <project>\)/);
+    });
+
+    it('accepts the specialized maps, with or without a DOCTYPE', async () => {
+      for (const map of ['book.ditamap', 'scheme.ditamap']) {
+        await assert.doesNotReject(check(fixture('wrong-input', map), { root: fixture('wrong-input') }), map);
+      }
+    });
+
+    it('rejects a DITAVAL argument that is another kind of file', async () => {
+      await assert.rejects(
+        check(fixture('clean', 'guide.ditamap'), { root: fixture('clean'), ditaval: fixture('clean', 'guide.ditamap') }),
+        /guide\.ditamap: not a DITAVAL file \(its root element is <map>\)/,
+      );
+      await assert.rejects(
+        check(fixture('wrong-input', 'book.ditamap'), { root: fixture('wrong-input'), ditaval: fixture('wrong-input', 'empty.ditaval') }),
+        /empty\.ditaval/,
+      );
+    });
+
     it('rejects a map outside the root', async () => {
       await assert.rejects(check(fixture('clean', 'guide.ditamap'), { root: fixture('sample') }), /outside the root/);
     });
