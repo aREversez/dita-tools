@@ -32,8 +32,8 @@ describe('formatText', () => {
 });
 
 describe('formatJson', () => {
-  it('holds the findings and the refused files and not the absolute root', () => {
-    const json = JSON.parse(formatJson(result({ refused: ['../x.dita'] })));
-    assert.deepStrictEqual(json, { findings: [], refused: ['../x.dita'] });
+  it('holds the maps, the findings and the refused files and not the absolute root', () => {
+    const json = JSON.parse(formatJson(result({ maps: ['docs/g.ditamap'], refused: ['../x.dita'] })));
+    assert.deepStrictEqual(json, { maps: ['docs/g.ditamap'], findings: [], refused: ['../x.dita'] });
   });
 });

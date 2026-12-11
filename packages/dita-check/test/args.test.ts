@@ -2,24 +2,38 @@ import * as assert from 'node:assert';
 import { parseArgs, UsageError } from '../src/args';
 
 describe('parseArgs', () => {
-  it('takes one map and defaults to failing on errors, text output and no root', () => {
-    assert.deepStrictEqual(parseArgs(['guide.ditamap']), { map: 'guide.ditamap', failOn: 'error', json: false, help: false, version: false });
+  it('takes a map and leaves everything else unset, so that the config file can supply it', () => {
+    assert.deepStrictEqual(parseArgs(['guide.ditamap']), { maps: ['guide.ditamap'], json: false, help: false, version: false });
+  });
+
+  it('takes several maps, or none', () => {
+    assert.deepStrictEqual(parseArgs(['a.ditamap', 'b.ditamap']).maps, ['a.ditamap', 'b.ditamap']);
+    assert.deepStrictEqual(parseArgs([]).maps, []);
   });
 
   it('reads every option', () => {
-    const a = parseArgs(['--root', 'repo', 'docs/g.ditamap', '--ditaval', 'v.ditaval', '--fail-on', 'warning', '--json']);
-    assert.deepStrictEqual(a, { map: 'docs/g.ditamap', root: 'repo', ditaval: 'v.ditaval', failOn: 'warning', json: true, help: false, version: false });
+    const a = parseArgs(['--root', 'repo', 'docs/g.ditamap', '--ditaval', 'v.ditaval', '--config', 'ci.json', '--fail-on', 'warning', '--json']);
+    assert.deepStrictEqual(a, {
+      maps: ['docs/g.ditamap'],
+      root: 'repo',
+      ditaval: 'v.ditaval',
+      config: 'ci.json',
+      failOn: 'warning',
+      json: true,
+      help: false,
+      version: false,
+    });
   });
 
-  it('needs no map for --help or --version', () => {
+  it('needs no map for --help or --version, even with a DITAVAL', () => {
     assert.strictEqual(parseArgs(['--help']).help, true);
     assert.strictEqual(parseArgs(['-h']).help, true);
     assert.strictEqual(parseArgs(['--version']).version, true);
   });
 
   const rejects: Array<[string, string[], RegExp]> = [
-    ['no map', [], /no map/],
-    ['two maps', ['a.ditamap', 'b.ditamap'], /one map at a time/],
+    ['a DITAVAL with several maps', ['a.ditamap', 'b.ditamap', '--ditaval', 'v.ditaval'], /applies to one map.*dita-check\.json/],
+    ['a DITAVAL with no map to apply it to', ['--ditaval', 'v.ditaval'], /needs the map/],
     ['an unknown option', ['--nope', 'a.ditamap'], /unknown option --nope/],
     ['an option without its value', ['a.ditamap', '--root'], /--root needs a value/],
     ['a repeated option', ['a.ditamap', '--root', 'x', '--root', 'y'], /more than once/],

@@ -1,10 +1,13 @@
 import { isFailOn, type FailOn } from './exitCodes';
 
 export interface Args {
-  map?: string;
+  /** The maps named on the command line; empty when they come from the config file. */
+  maps: string[];
   root?: string;
   ditaval?: string;
-  failOn: FailOn;
+  config?: string;
+  /** Undefined when not given, so that the config file's value can apply. */
+  failOn?: FailOn;
   json: boolean;
   help: boolean;
   version: boolean;
@@ -13,12 +16,11 @@ export interface Args {
 /** The command line is wrong. The message says how; cli.ts adds the usage and exits with 2. */
 export class UsageError extends Error {}
 
-const VALUE_OPTIONS = new Set(['--root', '--ditaval', '--fail-on']);
+const VALUE_OPTIONS = new Set(['--root', '--ditaval', '--config', '--fail-on']);
 
 export function parseArgs(argv: readonly string[]): Args {
-  const args: Args = { failOn: 'error', json: false, help: false, version: false };
+  const args: Args = { maps: [], json: false, help: false, version: false };
   const seen = new Set<string>();
-  const positional: string[] = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--json') args.json = true;
@@ -31,14 +33,16 @@ export function parseArgs(argv: readonly string[]): Args {
       seen.add(a);
       if (a === '--root') args.root = value;
       else if (a === '--ditaval') args.ditaval = value;
+      else if (a === '--config') args.config = value;
       else if (isFailOn(value)) args.failOn = value;
       else throw new UsageError(`--fail-on takes "error" or "warning", not "${value}"`);
     } else if (a.startsWith('-')) throw new UsageError(`unknown option ${a}`);
-    else positional.push(a);
+    else args.maps.push(a);
   }
   if (args.help || args.version) return args;
-  if (positional.length === 0) throw new UsageError('no map given');
-  if (positional.length > 1) throw new UsageError(`one map at a time, not ${positional.length}`);
-  args.map = positional[0];
+  if (args.ditaval !== undefined && args.maps.length === 0) throw new UsageError('--ditaval needs the map it applies to on the command line');
+  if (args.ditaval !== undefined && args.maps.length > 1) {
+    throw new UsageError('--ditaval applies to one map; give each map its own in dita-check.json ("maps": [{ "map": ..., "ditaval": ... }])');
+  }
   return args;
 }

@@ -15,7 +15,7 @@ export function formatText(result: CheckResult): string[] {
   return lines;
 }
 
-/** What `--json` prints: the same findings and the files that were refused, nothing that depends on the machine. */
+/** What `--json` prints: the maps checked, the findings and the files that were refused; nothing that depends on the machine. */
 export function formatJson(result: CheckResult): string {
-  return JSON.stringify({ findings: result.findings, refused: result.refused }, null, 2);
+  return JSON.stringify({ maps: result.maps, findings: result.findings, refused: result.refused }, null, 2);
 }

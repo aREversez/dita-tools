@@ -6,9 +6,16 @@ import { fixture } from './fixtures';
 // The built command, run as a process: what matters to CI is the exit code and what is printed.
 const cli = resolve(__dirname, '..', '..', 'dist', 'cli.js');
 
-function run(...args: string[]): { code: number | null; stdout: string; stderr: string } {
-  const r = spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8' });
+// The package folder holds no dita-check.json, so a run without a cwd of its own finds no config.
+const packageDir = resolve(__dirname, '..', '..');
+
+function runIn(cwd: string, ...args: string[]): { code: number | null; stdout: string; stderr: string } {
+  const r = spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8', cwd });
   return { code: r.status, stdout: r.stdout, stderr: r.stderr };
+}
+
+function run(...args: string[]): { code: number | null; stdout: string; stderr: string } {
+  return runIn(packageDir, ...args);
 }
 
 describe('dita-check', () => {
@@ -90,9 +97,81 @@ describe('dita-check', () => {
   it('prints the usage and the version', () => {
     const help = run('--help');
     assert.strictEqual(help.code, 0);
-    assert.match(help.stdout, /^usage: dita-check <map>/);
+    assert.match(help.stdout, /^usage: dita-check \[<map>\.\.\.\]/);
     const version = run('--version');
     assert.strictEqual(version.code, 0);
     assert.match(version.stdout, /^\d+\.\d+\.\d+/);
+  });
+
+  describe('several maps and the config file', () => {
+    const multi = fixture('multi');
+
+    it('checks the maps it is given together', () => {
+      const r = run(`${multi}/a.ditamap`, `${multi}/b.ditamap`, '--root', multi);
+      assert.strictEqual(r.code, 0);
+      assert.strictEqual(r.stdout.trim(), 'no issues');
+    });
+
+    it('lists the maps in the JSON', () => {
+      const r = run(`${multi}/a.ditamap`, `${multi}/b.ditamap`, '--root', multi, '--json');
+      assert.deepStrictEqual(JSON.parse(r.stdout).maps, ['a.ditamap', 'b.ditamap']);
+    });
+
+    it('takes the maps from dita-check.json in the folder it runs in', () => {
+      const r = runIn(multi);
+      assert.strictEqual(r.code, 0);
+      assert.strictEqual(r.stdout.trim(), 'no issues');
+    });
+
+    it('takes the config named with --config, and gives a map a DITAVAL of its own', () => {
+      const r = runIn(packageDir, '--config', `${multi}/per-map-ditaval.json`);
+      // The map with a DITAVAL is checked alone, so the topic the other map links to is in no map it can see.
+      assert.strictEqual(r.code, 0);
+      assert.match(r.stdout, /^a\.dita:5: warning: Link target is not referenced in any map: shared\.dita \[unreferenced-link\]$/m);
+    });
+
+    it('takes failOn from the config, and lets the command line override it', () => {
+      const dir = fixture('warning-only');
+      assert.strictEqual(runIn(dir).code, 1);
+      assert.strictEqual(runIn(dir, '--fail-on', 'error').code, 0);
+    });
+
+    it('switches checks off with the config', () => {
+      const r = runIn(fixture('warning-only'), '--config', 'quiet.json');
+      assert.strictEqual(r.code, 0);
+      assert.strictEqual(r.stdout.trim(), 'no issues');
+    });
+
+    it('uses the maps of the command line instead of the config\'s, and its root', () => {
+      const clean = fixture('clean');
+      const r = runIn(fixture('warning-only'), `${clean}/guide.ditamap`, '--root', clean);
+      assert.strictEqual(r.code, 0, r.stdout);
+      assert.strictEqual(r.stdout.trim(), 'no issues');
+    });
+
+    it('exits 2 when the config is wrong, naming the file and the key', () => {
+      const r = runIn(fixture('bad-config'));
+      assert.strictEqual(r.code, 2);
+      assert.match(r.stderr, /dita-check\.json: unknown key "failon"/);
+      assert.strictEqual(r.stdout, '');
+    });
+
+    it('exits 2 when the config it was told to read is not there', () => {
+      const r = run('--config', fixture('multi', 'absent.json'));
+      assert.strictEqual(r.code, 2);
+      assert.match(r.stderr, /absent\.json/);
+    });
+
+    it('exits 2 when no map is given anywhere, and says where one can be', () => {
+      const r = run();
+      assert.strictEqual(r.code, 2);
+      assert.match(r.stderr, /no map given.*dita-check\.json/);
+    });
+
+    it('exits 2 for one DITAVAL and several maps', () => {
+      const r = run(`${multi}/a.ditamap`, `${multi}/b.ditamap`, '--ditaval', `${multi}/b.ditaval`, '--root', multi);
+      assert.strictEqual(r.code, 2);
+      assert.match(r.stderr, /one map|config/);
+    });
   });
 });
