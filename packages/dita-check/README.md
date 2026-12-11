@@ -8,7 +8,7 @@ reaches, and exits with a code a CI job can act on.
 > `node packages/dita-check/dist/cli.js`). Node 20 or later.
 
 ```
-dita-check <map> [--root <dir>] [--ditaval <file>] [--fail-on error|warning] [--json]
+dita-check [<map>...] [--config <file>] [--root <dir>] [--ditaval <file>] [--fail-on error|warning] [--json]
 ```
 
 ```
@@ -25,8 +25,54 @@ Everything the completeness check of the VS Code DITA Viewer does by default (br
 **duplicate topic ids** and **duplicate keys**, which a build wants and the defaults leave off. The category of
 each finding is in square brackets.
 
-It checks references and consistency. It does **not** validate against a schema or a DTD: keep DITA-OT or a
+Any of these checks can be switched on or off in the [config file](#the-config-file). It checks references and consistency. It does **not** validate against a schema or a DTD: keep DITA-OT or a
 RELAX NG validator in the build for that.
+
+## Several maps
+
+`dita-check a.ditamap b.ditamap` checks both in one run, as one publication: a topic that `a` links to and only `b`
+lists is not reported as "not referenced in any map". Maps that use different DITAVAL files cannot share a run (a
+DITAVAL changes what is kept), so each DITAVAL file gets a run of its own and those maps do not see each other. A
+finding that two runs report is printed once.
+
+The maps must be in the same repository, or you must name the root with `--root`. A path that is not a DITA map
+makes the whole run exit 2 and names the entry, so one wrong path among several cannot give a green build.
+`--ditaval` applies to one map; give several maps each their own in the config file.
+
+## The config file
+
+A project can fix what it checks in `dita-check.json`, which is read from the folder the command runs in, or from the
+file `--config` names:
+
+```json
+{
+  "root": "..",
+  "failOn": "warning",
+  "maps": [
+    "docs/guide.ditamap",
+    { "map": "docs/admin.ditamap", "ditaval": "docs/admin.ditaval" }
+  ],
+  "checks": { "reportUnreferencedLinks": false, "reportMultipleRefs": true }
+}
+```
+
+| Key | Meaning |
+| --- | --- |
+| `root` | What may be read; see below. |
+| `failOn` | `"error"` (default) or `"warning"`. |
+| `maps` | A path, or an object with a `map` and the `ditaval` that applies to it. |
+| `checks` | `true` or `false` per check; what is not named keeps its default. |
+
+Paths are relative to the folder of the config file. The names under `checks` are the ones `@dita-viewer/core` uses: `batchValidate`, `checkNonDita`, `includeRemote`, `reportOutsideMapFolder`, `reportUnreferencedLinks`,
+`reportMultipleRefs`, `checkDuplicateTopicIds`, `reportDuplicateKeys`, `reportUnreferencedKeys`,
+`reportUnreferencedReusable`, `reportTableProblems`, `identifyProfilingConflicts`, `reportProfilingPreferences`.
+`includeRemote` only counts together with `checkNonDita`, and nothing reaches the network unless it is on.
+
+The file is read strictly. A key or a check name it does not know, an empty `maps`, or a value of the wrong type exits
+with 2 and names the file and the key, because a typo would otherwise leave a check on that you meant to turn off.
+
+The command line wins over the file, and the file over the defaults: `--fail-on`, `--root` and `--config` override
+what the file says, and maps on the command line **replace** the file's list (they are not added to it).
 
 ## Exit code
 
@@ -34,7 +80,7 @@ RELAX NG validator in the build for that.
 | --- | --- |
 | 0 | Nothing at or above the failing severity. |
 | 1 | The project has issues at or above it. |
-| 2 | The tool could not do its job: no such map, a folder given as the map or a file as `--root`, a file given as the map that is not a DITA map, a DITAVAL that is not one, is not well-formed or is outside the root, a wrong option. The reason is on stderr; stdout stays empty. |
+| 2 | The tool could not do its job: no such map, a folder given as the map or a file as `--root`, a file given as the map that is not a DITA map, a DITAVAL that is not one, is not well-formed or is outside the root, a config file that cannot be read or is wrong, maps in different repositories, no map at all, a wrong option. The reason is on stderr; stdout stays empty. |
 
 `--fail-on error` (the default) fails on errors only; `--fail-on warning` fails on warnings too. Findings of
 severity `info` never fail a build.
@@ -56,6 +102,7 @@ Paths in every report are relative to the root and use `/`, on every operating s
 
 ```json
 {
+  "maps": ["docs/guide.ditamap"],
   "findings": [
     { "file": "docs/install.dita", "line": 15, "severity": "error", "category": "missing-reference", "message": "Referenced topic not found: troubleshooting.dita" }
   ],
@@ -63,9 +110,9 @@ Paths in every report are relative to the root and use `/`, on every operating s
 }
 ```
 
-`line` starts at 1. Findings are sorted by file, line and category, comparing character codes, so the order does not depend on the
+`maps` are the maps that were checked, relative to the root. `line` starts at 1. Findings are sorted by file, line and category, comparing character codes, so the order does not depend on the
 language of the machine.
 
 ## Not in this version
 
-One map per run, no config file, no baseline, no CI annotations. They are the next steps of the plan.
+No baseline and no CI annotations. They are the next steps of the plan.
