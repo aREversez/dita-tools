@@ -1,0 +1,35 @@
+{
+  "name": "dita-tools",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Command line tools for DITA projects, built on @dita-viewer/core.",
+  "license": "MIT",
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "lint": "eslint packages/ --max-warnings 0",
+    "test": "npm test --workspaces --if-present",
+    "verify:examples": "npm run verify --workspaces --if-present",
+    "verify": "npm run lint && npm run build && npm test && npm run verify:examples"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^20.17.0",
+    "@typescript-eslint/eslint-plugin": "^8.0.0",
+    "@typescript-eslint/parser": "^8.0.0",
+    "eslint": "^9.0.0",
+    "mocha": "^11.8.0",
+    "typescript": "^5.7.0"
+  },
+  "overrides": {
+    "serialize-javascript": "^7.0.5",
+    "brace-expansion": "^2.1.4",
+    "js-yaml": "^4.3.1",
+    "diff": "^8.0.3"
+  }
+}
