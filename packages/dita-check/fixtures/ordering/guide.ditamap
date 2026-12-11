@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map class="- map/map " xml:lang="en">
+  <title class="- topic/title ">Ordering</title>
+  <topicref class="- map/topicref " href="apple.dita"/>
+  <topicref class="- map/topicref " href="Zebra.dita"/>
+  <topicref class="- map/topicref " href="中文.dita"/>
+  <topicref class="- map/topicref " href="安装.dita"/>
+</map>

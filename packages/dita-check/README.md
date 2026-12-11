@@ -63,7 +63,8 @@ Paths in every report are relative to the root and use `/`, on every operating s
 }
 ```
 
-`line` starts at 1. Findings are sorted by file, line and category, so two runs give the same text.
+`line` starts at 1. Findings are sorted by file, line and category, comparing character codes, so the order does not depend on the
+language of the machine.
 
 ## Not in this version
 

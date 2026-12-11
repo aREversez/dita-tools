@@ -48,6 +48,11 @@ describe('check', () => {
     assert.ok(r.findings.every((f) => !f.message.includes('missing-for-admins')));
   });
 
+  it('orders findings by character code, so the system language does not change the report', async () => {
+    const r = await check(fixture('ordering', 'guide.ditamap'), { root: fixture('ordering') });
+    assert.deepStrictEqual([...new Set(r.findings.map((f) => f.file))], ['Zebra.dita', 'apple.dita', '中文.dita', '安装.dita']);
+  });
+
   describe('the read boundary', () => {
     const map = fixture('outside-root', 'repo', 'docs', 'guide.ditamap');
 

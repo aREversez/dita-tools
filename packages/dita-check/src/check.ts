@@ -61,6 +61,9 @@ export const CHECK_OPTIONS: CompletenessOptions = {
  */
 const OTHER_MAP_ROOTS = new Set(['subjectScheme', 'learningMap', 'learningBookmap']);
 
+/** By character code: localeCompare follows the language of the machine, which orders Chinese names differently. */
+const byCode = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
 export async function check(mapPath: string, options: CheckOptions = {}): Promise<CheckResult> {
   const map = resolve(mapPath);
   if (!existsSync(map)) throw new Error(`${mapPath}: no such file`);
@@ -93,7 +96,7 @@ export async function check(mapPath: string, options: CheckOptions = {}): Promis
     const issues = await runChecks(crawl, { ...CHECK_OPTIONS, ditavalFiles: ditaval ? [ditaval] : [] }, { host: boundary.host });
     const findings = issues
       .map((i): Finding => ({ file: reportPath(root, i.file), line: i.line, severity: i.severity, category: i.category, message: i.message }))
-      .sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.category.localeCompare(b.category) || a.message.localeCompare(b.message));
+      .sort((a, b) => byCode(a.file, b.file) || a.line - b.line || byCode(a.category, b.category) || byCode(a.message, b.message));
     return { root, findings, refused: boundary.refused().map((p) => reportPath(root, p)) };
   } finally {
     setReadRoots(undefined);
