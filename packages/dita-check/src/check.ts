@@ -1,7 +1,7 @@
 // The check behind `dita-check`: the completeness checks of @dita-viewer/core on a map and everything it
 // reaches, inside a read root, reported as plain findings with root-relative paths.
 
-import { existsSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
   analysisHostFromFileSystem,
@@ -64,7 +64,10 @@ const OTHER_MAP_ROOTS = new Set(['subjectScheme', 'learningMap', 'learningBookma
 export async function check(mapPath: string, options: CheckOptions = {}): Promise<CheckResult> {
   const map = resolve(mapPath);
   if (!existsSync(map)) throw new Error(`${mapPath}: no such file`);
+  if (!statSync(map).isFile()) throw new Error(`${mapPath}: not a file`);
   const root = resolve(options.root ?? findRoot(map));
+  if (!existsSync(root)) throw new Error(`${options.root}: no such folder`);
+  if (!statSync(root).isDirectory()) throw new Error(`${options.root}: the root is not a folder`);
   if (!isPathInside(root, map)) throw new Error(`${mapPath} is outside the root ${root}`);
 
   let ditaval: string | undefined;

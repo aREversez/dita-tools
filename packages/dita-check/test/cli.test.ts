@@ -65,6 +65,21 @@ describe('dita-check', () => {
     assert.match(badDitaval.stderr, /broken\.ditaval/);
   });
 
+  it('exits 2 when the map or the root is the wrong kind of path', () => {
+    const map = fixture('clean', 'guide.ditamap');
+    const cases: Array<[string[], RegExp]> = [
+      [[fixture('clean'), '--root', fixture('clean')], /clean: not a file/],
+      [[map, '--root', map], /guide\.ditamap: the root is not a folder/],
+      [[map, '--root', fixture('absent')], /absent: no such folder/],
+    ];
+    for (const [argv, message] of cases) {
+      const r = run(...argv);
+      assert.strictEqual(r.code, 2, `${argv.join(' ')}\n${r.stdout}`);
+      assert.match(r.stderr, message);
+      assert.strictEqual(r.stdout, '');
+    }
+  });
+
   it('exits 2 on a wrong command line and points at --help', () => {
     const r = run('--fail-on', 'nope', 'x.ditamap');
     assert.strictEqual(r.code, 2);
