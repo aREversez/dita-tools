@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map class="- map/map " xml:lang="en">
+  <title class="- topic/title ">Outside root</title>
+  <topicref class="- map/topicref " href="intro.dita"/>
+  <topicref class="- map/topicref " href="../../outside/secret.dita"/>
+</map>

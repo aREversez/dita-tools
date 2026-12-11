@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<topic class="- topic/topic " id="one" xml:lang="en">
+  <title class="- topic/title ">One</title>
+  <body class="- topic/body ">
+    <p class="- topic/p ">See <xref class="- topic/xref " keyref="no-such-key"/>.</p>
+  </body>
+</topic>

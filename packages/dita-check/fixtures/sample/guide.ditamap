@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map class="- map/map " xml:lang="en">
+  <title class="- topic/title ">Sample Guide</title>
+  <topicref class="- map/topicref " href="keys.ditamap" format="ditamap" processing-role="resource-only"/>
+  <topicref class="- map/topicref " href="intro.dita"/>
+  <topicref class="- map/topicref " href="install.dita"/>
+  <topicref class="- map/topicref " href="usage.dita"/>
+</map>

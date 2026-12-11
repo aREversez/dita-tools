@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<topic class="- topic/topic " id="intro" xml:lang="en">
+  <title class="- topic/title ">Introduction</title>
+  <shortdesc class="- topic/shortdesc ">What this sample project is for.</shortdesc>
+  <body class="- topic/body ">
+    <p class="- topic/p ">This project exercises the engine: a map, three topics, a key definition, an image and a DITAVAL file.</p>
+    <p class="- topic/p ">Day-to-day work is covered in <xref class="- topic/xref " keyref="usage-topic"/>.</p>
+  </body>
+</topic>

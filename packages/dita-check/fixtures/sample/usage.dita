@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<topic class="- topic/topic " id="usage" xml:lang="en">
+  <title class="- topic/title ">Usage</title>
+  <shortdesc class="- topic/shortdesc ">Everyday tasks.</shortdesc>
+  <body class="- topic/body ">
+    <p class="- topic/p ">Open a project and choose a task from the menu.</p>
+    <p class="- topic/p " audience="admin">Administrators can also manage users from the settings page.</p>
+    <p class="- topic/p " platform="linux">On Linux, run the command from a terminal.</p>
+  </body>
+</topic>

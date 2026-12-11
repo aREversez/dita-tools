@@ -1,0 +1,95 @@
+import * as assert from 'node:assert';
+import { check, type Finding } from '../src/check';
+import { exitCodeFor } from '../src/exitCodes';
+import { fixture } from './fixtures';
+
+const brief = (findings: Finding[]): string[] => findings.map((f) => `${f.file}:${f.line} ${f.severity} ${f.category}`);
+
+describe('check', () => {
+  it('reports a broken reference as an error and its unreferenced target as a warning, with root-relative paths', async () => {
+    const r = await check(fixture('sample', 'guide.ditamap'), { root: fixture('sample') });
+    assert.deepStrictEqual(brief(r.findings), ['install.dita:15 error missing-reference', 'install.dita:15 warning unreferenced-link']);
+    assert.strictEqual(r.findings[0].message, 'Referenced topic not found: troubleshooting.dita');
+    assert.deepStrictEqual(r.refused, []);
+  });
+
+  it('reports nothing for a map that is fine', async () => {
+    const r = await check(fixture('clean', 'guide.ditamap'), { root: fixture('clean') });
+    assert.deepStrictEqual(r.findings, []);
+  });
+
+  it('reports a key that is not defined', async () => {
+    const r = await check(fixture('undefined-key', 'guide.ditamap'), { root: fixture('undefined-key') });
+    assert.deepStrictEqual(
+      r.findings.filter((f) => f.category === 'undefined-key').map((f) => `${f.file} ${f.severity}`),
+      ['one.dita error'],
+    );
+  });
+
+  it('reports a topic id used by two files, which the core defaults leave off', async () => {
+    const r = await check(fixture('duplicate-id', 'guide.ditamap'), { root: fixture('duplicate-id') });
+    assert.ok(
+      r.findings.some((f) => f.category === 'duplicate-id'),
+      `no duplicate-id in: ${brief(r.findings).join(', ')}`,
+    );
+  });
+
+  it('fails a warning-only project only when warnings are allowed to fail', async () => {
+    const r = await check(fixture('warning-only', 'guide.ditamap'), { root: fixture('warning-only') });
+    assert.deepStrictEqual(brief(r.findings), ['one.dita:5 warning unreferenced-link']);
+    assert.strictEqual(exitCodeFor(r.findings, 'error'), 0);
+    assert.strictEqual(exitCodeFor(r.findings, 'warning'), 1);
+  });
+
+  it('applies a DITAVAL that excludes by default without dropping the references in plain content', async () => {
+    const dir = fixture('default-exclude');
+    const r = await check(`${dir}/guide.ditamap`, { root: dir, ditaval: `${dir}/user.ditaval` });
+    assert.deepStrictEqual(brief(r.findings), ['topic.dita:5 error missing-reference', 'topic.dita:5 warning unreferenced-link']);
+    assert.ok(r.findings.every((f) => !f.message.includes('missing-for-admins')));
+  });
+
+  describe('the read boundary', () => {
+    const map = fixture('outside-root', 'repo', 'docs', 'guide.ditamap');
+
+    it('does not read a topic outside the root, and reports the reference to it as an error', async () => {
+      const r = await check(map, { root: fixture('outside-root', 'repo') });
+      assert.ok(
+        r.findings.some((f) => f.file === 'docs/guide.ditamap' && f.severity === 'error' && f.category === 'missing-reference'),
+        `no error on the reference in: ${brief(r.findings).join(', ')}`,
+      );
+      assert.ok(r.findings.every((f) => !f.message.includes('nowhere.dita')), 'the outside topic was read');
+      assert.ok(r.findings.every((f) => !f.file.startsWith('..')));
+      assert.deepStrictEqual(r.refused, ['../outside/secret.dita']);
+    });
+
+    it('reads that topic when the root is wide enough', async () => {
+      const r = await check(map, { root: fixture('outside-root') });
+      assert.ok(r.findings.some((f) => f.file === 'outside/secret.dita' && f.message.includes('nowhere.dita')));
+      assert.deepStrictEqual(r.refused, []);
+    });
+  });
+
+  describe('input the tool refuses', () => {
+    it('rejects a map that does not exist', async () => {
+      await assert.rejects(check(fixture('clean', 'nope.ditamap'), { root: fixture('clean') }), /nope\.ditamap/);
+    });
+
+    it('rejects a map outside the root', async () => {
+      await assert.rejects(check(fixture('clean', 'guide.ditamap'), { root: fixture('sample') }), /outside the root/);
+    });
+
+    it('rejects a DITAVAL outside the root', async () => {
+      await assert.rejects(
+        check(fixture('clean', 'guide.ditamap'), { root: fixture('clean'), ditaval: fixture('sample', 'sample.ditaval') }),
+        /outside the root/,
+      );
+    });
+
+    it('rejects a DITAVAL that is not well-formed', async () => {
+      await assert.rejects(
+        check(fixture('clean', 'guide.ditamap'), { root: fixture('clean'), ditaval: fixture('clean', 'broken.ditaval') }),
+        /broken\.ditaval/,
+      );
+    });
+  });
+});

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<topic class="- topic/topic " id="install" xml:lang="en">
+  <title class="- topic/title ">Installation</title>
+  <shortdesc class="- topic/shortdesc ">Get the sample running.</shortdesc>
+  <body class="- topic/body ">
+    <p class="- topic/p ">Follow the steps below.</p>
+    <ol class="- topic/ol ">
+      <li class="- topic/li ">Unpack the archive.</li>
+      <li class="- topic/li ">Run the setup program.</li>
+    </ol>
+    <fig class="- topic/fig ">
+      <title class="- topic/title ">Setup overview</title>
+      <image class="- topic/image " href="images/overview.png" alt="Setup overview"/>
+    </fig>
+    <p class="- topic/p ">For known problems see <xref class="- topic/xref " href="troubleshooting.dita">Troubleshooting</xref>.</p>
+  </body>
+</topic>

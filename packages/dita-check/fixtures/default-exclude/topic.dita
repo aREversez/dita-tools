@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<topic class="- topic/topic " id="topic">
+  <title class="- topic/title ">Topic</title>
+  <body class="- topic/body ">
+    <p class="- topic/p ">Everyone sees <xref class="- topic/xref " href="missing-for-all.dita">this</xref>.</p>
+    <p class="- topic/p " audience="admin">Admins see <xref class="- topic/xref " href="missing-for-admins.dita">this</xref>.</p>
+  </body>
+</topic>
