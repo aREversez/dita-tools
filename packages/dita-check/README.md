@@ -9,7 +9,7 @@ reaches, and exits with a code a CI job can act on.
 
 ```
 dita-check [<map>...] [--config <file>] [--root <dir>] [--ditaval <file>] [--fail-on error|warning]
-            [--baseline <file> [--update-baseline]] [--json]
+            [--baseline <file> [--update-baseline]] [--format text|json|github|gitlab [--output <file>]]
 ```
 
 ```
@@ -120,6 +120,78 @@ note: 41 known issues are in the baseline
 `--fail-on error` (the default) fails on errors only; `--fail-on warning` fails on warnings too. Findings of
 severity `info` never fail a build.
 
+## Output formats
+
+`--format` chooses how the report is written. `--json` is another name for `--format json`.
+
+| Format | What it is for |
+| --- | --- |
+| `text` (default) | One line per finding, `file:line: severity: message [category]`, then a count. Editors and most CI systems can link such lines. |
+| `json` | The data, as [described below](#--json). |
+| `github` | GitHub annotations: one `::error`, `::warning` or `::notice` command per finding, then the count. |
+| `gitlab` | GitLab's Code Quality report, a JSON array. |
+
+`--output <file>` writes the report of `json` or `gitlab` to a file and prints the text report to stdout, so a job can
+keep the file as an artifact while its log stays readable. The file is written whether or not the build passes: an
+empty report is what clears issues that were fixed. The baseline applies to every format.
+
+`github` and `gitlab` give paths relative to the folder the CI system calls the project (`GITHUB_WORKSPACE`,
+`CI_PROJECT_DIR`, or the current folder when they are not set), which is not always the root: a root can be a folder of
+the repository.
+
+## In CI
+
+These examples use the version of the first release; pin the version you have tested, so that a new release cannot
+change a build.
+
+### GitHub
+
+The action runs the command with `--format github`, so findings show as annotations on the pull request, and the step
+fails with the exit code of the command. It needs Node 20 or later on the runner, which the GitHub-hosted runners have.
+
+```yaml
+name: DITA
+on: pull_request
+jobs:
+  dita-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aREversez/dita-tools/packages/dita-check@v0.1.0
+        with:
+          version: 0.1.0
+          maps: |
+            docs/guide.ditamap
+            docs/admin.ditamap
+          baseline: dita-check-baseline.json
+```
+
+Inputs: `maps` (one per line; leave it out to take them from the config file), `config`, `root`, `ditaval`, `baseline`,
+`fail-on`, `working-directory` and `version`. They are passed to the command as arguments, never as script text.
+Without the action, `npx dita-check@0.1.0 docs/guide.ditamap --format github` does the same.
+
+### GitLab
+
+```yaml
+dita-check:
+  image: node:22
+  script:
+    - npx dita-check@0.1.0 docs/guide.ditamap --format gitlab --output gl-code-quality-report.json
+  artifacts:
+    when: always
+    reports:
+      codequality: gl-code-quality-report.json
+```
+
+`when: always` uploads the report even when the job fails, which is when it matters. Where GitLab shows a Code Quality
+report depends on its version and tier; see GitLab's documentation of Code Quality. A finding keeps its fingerprint
+when it only moves to another line, so GitLab does not report it as fixed and new.
+
+### Anywhere else
+
+Run `dita-check <map>` and let a non-zero exit code fail the job: 1 means the project has issues, 2 means the tool
+could not do its job. The text report is plain lines, and `--format json` is there for a script that wants the data.
+
 ## The read root
 
 A map can name a topic with `../../elsewhere/topic.dita`. So that the check never reads, or reports on, files that
@@ -150,4 +222,4 @@ language of the machine.
 
 ## Not in this version
 
-No CI annotations yet. They are the next step of the plan.
+It is not published to npm yet, so the commands above that use `npx dita-check@...` and the action's `version` work only after the first release. There is no format for CI systems other than GitHub and GitLab; the text and JSON reports are for those.
