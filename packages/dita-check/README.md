@@ -4,8 +4,12 @@ Fails a build when a DITA map is broken. It runs the completeness checks of
 [`@dita-viewer/core`](https://www.npmjs.com/package/@dita-viewer/core) on a map and on every map and topic it
 reaches, and exits with a code a CI job can act on.
 
-> Not published yet: run it from a clone of this repository (`npm ci`, `npm run build`, then
-> `node packages/dita-check/dist/cli.js`). Node 20 or later.
+Needs Node 20 or later.
+
+```
+npx dita-check docs/guide.ditamap
+npm install --save-dev dita-check        # or keep it with the project that has the maps
+```
 
 ```
 dita-check [<map>...] [--config <file>] [--root <dir>] [--ditaval <file>] [--fail-on error|warning]
@@ -231,4 +235,4 @@ language of the machine.
 
 ## Not in this version
 
-It is not published to npm yet, so the commands above that use `npx dita-check@...` and the action's `version` work only after the first release. There is no format for CI systems other than GitHub and GitLab; the text and JSON reports are for those.
+There is no format for CI systems other than GitHub and GitLab; the text and JSON reports are for those.

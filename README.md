@@ -5,6 +5,6 @@ They run on Node 20 or later and need no editor.
 
 | Package | What it does | State |
 | --- | --- | --- |
-| [`dita-check`](packages/dita-check) | Fails a build when a DITA map has broken references, undefined keys or duplicate IDs. | In progress |
+| [`dita-check`](packages/dita-check) | Fails a build when a DITA map has broken references, undefined keys or duplicate IDs. | 0.1.0 |
 
 This repository holds one package per tool. Each package is built, tested and published on its own.

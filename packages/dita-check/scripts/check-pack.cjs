@@ -36,7 +36,9 @@ const npm = (args, cwd) =>
 
 try {
   npm(['run', 'build'], packageDir);
-  const packed = JSON.parse(npm(['pack', '--json', '--pack-destination', work], packageDir))[0];
+  // npm 11 and earlier answer with an array; npm 12 answers with an object keyed by package name.
+  const packedJson = JSON.parse(npm(['pack', '--json', '--pack-destination', work], packageDir));
+  const packed = Array.isArray(packedJson) ? packedJson[0] : Object.values(packedJson)[0];
   const files = packed.files.map((f) => f.path);
   console.log(`${packed.filename}: ${files.length} files, ${Math.round(packed.size / 1024)} KB packed`);
 
