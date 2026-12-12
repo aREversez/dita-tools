@@ -21,3 +21,10 @@ All notable changes to `dita-mcp`.
 - Every list is paged (`limit`, `offset`, `total`, `hasMore`, `nextOffset`); a call's failure is a tool error and
   leaves the server usable.
 - The analysis reads only inside the root, and files it refused are listed.
+
+### Fixed
+
+- `key_lookup` called a bare key defined when its only definition lives inside a `keyscope`. The definition is
+  still listed, with its `scopes`, since that is the near miss worth seeing, but `defined` is now false unless a
+  definition is outside every scope; the answer no longer contradicts `undefinedUses`. A qualified name
+  (`p.name`) is defined by a definition that carries it, as before.

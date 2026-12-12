@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map class="- map/map " xml:lang="en">
+  <title class="- topic/title ">Scoped Keys</title>
+  <mapref class="- map/topicref " href="product.ditamap"/>
+  <topicref class="- map/topicref " href="uses.dita"/>
+</map>

@@ -111,8 +111,11 @@ definitions, uses, undefinedUses }`:
 
 - a definition has its `qualified` names (with key scope prefixes), its `scopes`, the `href` as written, the
   resolved `target`, and the `file` and `line` it is defined at;
+- `defined` is true when a definition answers to the key where it is asked for: a bare name needs a definition
+  outside every key scope, and a qualified name (`p.name`) needs a definition that carries it. A definition that
+  only lives inside a scope is still listed, with its `scopes`, so a near miss is visible instead of silent;
 - `uses` lists every place the key is written, with `file`, `line`, the value and the attribute;
-- `undefinedUses` counts the uses that match no definition.
+- `undefinedUses` counts the uses that match no definition, which core decides in the scope the use sits in.
 
 ### `rename_preview`
 

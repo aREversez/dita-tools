@@ -7,13 +7,17 @@ import { crawlProject } from './crawl';
 import { byCode } from './order';
 import { pageOf, type Page } from './paging';
 import { reportPath } from './paths';
-import { resolveScope, type ScopeArgs } from './project';
+import { resolveScope } from './project';
 
-export interface KeyLookupArgs extends ScopeArgs {
+export interface KeyLookupArgs {
   /** The key name, as written in a `keyref`, a `conkeyref` or a map (a scoped key may be written `scope.name`). */
   key: string;
   /** The map whose key space is read; relative to the root. Default: the only map of the config, if it has one. */
   map?: string;
+  /** What may be read; relative to the working folder. Default: the config's root, or the repository of the map. */
+  root?: string;
+  /** A DITAVAL to apply; relative to the root. Default: the config's, for the map it names. */
+  ditaval?: string;
   offset?: number;
   limit?: number;
 }
@@ -108,11 +112,17 @@ export async function keyLookup(args: KeyLookupArgs, config: Config | undefined,
     )
     .sort((a, b) => byCode(a.file, b.file) || a.line - b.line || byCode(a.value ?? '', b.value ?? ''));
 
+  // A definition under a key scope answers to the bare name only inside that scope, so asking for the bare name
+  // lists it as a near miss -- `scopes` says where it lives -- without calling the key defined. A qualified name
+  // (`p.name`) is defined when a definition answers to it.
+  const qualified = args.key.includes('.');
+  const defined = definitions.some((d) => (qualified ? d.qualified.includes(args.key) : d.scopes.includes('')));
+
   return {
     root: scope.root,
     map: reportPath(scope.root, scope.entries[0].map),
     key: args.key,
-    defined: definitions.length > 0,
+    defined,
     definitions,
     uses: pageOf(uses, args.offset, args.limit),
     undefinedUses: crawl.undefinedKeys.filter((u) => u.key === args.key).length,
