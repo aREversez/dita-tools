@@ -19,9 +19,13 @@ import { nodePlatform } from '@dita-viewer/core/node';
 import { readCrawlFilter } from './ditaval';
 import type { Severity } from './exitCodes';
 import { byCode } from './order';
+import { findOrphans, ORPHAN_CATEGORY, type OrphanOptions } from './orphans';
 import { reportPath } from './paths';
 import { enforceRoots } from './readBoundary';
 import { findRoot } from './root';
+
+/** What a finding is about: a category of core's checks, or one that dita-check adds. */
+export type FindingCategory = IssueCategory | typeof ORPHAN_CATEGORY;
 
 export interface Finding {
   /** Relative to the root, with "/". */
@@ -29,7 +33,7 @@ export interface Finding {
   /** 1-based. */
   line: number;
   severity: Severity;
-  category: IssueCategory;
+  category: FindingCategory;
   message: string;
 }
 
@@ -107,8 +111,15 @@ export interface MapEntry {
  * links to and another lists is then not reported as "not referenced in any map". Maps that use different
  * DITAVAL files cannot share a crawl (a DITAVAL changes what the crawl keeps), so each file gets a run of its
  * own and those maps do not see each other. A finding that several runs report is returned once.
+ *
+ * With `orphans`, the `.dita` files under the root that none of the maps reaches are reported as well. What a
+ * map reaches is taken from a crawl that applies no DITAVAL: a topic that a filter leaves out of one build is
+ * still part of the project, and is not an orphan.
  */
-export async function checkMaps(entries: readonly MapEntry[], options: { root?: string; checks?: ChecksOverride } = {}): Promise<CheckResult> {
+export async function checkMaps(
+  entries: readonly MapEntry[],
+  options: { root?: string; checks?: ChecksOverride; orphans?: OrphanOptions } = {},
+): Promise<CheckResult> {
   if (entries.length === 0) throw new Error('no map given');
   const wanted = entries.map((e) => ({
     given: e.map,
@@ -153,8 +164,10 @@ export async function checkMaps(entries: readonly MapEntry[], options: { root?: 
   setReadRoots([root]);
   try {
     const found = new Map<string, Finding>();
+    const crawls: Array<Awaited<ReturnType<typeof crawlMaps>>> = [];
     for (const run of runs.values()) {
       const crawl = await crawlMaps([...run.maps.keys()], boundary.host, { filter: run.ditaval === undefined ? undefined : filters.get(run.ditaval) });
+      crawls.push(crawl);
       // A topic passes every check on its own, so a wrong path in a build job would stay green. A file that
       // does not parse has no entry here and is reported as a finding.
       for (const [map, given] of run.maps) {
@@ -168,6 +181,16 @@ export async function checkMaps(entries: readonly MapEntry[], options: { root?: 
         const f: Finding = { file: reportPath(root, i.file), line: i.line, severity: i.severity, category: i.category, message: i.message };
         found.set(JSON.stringify([f.file, f.line, f.severity, f.category, f.message]), f);
       }
+    }
+    if (options.orphans !== undefined) {
+      const reached = new Set<string>();
+      // One crawl without a filter reaches everything any map lists; the runs above already did that when none used a DITAVAL.
+      const unfiltered = [...runs.values()].every((r) => r.ditaval === undefined) ? undefined : await crawlMaps(wanted.map((w) => w.map), boundary.host);
+      for (const crawl of unfiltered === undefined ? crawls : [unfiltered]) {
+        for (const original of crawl.visited.values()) reached.add(original);
+        for (const ref of crawl.refs) if (ref.target) reached.add(ref.target);
+      }
+      for (const f of findOrphans(root, reached, options.orphans)) found.set(JSON.stringify([f.file, f.line, f.severity, f.category, f.message]), f);
     }
     const findings = [...found.values()].sort((a, b) => byCode(a.file, b.file) || a.line - b.line || byCode(a.category, b.category) || byCode(a.message, b.message));
     const maps = [...new Set(wanted.map((w) => reportPath(root, w.map)))];
