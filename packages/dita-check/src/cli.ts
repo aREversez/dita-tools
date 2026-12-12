@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// dita-check [<map>...] [--config <file>] [--root <dir>] [--ditaval <file>] [--fail-on error|warning] [--baseline <file> [--update-baseline]] [--json]
+// dita-check [<map>...] [--config <file>] [--root <dir>] [--ditaval <file>] [--fail-on error|warning] [--baseline <file> [--update-baseline]] [--format text|json|github|gitlab [--output <file>]]
 //
 // Exit code: 0 nothing at or above the failing severity, 1 issues found, 2 the tool failed (see exitCodes.ts).
 
@@ -11,6 +11,7 @@ import { checkMaps } from './check';
 import { findConfig, loadConfig } from './config';
 import { EXIT_FAILURE, exitCodeFor } from './exitCodes';
 import { formatJson, formatText } from './format';
+import { formatGithub, formatGitlab } from './report';
 import { plan } from './plan';
 
 const USAGE = `usage: dita-check [<map>...] [options]
@@ -27,7 +28,9 @@ options:
   --root <dir>             what may be read; default: the repository the maps are in
   --ditaval <file>         apply a DITAVAL file to the one map given (must be inside the root)
   --fail-on error|warning  lowest severity that fails the build; default: error
-  --json                   print the findings as JSON
+  --format <format>        text (default), json, github (annotations) or gitlab (Code Quality)
+  --output <file>          write the json or gitlab report to this file, and print the text report
+  --json                   same as --format json
   -h, --help               print this text
   -v, --version            print the version
 
@@ -66,7 +69,16 @@ async function main(argv: string[]): Promise<number> {
   const applied = baseline === undefined ? undefined : applyBaseline(result.findings, baseline);
   const reported = applied === undefined ? result : { ...result, findings: applied.fresh };
   const summary = applied === undefined ? undefined : { known: applied.known, stale: applied.stale };
-  if (args.json) console.log(formatJson(reported, summary));
+  // GitHub and GitLab read paths relative to the folder of the project, which their runners say in a variable.
+  const github = { base: process.env.GITHUB_WORKSPACE ?? process.cwd() };
+  const gitlab = { base: process.env.CI_PROJECT_DIR ?? process.cwd() };
+  const machine = args.format === 'json' ? formatJson(reported, summary) : args.format === 'gitlab' ? formatGitlab(reported, gitlab) : undefined;
+  if (args.output !== undefined && machine !== undefined) {
+    // The file is written whether or not the build passes: an empty report is what clears issues that were fixed.
+    writeFileSync(resolve(args.output), `${machine}\n`);
+    for (const line of formatText(reported, summary)) console.log(line);
+  } else if (machine !== undefined) console.log(machine);
+  else if (args.format === 'github') for (const line of formatGithub(reported, github, summary)) console.log(line);
   else for (const line of formatText(reported, summary)) console.log(line);
   return exitCodeFor(reported.findings, run.failOn);
 }

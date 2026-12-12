@@ -11,9 +11,15 @@ const cli = resolve(__dirname, '..', '..', 'dist', 'cli.js');
 // The package folder holds no dita-check.json, so a run without a cwd of its own finds no config.
 const packageDir = resolve(__dirname, '..', '..');
 
-function runIn(cwd: string, ...args: string[]): { code: number | null; stdout: string; stderr: string } {
-  const r = spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8', cwd });
+function runWithEnv(cwd: string, env: Record<string, string>, ...args: string[]): { code: number | null; stdout: string; stderr: string } {
+  // The CI variables are taken out of the environment of this process so that a test run inside a CI job is the same as one outside.
+  const clean: NodeJS.ProcessEnv = { ...process.env, GITHUB_WORKSPACE: undefined, CI_PROJECT_DIR: undefined };
+  const r = spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8', cwd, env: { ...clean, ...env } });
   return { code: r.status, stdout: r.stdout, stderr: r.stderr };
+}
+
+function runIn(cwd: string, ...args: string[]): { code: number | null; stdout: string; stderr: string } {
+  return runWithEnv(cwd, {}, ...args);
 }
 
 function run(...args: string[]): { code: number | null; stdout: string; stderr: string } {
@@ -267,6 +273,103 @@ describe('dita-check', () => {
         assert.strictEqual(json.code, 2);
         assert.match(json.stderr, /--json/);
       });
+    });
+  });
+
+  describe('report formats', () => {
+    const sample = fixture('sample');
+    const map = `${sample}/guide.ditamap`;
+
+    it('writes GitHub annotations with paths relative to the workspace, and the summary', () => {
+      // The folder it runs in is not the workspace, so that the variable is what decides.
+      const r = runWithEnv(sample, { GITHUB_WORKSPACE: packageDir }, map, '--root', sample, '--format', 'github');
+      assert.strictEqual(r.code, 1);
+      assert.deepStrictEqual(r.stdout.trim().split('\n'), [
+        '::error file=fixtures/sample/install.dita,line=15,title=missing-reference::Referenced topic not found: troubleshooting.dita',
+        '::warning file=fixtures/sample/install.dita,line=15,title=unreferenced-link::Link target is not referenced in any map: troubleshooting.dita',
+        '2 issues: 1 error, 1 warning',
+      ]);
+    });
+
+    it('takes the current folder as the workspace when GITHUB_WORKSPACE is not set', () => {
+      const r = runIn(sample, map, '--root', sample, '--format', 'github');
+      assert.match(r.stdout, /^::error file=install\.dita,line=15,/m);
+    });
+
+    it('writes the GitLab Code Quality report to stdout, with paths relative to CI_PROJECT_DIR', () => {
+      const r = runWithEnv(sample, { CI_PROJECT_DIR: packageDir }, map, '--root', sample, '--format', 'gitlab');
+      assert.strictEqual(r.code, 1);
+      const report = JSON.parse(r.stdout);
+      assert.deepStrictEqual(
+        report.map((e: { check_name: string; severity: string; location: { path: string; lines: { begin: number } } }) => [e.check_name, e.severity, e.location.path, e.location.lines.begin]),
+        [
+          ['missing-reference', 'major', 'fixtures/sample/install.dita', 15],
+          ['unreferenced-link', 'minor', 'fixtures/sample/install.dita', 15],
+        ],
+      );
+    });
+
+    it('writes a report to the file --output names and the text report to stdout, so the log stays readable', () => {
+      const tmp = mkdtempSync(join(tmpdir(), 'dita-check-'));
+      try {
+        const file = join(tmp, 'gl-code-quality-report.json');
+        const r = run(map, '--root', sample, '--format', 'gitlab', '--output', file);
+        assert.strictEqual(r.code, 1);
+        assert.match(r.stdout, /^install\.dita:15: error: Referenced topic not found/m);
+        assert.match(r.stdout, /^2 issues: 1 error, 1 warning$/m);
+        assert.strictEqual(JSON.parse(readFileSync(file, 'utf8')).length, 2);
+
+        const json = join(tmp, 'report.json');
+        run(map, '--root', sample, '--format', 'json', '--output', json);
+        assert.deepStrictEqual(JSON.parse(readFileSync(json, 'utf8')).maps, ['guide.ditamap']);
+      } finally {
+        rmSync(tmp, { recursive: true, force: true });
+      }
+    });
+
+    it('writes the report file even when the build passes, since an empty report clears the old issues', () => {
+      const tmp = mkdtempSync(join(tmpdir(), 'dita-check-'));
+      try {
+        const file = join(tmp, 'gl.json');
+        const r = run(fixture('clean', 'guide.ditamap'), '--root', fixture('clean'), '--format', 'gitlab', '--output', file);
+        assert.strictEqual(r.code, 0);
+        assert.deepStrictEqual(JSON.parse(readFileSync(file, 'utf8')), []);
+      } finally {
+        rmSync(tmp, { recursive: true, force: true });
+      }
+    });
+
+    it('applies the baseline to every format', () => {
+      const r = run(map, '--root', sample, '--baseline', `${sample}/baseline.json`, '--format', 'github');
+      assert.strictEqual(r.code, 0);
+      assert.deepStrictEqual(r.stdout.trim().split('\n'), ['no new issues', 'note: 2 known issues are in the baseline']);
+      assert.deepStrictEqual(JSON.parse(run(map, '--root', sample, '--baseline', `${sample}/baseline.json`, '--format', 'gitlab').stdout), []);
+    });
+
+    it('keeps --json as another name for --format json', () => {
+      assert.deepStrictEqual(JSON.parse(run(map, '--root', sample, '--json').stdout), JSON.parse(run(map, '--root', sample, '--format', 'json').stdout));
+    });
+
+    it('exits 2 for a format it does not know, for two that disagree, and for --output with a format that has no file', () => {
+      assert.match(run(map, '--format', 'xml').stderr, /--format takes/);
+      assert.strictEqual(run(map, '--format', 'xml').code, 2);
+      assert.match(run(map, '--json', '--format', 'github').stderr, /--json.*--format github/);
+      assert.strictEqual(run(map, '--output', 'x.json').code, 2);
+      assert.match(run(map, '--format', 'github', '--output', 'x.json').stderr, /--output/);
+    });
+
+    it('takes a map whose name starts with a dash after --', () => {
+      const tmp = mkdtempSync(join(tmpdir(), 'dita-check-'));
+      try {
+        copyFileSync(fixture('clean', 'guide.ditamap'), join(tmp, '-odd.ditamap'));
+        copyFileSync(fixture('clean', 'one.dita'), join(tmp, 'one.dita'));
+        assert.strictEqual(runIn(tmp, '--root', tmp, '-odd.ditamap').code, 2, 'without --, it is taken for an option');
+        const r = runIn(tmp, '--root', tmp, '--', '-odd.ditamap');
+        assert.strictEqual(r.code, 0, r.stderr);
+        assert.strictEqual(r.stdout.trim(), 'no issues');
+      } finally {
+        rmSync(tmp, { recursive: true, force: true });
+      }
     });
   });
 });
