@@ -1,0 +1,62 @@
+name: dita-check
+description: Fail a build when a DITA map has broken references, undefined keys or duplicate IDs. Findings show as annotations on the pull request.
+branding:
+  icon: check-circle
+  color: blue
+
+inputs:
+  maps:
+    description: >-
+      The DITA maps to check, one per line. Leave it empty to take them from the config file.
+    required: false
+    default: ''
+  config:
+    description: >-
+      A config file. Default: dita-check.json in the working directory, if there is one.
+    required: false
+    default: ''
+  root:
+    description: >-
+      What may be read. Default: the repository the maps are in.
+    required: false
+    default: ''
+  ditaval:
+    description: >-
+      A DITAVAL file to apply. It applies to one map; give each map its own in the config file.
+    required: false
+    default: ''
+  baseline:
+    description: >-
+      A baseline file. The build then fails only on findings that are not in it.
+    required: false
+    default: ''
+  fail-on:
+    description: >-
+      The lowest severity that fails the build, error or warning. Default: error.
+    required: false
+    default: ''
+  working-directory:
+    description: The folder to run in, and the one the other paths are relative to.
+    required: false
+    default: '.'
+  version:
+    description: >-
+      The version of dita-check to run. Pin one, such as 0.1.0, so that a new release cannot change a build.
+    required: false
+    default: latest
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        INPUT_MAPS: ${{ inputs.maps }}
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_ROOT: ${{ inputs.root }}
+        INPUT_DITAVAL: ${{ inputs.ditaval }}
+        INPUT_BASELINE: ${{ inputs.baseline }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_VERSION: ${{ inputs.version }}
+      run: bash "$ACTION_PATH/action/run.sh"

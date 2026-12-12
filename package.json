@@ -23,7 +23,8 @@
     "@typescript-eslint/parser": "^8.0.0",
     "eslint": "^9.0.0",
     "mocha": "^11.8.0",
-    "typescript": "^5.7.0"
+    "typescript": "^5.7.0",
+    "yaml": "^2.9.1"
   },
   "overrides": {
     "serialize-javascript": "^7.0.5",
