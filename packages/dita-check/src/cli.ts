@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-// dita-check [<map>...] [--config <file>] [--root <dir>] [--ditaval <file>] [--fail-on error|warning] [--json]
+// dita-check [<map>...] [--config <file>] [--root <dir>] [--ditaval <file>] [--fail-on error|warning] [--baseline <file> [--update-baseline]] [--json]
 //
 // Exit code: 0 nothing at or above the failing severity, 1 issues found, 2 the tool failed (see exitCodes.ts).
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs, UsageError } from './args';
+import { applyBaseline, BaselineError, createBaseline, loadBaseline, serializeBaseline } from './baseline';
 import { checkMaps } from './check';
 import { findConfig, loadConfig } from './config';
 import { EXIT_FAILURE, exitCodeFor } from './exitCodes';
@@ -21,6 +22,8 @@ listed in dita-check.json.
 
 options:
   --config <file>          read this config file; default: dita-check.json in the current folder, if there is one
+  --baseline <file>        fail only on findings that are not in this baseline file
+  --update-baseline        write the findings of this run to the baseline file, and exit 0
   --root <dir>             what may be read; default: the repository the maps are in
   --ditaval <file>         apply a DITAVAL file to the one map given (must be inside the root)
   --fail-on error|warning  lowest severity that fails the build; default: error
@@ -47,10 +50,33 @@ async function main(argv: string[]): Promise<number> {
   }
   const configFile = args.config !== undefined ? resolve(args.config) : findConfig(process.cwd());
   const run = plan(args, configFile === undefined ? undefined : loadConfig(configFile));
+  const baselineFile = run.baseline === undefined ? undefined : resolve(run.baseline);
+  // Read before the check, so that a missing or wrong baseline fails at once and not after a long run.
+  const baseline = baselineFile !== undefined && !run.updateBaseline ? readBaseline(baselineFile) : undefined;
+
   const result = await checkMaps(run.entries, { root: run.root, checks: run.checks });
-  if (args.json) console.log(formatJson(result));
-  else for (const line of formatText(result)) console.log(line);
-  return exitCodeFor(result.findings, run.failOn);
+
+  if (run.updateBaseline && baselineFile !== undefined) {
+    const written = createBaseline(result.findings);
+    writeFileSync(baselineFile, serializeBaseline(written));
+    console.log(`wrote the baseline to ${run.baseline}: ${plural(result.findings.length, 'finding', 'findings')} in ${plural(written.findings.length, 'entry', 'entries')}`);
+    return 0;
+  }
+
+  const applied = baseline === undefined ? undefined : applyBaseline(result.findings, baseline);
+  const reported = applied === undefined ? result : { ...result, findings: applied.fresh };
+  const summary = applied === undefined ? undefined : { known: applied.known, stale: applied.stale };
+  if (args.json) console.log(formatJson(reported, summary));
+  else for (const line of formatText(reported, summary)) console.log(line);
+  return exitCodeFor(reported.findings, run.failOn);
+}
+
+const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
+
+/** A baseline that is not there is an error, not an empty baseline: it would fail every old issue as new. */
+function readBaseline(file: string): ReturnType<typeof loadBaseline> {
+  if (!existsSync(file)) throw new BaselineError(`${file}: no such file; --update-baseline creates it from the findings of a run`);
+  return loadBaseline(file);
 }
 
 main(process.argv.slice(2)).then(

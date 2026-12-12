@@ -31,7 +31,42 @@ describe('formatText', () => {
   });
 });
 
+describe('formatText with a baseline', () => {
+  const finding = { file: 'a.dita', line: 3, severity: 'error' as const, category: 'missing-reference' as const, message: 'Referenced topic not found: b.dita' };
+
+  it('says "new" and what the baseline covered', () => {
+    assert.deepStrictEqual(formatText(result({ findings: [finding] }), { known: 2, stale: 0 }), [
+      'a.dita:3: error: Referenced topic not found: b.dita [missing-reference]',
+      '1 new issue: 1 error',
+      'note: 2 known issues are in the baseline',
+    ]);
+    assert.deepStrictEqual(formatText(result({}), { known: 1, stale: 0 }), ['no new issues', 'note: 1 known issue is in the baseline']);
+  });
+
+  it('says nothing about a baseline that covered nothing', () => {
+    assert.deepStrictEqual(formatText(result({}), { known: 0, stale: 0 }), ['no new issues']);
+  });
+
+  it('tells what no longer occurs and how to clean it up', () => {
+    assert.deepStrictEqual(formatText(result({}), { known: 0, stale: 1 }), [
+      'no new issues',
+      'note: 1 known issue in the baseline no longer occurs; --update-baseline removes it',
+    ]);
+    assert.ok(formatText(result({}), { known: 0, stale: 3 }).includes('note: 3 known issues in the baseline no longer occur; --update-baseline removes them'));
+  });
+
+  it('keeps the note about files that were not read after the baseline notes', () => {
+    const lines = formatText(result({ refused: ['../x.dita'] }), { known: 1, stale: 0 });
+    assert.deepStrictEqual(lines.slice(-3), ['note: 1 known issue is in the baseline', 'note: 1 file outside the root was not read:', '  ../x.dita']);
+  });
+});
+
 describe('formatJson', () => {
+  it('adds the baseline counts only when a baseline was used', () => {
+    assert.strictEqual('baseline' in JSON.parse(formatJson(result({}))), false);
+    assert.deepStrictEqual(JSON.parse(formatJson(result({}), { known: 4, stale: 1 })).baseline, { known: 4, stale: 1 });
+  });
+
   it('holds the maps, the findings and the refused files and not the absolute root', () => {
     const json = JSON.parse(formatJson(result({ maps: ['docs/g.ditamap'], refused: ['../x.dita'] })));
     assert.deepStrictEqual(json, { maps: ['docs/g.ditamap'], findings: [], refused: ['../x.dita'] });

@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "findings": [
+    {"file":"install.dita","category":"unreferenced-link","message":"Link target is not referenced in any map: troubleshooting.dita","count":1}
+  ]
+}

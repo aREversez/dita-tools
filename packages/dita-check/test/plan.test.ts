@@ -7,6 +7,7 @@ const config: Config = {
   file: '/r/dita-check.json',
   root: '/r',
   failOn: 'warning',
+  baseline: '/r/known.json',
   maps: [{ map: '/r/a.ditamap' }, { map: '/r/b.ditamap', ditaval: '/r/b.ditaval' }],
   checks: { reportMultipleRefs: true },
 };
@@ -18,6 +19,8 @@ describe('plan', () => {
       root: '/r',
       failOn: 'warning',
       checks: { reportMultipleRefs: true },
+      baseline: '/r/known.json',
+      updateBaseline: false,
     });
   });
 
@@ -45,7 +48,24 @@ describe('plan', () => {
       root: undefined,
       failOn: 'error',
       checks: undefined,
+      baseline: undefined,
+      updateBaseline: false,
     });
+  });
+
+  it('lets --baseline win over the config file\'s baseline', () => {
+    assert.strictEqual(plan(parseArgs(['--baseline', 'mine.json']), config).baseline, 'mine.json');
+  });
+
+  it('updates the baseline the command line names, or the config file\'s, and has nothing to write without one', () => {
+    assert.deepStrictEqual(
+      [plan(parseArgs(['x.ditamap', '--baseline', 'b.json', '--update-baseline']), undefined).updateBaseline, plan(parseArgs(['--update-baseline']), config).baseline],
+      [true, '/r/known.json'],
+    );
+    assert.throws(
+      () => plan(parseArgs(['x.ditamap', '--update-baseline']), undefined),
+      (e: unknown) => e instanceof UsageError && /--update-baseline needs a baseline.*"baseline"/.test(e.message),
+    );
   });
 
   it('has nothing to run without a map from either place, and says where one can be given', () => {

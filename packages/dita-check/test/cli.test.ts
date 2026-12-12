@@ -1,6 +1,8 @@
 import * as assert from 'node:assert';
 import { spawnSync } from 'node:child_process';
-import { resolve } from 'node:path';
+import { copyFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { fixture } from './fixtures';
 
 // The built command, run as a process: what matters to CI is the exit code and what is printed.
@@ -172,6 +174,99 @@ describe('dita-check', () => {
       const r = run(`${multi}/a.ditamap`, `${multi}/b.ditamap`, '--ditaval', `${multi}/b.ditaval`, '--root', multi);
       assert.strictEqual(r.code, 2);
       assert.match(r.stderr, /one map|config/);
+    });
+  });
+
+  describe('the baseline', () => {
+    const sample = fixture('sample');
+    const map = `${sample}/guide.ditamap`;
+
+    it('fails only on what the baseline does not cover', () => {
+      const covered = run(map, '--root', sample, '--baseline', `${sample}/baseline.json`);
+      assert.strictEqual(covered.code, 0);
+      assert.match(covered.stdout, /^no new issues$/m);
+      assert.match(covered.stdout, /^note: 2 known issues are in the baseline$/m);
+      assert.doesNotMatch(covered.stdout, /troubleshooting\.dita \[/);
+
+      const partial = run(map, '--root', sample, '--baseline', `${sample}/baseline-partial.json`);
+      assert.strictEqual(partial.code, 1);
+      assert.match(partial.stdout, /^install\.dita:15: error: Referenced topic not found: troubleshooting\.dita \[missing-reference\]$/m);
+      assert.doesNotMatch(partial.stdout, /warning/);
+      assert.match(partial.stdout, /^1 new issue: 1 error$/m);
+      assert.match(partial.stdout, /^note: 1 known issue is in the baseline$/m);
+    });
+
+    it('says when the baseline lists issues that no longer occur', () => {
+      const r = run(map, '--root', sample, '--baseline', `${sample}/baseline-stale.json`);
+      assert.strictEqual(r.code, 0);
+      assert.match(r.stdout, /^note: 2 known issues in the baseline no longer occur; --update-baseline removes them$/m);
+    });
+
+    it('prints the counts in the JSON, and only the new findings', () => {
+      const r = run(map, '--root', sample, '--baseline', `${sample}/baseline-partial.json`, '--json');
+      const json = JSON.parse(r.stdout);
+      assert.deepStrictEqual(json.baseline, { known: 1, stale: 0 });
+      assert.deepStrictEqual(json.findings.map((f: { category: string }) => f.category), ['missing-reference']);
+    });
+
+    it('has no baseline key in the JSON when none is used', () => {
+      assert.strictEqual('baseline' in JSON.parse(run(map, '--root', sample, '--json').stdout), false);
+    });
+
+    it('takes the baseline from the config file, and lets --baseline override it', () => {
+      assert.strictEqual(runIn(sample, '--config', 'with-baseline.json').code, 0);
+      assert.strictEqual(runIn(sample, '--config', 'with-baseline.json', '--baseline', 'baseline-partial.json').code, 1);
+    });
+
+    it('exits 2 when the baseline is not there, and says how to make one', () => {
+      const r = run(map, '--root', sample, '--baseline', `${sample}/absent.json`);
+      assert.strictEqual(r.code, 2);
+      assert.match(r.stderr, /absent\.json/);
+      assert.match(r.stderr, /--update-baseline/);
+      assert.strictEqual(r.stdout, '');
+    });
+
+    it('exits 2 when the baseline is not a baseline', () => {
+      const r = run(map, '--root', sample, '--baseline', `${sample}/guide.ditamap`);
+      assert.strictEqual(r.code, 2);
+      assert.match(r.stderr, /guide\.ditamap: not valid JSON/);
+    });
+
+    describe('--update-baseline', () => {
+      let tmp: string;
+      beforeEach(() => {
+        tmp = mkdtempSync(join(tmpdir(), 'dita-check-'));
+      });
+      afterEach(() => rmSync(tmp, { recursive: true, force: true }));
+
+      it('writes the baseline, after which the same project passes', () => {
+        const file = join(tmp, 'baseline.json');
+        const written = run(map, '--root', sample, '--baseline', file, '--update-baseline');
+        assert.strictEqual(written.code, 0);
+        assert.match(written.stdout, /^wrote the baseline to .*baseline\.json: 2 findings in 2 entries$/m);
+        assert.ok(readFileSync(file, 'utf8').endsWith('}\n'));
+        assert.deepStrictEqual(JSON.parse(readFileSync(file, 'utf8')), JSON.parse(readFileSync(`${sample}/baseline.json`, 'utf8')));
+
+        const again = run(map, '--root', sample, '--baseline', file);
+        assert.strictEqual(again.code, 0);
+        assert.match(again.stdout, /^no new issues$/m);
+      });
+
+      it('drops what no longer occurs', () => {
+        const file = join(tmp, 'baseline.json');
+        copyFileSync(`${sample}/baseline-stale.json`, file);
+        assert.strictEqual(run(map, '--root', sample, '--baseline', file, '--update-baseline').code, 0);
+        assert.ok(!readFileSync(file, 'utf8').includes('gone.dita'));
+      });
+
+      it('exits 2 without a baseline to write, and with --json', () => {
+        const noFile = run(map, '--root', sample, '--update-baseline');
+        assert.strictEqual(noFile.code, 2);
+        assert.match(noFile.stderr, /--update-baseline needs a baseline/);
+        const json = run(map, '--root', sample, '--baseline', join(tmp, 'b.json'), '--update-baseline', '--json');
+        assert.strictEqual(json.code, 2);
+        assert.match(json.stderr, /--json/);
+      });
     });
   });
 });

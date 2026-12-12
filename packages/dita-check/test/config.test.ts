@@ -17,6 +17,7 @@ describe('parseConfig', () => {
     const c = parse({
       root: '..',
       failOn: 'warning',
+      baseline: 'ci/known.json',
       maps: ['docs/guide.ditamap', { map: 'docs/admin.ditamap', ditaval: 'docs/admin.ditaval' }, { map: 'docs/user.ditamap' }],
       checks: { reportUnreferencedLinks: false, reportMultipleRefs: true },
     });
@@ -24,6 +25,7 @@ describe('parseConfig', () => {
       file,
       root: resolve('/work/repo'),
       failOn: 'warning',
+      baseline: resolve('/work/repo/ci/ci/known.json'),
       maps: [
         { map: resolve('/work/repo/ci/docs/guide.ditamap') },
         { map: resolve('/work/repo/ci/docs/admin.ditamap'), ditaval: resolve('/work/repo/ci/docs/admin.ditaval') },
@@ -43,6 +45,7 @@ describe('parseConfig', () => {
     it('a key it does not know, which is most often a typo', () => rejects({ failon: 'error' }, /unknown key "failon"/));
     it('a failOn that is not a severity', () => rejects({ failOn: 'info' }, /failOn.*"error" or "warning"/));
     it('a root that is not a string', () => rejects({ root: 3 }, /root.*string/));
+    it('a baseline that is not a path', () => rejects({ baseline: false }, /baseline.*path/));
     it('maps that are not a list', () => rejects({ maps: 'a.ditamap' }, /maps.*list/));
     it('an empty list of maps', () => rejects({ maps: [] }, /maps.*empty/));
     it('an entry that is neither a path nor an object with a map', () => rejects({ maps: ['a.ditamap', 7] }, /maps\[1\]/));

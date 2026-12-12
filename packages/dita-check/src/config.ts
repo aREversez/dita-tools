@@ -3,6 +3,7 @@
 //   {
 //     "root": "..",                                   // what may be read; default: the repository
 //     "failOn": "warning",                            // "error" (default) or "warning"
+//     "baseline": "dita-check-baseline.json",         // fail only on findings not in this file
 //     "maps": [ "docs/guide.ditamap",                 // a path, or a map with a DITAVAL of its own
 //               { "map": "docs/admin.ditamap", "ditaval": "docs/admin.ditaval" } ],
 //     "checks": { "reportUnreferencedLinks": false }  // switch checks on or off, by core's names
@@ -28,12 +29,14 @@ export interface Config {
   /** Absolute. */
   root?: string;
   failOn?: FailOn;
+  /** Absolute. */
+  baseline?: string;
   /** Absolute paths. */
   maps?: MapEntry[];
   checks?: ChecksOverride;
 }
 
-const TOP_LEVEL_KEYS = ['root', 'failOn', 'maps', 'checks'];
+const TOP_LEVEL_KEYS = ['root', 'failOn', 'baseline', 'maps', 'checks'];
 const MAP_KEYS = ['map', 'ditaval'];
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -84,6 +87,8 @@ export function parseConfig(text: string, file: string): Config {
     if (typeof data.failOn !== 'string' || !isFailOn(data.failOn)) fail('failOn must be "error" or "warning"');
     config.failOn = data.failOn as FailOn;
   }
+
+  if (data.baseline !== undefined) config.baseline = path(data.baseline, 'baseline');
 
   if (data.maps !== undefined) {
     if (!Array.isArray(data.maps)) fail('maps must be a list');
