@@ -8,13 +8,17 @@ export interface BaselineSummary {
 
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
-/**
- * The findings as text, one per line in the form editors and CI systems pick up: file:line: severity: message.
- * With a baseline, `result.findings` holds only the findings it did not cover, and the summary says "new".
- */
-export function formatText(result: CheckResult, baseline?: BaselineSummary): string[] {
-  const lines = result.findings.map((f) => `${f.file}:${f.line}: ${f.severity}: ${f.message} [${f.category}]`);
+/** One line per finding, in the form editors and CI systems pick up: file:line: severity: message. */
+function findingLines(result: CheckResult): string[] {
+  return result.findings.map((f) => `${f.file}:${f.line}: ${f.severity}: ${f.message} [${f.category}]`);
+}
 
+/**
+ * The count, and the notes about the baseline and about files that were not read. With a baseline,
+ * `result.findings` holds only the findings it did not cover, and the count says "new".
+ */
+export function summaryLines(result: CheckResult, baseline?: BaselineSummary): string[] {
+  const lines: string[] = [];
   const count = (severity: string): number => result.findings.filter((f) => f.severity === severity).length;
   const parts = (['error', 'warning', 'info'] as const).filter((s) => count(s) > 0).map((s) => `${count(s)} ${s}${count(s) === 1 ? '' : 's'}`);
   const kind = baseline ? 'new issue' : 'issue';
@@ -35,6 +39,11 @@ export function formatText(result: CheckResult, baseline?: BaselineSummary): str
     for (const f of result.refused) lines.push(`  ${f}`);
   }
   return lines;
+}
+
+/** The findings as text, then the summary. */
+export function formatText(result: CheckResult, baseline?: BaselineSummary): string[] {
+  return [...findingLines(result), ...summaryLines(result, baseline)];
 }
 
 /**
