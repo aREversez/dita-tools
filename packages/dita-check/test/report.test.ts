@@ -1,7 +1,7 @@
 import * as assert from 'node:assert';
 import { resolve } from 'node:path';
 import type { CheckResult, Finding } from '../src/check';
-import { formatGithub, formatGitlab } from '../src/report';
+import { formatGithub, formatGitlab, GITHUB_ANNOTATION_LIMIT } from '../src/report';
 
 const finding = (over: Partial<Finding> = {}): Finding => ({
   file: 'docs/a.dita',
@@ -58,6 +58,29 @@ describe('formatGithub', () => {
 
   it('prints only the summary when there is nothing to annotate', () => {
     assert.deepStrictEqual(formatGithub(result([]), repo), ['no issues']);
+  });
+
+  it('annotates ten findings of a severity and prints the rest as text, so a dropped annotation is not hidden', () => {
+    const lines = formatGithub(result(Array.from({ length: 12 }, (_, i) => finding({ line: i + 1 }))), repo);
+    assert.strictEqual(lines.filter((line) => line.startsWith('::error ')).length, GITHUB_ANNOTATION_LIMIT);
+    assert.strictEqual(
+      lines[GITHUB_ANNOTATION_LIMIT],
+      `note: 2 findings follow as text, not as annotations: GitHub shows ${GITHUB_ANNOTATION_LIMIT} annotations of a severity in one step`,
+    );
+    assert.deepStrictEqual(lines.slice(GITHUB_ANNOTATION_LIMIT + 1, GITHUB_ANNOTATION_LIMIT + 3), [
+      'docs/a.dita:11: error: Referenced topic not found: b.dita [missing-reference]',
+      'docs/a.dita:12: error: Referenced topic not found: b.dita [missing-reference]',
+    ]);
+    assert.strictEqual(lines[lines.length - 1], '12 issues: 12 errors');
+  });
+
+  it('counts the ten per severity, so warnings are not crowded out by errors', () => {
+    const warn = (line: number): Finding => finding({ line, severity: 'warning', category: 'unreferenced-link', message: 'Link target is not referenced in any map: b.dita' });
+    const findings = [...Array.from({ length: 11 }, (_, i) => finding({ line: i + 1 })), ...[20, 21, 22].map(warn)];
+    const lines = formatGithub(result(findings), repo);
+    assert.strictEqual(lines.filter((line) => line.startsWith('::error ')).length, GITHUB_ANNOTATION_LIMIT);
+    assert.strictEqual(lines.filter((line) => line.startsWith('::warning ')).length, 3);
+    assert.ok(lines.includes('note: 1 finding follows as text, not as annotations: GitHub shows 10 annotations of a severity in one step'), lines.join('\n'));
   });
 });
 

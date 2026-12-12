@@ -1,4 +1,4 @@
-import type { CheckResult } from './check';
+import type { CheckResult, Finding } from './check';
 
 /** What the baseline did to a result: how many findings it covered and how many entries of it no longer occur. */
 export interface BaselineSummary {
@@ -9,8 +9,12 @@ export interface BaselineSummary {
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
 /** One line per finding, in the form editors and CI systems pick up: file:line: severity: message. */
+export function findingLine(f: Finding): string {
+  return `${f.file}:${f.line}: ${f.severity}: ${f.message} [${f.category}]`;
+}
+
 function findingLines(result: CheckResult): string[] {
-  return result.findings.map((f) => `${f.file}:${f.line}: ${f.severity}: ${f.message} [${f.category}]`);
+  return result.findings.map(findingLine);
 }
 
 /**

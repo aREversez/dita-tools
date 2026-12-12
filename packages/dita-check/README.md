@@ -128,7 +128,7 @@ severity `info` never fail a build.
 | --- | --- |
 | `text` (default) | One line per finding, `file:line: severity: message [category]`, then a count. Editors and most CI systems can link such lines. |
 | `json` | The data, as [described below](#--json). |
-| `github` | GitHub annotations: one `::error`, `::warning` or `::notice` command per finding, then the count. |
+| `github` | GitHub annotations: one `::error`, `::warning` or `::notice` command per finding, ten of each severity, then the count. GitHub shows no more than ten annotations of a severity in one step, so the findings beyond that follow as text lines, after a note that says why. |
 | `gitlab` | GitLab's Code Quality report, a JSON array. |
 
 `--output <file>` writes the report of `json` or `gitlab` to a file and prints the text report to stdout, so a job can

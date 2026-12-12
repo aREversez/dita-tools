@@ -6,7 +6,7 @@
 import { createHash } from 'node:crypto';
 import { isAbsolute, join, relative, sep } from 'node:path';
 import type { CheckResult, Finding } from './check';
-import { summaryLines, type BaselineSummary } from './format';
+import { findingLine, summaryLines, type BaselineSummary } from './format';
 
 /** A path as the CI system wants it: relative to `base`, with "/" and no "./"; the path under the root when that is outside `base`. */
 function projectPath(result: CheckResult, finding: Finding, base: string): string {
@@ -22,15 +22,38 @@ const escapeProperty = (s: string): string => escapeData(s).replace(/:/g, '%3A')
 const GITHUB_LEVEL = { error: 'error', warning: 'warning', info: 'notice' } as const;
 
 /**
- * GitHub workflow commands, one annotation per finding, then the summary and notes of the text report. The
- * findings are not repeated as text: an annotation already shows in the job log.
+ * How many annotations GitHub shows of one severity in a step (ten each of error and warning); it drops the rest
+ * without a word, so the findings beyond this are printed as text lines instead of being lost.
+ */
+export const GITHUB_ANNOTATION_LIMIT = 10;
+
+/**
+ * GitHub workflow commands, then the summary and notes of the text report. At most `GITHUB_ANNOTATION_LIMIT`
+ * findings of a severity become annotations: a repository with more than that would otherwise show the first
+ * few and hide the rest, so the findings the annotations cannot carry follow as the text lines of the text
+ * report, with a note that says why.
  */
 export function formatGithub(result: CheckResult, where: { base: string }, baseline?: BaselineSummary): string[] {
-  const annotations = result.findings.map(
-    (f) =>
+  const annotated: string[] = [];
+  const asText: string[] = [];
+  const perLevel = new Map<Finding['severity'], number>();
+  for (const f of result.findings) {
+    const ofThisSeverity = (perLevel.get(f.severity) ?? 0) + 1;
+    perLevel.set(f.severity, ofThisSeverity);
+    if (ofThisSeverity > GITHUB_ANNOTATION_LIMIT) {
+      asText.push(findingLine(f));
+      continue;
+    }
+    annotated.push(
       `::${GITHUB_LEVEL[f.severity]} file=${escapeProperty(projectPath(result, f, where.base))},line=${f.line},title=${escapeProperty(f.category)}::${escapeData(f.message)}`,
-  );
-  return [...annotations, ...summaryLines(result, baseline)];
+    );
+  }
+  const one = asText.length === 1;
+  const note =
+    asText.length === 0
+      ? []
+      : [`note: ${asText.length} finding${one ? ' follows' : 's follow'} as text, not as annotations: GitHub shows ${GITHUB_ANNOTATION_LIMIT} annotations of a severity in one step`];
+  return [...annotated, ...note, ...asText, ...summaryLines(result, baseline)];
 }
 
 const GITLAB_SEVERITY = { error: 'major', warning: 'minor', info: 'info' } as const;
