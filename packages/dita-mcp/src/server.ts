@@ -3,17 +3,20 @@
 // error with its message, not a dead server: the next call still works.
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { IssueCategory } from '@dita-viewer/core';
 import { z } from 'zod';
 import { checkProject } from './check';
 import type { Config } from './config';
-import { keyLookup } from './keys';
+import { keyLookup, listKeys } from './keys';
+import { mapOutline } from './mapOutline';
 import { DEFAULT_LIMIT, MAX_LIMIT } from './paging';
+import { refsOf } from './refsOf';
 import { renamePreview } from './rename';
 import { findUnreferenced } from './unreferenced';
 import { whereUsed } from './whereUsed';
 import type { ScopeArgs } from './project';
 
-export const TOOL_NAMES = ['check', 'where_used', 'unreferenced', 'key_lookup', 'rename_preview'] as const;
+export const TOOL_NAMES = ['check', 'where_used', 'refs_of', 'unreferenced', 'map_outline', 'key_lookup', 'list_keys', 'rename_preview'] as const;
 
 export interface ServerOptions {
   /** Where the server was started; a path in a call that is not absolute is read from here. */
@@ -61,11 +64,30 @@ export function createServer(options: ServerOptions): McpServer {
     {
       title: 'Check a DITA project',
       description:
-        'Run the completeness checks of @dita-viewer/core on the project\'s maps and everything they reach: broken references, undefined keys, duplicate ids and keys, unreferenced links and the rest. Returns findings with file, line, severity, category and message, one page at a time. Read-only.',
-      inputSchema: { root: rootArg, maps: mapsArg, ditaval: ditavalArg, offset: offsetArg, limit: limitArg },
+        'Run the completeness checks of @dita-viewer/core on the project\'s maps and everything they reach: broken references, undefined keys, duplicate ids and keys, unreferenced links and the rest. Returns findings with file, line, severity, category and message, filtered and paged. Read-only.',
+      inputSchema: {
+        root: rootArg,
+        maps: mapsArg,
+        ditaval: ditavalArg,
+        severity: z
+          .enum(['error', 'warning', 'info'])
+          .optional()
+          .describe('Keep findings at least this severe: "error" for errors only, "warning" for warnings and errors. Default: everything.'),
+        category: z.string().min(1).optional().describe('Keep one category, as the findings spell it (for example "missing-reference").'),
+        filePrefix: z.string().min(1).optional().describe('Keep findings under a file or folder, relative to the root (for example "docs/admin").'),
+        offset: offsetArg,
+        limit: limitArg,
+      },
       annotations: readOnly,
     },
-    (args) => call(() => checkProject({ ...scopeOf(args, options), offset: args.offset, limit: args.limit }, options.config, options.cwd)),
+    (args) =>
+      call(() =>
+        checkProject(
+          { ...scopeOf(args, options), severity: args.severity, category: args.category as IssueCategory | undefined, filePrefix: args.filePrefix, offset: args.offset, limit: args.limit },
+          options.config,
+          options.cwd,
+        ),
+      ),
   );
 
   server.registerTool(
@@ -78,6 +100,18 @@ export function createServer(options: ServerOptions): McpServer {
       annotations: readOnly,
     },
     (args) => call(() => whereUsed({ ...scopeOf(args, options), file: args.file, offset: args.offset, limit: args.limit }, options.config, options.cwd)),
+  );
+
+  server.registerTool(
+    'refs_of',
+    {
+      title: 'Show what a file points at',
+      description:
+        'The references one file makes -- topicrefs, maprefs, keyrefs, conrefs, images, links -- with the line of each, where it lands and how it was written (href, keyref, conref, conkeyref). The other direction of where_used: what this file depends on. Read-only.',
+      inputSchema: { file: z.string().min(1).describe('The file to ask about, relative to the root.'), root: rootArg, maps: mapsArg, ditaval: ditavalArg, offset: offsetArg, limit: limitArg },
+      annotations: readOnly,
+    },
+    (args) => call(() => refsOf({ ...scopeOf(args, options), file: args.file, offset: args.offset, limit: args.limit }, options.config, options.cwd)),
   );
 
   server.registerTool(
@@ -133,6 +167,37 @@ export function createServer(options: ServerOptions): McpServer {
       annotations: readOnly,
     },
     (args) => call(() => keyLookup({ ...args, root: args.root ?? options.defaults.root, ditaval: args.ditaval }, options.config, options.cwd)),
+  );
+
+  server.registerTool(
+    'map_outline',
+    {
+      title: 'Show what a map contains',
+      description:
+        'The navigation elements of the project\'s maps in crawl order -- topicrefs, maprefs, keydefs and the rest -- each with the map file, line, target or key, and whether it carries its own navigation title. The place to start when the project is unfamiliar. Read-only.',
+      inputSchema: { root: rootArg, maps: mapsArg, ditaval: ditavalArg, offset: offsetArg, limit: limitArg },
+      annotations: readOnly,
+    },
+    (args) => call(() => mapOutline({ ...scopeOf(args, options), offset: args.offset, limit: args.limit }, options.config, options.cwd)),
+  );
+
+  server.registerTool(
+    'list_keys',
+    {
+      title: 'List the keys of a map',
+      description:
+        'List the definitions of one map\'s key space, sorted by key and scope, with the qualified names, the scope each lives in and its target. The discovery step before key_lookup, which needs the exact name. Read-only.',
+      inputSchema: {
+        map: z.string().min(1).optional().describe('The map whose key space to read, relative to the root. Default: the only map of dita-check.json, if it lists one.'),
+        root: rootArg,
+        ditaval: ditavalArg,
+        prefix: z.string().min(1).optional().describe('Keep only keys, or qualified names, that start with this.'),
+        offset: offsetArg,
+        limit: limitArg,
+      },
+      annotations: readOnly,
+    },
+    (args) => call(() => listKeys({ ...args, root: args.root ?? options.defaults.root }, options.config, options.cwd)),
   );
 
   server.registerTool(

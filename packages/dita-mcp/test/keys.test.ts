@@ -1,6 +1,6 @@
 import * as assert from 'node:assert';
 import { join } from 'node:path';
-import { keyLookup } from '../src/keys';
+import { keyLookup, listKeys } from '../src/keys';
 import { fixture, projectConfig, projectDir } from './fixtures';
 
 describe('the key lookup tool', () => {
@@ -48,13 +48,39 @@ describe('the key lookup tool', () => {
       assert.strictEqual(result.undefinedUses, 0);
     });
 
-    it('is not defined by its bare name, and the definition is listed with the scope that hides it', async () => {
+    it('is defined by its bare name only inside its scope, and the definition is listed with the scope that hides it', async () => {
       const result = await keyLookup({ key: 'name', map: 'guide.ditamap', root }, undefined, process.cwd());
       assert.strictEqual(result.defined, false, 'the bare name is undefined outside the scope, as core reports');
       assert.strictEqual(result.definitions.length, 1);
       assert.deepStrictEqual(result.definitions[0].scopes, ['p']);
       assert.deepStrictEqual(result.uses.items.map((u) => [u.file, u.line]), [['uses.dita', 6]]);
       assert.strictEqual(result.undefinedUses, 1);
+    });
+  });
+
+  describe('the list of the keys of a map', () => {
+    it('lists every definition with its target, sorted by key', async () => {
+      const result = await listKeys({}, projectConfig(), projectDir);
+      assert.strictEqual(result.map, 'guide.ditamap');
+      assert.deepStrictEqual(result.keys.items.map((k) => [k.key, k.file, k.target]), [['usage-topic', 'keys.ditamap', 'usage.dita']]);
+    });
+
+    it('filters by prefix, on the bare name or on a qualified one', async () => {
+      assert.strictEqual((await listKeys({ prefix: 'usage' }, projectConfig(), projectDir)).keys.total, 1);
+      assert.strictEqual((await listKeys({ prefix: 'nope' }, projectConfig(), projectDir)).keys.total, 0);
+      const scoped = await listKeys({ prefix: 'p.', map: 'guide.ditamap', root: fixture('scoped') }, undefined, process.cwd());
+      assert.deepStrictEqual(scoped.keys.items.map((k) => [k.key, k.qualified, k.scopes]), [['name', ['name', 'p.name'], ['p']]]);
+    });
+
+    it('pages the list', async () => {
+      const result = await listKeys({ limit: 1 }, projectConfig(), projectDir);
+      assert.strictEqual(result.keys.total, 1);
+      assert.strictEqual(result.keys.hasMore, false);
+    });
+
+    it('needs the map when the config lists several', async () => {
+      const config = { ...projectConfig(), maps: projectConfig().maps?.concat([{ map: join(projectDir, 'keys.ditamap') }]) };
+      await assert.rejects(listKeys({}, config, projectDir), /several maps/);
     });
   });
 });

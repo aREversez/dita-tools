@@ -6,8 +6,11 @@ has while editing documentation:
 
 - `check` -- what is broken in the project?
 - `where_used` -- what points at this file, before I change or delete it?
+- `refs_of` -- what does this file point at?
 - `unreferenced` -- which files does no map include?
+- `map_outline` -- what is in this map?
 - `key_lookup` -- what does this key mean in this map, and where is it used?
+- `list_keys` -- which keys does this map define?
 - `rename_preview` -- what would a rename change, and exactly where?
 
 Every tool is **read-only**. The server opens files and crawls maps; it never writes, moves or deletes
@@ -77,7 +80,14 @@ references, undefined keys, duplicate ids and keys, unreferenced links and the r
 ```
 
 Answers `{ root, maps, findings, refused }`, where each finding has `file`, `line`, `severity`, `category` and
-`message`.
+`message`. Three filters narrow the run before it is paged, so `total` counts what was asked for:
+
+```json
+{ "severity": "error", "category": "missing-reference", "filePrefix": "docs/admin" }
+```
+
+`severity` is a floor (`"warning"` keeps warnings and errors), `category` is one category as the findings spell
+it, and `filePrefix` keeps findings under a file or folder of the root.
 
 ### `where_used`
 
@@ -88,6 +98,26 @@ Answers `{ root, maps, findings, refused }`, where each finding has `file`, `lin
 Answers `{ root, maps, file, exists, known, kind, reachable, uses }`. Each use has the `file` and `line` that
 hold the reference, the `href` as written, the `kind` of reference (`topicref`, `keydef`, `xref`, `conref`, ...)
 and `via` (`href`, `keyref`, `conref`, `conkeyref`). `reachable` is false when no root map reaches the file.
+
+### `refs_of`
+
+```json
+{ "file": "docs/guide.ditamap" }
+```
+
+The other direction: the references this file makes. Answers `{ root, maps, file, exists, known, kind, refs }`,
+each reference with its `line`, the `href` as written, the `to` it lands on (relative to the root), its `kind`
+and `via`. `to` is absent for a same-file `#id` and for a URL, which `remote` reports.
+
+### `map_outline`
+
+```json
+{ "maps": ["docs/guide.ditamap"] }
+```
+
+The navigation elements of the maps and the maps they reference, in crawl order: each with its `file`, `line`,
+`tag`, the `href` or `keyref` it points at, and whether it carries its own navigation title. Core's crawl gives
+these flat, so this is a list and not an indented tree -- the file and line say where each one sits.
 
 ### `unreferenced`
 
@@ -116,6 +146,16 @@ definitions, uses, undefinedUses }`:
   only lives inside a scope is still listed, with its `scopes`, so a near miss is visible instead of silent;
 - `uses` lists every place the key is written, with `file`, `line`, the value and the attribute;
 - `undefinedUses` counts the uses that match no definition, which core decides in the scope the use sits in.
+
+### `list_keys`
+
+```json
+{ "map": "docs/guide.ditamap", "prefix": "product-" }
+```
+
+Every definition of one map's key space, sorted by key and scope, with the same fields as a definition in
+`key_lookup`. It is the discovery step before `key_lookup`, which needs the exact name; `prefix` keeps keys, or
+qualified names, that start with it.
 
 ### `rename_preview`
 

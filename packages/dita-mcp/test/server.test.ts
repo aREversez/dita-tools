@@ -32,7 +32,7 @@ describe('the server over stdio', () => {
     return { isError: answer.isError === true, body: answer.isError === true ? text : JSON.parse(text) };
   };
 
-  it('offers its five tools, every one of them read-only', async () => {
+  it('offers its eight tools, every one of them read-only', async () => {
     const { tools } = await client.listTools();
     assert.deepStrictEqual(tools.map((t) => t.name).sort(), [...TOOL_NAMES].sort());
     for (const tool of tools) {
@@ -54,6 +54,20 @@ describe('the server over stdio', () => {
     const result = body as { findings: { total: number; items: Array<{ category: string }> } };
     assert.ok(result.findings.total > 0);
     assert.ok(result.findings.items.some((f) => f.category === 'missing-reference'));
+  });
+
+  it('takes the filters and the outline through the protocol, not only in the library', async () => {
+    const errors = await call('check', { severity: 'error' });
+    assert.strictEqual((errors.body as { findings: { total: number } }).findings.total, 1);
+
+    const outline = await call('map_outline', {});
+    assert.strictEqual((outline.body as { entries: { total: number } }).entries.total, 5);
+
+    const keys = await call('list_keys', { prefix: 'usage' });
+    assert.deepStrictEqual((keys.body as { keys: { items: Array<{ key: string }> } }).keys.items.map((k) => k.key), ['usage-topic']);
+
+    const refs = await call('refs_of', { file: 'guide.ditamap' });
+    assert.strictEqual((refs.body as { refs: { total: number } }).refs.total, 4);
   });
 
   it('reports a bad call as a tool error and stays usable', async () => {

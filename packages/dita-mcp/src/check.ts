@@ -192,9 +192,17 @@ async function checkMapsIn(entries: readonly MapEntry[], options: { root?: strin
 }
 
 export interface CheckToolArgs extends ScopeArgs {
+  /** The least severe finding to keep: "error" keeps errors only, "warning" keeps warnings and errors. */
+  severity?: Severity;
+  /** A category to keep, e.g. "missing-reference"; a category nothing has keeps nothing. */
+  category?: IssueCategory;
+  /** A file or folder to keep findings under, relative to the root. */
+  filePrefix?: string;
   offset?: number;
   limit?: number;
 }
+
+const SEVERITY_RANK: Record<Severity, number> = { info: 0, warning: 1, error: 2 };
 
 export interface CheckToolResult {
   /** Absolute. */
@@ -206,9 +214,20 @@ export interface CheckToolResult {
   refused: string[];
 }
 
-/** The `check` tool: the project's maps, checked with the switches of its dita-check.json, as one page. */
+/** The `check` tool: the project's maps, checked with the switches of its dita-check.json, filtered and paged. */
 export async function checkProject(args: CheckToolArgs, config: Config | undefined, cwd: string): Promise<CheckToolResult> {
   const scope = resolveScope(args, config, cwd);
   const result = await checkMaps(scope.entries, { root: scope.root, checks: config?.checks });
-  return { root: result.root, maps: result.maps, findings: pageOf(result.findings, args.offset, args.limit), refused: result.refused };
+
+  // "At least this severe", because an agent asking for errors does not want to ask again for the warnings of
+  // the same run; the page then counts what was asked for, not what was found.
+  const least = args.severity === undefined ? -1 : SEVERITY_RANK[args.severity];
+  const prefix = args.filePrefix?.replace(/\\/g, '/').replace(/^\.\//, '').replace(/\/+$/, '');
+  const kept = result.findings.filter(
+    (f) =>
+      (least < 0 || SEVERITY_RANK[f.severity] >= least) &&
+      (args.category === undefined || f.category === args.category) &&
+      (prefix === undefined || prefix === '' || f.file === prefix || f.file.startsWith(`${prefix}/`)),
+  );
+  return { root: result.root, maps: result.maps, findings: pageOf(kept, args.offset, args.limit), refused: result.refused };
 }

@@ -1,5 +1,6 @@
 import * as assert from 'node:assert';
 import { join } from 'node:path';
+import type { IssueCategory } from '@dita-viewer/core';
 import { checkMaps, checkProject } from '../src/check';
 import type { Config } from '../src/config';
 import { fixture, projectConfig, projectDir } from './fixtures';
@@ -50,5 +51,39 @@ describe('the check tool', () => {
 
   it('refuses a root that is not a folder', async () => {
     await assert.rejects(checkProject({ root: join(projectDir, 'guide.ditamap') }, undefined, projectDir), /not a folder/);
+  });
+
+  describe('filters', () => {
+    it('keeps findings at least as severe as asked, so that "errors" needs one call', async () => {
+      const errors = await checkProject({ severity: 'error' }, projectConfig(), projectDir);
+      assert.deepStrictEqual(errors.findings.items.map((f) => f.severity), ['error']);
+      const warnings = await checkProject({ severity: 'warning' }, projectConfig(), projectDir);
+      assert.deepStrictEqual(warnings.findings.items.map((f) => f.severity).sort(), ['error', 'warning']);
+    });
+
+    it('keeps one category', async () => {
+      const result = await checkProject({ category: 'missing-reference' }, projectConfig(), projectDir);
+      assert.deepStrictEqual(result.findings.items.map((f) => f.category), ['missing-reference']);
+      assert.strictEqual(result.findings.total, 1);
+    });
+
+    it('keeps findings under a file or folder prefix, relative to the root', async () => {
+      assert.strictEqual((await checkProject({ filePrefix: 'install.dita' }, projectConfig(), projectDir)).findings.total, 2);
+      assert.strictEqual((await checkProject({ filePrefix: 'images' }, projectConfig(), projectDir)).findings.total, 0);
+      assert.strictEqual((await checkProject({ filePrefix: '.\\install.dita' }, projectConfig(), projectDir)).findings.total, 2);
+    });
+
+    it('pages what the filters kept, so total is the filtered count', async () => {
+      const result = await checkProject({ severity: 'error', limit: 1 }, projectConfig(), projectDir);
+      assert.strictEqual(result.findings.total, 1);
+      assert.strictEqual(result.findings.hasMore, false);
+    });
+
+    it('keeps nothing for a category no finding has, instead of failing', async () => {
+      // A client may send any string; core's own union only names the categories it knows.
+      const result = await checkProject({ category: 'nope' as IssueCategory }, projectConfig(), projectDir);
+      assert.deepStrictEqual(result.findings.items, []);
+      assert.strictEqual(result.findings.total, 0);
+    });
   });
 });

@@ -6,14 +6,19 @@ All notable changes to `dita-mcp`.
 
 ### Added
 
-- An MCP server over stdio, `dita-mcp`, with five read-only tools:
+- An MCP server over stdio, `dita-mcp`, with eight read-only tools:
   - `check`: the completeness checks of `@dita-viewer/core` 1.2.0 on the project's maps, with the `checks` of
-    `dita-check.json`, paged.
+    `dita-check.json`, filtered by severity floor, category or file prefix, and paged.
   - `where_used`: the references that point at a file, from core's reference graph, with file, line, kind and
     how the reference was written, and whether a root map reaches the file.
+  - `refs_of`: the other direction -- the references one file makes, with the line of each, where it lands and
+    how it was written.
   - `unreferenced`: files no map and no topic they reach refers to, with core's include and exclude filters.
+  - `map_outline`: the navigation elements of the maps and the maps they reference, in crawl order, with file,
+    line, target or key and whether each carries its own navigation title.
   - `key_lookup`: the definitions of one key in one map's key space (scope, href, target, file, line) and the
     places it is used, including the uses that match no definition.
+  - `list_keys`: every definition of one map's key space, sorted by key and scope, with an optional prefix.
   - `rename_preview`: the text edits a rename would make, from core's `computeRefEdits`, with file, line, column
     and the old and new text. Nothing is written.
 - The project is whatever `dita-check.json` says (root, maps, per-map DITAVAL, checks), so an agent and a CI job
