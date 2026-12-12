@@ -157,7 +157,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: aREversez/dita-tools/packages/dita-check@v0.1.0
+      - uses: aREversez/dita-tools/packages/dita-check@dita-check-0.1.0
         with:
           version: 0.1.0
           maps: |
@@ -166,7 +166,8 @@ jobs:
           baseline: dita-check-baseline.json
 ```
 
-Inputs: `maps` (one per line; leave it out to take them from the config file), `config`, `root`, `ditaval`, `baseline`,
+The action is used by a tag of this repository, `dita-check-<version>`, which is also the tag that publishes that
+version to npm. Inputs: `maps` (one per line; leave it out to take them from the config file), `config`, `root`, `ditaval`, `baseline`,
 `fail-on`, `working-directory` and `version`. They are passed to the command as arguments, never as script text.
 Without the action, `npx dita-check@0.1.0 docs/guide.ditamap --format github` does the same.
 
@@ -191,6 +192,14 @@ when it only moves to another line, so GitLab does not report it as fixed and ne
 
 Run `dita-check <map>` and let a non-zero exit code fail the job: 1 means the project has issues, 2 means the tool
 could not do its job. The text report is plain lines, and `--format json` is there for a script that wants the data.
+
+## Upgrading
+
+What `dita-check` reports comes from `@dita-viewer/core`, and a release pins one exact version of it, so what is
+found changes only when `dita-check` is released. [CHANGELOG.md](CHANGELOG.md) lists such a change under "Output",
+and only in a minor release, never in a patch release. Read that entry before you upgrade. If it says that a check
+now reports more (or less), run `--update-baseline` once after the upgrade and review the change to the baseline
+file in the same commit as the upgrade, so that the new findings are decided on and not silently absorbed.
 
 ## The read root
 

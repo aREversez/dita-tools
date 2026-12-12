@@ -22,4 +22,11 @@ describe('the README', () => {
     );
     assert.ok(named.length === CHECK_FLAGS.length);
   });
+
+  // The workflow that publishes runs for tags named dita-check-<version>, and a tag is what `uses:` takes as a ref.
+  it('names the action by a tag that the release workflow creates the pattern of', () => {
+    const refs = [...text.matchAll(/uses: aREversez\/dita-tools\/packages\/dita-check@(\S+)/g)].map((m) => m[1]);
+    assert.ok(refs.length > 0, 'the README shows no use of the action');
+    for (const ref of refs) assert.match(ref, /^dita-check-\d+\.\d+\.\d+$/);
+  });
 });
