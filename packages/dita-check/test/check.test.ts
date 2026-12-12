@@ -26,6 +26,14 @@ describe('check', () => {
     );
   });
 
+  it('reads a keyscope on the root element of a submap: a scoped key resolves, the bare name does not', async () => {
+    const r = await check(fixture('scoped-keys', 'guide.ditamap'), { root: fixture('scoped-keys') });
+    assert.deepStrictEqual(
+      r.findings.filter((f) => f.category === 'undefined-key').map((f) => `${f.file}:${f.line}`),
+      ['uses.dita:7'],
+    );
+  });
+
   it('reports a topic id used by two files, which the core defaults leave off', async () => {
     const r = await check(fixture('duplicate-id', 'guide.ditamap'), { root: fixture('duplicate-id') });
     assert.ok(
