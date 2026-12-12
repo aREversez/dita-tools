@@ -58,7 +58,8 @@ file `--config` names:
     "docs/guide.ditamap",
     { "map": "docs/admin.ditamap", "ditaval": "docs/admin.ditaval" }
   ],
-  "checks": { "reportUnreferencedLinks": false, "reportMultipleRefs": true }
+  "checks": { "reportUnreferencedLinks": false, "reportMultipleRefs": true },
+  "orphans": { "ignore": ["docs/templates"] }
 }
 ```
 
@@ -69,6 +70,7 @@ file `--config` names:
 | `baseline` | A baseline file; see [The baseline](#the-baseline). |
 | `maps` | A path, or an object with a `map` and the `ditaval` that applies to it. |
 | `checks` | `true` or `false` per check; what is not named keeps its default. |
+| `orphans` | `true`, or an object with `ignore`: look for topics no map reaches; see [Topics no map reaches](#topics-no-map-reaches). Off unless set. |
 
 Paths are relative to the folder of the config file. The names under `checks` are the ones `@dita-viewer/core` uses: `batchValidate`, `checkNonDita`, `includeRemote`, `reportOutsideMapFolder`, `reportUnreferencedLinks`,
 `reportMultipleRefs`, `checkDuplicateTopicIds`, `reportDuplicateKeys`, `reportUnreferencedKeys`,
@@ -80,6 +82,26 @@ with 2 and names the file and the key, because a typo would otherwise leave a ch
 
 The command line wins over the file, and the file over the defaults: `--fail-on`, `--root` and `--config` override
 what the file says, and maps on the command line **replace** the file's list (they are not added to it).
+
+## Topics no map reaches
+
+The checks start from the maps, so a `.dita` file that no map lists and nothing links to is never looked at: it does
+not build, and nobody notices that it went stale. With `"orphans"` in `dita-check.json`, `dita-check` also searches the
+root for such files and reports each as a warning, category `unreferenced-file`, on line 1:
+
+```
+docs/old/stale.dita:1: warning: File is not reached from the maps that were checked: no map lists it and no reached file links to it [unreferenced-file]
+```
+
+`"orphans": true` searches everything under the root. `"orphans": { "ignore": ["docs/templates", "docs/draft.dita"] }`
+leaves out files, and folders with everything under them, that are meant to stay out of every map; the paths are
+relative to the config file.
+
+- A file counts as reached when a map lists it, a reached file links to it or a key definition names it, whether or
+  not it is in the build: a topic that a DITAVAL leaves out of one map is not an orphan.
+- Only `.dita` files are searched. Folders whose name starts with a dot, `node_modules` and symbolic links are skipped.
+- "Reached" means by the maps of this run. With several maps in one run, a file that any of them reaches is reached; a
+  file that only a map you did not name uses is reported.
 
 ## The baseline
 

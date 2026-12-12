@@ -10,6 +10,17 @@ never in a patch release. A project that keeps a baseline should read that entry
 
 Until 1.0.0 a minor release may also change the command line or the config file; the entry says so under "Changed".
 
+## Unreleased
+
+### Added
+
+- `"orphans"` in `dita-check.json`: reports the `.dita` files under the root that no map reaches, as `unreferenced-file`
+  warnings, with an `ignore` list for files and folders that are meant to stay unlisted. Off unless the file asks.
+
+### Output
+
+- A new category, `unreferenced-file`, appears only when `"orphans"` is set; nothing else that is reported changes.
+
 ## 0.1.0 - 2026-12-12
 
 ### Added
