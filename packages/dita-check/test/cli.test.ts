@@ -372,4 +372,20 @@ describe('dita-check', () => {
       }
     });
   });
+
+  it('reports the topics no map reaches when dita-check.json asks for it, and leaves out what it ignores', () => {
+    const dir = fixture('orphans');
+    const r = runIn(dir);
+    assert.strictEqual(r.code, 0, 'a warning does not fail the build');
+    assert.match(r.stdout, /^stale\.dita:1: warning: File is not reached from the maps that were checked.* \[unreferenced-file\]$/m);
+    assert.doesNotMatch(r.stdout, /templates/);
+    assert.match(r.stdout, /^1 issue: 1 warning$/m);
+    assert.strictEqual(runIn(dir, '--fail-on', 'warning').code, 1);
+  });
+
+  it('does not look for them without the setting', () => {
+    const r = run(fixture('orphans', 'guide.ditamap'), '--root', fixture('orphans'));
+    assert.strictEqual(r.code, 0);
+    assert.strictEqual(r.stdout.trim(), 'no issues');
+  });
 });

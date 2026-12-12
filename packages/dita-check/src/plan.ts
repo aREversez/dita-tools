@@ -3,12 +3,15 @@ import { UsageError } from './args';
 import type { ChecksOverride, MapEntry } from './check';
 import type { Config } from './config';
 import type { FailOn } from './exitCodes';
+import type { OrphanOptions } from './orphans';
 
 export interface Plan {
   entries: MapEntry[];
   root?: string;
   failOn: FailOn;
   checks?: ChecksOverride;
+  /** Look for files no map reaches. */
+  orphans?: OrphanOptions;
   /** As given on the command line (relative to where it runs) or absolute from the config file. */
   baseline?: string;
   updateBaseline: boolean;
@@ -32,6 +35,7 @@ export function plan(args: Args, config: Config | undefined): Plan {
     root: args.root ?? config?.root,
     failOn: args.failOn ?? config?.failOn ?? 'error',
     checks: config?.checks,
+    ...(config?.orphans === undefined ? {} : { orphans: config.orphans }),
     baseline,
     updateBaseline: args.updateBaseline,
   };

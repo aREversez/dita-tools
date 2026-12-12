@@ -57,7 +57,7 @@ async function main(argv: string[]): Promise<number> {
   // Read before the check, so that a missing or wrong baseline fails at once and not after a long run.
   const baseline = baselineFile !== undefined && !run.updateBaseline ? readBaseline(baselineFile) : undefined;
 
-  const result = await checkMaps(run.entries, { root: run.root, checks: run.checks });
+  const result = await checkMaps(run.entries, { root: run.root, checks: run.checks, orphans: run.orphans });
 
   if (run.updateBaseline && baselineFile !== undefined) {
     const written = createBaseline(result.findings);

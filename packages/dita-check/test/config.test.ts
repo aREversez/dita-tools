@@ -56,6 +56,10 @@ describe('parseConfig', () => {
     it('a check it does not know, and lists the ones it does', () => rejects({ checks: { reportMultipleRef: true } }, /unknown check "reportMultipleRef".*reportMultipleRefs/));
     it('a check that is not true or false', () => rejects({ checks: { reportMultipleRefs: 'yes' } }, /reportMultipleRefs.*true or false/));
     it('useDitaval, and says why', () => rejects({ checks: { useDitaval: true } }, /useDitaval.*DITAVAL/));
+    it('orphans that is not a boolean or an object', () => rejects({ orphans: 'yes' }, /orphans must be true, false or an object/));
+    it('an orphans key it does not know, and lists the ones it does', () => rejects({ orphans: { ingore: [] } }, /orphans: unknown key "ingore" \(known: ignore\)/));
+    it('an orphans.ignore that is not a list', () => rejects({ orphans: { ignore: 'templates' } }, /orphans\.ignore must be a list/));
+    it('an orphans.ignore entry that is not a path', () => rejects({ orphans: { ignore: ['a', 3] } }, /orphans\.ignore\[1\] must be a path/));
   });
 });
 
@@ -78,5 +82,20 @@ describe('findConfig and loadConfig', () => {
     assert.throws(() => loadConfig(join(tmp, 'absent.json')), /absent\.json/);
     writeFileSync(join(tmp, 'bad.json'), 'nope');
     assert.throws(() => loadConfig(join(tmp, 'bad.json')), (e: unknown) => e instanceof ConfigError && /bad\.json/.test(e.message));
+  });
+});
+
+describe('parseConfig: orphans', () => {
+  it('takes true as "look, with no exceptions", and false or nothing as "do not look"', () => {
+    assert.deepStrictEqual(parse({ orphans: true }).orphans, { ignore: [] });
+    assert.strictEqual(parse({ orphans: false }).orphans, undefined);
+    assert.strictEqual(parse({}).orphans, undefined);
+  });
+
+  it('resolves the ignored paths against the folder of the file', () => {
+    assert.deepStrictEqual(parse({ orphans: { ignore: ['templates', '../shared/x.dita'] } }).orphans, {
+      ignore: [resolve('/work/repo/ci/templates'), resolve('/work/repo/shared/x.dita')],
+    });
+    assert.deepStrictEqual(parse({ orphans: {} }).orphans, { ignore: [] });
   });
 });
