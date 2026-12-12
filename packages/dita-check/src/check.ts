@@ -18,6 +18,7 @@ import {
 import { nodePlatform } from '@dita-viewer/core/node';
 import { readCrawlFilter } from './ditaval';
 import type { Severity } from './exitCodes';
+import { byCode } from './order';
 import { reportPath } from './paths';
 import { enforceRoots } from './readBoundary';
 import { findRoot } from './root';
@@ -92,9 +93,6 @@ export function completenessOptions(checks: ChecksOverride | undefined, ditavalF
  * only its DOCTYPE to say what it is would be refused.
  */
 const OTHER_MAP_ROOTS = new Set(['subjectScheme', 'learningMap', 'learningBookmap']);
-
-/** By character code: localeCompare follows the language of the machine, which orders Chinese names differently. */
-const byCode = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 export interface MapEntry {
   map: string;
