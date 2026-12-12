@@ -8,7 +8,8 @@ reaches, and exits with a code a CI job can act on.
 > `node packages/dita-check/dist/cli.js`). Node 20 or later.
 
 ```
-dita-check [<map>...] [--config <file>] [--root <dir>] [--ditaval <file>] [--fail-on error|warning] [--json]
+dita-check [<map>...] [--config <file>] [--root <dir>] [--ditaval <file>] [--fail-on error|warning]
+            [--baseline <file> [--update-baseline]] [--json]
 ```
 
 ```
@@ -48,6 +49,7 @@ file `--config` names:
 {
   "root": "..",
   "failOn": "warning",
+  "baseline": "dita-check-baseline.json",
   "maps": [
     "docs/guide.ditamap",
     { "map": "docs/admin.ditamap", "ditaval": "docs/admin.ditaval" }
@@ -60,6 +62,7 @@ file `--config` names:
 | --- | --- |
 | `root` | What may be read; see below. |
 | `failOn` | `"error"` (default) or `"warning"`. |
+| `baseline` | A baseline file; see [The baseline](#the-baseline). |
 | `maps` | A path, or an object with a `map` and the `ditaval` that applies to it. |
 | `checks` | `true` or `false` per check; what is not named keeps its default. |
 
@@ -74,13 +77,45 @@ with 2 and names the file and the key, because a typo would otherwise leave a ch
 The command line wins over the file, and the file over the defaults: `--fail-on`, `--root` and `--config` override
 what the file says, and maps on the command line **replace** the file's list (they are not added to it).
 
+## The baseline
+
+A project that already has issues can still use the check from today: record what is there, and fail only on what
+is new.
+
+```
+dita-check docs/guide.ditamap --baseline dita-check-baseline.json --update-baseline   # once, and commit the file
+dita-check docs/guide.ditamap --baseline dita-check-baseline.json                     # in CI, from then on
+```
+
+or put `"baseline": "dita-check-baseline.json"` in the config file (relative to it; `--baseline` overrides it).
+With a baseline the report lists only the new findings, and says what it left out:
+
+```
+docs/new.dita:7: error: Referenced topic not found: gone.dita [missing-reference]
+1 new issue: 1 error
+note: 41 known issues are in the baseline
+```
+
+- **What makes a finding "known":** the same file, the same category and the same message. The line does not count,
+  so an old finding that moves because someone edited above it stays old, and neither does the severity. A finding
+  that occurs several times in a file is counted: if it occurs more often than the baseline says, the occurrences on
+  the later lines are the new ones. An old finding in a file that was renamed is new; run `--update-baseline`
+  after a rename.
+- **The file:** one entry per line, sorted, with no line numbers, so refreshing it after an unrelated edit changes
+  nothing and a real change shows in a review. It is JSON; commit it.
+- **Clean-up:** when issues are fixed, the baseline still lists them and the report says so (`note: 3 known issues in
+  the baseline no longer occur`). `--update-baseline` rewrites the file from the current run, including findings of
+  every severity, and exits 0. Do that in the same commit as the fixes.
+- **A baseline that is missing is an error** (exit 2), not an empty baseline, so a mistyped path cannot make every old
+  issue look new, or a deleted file hide that the baseline is gone.
+
 ## Exit code
 
 | Code | Meaning |
 | --- | --- |
 | 0 | Nothing at or above the failing severity. |
 | 1 | The project has issues at or above it. |
-| 2 | The tool could not do its job: no such map, a folder given as the map or a file as `--root`, a file given as the map that is not a DITA map, a DITAVAL that is not one, is not well-formed or is outside the root, a config file that cannot be read or is wrong, maps in different repositories, no map at all, a wrong option. The reason is on stderr; stdout stays empty. |
+| 2 | The tool could not do its job: no such map, a folder given as the map or a file as `--root`, a file given as the map that is not a DITA map, a DITAVAL that is not one, is not well-formed or is outside the root, a config file or a baseline that cannot be read or is wrong, maps in different repositories, no map at all, a wrong option. The reason is on stderr; stdout stays empty. |
 
 `--fail-on error` (the default) fails on errors only; `--fail-on warning` fails on warnings too. Findings of
 severity `info` never fail a build.
@@ -110,9 +145,9 @@ Paths in every report are relative to the root and use `/`, on every operating s
 }
 ```
 
-`maps` are the maps that were checked, relative to the root. `line` starts at 1. Findings are sorted by file, line and category, comparing character codes, so the order does not depend on the
+`maps` are the maps that were checked, relative to the root. With a baseline, `findings` holds only the new ones, and a `baseline` key with `known` and `stale` counts comes after `maps`. `line` starts at 1. Findings are sorted by file, line and category, comparing character codes, so the order does not depend on the
 language of the machine.
 
 ## Not in this version
 
-No baseline and no CI annotations. They are the next steps of the plan.
+No CI annotations yet. They are the next step of the plan.
