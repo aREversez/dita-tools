@@ -1,0 +1,120 @@
+// What a key means in one map: where it is defined, in which key scope, at which target, and where it is
+// used. The map is part of the question because a key has no meaning outside one: the same name can mean two
+// files in two publications.
+
+import type { Config } from './config';
+import { crawlProject } from './crawl';
+import { byCode } from './order';
+import { pageOf, type Page } from './paging';
+import { reportPath } from './paths';
+import { resolveScope, type ScopeArgs } from './project';
+
+export interface KeyLookupArgs extends ScopeArgs {
+  /** The key name, as written in a `keyref`, a `conkeyref` or a map (a scoped key may be written `scope.name`). */
+  key: string;
+  /** The map whose key space is read; relative to the root. Default: the only map of the config, if it has one. */
+  map?: string;
+  offset?: number;
+  limit?: number;
+}
+
+export interface KeyDefinition {
+  key: string;
+  /** The names the definition answers to, with the prefixes of its key scopes. */
+  qualified: string[];
+  /** The key scope chains it lives in ('' is the root scope). */
+  scopes: string[];
+  /** The href as written, if the definition has one. */
+  href?: string;
+  /** What the href resolves to, relative to the root. */
+  target?: string;
+  /** Where the definition is, relative to the root. */
+  file: string;
+  /** 1-based. */
+  line: number;
+  format?: string;
+  /** True for a subject a subject scheme defines: the key names a classification value, not a file. */
+  subject?: boolean;
+}
+
+export interface KeyUseSite {
+  /** Relative to the root. */
+  file: string;
+  /** 1-based. */
+  line: number;
+  /** The attribute value as written (a keyref may carry a `/elementid`). */
+  value?: string;
+  attribute?: 'keyref' | 'conkeyref';
+  tag?: string;
+}
+
+export interface KeyLookupResult {
+  /** Absolute. */
+  root: string;
+  /** The map whose key space was read, relative to the root. */
+  map: string;
+  key: string;
+  defined: boolean;
+  definitions: KeyDefinition[];
+  /** Every place the key is written, whether or not it resolves. */
+  uses: Page<KeyUseSite>;
+  /** Uses that matched no definition (core's undefined-key finding). */
+  undefinedUses: number;
+}
+
+export async function keyLookup(args: KeyLookupArgs, config: Config | undefined, cwd: string): Promise<KeyLookupResult> {
+  const only = config?.maps?.length === 1 ? config.maps[0] : undefined;
+  if (args.map === undefined && only === undefined) {
+    throw new Error(config?.maps?.length ? 'the config lists several maps: name the one whose keys to read with "map"' : 'no map: name the map whose keys to read with "map"');
+  }
+  const scope = resolveScope(
+    {
+      root: args.root,
+      maps: [args.map ?? only!.map],
+      ditaval: args.ditaval ?? (args.map === undefined ? only!.ditaval : undefined),
+    },
+    config,
+    cwd,
+  );
+
+  const { crawl } = await crawlProject(scope);
+  const definitions = crawl.keyDefs
+    .filter((d) => d.key === args.key || d.qualified.includes(args.key))
+    .map((d): KeyDefinition => {
+      const definition: KeyDefinition = {
+        key: d.key,
+        qualified: [...d.qualified],
+        scopes: [...d.scopeIds],
+        file: reportPath(scope.root, d.file),
+        line: d.line,
+      };
+      if (d.href !== undefined) definition.href = d.href;
+      if (d.target !== undefined) definition.target = reportPath(scope.root, d.target);
+      if (d.format !== undefined) definition.format = d.format;
+      if (d.subject === true) definition.subject = true;
+      return definition;
+    });
+
+  const uses = crawl.keyUses
+    .filter((u) => u.key === args.key)
+    .map(
+      (u): KeyUseSite => ({
+        file: reportPath(scope.root, u.file),
+        line: u.line,
+        ...(u.value === undefined ? {} : { value: u.value }),
+        ...(u.attribute === undefined ? {} : { attribute: u.attribute }),
+        ...(u.tag === undefined ? {} : { tag: u.tag }),
+      }),
+    )
+    .sort((a, b) => byCode(a.file, b.file) || a.line - b.line || byCode(a.value ?? '', b.value ?? ''));
+
+  return {
+    root: scope.root,
+    map: reportPath(scope.root, scope.entries[0].map),
+    key: args.key,
+    defined: definitions.length > 0,
+    definitions,
+    uses: pageOf(uses, args.offset, args.limit),
+    undefinedUses: crawl.undefinedKeys.filter((u) => u.key === args.key).length,
+  };
+}

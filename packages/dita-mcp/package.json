@@ -1,0 +1,52 @@
+{
+  "name": "dita-mcp",
+  "version": "0.1.0",
+  "description": "An MCP server that answers questions about a DITA project: broken references, what uses a file, unreferenced files, what a key means, and what a rename would change. Read-only.",
+  "keywords": [
+    "dita",
+    "mcp",
+    "model-context-protocol",
+    "ai",
+    "documentation",
+    "xml"
+  ],
+  "homepage": "https://github.com/aREversez/dita-tools/tree/main/packages/dita-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/aREversez/dita-tools/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aREversez/dita-tools.git",
+    "directory": "packages/dita-mcp"
+  },
+  "license": "MIT",
+  "author": "aREversez",
+  "bin": {
+    "dita-mcp": "./dist/cli.js"
+  },
+  "exports": {
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md",
+    "!dist/**/*.map"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && tsc -p tsconfig.test.json && mocha --config .mocharc.json",
+    "prepublishOnly": "npm run build",
+    "check:pack": "node scripts/check-pack.cjs"
+  },
+  "dependencies": {
+    "@dita-viewer/core": "1.2.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

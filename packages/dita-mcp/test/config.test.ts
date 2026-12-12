@@ -1,0 +1,44 @@
+import * as assert from 'node:assert';
+import { resolve } from 'node:path';
+import { parseConfig } from '../src/config';
+
+const file = resolve('project', 'dita-check.json');
+const base = resolve('project');
+
+describe('dita-check.json', () => {
+  it('takes the root, the maps and a DITAVAL of one map, all made absolute against the file', () => {
+    const config = parseConfig(JSON.stringify({ root: '.', maps: [{ map: 'guide.ditamap', ditaval: 'admin.ditaval' }] }), file);
+    assert.strictEqual(config.root, base);
+    assert.deepStrictEqual(config.maps, [{ map: resolve(base, 'guide.ditamap'), ditaval: resolve(base, 'admin.ditaval') }]);
+  });
+
+  it('takes the switches of the checks, by the names of core', () => {
+    const config = parseConfig('{ "checks": { "reportUnreferencedLinks": false } }', file);
+    assert.deepStrictEqual(config.checks, { reportUnreferencedLinks: false });
+  });
+
+  it('accepts the keys that are dita-check\'s alone, which it does not use', () => {
+    const config = parseConfig('{ "failOn": "warning", "baseline": "baseline.json", "maps": ["a.ditamap"] }', file);
+    assert.deepStrictEqual(config.maps, [{ map: resolve(base, 'a.ditamap') }]);
+  });
+
+  it('refuses a key it does not know, so that a typo cannot leave a switch on that someone meant to turn off', () => {
+    for (const text of ['{ "failon": "warning" }', '{ "checks": { "reportUnreferencedLinks": false, "reportLinks": true } }']) {
+      assert.throws(() => parseConfig(text, file), /unknown/, text);
+    }
+    // A DITAVAL is applied when a map names one, so there is nothing for this switch to say.
+    assert.throws(() => parseConfig('{ "checks": { "useDitaval": true } }', file), /useDitaval cannot be set/);
+  });
+
+  it('refuses a value of the wrong shape', () => {
+    assert.throws(() => parseConfig('{ "maps": [] }', file), /maps is empty/);
+    assert.throws(() => parseConfig('{ "maps": [{}] }', file), /\.map is missing/);
+    assert.throws(() => parseConfig('{ "failOn": "info" }', file), /failOn/);
+    assert.throws(() => parseConfig('{ "checks": { "reportUnreferencedLinks": "no" } }', file), /true or false/);
+    assert.throws(() => parseConfig('[]', file), /must be an object/);
+  });
+
+  it('says which file is wrong', () => {
+    assert.throws(() => parseConfig('{', file), new RegExp(file.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  });
+});
