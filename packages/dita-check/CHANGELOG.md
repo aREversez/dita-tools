@@ -1,0 +1,33 @@
+# Changelog
+
+All notable changes to `dita-check`.
+
+Output: what `dita-check` reports comes from the completeness checks of `@dita-viewer/core`, at the exact version
+this package depends on. So what is reported changes only when `dita-check` is released: a new core, a check that is
+added or removed, a message that is reworded. Such a change is made in a minor release and listed here under "Output",
+never in a patch release. A project that keeps a baseline should read that entry before it upgrades, and run
+`--update-baseline` once it has.
+
+Until 1.0.0 a minor release may also change the command line or the config file; the entry says so under "Changed".
+
+## Unreleased
+
+### Added
+
+- `dita-check <map>...`: checks DITA maps and every map and topic they reach with the completeness checks of
+  `@dita-viewer/core` 1.2.0 (broken references, undefined keys, missing images, links to topics no map reaches and so
+  on), plus duplicate topic ids and duplicate keys. Exit code 0 when nothing is at or above the failing severity, 1
+  when something is, 2 when the tool could not do its job. `--fail-on error|warning` sets the severity.
+- The read root: the analysis reads only inside the repository the maps are in, or `--root`. A reference that leaves it
+  is reported as an error at the place that names it, and the files that were refused are listed.
+- Several maps in one run, crawled together except under different DITAVAL files, and `--ditaval`.
+- `dita-check.json`: `root`, `failOn`, `baseline`, `maps` (each with a DITAVAL of its own if it needs one) and
+  `checks`, which switch the checks of core on or off. It is read strictly.
+- Baselines: `--baseline <file>` fails only on findings that are not in it, and `--update-baseline` writes it.
+- `--format text|json|github|gitlab` and `--output <file>`: GitHub annotations (ten per severity, the rest as text)
+  and GitLab Code Quality reports.
+- A GitHub Action, `packages/dita-check/action.yml` in the repository.
+
+### Output
+
+- The first release: everything above is new.

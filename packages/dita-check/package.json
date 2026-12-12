@@ -1,23 +1,49 @@
 {
   "name": "dita-check",
   "version": "0.0.0",
-  "private": true,
   "description": "Fails a build when a DITA map has broken references, undefined keys or duplicate IDs.",
+  "keywords": [
+    "dita",
+    "dita-ot",
+    "ci",
+    "lint",
+    "documentation",
+    "xml"
+  ],
+  "homepage": "https://github.com/aREversez/dita-tools/tree/main/packages/dita-check#readme",
+  "bugs": {
+    "url": "https://github.com/aREversez/dita-tools/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aREversez/dita-tools.git",
+    "directory": "packages/dita-check"
+  },
   "license": "MIT",
+  "author": "aREversez",
   "bin": {
     "dita-check": "./dist/cli.js"
   },
+  "exports": {
+    "./package.json": "./package.json"
+  },
   "files": [
-    "dist"
+    "dist",
+    "CHANGELOG.md",
+    "!dist/**/*.map"
   ],
   "engines": {
     "node": ">=20"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "npm run build && tsc -p tsconfig.test.json && mocha --config .mocharc.json"
+    "test": "npm run build && tsc -p tsconfig.test.json && mocha --config .mocharc.json",
+    "prepublishOnly": "npm run build"
   },
   "dependencies": {
     "@dita-viewer/core": "1.2.0"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
