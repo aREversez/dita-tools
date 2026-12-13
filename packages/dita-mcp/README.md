@@ -51,7 +51,8 @@ the folder it was started in.
 
 `dita-mcp` reads the same `dita-check.json` as [`dita-check`](https://www.npmjs.com/package/dita-check): `root`,
 `maps` (each with an optional `ditaval`) and `checks`. An agent and a CI job then look at one project instead of
-two definitions of it. `failOn` and `baseline` are dita-check's; they are accepted and ignored here. The file is
+two definitions of it. `failOn`, `baseline` and `orphans` are dita-check's; they are accepted, checked for their shape and
+ignored here. The file is
 read strictly, as dita-check reads it: an unknown key or check name is an error, not a silent default.
 
 Precedence for a call: what the call names, then the command line, then `dita-check.json`, then the repository

@@ -3,8 +3,8 @@
 // asking questions and a CI job look at one project instead of two definitions of it.
 //
 // It is read the same way dita-check reads it: strictly, so a key or a check name it does not know is an error
-// and not ignored, because a typo would otherwise leave a check on that someone meant to turn off. "failOn" and
-// "baseline" are dita-check's alone; they are accepted and not used.
+// and not ignored, because a typo would otherwise leave a check on that someone meant to turn off. "failOn",
+// "baseline" and "orphans" are dita-check's alone; they are accepted, checked for their shape and not used.
 
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -25,8 +25,9 @@ export interface Config {
   checks?: ChecksOverride;
 }
 
-const TOP_LEVEL_KEYS = ['root', 'failOn', 'baseline', 'maps', 'checks'];
+const TOP_LEVEL_KEYS = ['root', 'failOn', 'baseline', 'maps', 'checks', 'orphans'];
 const MAP_KEYS = ['map', 'ditaval'];
+const ORPHAN_KEYS = ['ignore'];
 const FAIL_ON_VALUES = ['error', 'warning'];
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -109,6 +110,19 @@ export function parseConfig(text: string, file: string): Config {
       checks[name as keyof ChecksOverride] = value as boolean;
     }
     config.checks = checks;
+  }
+
+  // Not used here, but a file that dita-check refuses must not be accepted: the two read one project.
+  if (data.orphans !== undefined && typeof data.orphans !== 'boolean') {
+    const orphans = data.orphans;
+    if (!isObject(orphans)) return fail('orphans must be true, false or an object with "ignore"');
+    for (const key of Object.keys(orphans)) {
+      if (!ORPHAN_KEYS.includes(key)) fail(`orphans: unknown key "${key}" (known: ${ORPHAN_KEYS.join(', ')})`);
+    }
+    const ignore = orphans.ignore;
+    if (ignore !== undefined && (!Array.isArray(ignore) || ignore.some((p) => typeof p !== 'string' || p === ''))) {
+      fail('orphans.ignore must be a list of paths');
+    }
   }
   return config;
 }

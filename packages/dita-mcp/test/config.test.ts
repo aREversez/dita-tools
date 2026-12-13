@@ -22,6 +22,20 @@ describe('dita-check.json', () => {
     assert.deepStrictEqual(config.maps, [{ map: resolve(base, 'a.ditamap') }]);
   });
 
+  it('accepts "orphans", which only dita-check uses, so that one file serves the CI job and the agent', () => {
+    for (const orphans of ['true', 'false', '{}', '{ "ignore": ["templates", "draft.dita"] }']) {
+      const config = parseConfig(`{ "maps": ["a.ditamap"], "orphans": ${orphans} }`, file);
+      assert.deepStrictEqual(config.maps, [{ map: resolve(base, 'a.ditamap') }], orphans);
+    }
+  });
+
+  it('refuses an "orphans" that dita-check would refuse', () => {
+    assert.throws(() => parseConfig('{ "orphans": "yes" }', file), /orphans must be/);
+    assert.throws(() => parseConfig('{ "orphans": { "skip": [] } }', file), /orphans: unknown key "skip"/);
+    assert.throws(() => parseConfig('{ "orphans": { "ignore": "templates" } }', file), /orphans\.ignore must be a list/);
+    assert.throws(() => parseConfig('{ "orphans": { "ignore": [1] } }', file), /orphans\.ignore must be a list/);
+  });
+
   it('refuses a key it does not know, so that a typo cannot leave a switch on that someone meant to turn off', () => {
     for (const text of ['{ "failon": "warning" }', '{ "checks": { "reportUnreferencedLinks": false, "reportLinks": true } }']) {
       assert.throws(() => parseConfig(text, file), /unknown/, text);
