@@ -227,6 +227,12 @@ and only in a minor release, never in a patch release. Read that entry before yo
 now reports more (or less), run `--update-baseline` once after the upgrade and review the change to the baseline
 file in the same commit as the upgrade, so that the new findings are decided on and not silently absorbed.
 
+## File names
+
+A reference must spell a file name as it is on disk, on every system. Windows and macOS would open `Intro.dita`
+for `intro.dita`; `dita-check` reports it there as Linux does, as a missing file and as wrong capitalization, so
+that a check or a baseline run on your computer agrees with the one in CI.
+
 ## The read root
 
 A map can name a topic with `../../elsewhere/topic.dita`. So that the check never reads, or reports on, files that

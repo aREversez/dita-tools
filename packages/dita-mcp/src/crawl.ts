@@ -5,6 +5,7 @@
 import { analysisHostFromFileSystem, crawlMaps, setReadRoots, type CrawlResult, type DitavalFilter } from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
 import { readCrawlFilter } from './ditaval';
+import { asOnDisk, exactCase } from './exactCase';
 import { exclusive } from './exclusive';
 import type { Scope } from './project';
 import { enforceRoots, type Boundary } from './readBoundary';
@@ -33,23 +34,24 @@ export async function crawlProject(scope: Scope): Promise<ProjectCrawl> {
   if (ditavals.length > 1) {
     throw new Error(`the maps use different DITAVAL files (${ditavals.join(', ')}); a crawl takes one, so name maps that share it`);
   }
-  const ditaval = ditavals[0];
+  const ditaval = ditavals[0] === undefined ? undefined : asOnDisk(scope.root, ditavals[0], ditavals[0]);
+  const maps = scope.entries.map((e) => asOnDisk(scope.root, e.map, e.map));
   const filters = new Map<string, DitavalFilter>();
   if (ditaval !== undefined) filters.set(ditaval, readCrawlFilter(ditaval));
-  const boundary = enforceRoots(analysisHostFromFileSystem(nodePlatform), [scope.root]);
+  const boundary = enforceRoots(exactCase(analysisHostFromFileSystem(nodePlatform), scope.root), [scope.root]);
 
   // The read roots of core are process-wide; one crawl at a time keeps two projects from seeing each other's.
   return exclusive(async () => {
     setReadRoots([scope.root]);
     try {
       const crawl = await crawlMaps(
-        scope.entries.map((e) => e.map),
+        maps,
         boundary.host,
         { filter: ditaval === undefined ? undefined : filters.get(ditaval) },
       );
       return {
         root: scope.root,
-        maps: [...new Set(scope.entries.map((e) => e.map))],
+        maps: [...new Set(maps)],
         crawl,
         host: boundary.host,
         refused: boundary.refused(),

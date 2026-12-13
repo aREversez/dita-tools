@@ -33,6 +33,10 @@ All notable changes to `dita-mcp`.
 
 ### Fixed
 
+- On Windows and macOS, a reference whose capitalization differs from the file on disk opened the file, so the
+  answers differed from Linux. File names below the root are now compared exactly on every system, as in
+  `dita-check`.
+
 - A `dita-check.json` that sets `"orphans"` was refused as having an unknown key, so a project that used the file for
   both `dita-check` and the agent could not start the server. `orphans` is accepted, with the shape `dita-check`
   requires, and ignored.

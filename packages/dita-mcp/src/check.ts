@@ -27,6 +27,7 @@ import { byCode } from './order';
 import { pageOf, type Page } from './paging';
 import { reportPath } from './paths';
 import { resolveScope, type ScopeArgs } from './project';
+import { asOnDisk, exactCase } from './exactCase';
 import { enforceRoots } from './readBoundary';
 import { findRoot } from './root';
 
@@ -148,6 +149,8 @@ async function checkMapsIn(entries: readonly MapEntry[], options: { root?: strin
   for (const w of wanted) {
     if (!isPathInside(root, w.map)) throw new Error(`${w.given} is outside the root ${root}`);
     if (w.ditaval !== undefined && !isPathInside(root, w.ditaval)) throw new Error(`${w.givenDitaval} is outside the root ${root}`);
+    w.map = asOnDisk(root, w.given, w.map);
+    if (w.ditaval !== undefined) w.ditaval = asOnDisk(root, w.givenDitaval ?? w.ditaval, w.ditaval);
   }
 
   // One run per DITAVAL file (and one for none); a map given twice with the same DITAVAL is one entry.
@@ -161,7 +164,7 @@ async function checkMapsIn(entries: readonly MapEntry[], options: { root?: strin
   const filters = new Map<string, DitavalFilter>();
   for (const run of runs.values()) if (run.ditaval !== undefined) filters.set(run.ditaval, readCrawlFilter(run.ditaval));
 
-  const boundary = enforceRoots(analysisHostFromFileSystem(nodePlatform), [root]);
+  const boundary = enforceRoots(exactCase(analysisHostFromFileSystem(nodePlatform), root), [root]);
   // The renderers and resolvers of core consult this; the crawl is held by the host above. Both, so that a
   // later core that widens one cannot open the other. It is process-wide state: put it back when done.
   setReadRoots([root]);

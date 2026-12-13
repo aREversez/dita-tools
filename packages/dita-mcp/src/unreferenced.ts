@@ -16,6 +16,7 @@ import { byCode } from './order';
 import { pageOf, type Page } from './paging';
 import { insideRoot, reportPath } from './paths';
 import { resolveScope, type ScopeArgs } from './project';
+import { asOnDisk, exactCase } from './exactCase';
 import { enforceRoots } from './readBoundary';
 
 /**
@@ -79,13 +80,14 @@ export async function findUnreferenced(args: UnreferencedArgs, config: Config | 
     excludeFiles: args.exclude ?? DEFAULT_FILTERS.excludeFiles,
     excludeFolders: args.excludeFolders ?? DEFAULT_FILTERS.excludeFolders,
   };
-  const boundary = enforceRoots(analysisHostFromFileSystem(nodePlatform), [scope.root]);
+  const boundary = enforceRoots(exactCase(analysisHostFromFileSystem(nodePlatform), scope.root), [scope.root]);
+  const maps = scope.entries.map((e) => asOnDisk(scope.root, e.map, e.map));
 
   // The read roots of core are process-wide; one search at a time keeps two projects from seeing each other's.
   const found = await exclusive(async () => {
     setReadRoots([scope.root]);
     try {
-      return await findUnreferencedResources({ maps: scope.entries.map((e) => e.map), folders, filters }, boundary.host);
+      return await findUnreferencedResources({ maps, folders, filters }, boundary.host);
     } finally {
       setReadRoots(undefined);
     }

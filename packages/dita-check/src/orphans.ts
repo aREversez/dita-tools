@@ -3,7 +3,7 @@
 // it went stale. This looks for those files in the folders under the root.
 
 import { readdirSync } from 'node:fs';
-import { join, resolve, sep } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 import type { Finding } from './check';
 import { reportPath } from './paths';
 
@@ -17,10 +17,8 @@ export const ORPHAN_CATEGORY = 'unreferenced-file';
 /** Folders that are never searched: their files are not the project's own. */
 const SKIPPED_FOLDERS = new Set(['node_modules']);
 
-// A file system that ignores case reaches `A.dita` with `a.dita`; core reports the difference on its own.
-const fold = (path: string): string => (process.platform === 'win32' || process.platform === 'darwin' ? path.toLowerCase() : path);
-
-const isInside = (parent: string, path: string): boolean => path === parent || path.startsWith(parent.endsWith(sep) ? parent : parent + sep);
+// Both relative to the root; the root itself is the empty string.
+const isInside = (parent: string, path: string): boolean => parent === '' || path === parent || path.startsWith(parent + sep);
 
 /** Every `.dita` file under `dir`, without folders that start with a dot, `node_modules`, or links. */
 function ditaFiles(dir: string, out: string[] = []): string[] {
@@ -40,13 +38,16 @@ function ditaFiles(dir: string, out: string[] = []): string[] {
  * under an ignored path. Ordered by path.
  */
 export function findOrphans(root: string, reached: Iterable<string>, options: OrphanOptions): Finding[] {
+  // Names are compared as written, so that every system reports the same files: `a.dita` does not reach `A.dita`
+  // (see exactCase.ts). Relative to the root, so that the spelling of the folders above it does not count.
+  const key = (path: string): string => relative(root, resolve(path));
   const seen = new Set<string>();
-  for (const path of reached) seen.add(fold(resolve(path)));
-  const ignored = options.ignore.map((p) => fold(resolve(p)));
+  for (const path of reached) seen.add(key(path));
+  const ignored = options.ignore.map(key);
   const found: Finding[] = [];
   for (const path of ditaFiles(root)) {
-    const key = fold(path);
-    if (seen.has(key) || ignored.some((i) => isInside(i, key))) continue;
+    const name = key(path);
+    if (seen.has(name) || ignored.some((i) => isInside(i, name))) continue;
     found.push({
       file: reportPath(root, path),
       line: 1,

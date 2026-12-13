@@ -10,6 +10,21 @@ never in a patch release. A project that keeps a baseline should read that entry
 
 Until 1.0.0 a minor release may also change the command line or the config file; the entry says so under "Changed".
 
+## Unreleased
+
+### Fixed
+
+- On Windows and macOS, a reference whose capitalization differs from the file on disk opened the file, so the run
+  reported less than on Linux. File names below the root are now compared exactly on every system, and a map or
+  DITAVAL named in another case is refused.
+
+### Output
+
+- Windows and macOS only: a wrong-case reference is now also reported as missing (`missing-reference` or
+  `missing-resource`), what only the wrongly named file would have supplied (its keys, its references) is no longer
+  seen, and with `"orphans"` the file is reported as `unreferenced-file`. Linux reports what it did. A baseline
+  written on Windows or macOS should be updated once.
+
 ## 0.2.0 - 2026-12-13
 
 ### Added
