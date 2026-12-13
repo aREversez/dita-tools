@@ -121,7 +121,9 @@ export function applyBaseline(findings: readonly Finding[], baseline: Baseline):
   const byKey = new Map<string, Finding[]>();
   for (const f of findings) {
     const key = keyOf(f);
-    byKey.set(key, [...(byKey.get(key) ?? []), f]);
+    const group = byKey.get(key);
+    if (group) group.push(f);
+    else byKey.set(key, [f]);
   }
 
   const fresh = new Set<Finding>();
