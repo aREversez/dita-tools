@@ -20,6 +20,12 @@ Until 1.0.0 a minor release may also change the command line or the config file;
 ### Output
 
 - A new category, `unreferenced-file`, appears only when `"orphans"` is set; nothing else that is reported changes.
+- `@dita-viewer/core` 1.3.0. New findings: an `<xref>` or `<link>` to a topic id the target file lacks, or whose href is
+  only a fragment that does not resolve, is `invalid-ref-topic-id` or `invalid-id-reference`; so is an element path into
+  a topic that writes no element ids. Findings that go away: `format-mismatch` on `<ditavalref>`, `<schemeref>`,
+  `<learningObjectMapRef>` and `<learningGroupMapRef>`, the missing-title warning on a `<glossentry>` with a
+  `<glossterm>`, and the root warning on a ditabase `<dita>` file. A project with a baseline should run
+  `--update-baseline` once after upgrading.
 
 ## 0.1.0 - 2026-12-12
 

@@ -7,7 +7,7 @@ All notable changes to `dita-mcp`.
 ### Added
 
 - An MCP server over stdio, `dita-mcp`, with eight read-only tools:
-  - `check`: the completeness checks of `@dita-viewer/core` 1.2.0 on the project's maps, with the `checks` of
+  - `check`: the completeness checks of `@dita-viewer/core` 1.3.0 on the project's maps, with the `checks` of
     `dita-check.json`, filtered by severity floor, category or file prefix, and paged.
   - `where_used`: the references that point at a file, from core's reference graph, with file, line, kind and
     how the reference was written, and whether a root map reaches the file.
