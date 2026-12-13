@@ -1,4 +1,4 @@
-// The MCP surface: five read-only tools over one DITA project. An answer is JSON text, because findings,
+// The MCP surface: eight read-only tools over one DITA project. An answer is JSON text, because findings,
 // references, files, keys and edits are structured data an agent reads field by field. A failure is a tool
 // error with its message, not a dead server: the next call still works.
 

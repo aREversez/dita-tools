@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // dita-mcp [--root <dir>] [--map <file>]... [--config <file>]
 //
-// A read-only MCP server over stdio for one DITA project. The five tools are the server's; a tool call may name
+// A read-only MCP server over stdio for one DITA project. The eight tools are the server's; a tool call may name
 // its own root and maps, and otherwise takes what is given here, else what dita-check.json says.
 //
 // stdout carries MCP messages only: a stray console.log would break the protocol. Errors go to stderr.
@@ -15,12 +15,14 @@ import { createServer } from './server';
 
 const USAGE = `usage: dita-mcp [--root <dir>] [--map <file>]... [--config <file>]
 
-An MCP server over stdio for a DITA project: check, where-used, unreferenced files,
-key lookup and rename preview, all read-only.
+An MCP server over stdio for a DITA project, with eight read-only tools: check,
+where_used, refs_of, unreferenced, map_outline, key_lookup, list_keys and
+rename_preview.
 
 options:
-  --root <dir>     what may be read; default: the root of dita-check.json, else the
-                   repository of the first map
+  --root <dir>     what may be read; a tool call can narrow it, never widen it;
+                   default: the root of dita-check.json, else the repository of the
+                   first map
   --map <file>     a map to start from, relative to the folder the server runs in;
                    may be given more than once
   --config <file>  read this config file; default: dita-check.json in the folder the

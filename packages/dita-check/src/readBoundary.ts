@@ -3,7 +3,7 @@
 // machine happens to have next to the repository.
 //
 // `setReadRoots` of @dita-viewer/core limits the readers of the renderers and the reference resolvers, but
-// not the crawl behind the completeness checks (core 1.1.0), so the limit is put on the host the crawl reads
+// not the crawl behind the completeness checks (core 1.2.0), so the limit is put on the host the crawl reads
 // through. `isPathInside` follows symbolic links, so a link inside the root that points outside it is refused
 // too (test/readBoundary.test.ts holds core to that).
 
