@@ -26,6 +26,11 @@ function run(...args: string[]): { code: number | null; stdout: string; stderr: 
   return runIn(packageDir, ...args);
 }
 
+/** The report without the lines that say what was looked at, which scope.test.ts covers. */
+function report(stdout: string): string {
+  return stdout.split('\n').filter((line) => !/^(checked|looked for|not checked):/.test(line)).join('\n').trim();
+}
+
 describe('dita-check', () => {
   it('exits 1 and prints the findings when the project has an error', () => {
     const r = run(fixture('sample', 'guide.ditamap'), '--root', fixture('sample'));
@@ -38,7 +43,7 @@ describe('dita-check', () => {
   it('exits 0 for a clean map', () => {
     const r = run(fixture('clean', 'guide.ditamap'), '--root', fixture('clean'));
     assert.strictEqual(r.code, 0);
-    assert.strictEqual(r.stdout.trim(), 'no issues');
+    assert.strictEqual(report(r.stdout), 'no issues');
   });
 
   it('passes a project that has only warnings, unless --fail-on warning', () => {
@@ -117,7 +122,7 @@ describe('dita-check', () => {
     it('checks the maps it is given together', () => {
       const r = run(`${multi}/a.ditamap`, `${multi}/b.ditamap`, '--root', multi);
       assert.strictEqual(r.code, 0);
-      assert.strictEqual(r.stdout.trim(), 'no issues');
+      assert.strictEqual(report(r.stdout), 'no issues');
     });
 
     it('lists the maps in the JSON', () => {
@@ -128,7 +133,7 @@ describe('dita-check', () => {
     it('takes the maps from dita-check.json in the folder it runs in', () => {
       const r = runIn(multi);
       assert.strictEqual(r.code, 0);
-      assert.strictEqual(r.stdout.trim(), 'no issues');
+      assert.strictEqual(report(r.stdout), 'no issues');
     });
 
     it('takes the config named with --config, and gives a map a DITAVAL of its own', () => {
@@ -147,14 +152,14 @@ describe('dita-check', () => {
     it('switches checks off with the config', () => {
       const r = runIn(fixture('warning-only'), '--config', 'quiet.json');
       assert.strictEqual(r.code, 0);
-      assert.strictEqual(r.stdout.trim(), 'no issues');
+      assert.strictEqual(report(r.stdout), 'no issues');
     });
 
     it('uses the maps of the command line instead of the config\'s, and its root', () => {
       const clean = fixture('clean');
       const r = runIn(fixture('warning-only'), `${clean}/guide.ditamap`, '--root', clean);
       assert.strictEqual(r.code, 0, r.stdout);
-      assert.strictEqual(r.stdout.trim(), 'no issues');
+      assert.strictEqual(report(r.stdout), 'no issues');
     });
 
     it('exits 2 when the config is wrong, naming the file and the key', () => {
@@ -284,7 +289,7 @@ describe('dita-check', () => {
       // The folder it runs in is not the workspace, so that the variable is what decides.
       const r = runWithEnv(sample, { GITHUB_WORKSPACE: packageDir }, map, '--root', sample, '--format', 'github');
       assert.strictEqual(r.code, 1);
-      assert.deepStrictEqual(r.stdout.trim().split('\n'), [
+      assert.deepStrictEqual(report(r.stdout).split('\n'), [
         '::error file=fixtures/sample/install.dita,line=15,title=missing-reference::Referenced topic not found: troubleshooting.dita',
         '::warning file=fixtures/sample/install.dita,line=15,title=unreferenced-link::Link target is not referenced in any map: troubleshooting.dita',
         '2 issues: 1 error, 1 warning',
@@ -342,7 +347,7 @@ describe('dita-check', () => {
     it('applies the baseline to every format', () => {
       const r = run(map, '--root', sample, '--baseline', `${sample}/baseline.json`, '--format', 'github');
       assert.strictEqual(r.code, 0);
-      assert.deepStrictEqual(r.stdout.trim().split('\n'), ['no new issues', 'note: 2 known issues are in the baseline']);
+      assert.deepStrictEqual(report(r.stdout).split('\n'), ['no new issues', 'note: 2 known issues are in the baseline']);
       assert.deepStrictEqual(JSON.parse(run(map, '--root', sample, '--baseline', `${sample}/baseline.json`, '--format', 'gitlab').stdout), []);
     });
 
@@ -366,7 +371,7 @@ describe('dita-check', () => {
         assert.strictEqual(runIn(tmp, '--root', tmp, '-odd.ditamap').code, 2, 'without --, it is taken for an option');
         const r = runIn(tmp, '--root', tmp, '--', '-odd.ditamap');
         assert.strictEqual(r.code, 0, r.stderr);
-        assert.strictEqual(r.stdout.trim(), 'no issues');
+        assert.strictEqual(report(r.stdout), 'no issues');
       } finally {
         rmSync(tmp, { recursive: true, force: true });
       }
@@ -386,6 +391,6 @@ describe('dita-check', () => {
   it('does not look for them without the setting', () => {
     const r = run(fixture('orphans', 'guide.ditamap'), '--root', fixture('orphans'));
     assert.strictEqual(r.code, 0);
-    assert.strictEqual(r.stdout.trim(), 'no issues');
+    assert.strictEqual(report(r.stdout), 'no issues');
   });
 });

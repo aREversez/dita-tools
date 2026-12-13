@@ -55,6 +55,18 @@ export interface CheckResult {
   findings: Finding[];
   /** What the analysis tried to read outside the root and was refused, relative to the root. */
   refused: string[];
+  /** What the run looked at, so that a report can say it; `--json` does not carry it. */
+  scope?: Scope;
+}
+
+export interface Scope {
+  /** The maps and topics that were read, each once. */
+  files: number;
+  /** The switches the checks ran with. */
+  checks: CompletenessOptions;
+  orphans: boolean;
+  /** True when a DITAVAL filtered one of the runs. */
+  filtered: boolean;
 }
 
 /**
@@ -167,10 +179,12 @@ export async function checkMaps(
   setReadRoots([root]);
   try {
     const found = new Map<string, Finding>();
+    const read = new Set<string>();
     const crawls: Array<Awaited<ReturnType<typeof crawlMaps>>> = [];
     for (const run of runs.values()) {
       const crawl = await crawlMaps([...run.maps.keys()], boundary.host, { filter: run.ditaval === undefined ? undefined : filters.get(run.ditaval) });
       crawls.push(crawl);
+      for (const f of crawl.fileRoots) read.add(f.file);
       // A topic passes every check on its own, so a wrong path in a build job would stay green. A file that
       // does not parse has no entry here and is reported as a finding.
       for (const [map, given] of run.maps) {
@@ -197,7 +211,13 @@ export async function checkMaps(
     }
     const findings = [...found.values()].sort((a, b) => byCode(a.file, b.file) || a.line - b.line || byCode(a.category, b.category) || byCode(a.message, b.message));
     const maps = [...new Set(wanted.map((w) => reportPath(root, w.map)))];
-    return { root, maps, findings, refused: boundary.refused().map((p) => reportPath(root, p)) };
+    const scope: Scope = {
+      files: read.size,
+      checks: completenessOptions(options.checks, []),
+      orphans: options.orphans !== undefined,
+      filtered: filters.size > 0,
+    };
+    return { root, maps, findings, refused: boundary.refused().map((p) => reportPath(root, p)), scope };
   } finally {
     setReadRoots(undefined);
   }

@@ -6,7 +6,7 @@
 import { createHash } from 'node:crypto';
 import { isAbsolute, join, relative, sep } from 'node:path';
 import type { CheckResult, Finding } from './check';
-import { findingLine, summaryLines, type BaselineSummary } from './format';
+import { findingLine, scopeLines, summaryLines, type BaselineSummary } from './format';
 
 /** A path as the CI system wants it: relative to `base`, with "/" and no "./"; the path under the root when that is outside `base`. */
 function projectPath(result: CheckResult, finding: Finding, base: string): string {
@@ -55,7 +55,7 @@ export function formatGithub(result: CheckResult, where: { base: string }, basel
     asText.length === 0
       ? []
       : [`note: ${asText.length} finding${one ? ' follows' : 's follow'} as text, not as annotations: GitHub shows ${GITHUB_ANNOTATION_LIMIT} annotations of a severity in one step`];
-  return [...annotated, ...note, ...asText, ...summaryLines(result, baseline)];
+  return [...annotated, ...note, ...asText, ...summaryLines(result, baseline), ...scopeLines(result)];
 }
 
 const GITLAB_SEVERITY = { error: 'major', warning: 'minor', info: 'info' } as const;

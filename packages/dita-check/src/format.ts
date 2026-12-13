@@ -45,9 +45,48 @@ export function summaryLines(result: CheckResult, baseline?: BaselineSummary): s
   return lines;
 }
 
+// What each switch looks for, in the words of the report. `includeRemote` and `reportProfilingPreferences` are not
+// here: both need something from the caller that dita-check does not give core, so they find nothing.
+const LOOKED_FOR = [
+  ['checkNonDita', 'images and other files'],
+  ['checkNonDita', 'the spelling and form of references'],
+  ['batchValidate', 'XML and DITA structure'],
+  ['reportUnreferencedLinks', 'links to topics in no map'],
+  ['reportTableProblems', 'table layout'],
+  ['checkDuplicateTopicIds', 'duplicate topic ids'],
+  ['reportDuplicateKeys', 'duplicate keys'],
+  ['reportUnreferencedKeys', 'unused keys'],
+  ['reportUnreferencedReusable', 'unused reusable elements'],
+  ['reportMultipleRefs', 'topics referenced more than once'],
+  ['reportOutsideMapFolder', 'references outside the map folder'],
+  ['identifyProfilingConflicts', 'profiling conflicts'],
+] as const;
+
+/** The checks that are on unless a config file says otherwise; one of these switched off is worth saying. */
+const USUAL = new Set<string>(['checkNonDita', 'batchValidate', 'reportUnreferencedLinks', 'reportTableProblems', 'checkDuplicateTopicIds', 'reportDuplicateKeys']);
+
+/**
+ * What was looked at and what was not, so that "no issues" is not read as "nothing is wrong". Empty for a result
+ * that does not say what its run looked at.
+ */
+export function scopeLines(result: CheckResult): string[] {
+  const scope = result.scope;
+  if (!scope) return [];
+  const looked = ['missing topics and maps', 'undefined keys', ...LOOKED_FOR.filter(([flag]) => scope.checks[flag]).map(([, words]) => words)];
+  if (scope.orphans) looked.push('topics no map reaches');
+  const not = ['schema validity', ...LOOKED_FOR.filter(([flag]) => USUAL.has(flag) && !scope.checks[flag]).map(([, words]) => `${words} (switched off)`)];
+  if (!scope.orphans) not.push('topics no map reaches (set "orphans" in dita-check.json)');
+  const filtered = scope.filtered ? ', filtered by DITAVAL' : '';
+  return [
+    `checked: ${plural(scope.files, 'DITA file', 'DITA files')}, starting from ${plural(result.maps.length, 'map', 'maps')}${filtered}`,
+    `looked for: ${looked.join(', ')}`,
+    `not checked: ${not.join('; ')}`,
+  ];
+}
+
 /** The findings as text, then the summary. */
 export function formatText(result: CheckResult, baseline?: BaselineSummary): string[] {
-  return [...findingLines(result), ...summaryLines(result, baseline)];
+  return [...findingLines(result), ...summaryLines(result, baseline), ...scopeLines(result)];
 }
 
 /**

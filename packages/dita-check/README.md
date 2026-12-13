@@ -33,6 +33,15 @@ each finding is in square brackets.
 Any of these checks can be switched on or off in the [config file](#the-config-file). It checks references and consistency. It does **not** validate against a schema or a DTD: keep DITA-OT or a
 RELAX NG validator in the build for that.
 
+After the count, the report says what it looked at, so that `no issues` is not read as more than it is:
+
+```
+no issues
+checked: 2 DITA files, starting from 1 map
+looked for: missing topics and maps, undefined keys, images and other files, the spelling and form of references, XML and DITA structure, links to topics in no map, table layout, duplicate topic ids, duplicate keys
+not checked: schema validity; topics no map reaches (set "orphans" in dita-check.json)
+```
+
 ## Several maps
 
 `dita-check a.ditamap b.ditamap` checks both in one run, as one publication: a topic that `a` links to and only `b`
