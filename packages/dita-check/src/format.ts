@@ -45,8 +45,8 @@ export function summaryLines(result: CheckResult, baseline?: BaselineSummary): s
   return lines;
 }
 
-// What each switch looks for, in the words of the report. `includeRemote` and `reportProfilingPreferences` are not
-// here: both need something from the caller that dita-check does not give core, so they find nothing.
+// What each switch looks for, in the words of the report. `reportProfilingPreferences` is not here: it
+// needs something from the caller that dita-check does not give core, so it finds nothing.
 const LOOKED_FOR = [
   ['checkNonDita', 'images and other files'],
   ['checkNonDita', 'the spelling and form of references'],

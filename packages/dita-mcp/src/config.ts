@@ -105,6 +105,11 @@ export function parseConfig(text: string, file: string): Config {
     const checks: ChecksOverride = {};
     for (const [name, value] of Object.entries(data.checks as Record<string, unknown>)) {
       if (name === 'useDitaval') fail('checks.useDitaval cannot be set: a DITAVAL is applied when a map names one');
+      // Accepted in 0.3.0 and before, where it did nothing. `false` says what is true, so it may stay.
+      if (name === 'includeRemote') {
+        if (value === false) continue;
+        fail('checks.includeRemote: web links are not tested; remove this line');
+      }
       if (!isCheckFlag(name)) fail(`unknown check "${name}" (known: ${CHECK_FLAGS.join(', ')})`);
       if (typeof value !== 'boolean') fail(`checks.${name} must be true or false`);
       checks[name as keyof ChecksOverride] = value as boolean;

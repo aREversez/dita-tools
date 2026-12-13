@@ -56,6 +56,7 @@ describe('parseConfig', () => {
     it('a check it does not know, and lists the ones it does', () => rejects({ checks: { reportMultipleRef: true } }, /unknown check "reportMultipleRef".*reportMultipleRefs/));
     it('a check that is not true or false', () => rejects({ checks: { reportMultipleRefs: 'yes' } }, /reportMultipleRefs.*true or false/));
     it('useDitaval, and says why', () => rejects({ checks: { useDitaval: true } }, /useDitaval.*DITAVAL/));
+    it('includeRemote: true, which would promise a test of web links', () => rejects({ checks: { includeRemote: true } }, /includeRemote.*not tested.*remove/));
     it('orphans that is not a boolean or an object', () => rejects({ orphans: 'yes' }, /orphans must be true, false or an object/));
     it('an orphans key it does not know, and lists the ones it does', () => rejects({ orphans: { ingore: [] } }, /orphans: unknown key "ingore" \(known: ignore\)/));
     it('an orphans.ignore that is not a list', () => rejects({ orphans: { ignore: 'templates' } }, /orphans\.ignore must be a list/));
@@ -97,5 +98,11 @@ describe('parseConfig: orphans', () => {
       ignore: [resolve('/work/repo/ci/templates'), resolve('/work/repo/shared/x.dita')],
     });
     assert.deepStrictEqual(parse({ orphans: {} }).orphans, { ignore: [] });
+  });
+});
+
+describe('includeRemote in a config file written for 0.3.0', () => {
+  it('may stay when it is false', () => {
+    assert.deepStrictEqual(parseConfig('{"checks":{"includeRemote":false,"reportMultipleRefs":true}}', '/p/dita-check.json').checks, { reportMultipleRefs: true });
   });
 });

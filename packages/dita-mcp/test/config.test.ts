@@ -44,6 +44,11 @@ describe('dita-check.json', () => {
     assert.throws(() => parseConfig('{ "checks": { "useDitaval": true } }', file), /useDitaval cannot be set/);
   });
 
+  it('refuses includeRemote: true, which tests nothing, and still takes false', () => {
+    assert.throws(() => parseConfig('{ "checks": { "includeRemote": true } }', file), /includeRemote: web links are not tested/);
+    assert.deepStrictEqual(parseConfig('{ "checks": { "includeRemote": false } }', file).checks, {});
+  });
+
   it('refuses a value of the wrong shape', () => {
     assert.throws(() => parseConfig('{ "maps": [] }', file), /maps is empty/);
     assert.throws(() => parseConfig('{ "maps": [{}] }', file), /\.map is missing/);

@@ -43,11 +43,6 @@ describe('completenessOptions', () => {
     assert.strictEqual(o.includeRemote, false, 'no network unless asked');
   });
 
-  it('does not reach the network when non-DITA files are not checked, as core itself does not', () => {
-    assert.strictEqual(completenessOptions({ includeRemote: true, checkNonDita: false }, []).includeRemote, false);
-    assert.strictEqual(completenessOptions({ includeRemote: true }, []).includeRemote, true);
-  });
-
   it('treats a switch that is undefined as not given', () => {
     assert.strictEqual(completenessOptions({ reportUnreferencedLinks: undefined }, []).reportUnreferencedLinks, true);
   });
@@ -58,10 +53,11 @@ describe('completenessOptions', () => {
 });
 
 describe('CHECK_FLAGS', () => {
-  it('are the checks core lists, less useDitaval, which a DITAVAL file implies', () => {
-    assert.strictEqual(CHECK_FLAGS.length, 13);
+  it('are the checks core lists, less useDitaval and includeRemote', () => {
+    assert.strictEqual(CHECK_FLAGS.length, 12);
     assert.ok(CHECK_FLAGS.includes('reportUnreferencedLinks'));
     assert.ok(!(CHECK_FLAGS as readonly string[]).includes('useDitaval'));
+    assert.ok(!(CHECK_FLAGS as readonly string[]).includes('includeRemote'));
     assert.ok(isCheckFlag('reportMultipleRefs'));
     assert.ok(!isCheckFlag('useDitaval'));
     assert.ok(!isCheckFlag('nope'));

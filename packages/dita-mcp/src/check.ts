@@ -72,10 +72,13 @@ export const CHECK_OPTIONS: CompletenessOptions = {
   reportDuplicateKeys: true,
 };
 
-/** The checks a caller can switch: core's list less `useDitaval`, which a DITAVAL file implies. */
-export type CheckFlag = Exclude<(typeof CHECK_IDS)[number], 'useDitaval'>;
+/**
+ * The checks a caller can switch: core's list less `useDitaval`, which a DITAVAL file implies, and
+ * `includeRemote`, which only works when the caller gives core a way to reach the web, and this package does not.
+ */
+export type CheckFlag = Exclude<(typeof CHECK_IDS)[number], 'useDitaval' | 'includeRemote'>;
 
-export const CHECK_FLAGS: readonly CheckFlag[] = CHECK_IDS.filter((id): id is CheckFlag => id !== 'useDitaval');
+export const CHECK_FLAGS: readonly CheckFlag[] = CHECK_IDS.filter((id): id is CheckFlag => id !== 'useDitaval' && id !== 'includeRemote');
 
 export function isCheckFlag(name: string): name is CheckFlag {
   return (CHECK_FLAGS as readonly string[]).includes(name);
@@ -85,8 +88,7 @@ export function isCheckFlag(name: string): name is CheckFlag {
 export type ChecksOverride = Partial<Record<CheckFlag, boolean>>;
 
 /**
- * The options handed to core: `CHECK_OPTIONS` with the caller's switches on top. Like core's own
- * `optionsFromSettings`, the network is only used when non-DITA files are checked at all.
+ * The options handed to core: `CHECK_OPTIONS` with the caller's switches on top.
  */
 export function completenessOptions(checks: ChecksOverride | undefined, ditavalFiles: string[]): CompletenessOptions {
   const o: CompletenessOptions = { ...CHECK_OPTIONS, ditavalFiles };
@@ -94,7 +96,6 @@ export function completenessOptions(checks: ChecksOverride | undefined, ditavalF
     const on = checks?.[flag];
     if (typeof on === 'boolean') o[flag] = on; // an undefined value is "not told", not "off"
   }
-  o.includeRemote = o.includeRemote && o.checkNonDita;
   return o;
 }
 

@@ -14,7 +14,7 @@ describe('the README', () => {
   });
 
   it('does not name a check that the config file refuses', () => {
-    const paragraph = text.slice(text.indexOf('are the ones `@dita-viewer/core` uses:'), text.indexOf('`includeRemote` only counts'));
+    const paragraph = text.slice(text.indexOf('are the ones `@dita-viewer/core` uses:'), text.indexOf('Web links are not tested'));
     const named = [...paragraph.matchAll(/`([A-Za-z]+)`/g)].map((m) => m[1]);
     assert.deepStrictEqual(
       named.filter((n) => !(CHECK_FLAGS as readonly string[]).includes(n)),

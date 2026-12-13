@@ -17,6 +17,9 @@ Until 1.0.0 a minor release may also change the command line or the config file;
 - The text report, and the text that follows the GitHub annotations, ends with three lines that say what was
   checked: how many DITA files were read, what was looked for and what was not, so that "no issues" is not read
   as "nothing is wrong". Findings, counts, exit codes and the JSON and GitLab reports are as they were.
+- `checks.includeRemote` is no longer a setting. It never did anything: web links were not tested with it on. A
+  `dita-check.json` that sets it to `true` now exits with 2 and says to remove the line; `false` is still
+  accepted.
 
 ## 0.3.0 - 2026-12-13
 

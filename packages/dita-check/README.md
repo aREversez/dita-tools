@@ -81,10 +81,11 @@ file `--config` names:
 | `checks` | `true` or `false` per check; what is not named keeps its default. |
 | `orphans` | `true`, or an object with `ignore`: look for topics no map reaches; see [Topics no map reaches](#topics-no-map-reaches). Off unless set. |
 
-Paths are relative to the folder of the config file. The names under `checks` are the ones `@dita-viewer/core` uses: `batchValidate`, `checkNonDita`, `includeRemote`, `reportOutsideMapFolder`, `reportUnreferencedLinks`,
+Paths are relative to the folder of the config file. The names under `checks` are the ones `@dita-viewer/core` uses: `batchValidate`, `checkNonDita`, `reportOutsideMapFolder`, `reportUnreferencedLinks`,
 `reportMultipleRefs`, `checkDuplicateTopicIds`, `reportDuplicateKeys`, `reportUnreferencedKeys`,
 `reportUnreferencedReusable`, `reportTableProblems`, `identifyProfilingConflicts`, `reportProfilingPreferences`.
-`includeRemote` only counts together with `checkNonDita`, and nothing reaches the network unless it is on.
+Web links are not tested and nothing reaches the network. Core's switch for that, `includeRemote`, is refused when
+it is `true`.
 
 The file is read strictly. A key or a check name it does not know, an empty `maps`, or a value of the wrong type exits
 with 2 and names the file and the key, because a typo would otherwise leave a check on that you meant to turn off.
