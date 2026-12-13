@@ -1,6 +1,6 @@
 {
   "name": "dita-check",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Fails a build when a DITA map has broken references, undefined keys or duplicate IDs.",
   "keywords": [
     "dita",
