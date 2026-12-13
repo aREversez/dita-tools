@@ -104,7 +104,8 @@ function keySpace(args: { map?: string; root?: string; ditaval?: string }, confi
     {
       root: args.root,
       maps: [args.map ?? only!.map],
-      ditaval: args.ditaval ?? (args.map === undefined ? only!.ditaval : undefined),
+      // The config's DITAVAL for the map comes with the map (see resolveScope); only a call's own replaces it.
+      ditaval: args.ditaval,
     },
     config,
     cwd,

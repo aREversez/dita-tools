@@ -36,6 +36,10 @@ All notable changes to `dita-mcp`.
 - A `dita-check.json` that sets `"orphans"` was refused as having an unknown key, so a project that used the file for
   both `dita-check` and the agent could not start the server. `orphans` is accepted, with the shape `dita-check`
   requires, and ignored.
+- A map that a call named and `dita-check.json` also listed lost the DITAVAL the file gave it, so an agent asking about
+  that map saw content the CI job does not check. `key_lookup` and `list_keys` documented the opposite ("the config's,
+  for the map it names") but applied it only when no map was named. The DITAVAL now comes with the map, in every tool;
+  a `ditaval` in the call still replaces it.
 - `key_lookup` called a bare key defined when its only definition lives inside a `keyscope`. The definition is
   still listed, with its `scopes`, since that is the near miss worth seeing, but `defined` is now false unless a
   definition is outside every scope; the answer no longer contradicts `undefinedUses`. A qualified name

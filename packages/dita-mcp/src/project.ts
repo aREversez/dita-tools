@@ -5,8 +5,10 @@
 import { existsSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { isPathInside } from '@dita-viewer/core';
+import { nodePlatform } from '@dita-viewer/core/node';
 import type { MapEntry } from './check';
 import type { Config } from './config';
+import { samePath } from './paths';
 import { findRoot } from './root';
 
 export interface ScopeArgs {
@@ -37,11 +39,18 @@ export function resolveScope(args: ScopeArgs, config: Config | undefined, cwd: s
     if (!statSync(root).isDirectory()) throw new Error(`${root}: the root is not a folder`);
   }
 
-  // A map named in the call is relative to the root; the maps of the config are absolute already.
+  // A map named in the call is relative to the root; the maps of the config are absolute already. A map that the
+  // config lists too keeps the DITAVAL the config gives it: naming the map is not asking for it unfiltered, and the
+  // check of a CI job and the answer of an agent would otherwise be about different content.
+  const configured = config?.maps ?? [];
   const entries: MapEntry[] =
     args.maps !== undefined && args.maps.length > 0
-      ? args.maps.map((map) => ({ map: root === undefined ? resolve(cwd, map) : resolve(root, map) }))
-      : (config?.maps ?? []).map((entry) => ({ ...entry }));
+      ? args.maps.map((map): MapEntry => {
+          const abs = root === undefined ? resolve(cwd, map) : resolve(root, map);
+          const known = configured.find((c) => samePath(c.map, abs, nodePlatform.path.caseSensitive));
+          return known?.ditaval === undefined ? { map: abs } : { map: abs, ditaval: known.ditaval };
+        })
+      : configured.map((entry) => ({ ...entry }));
   if (entries.length === 0) {
     throw new Error('no map: name one with "maps" in the call, list it in dita-check.json, or pass --map when starting the server');
   }

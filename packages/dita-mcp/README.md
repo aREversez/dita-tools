@@ -64,6 +64,10 @@ read strictly, as dita-check reads it: an unknown key or check name is an error,
 Precedence for a call: what the call names, then the command line, then `dita-check.json`, then the repository
 of the first map.
 
+A map that a call or the command line names and `dita-check.json` also lists keeps the DITAVAL the file gives it, so
+that naming the map does not quietly look at different content than the CI job checks; a `ditaval` in the call
+replaces it.
+
 ## Paths and paging
 
 - A path in a tool's answer is relative to the root and uses `/`.
