@@ -93,7 +93,7 @@ export function completenessOptions(checks: ChecksOverride | undefined, ditavalF
 }
 
 /**
- * Map roots from the OASIS shells that core 1.2.0 has no default @class for. Without this, a file that has
+ * Map roots from the OASIS shells that core 1.3.0 has no default @class for. Without this, a file that has
  * only its DOCTYPE to say what it is would be refused.
  */
 const OTHER_MAP_ROOTS = new Set(['subjectScheme', 'learningMap', 'learningBookmap']);

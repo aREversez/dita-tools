@@ -11,5 +11,6 @@ describe('--help', () => {
     assert.strictEqual(r.status, 0, r.stderr);
     const missing = TOOL_NAMES.filter((name) => !r.stdout.includes(name));
     assert.deepStrictEqual(missing, []);
+    assert.ok(r.stdout.includes(`${TOOL_NAMES.length} read-only tools`), r.stdout);
   });
 });

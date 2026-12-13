@@ -4,7 +4,7 @@
 // anything outside the root.
 //
 // `setReadRoots` of @dita-viewer/core limits the readers of the renderers and the reference resolvers, but
-// not the crawl behind the completeness checks (core 1.2.0), so the limit is also put on the host the crawl
+// not the crawl behind the completeness checks (core 1.3.0), so the limit is also put on the host the crawl
 // reads through. `isPathInside` follows symbolic links, so a link inside the root that points outside it is
 // refused too.
 //

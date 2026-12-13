@@ -1,4 +1,4 @@
-// The MCP surface: eight read-only tools over one DITA project. An answer is JSON text, because findings,
+// The MCP surface: read-only tools over one DITA project. An answer is JSON text, because findings,
 // references, files, keys and edits are structured data an agent reads field by field. A failure is a tool
 // error with its message, not a dead server: the next call still works.
 
@@ -32,7 +32,7 @@ const rootArg = z
   .string()
   .min(1)
   .optional()
-  .describe('What may be read: an absolute path, or relative to the folder the server was started in. Default: the root of dita-check.json, else the repository of the first map.');
+  .describe('What may be read: an absolute path, or relative to the folder the server was started in. Must stay inside what the server was started to read: a call may narrow it, never widen it. Default: the root of dita-check.json, else the repository of the first map.');
 const mapsArg = z
   .array(z.string().min(1))
   .min(1)

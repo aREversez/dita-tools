@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // dita-mcp [--root <dir>] [--map <file>]... [--config <file>]
 //
-// A read-only MCP server over stdio for one DITA project. The eight tools are the server's; a tool call may name
+// A read-only MCP server over stdio for one DITA project. The tools are the server's; a tool call may name
 // its own root and maps, and otherwise takes what is given here, else what dita-check.json says.
 //
 // stdout carries MCP messages only: a stray console.log would break the protocol. Errors go to stderr.
@@ -11,13 +11,12 @@ import { join, resolve } from 'node:path';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { parseArgs, UsageError } from './args';
 import { findConfig, loadConfig } from './config';
-import { createServer } from './server';
+import { createServer, TOOL_NAMES } from './server';
 
 const USAGE = `usage: dita-mcp [--root <dir>] [--map <file>]... [--config <file>]
 
-An MCP server over stdio for a DITA project, with eight read-only tools: check,
-where_used, refs_of, unreferenced, map_outline, key_lookup, list_keys and
-rename_preview.
+An MCP server over stdio for a DITA project, with ${TOOL_NAMES.length} read-only tools:
+${TOOL_NAMES.join(', ')}.
 
 options:
   --root <dir>     what may be read; a tool call can narrow it, never widen it;

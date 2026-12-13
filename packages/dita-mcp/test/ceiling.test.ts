@@ -56,7 +56,11 @@ describe('the read ceiling', () => {
     });
 
     it('refuses a root outside the ceiling, whether it is the folder above, a folder far away or the whole disk', () => {
-      for (const root of [resolve(repo, '..'), tmpdir(), resolve('/')]) {
+      // resolve('/') is the root of the drive the process runs from, which on Windows need not hold the map; a
+      // root that cannot hold the map is refused by resolveScope with its own message, and confine passes it
+      // through. The widest root that still resolves is the root of the drive the temporary folder is on.
+      const wholeDisk = resolve(tmpdir(), '/');
+      for (const root of [resolve(repo, '..'), tmpdir(), wholeDisk]) {
         assert.throws(() => confine({ root, maps: [guide()] }, undefined, repo, join(repo, 'docs')), /outside what this server may read/, root);
       }
     });
