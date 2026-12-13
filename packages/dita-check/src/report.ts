@@ -11,8 +11,10 @@ import { findingLine, summaryLines, type BaselineSummary } from './format';
 /** A path as the CI system wants it: relative to `base`, with "/" and no "./"; the path under the root when that is outside `base`. */
 function projectPath(result: CheckResult, finding: Finding, base: string): string {
   const fromBase = relative(base, join(result.root, finding.file));
-  if (fromBase === '' || fromBase.startsWith('..') || isAbsolute(fromBase)) return finding.file;
-  return fromBase.split(sep).join('/');
+  const parts = fromBase.split(sep);
+  // `..` as a whole segment is what leaves `base`; a folder that merely starts with two dots (`..docs`) does not.
+  if (fromBase === '' || parts[0] === '..' || isAbsolute(fromBase)) return finding.file;
+  return parts.join('/');
 }
 
 // The rules of @actions/core: `%` first, so that the sequences added after it are not escaped again.

@@ -17,6 +17,11 @@ Until 1.0.0 a minor release may also change the command line or the config file;
 - `"orphans"` in `dita-check.json`: reports the `.dita` files under the root that no map reaches, as `unreferenced-file`
   warnings, with an `ignore` list for files and folders that are meant to stay unlisted. Off unless the file asks.
 
+### Fixed
+
+- In the GitHub and GitLab reports, a root inside a folder whose name starts with two dots (`..docs`) was taken for a
+  root outside the workspace, so its findings got paths relative to the root and the annotations missed their files.
+
 ### Output
 
 - A new category, `unreferenced-file`, appears only when `"orphans"` is set; nothing else that is reported changes.
