@@ -80,6 +80,25 @@ describe('the server over stdio', () => {
     assert.strictEqual((after.body as { defined: boolean }).defined, true);
   });
 
+  it('lets a call narrow the root but not leave the one the server started with', async () => {
+    const narrower = await call('map_outline', { root: '.' });
+    assert.strictEqual(narrower.isError, false);
+
+    // The same project, but with the root named from above: the parent of the project, then the whole disk.
+    for (const root of [resolve(projectDir, '..'), resolve('/')]) {
+      for (const tool of [
+        { name: 'map_outline', args: { root, maps: [resolve(projectDir, 'guide.ditamap')] } },
+        { name: 'check', args: { root, maps: [resolve(projectDir, 'guide.ditamap')] } },
+        { name: 'key_lookup', args: { root, map: resolve(projectDir, 'guide.ditamap'), key: 'usage-topic' } },
+        { name: 'list_keys', args: { root, map: resolve(projectDir, 'guide.ditamap') } },
+      ]) {
+        const answer = await call(tool.name, tool.args);
+        assert.strictEqual(answer.isError, true, `${tool.name} with root ${root}`);
+        assert.match(String(answer.body), /outside what this server may read/);
+      }
+    }
+  });
+
   it('refuses a tool it does not know instead of answering it', async () => {
     const answer = (await client.callTool({ name: 'delete_everything', arguments: {} })) as Answer;
     assert.strictEqual(answer.isError, true);

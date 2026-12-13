@@ -26,6 +26,10 @@ All notable changes to `dita-mcp`.
 - Every list is paged (`limit`, `offset`, `total`, `hasMore`, `nextOffset`); a call's failure is a tool error and
   leaves the server usable.
 - The analysis reads only inside the root, and files it refused are listed.
+- The root a tool call names can narrow what is read but not widen it: it must be inside the folder the server was
+  started to read (`--root`, else the root of `dita-check.json`, else the repository of the first map, else of the
+  working folder). Otherwise the call is refused with an error that names that folder, so an agent cannot lift the
+  boundary by itself.
 
 ### Fixed
 

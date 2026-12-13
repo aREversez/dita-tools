@@ -5,6 +5,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { IssueCategory } from '@dita-viewer/core';
 import { z } from 'zod';
+import { confine, readCeiling } from './ceiling';
 import { checkProject } from './check';
 import type { Config } from './config';
 import { keyLookup, listKeys } from './keys';
@@ -42,7 +43,7 @@ const offsetArg = z.number().int().min(0).optional().describe('How many items of
 const limitArg = z.number().int().min(1).max(MAX_LIMIT).optional().describe(`How many items of the list to return, at most ${MAX_LIMIT}; default ${DEFAULT_LIMIT}.`);
 
 /** The root and maps a call asks about: what the call names, else what the server was started with; the config fills the rest. */
-function scopeOf(args: { root?: string; maps?: string[]; ditaval?: string }, options: ServerOptions): ScopeArgs {
+function scopeFromArgs(args: { root?: string; maps?: string[]; ditaval?: string }, options: ServerOptions): ScopeArgs {
   const maps = args.maps !== undefined && args.maps.length > 0 ? args.maps : options.defaults.maps.length > 0 ? options.defaults.maps : undefined;
   return { root: args.root ?? options.defaults.root, maps, ditaval: args.ditaval };
 }
@@ -58,6 +59,11 @@ async function call(work: () => Promise<unknown>) {
 export function createServer(options: ServerOptions): McpServer {
   const server = new McpServer({ name: 'dita-mcp', version: options.version });
   const readOnly = { readOnlyHint: true, openWorldHint: false };
+
+  // A call may narrow what is read but not widen it past what the server was started with (see ceiling.ts).
+  const ceiling = readCeiling(options);
+  const scopeOf = (args: { root?: string; maps?: string[]; ditaval?: string }): ScopeArgs =>
+    confine(scopeFromArgs(args, options), options.config, options.cwd, ceiling);
 
   server.registerTool(
     'check',
@@ -83,7 +89,7 @@ export function createServer(options: ServerOptions): McpServer {
     (args) =>
       call(() =>
         checkProject(
-          { ...scopeOf(args, options), severity: args.severity, category: args.category as IssueCategory | undefined, filePrefix: args.filePrefix, offset: args.offset, limit: args.limit },
+          { ...scopeOf(args), severity: args.severity, category: args.category as IssueCategory | undefined, filePrefix: args.filePrefix, offset: args.offset, limit: args.limit },
           options.config,
           options.cwd,
         ),
@@ -99,7 +105,7 @@ export function createServer(options: ServerOptions): McpServer {
       inputSchema: { file: z.string().min(1).describe('The file to ask about, relative to the root.'), root: rootArg, maps: mapsArg, ditaval: ditavalArg, offset: offsetArg, limit: limitArg },
       annotations: readOnly,
     },
-    (args) => call(() => whereUsed({ ...scopeOf(args, options), file: args.file, offset: args.offset, limit: args.limit }, options.config, options.cwd)),
+    (args) => call(() => whereUsed({ ...scopeOf(args), file: args.file, offset: args.offset, limit: args.limit }, options.config, options.cwd)),
   );
 
   server.registerTool(
@@ -111,7 +117,7 @@ export function createServer(options: ServerOptions): McpServer {
       inputSchema: { file: z.string().min(1).describe('The file to ask about, relative to the root.'), root: rootArg, maps: mapsArg, ditaval: ditavalArg, offset: offsetArg, limit: limitArg },
       annotations: readOnly,
     },
-    (args) => call(() => refsOf({ ...scopeOf(args, options), file: args.file, offset: args.offset, limit: args.limit }, options.config, options.cwd)),
+    (args) => call(() => refsOf({ ...scopeOf(args), file: args.file, offset: args.offset, limit: args.limit }, options.config, options.cwd)),
   );
 
   server.registerTool(
@@ -136,7 +142,7 @@ export function createServer(options: ServerOptions): McpServer {
       call(() =>
         findUnreferenced(
           {
-            ...scopeOf(args, options),
+            ...scopeOf(args),
             folders: args.folders,
             include: args.include,
             exclude: args.exclude,
@@ -166,7 +172,12 @@ export function createServer(options: ServerOptions): McpServer {
       },
       annotations: readOnly,
     },
-    (args) => call(() => keyLookup({ ...args, root: args.root ?? options.defaults.root, ditaval: args.ditaval }, options.config, options.cwd)),
+    (args) =>
+      call(() => {
+        const root = args.root ?? options.defaults.root;
+        confine({ root, maps: args.map === undefined ? undefined : [args.map] }, options.config, options.cwd, ceiling);
+        return keyLookup({ ...args, root, ditaval: args.ditaval }, options.config, options.cwd);
+      }),
   );
 
   server.registerTool(
@@ -178,7 +189,7 @@ export function createServer(options: ServerOptions): McpServer {
       inputSchema: { root: rootArg, maps: mapsArg, ditaval: ditavalArg, offset: offsetArg, limit: limitArg },
       annotations: readOnly,
     },
-    (args) => call(() => mapOutline({ ...scopeOf(args, options), offset: args.offset, limit: args.limit }, options.config, options.cwd)),
+    (args) => call(() => mapOutline({ ...scopeOf(args), offset: args.offset, limit: args.limit }, options.config, options.cwd)),
   );
 
   server.registerTool(
@@ -197,7 +208,12 @@ export function createServer(options: ServerOptions): McpServer {
       },
       annotations: readOnly,
     },
-    (args) => call(() => listKeys({ ...args, root: args.root ?? options.defaults.root }, options.config, options.cwd)),
+    (args) =>
+      call(() => {
+        const root = args.root ?? options.defaults.root;
+        confine({ root, maps: args.map === undefined ? undefined : [args.map] }, options.config, options.cwd, ceiling);
+        return listKeys({ ...args, root }, options.config, options.cwd);
+      }),
   );
 
   server.registerTool(
@@ -219,7 +235,7 @@ export function createServer(options: ServerOptions): McpServer {
       },
       annotations: readOnly,
     },
-    (args) => call(() => renamePreview({ ...scopeOf(args, options), renames: args.renames, offset: args.offset, limit: args.limit }, options.config, options.cwd)),
+    (args) => call(() => renamePreview({ ...scopeOf(args), renames: args.renames, offset: args.offset, limit: args.limit }, options.config, options.cwd)),
   );
 
   return server;

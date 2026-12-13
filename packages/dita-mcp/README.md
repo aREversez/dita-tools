@@ -47,6 +47,12 @@ The server speaks MCP over stdio. Point a client at the command and give it the 
 map; `--config` names a config file. Without `--root` and `--config`, the server looks for `dita-check.json` in
 the folder it was started in.
 
+`--root` is a ceiling and not only a default: a tool call may name a `root` of its own to look at less, but a
+root that is not inside the one the server was started with is refused, so an agent cannot widen what it may read.
+Without `--root`, the ceiling is the `root` of `dita-check.json`, else the repository of the first map (from
+`--map`, else from the config), else the repository of the folder the server was started in. To let the server read
+more, start it with a wider `--root`.
+
 ## The project: dita-check.json
 
 `dita-mcp` reads the same `dita-check.json` as [`dita-check`](https://www.npmjs.com/package/dita-check): `root`,
