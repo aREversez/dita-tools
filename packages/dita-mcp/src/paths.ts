@@ -19,8 +19,11 @@ export function insideRoot(root: string, path: string): string {
  * the same way to find the file it means.
  */
 export function samePath(a: string, b: string, caseSensitive: boolean): boolean {
-  const slashed = (p: string): string => p.replace(/\\/g, '/');
-  const left = slashed(resolve(a));
-  const right = slashed(resolve(b));
-  return caseSensitive ? left === right : left.toLowerCase() === right.toLowerCase();
+  // Slashes first: on a host where `\` is not a separator, resolve would keep it in a segment and the
+  // `..` next to it would not be collapsed before the segment became a separator.
+  const comparable = (p: string): string => {
+    const slashed = resolve(p.replace(/\\/g, '/')).replace(/\\/g, '/');
+    return caseSensitive ? slashed : slashed.toLowerCase();
+  };
+  return comparable(a) === comparable(b);
 }

@@ -142,8 +142,9 @@ from the maps as they are -- and the answer says so in `warnings`.
 { "key": "product-name", "map": "docs/guide.ditamap" }
 ```
 
-A key means nothing outside a map, so the map is part of the question. Answers `{ root, map, key, defined,
-definitions, uses, undefinedUses }`:
+A key means nothing outside a map, so the map is part of the question. It defaults to the one map the server was
+started with (`--map`), else the only map `dita-check.json` lists; a server started with several needs it in the
+call. Answers `{ root, map, key, defined, definitions, uses, undefinedUses }`:
 
 - a definition has its `qualified` names (with key scope prefixes), its `scopes`, the `href` as written, the
   resolved `target`, and the `file` and `line` it is defined at;
@@ -160,8 +161,8 @@ definitions, uses, undefinedUses }`:
 ```
 
 Every definition of one map's key space, sorted by key and scope, with the same fields as a definition in
-`key_lookup`. It is the discovery step before `key_lookup`, which needs the exact name; `prefix` keeps keys, or
-qualified names, that start with it.
+`key_lookup`; `map` defaults as it does there. It is the discovery step before `key_lookup`, which needs the
+exact name; `prefix` keeps keys, or qualified names, that start with it.
 
 ### `rename_preview`
 

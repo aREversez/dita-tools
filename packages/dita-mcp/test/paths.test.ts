@@ -11,5 +11,6 @@ describe('paths in an answer', () => {
     assert.ok(samePath('/repo/A.dita', '/repo/a.dita', false));
     assert.ok(!samePath('/repo/A.dita', '/repo/a.dita', true));
     assert.ok(samePath('/repo/a.dita', '/repo/./a.dita', true));
+    assert.ok(samePath('topics\\..\\a.dita', 'a.dita', true), 'a backslash path is a path, not a file name');
   });
 });

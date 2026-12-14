@@ -1,5 +1,8 @@
 import * as assert from 'node:assert';
-import { resolve } from 'node:path';
+import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { nodePlatform } from '@dita-viewer/core/node';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { TOOL_NAMES } from '../src/server';
@@ -103,5 +106,113 @@ describe('the server over stdio', () => {
     const answer = (await client.callTool({ name: 'delete_everything', arguments: {} })) as Answer;
     assert.strictEqual(answer.isError, true);
     assert.match(answer.content[0]?.text ?? '', /delete_everything/);
+  });
+});
+
+describe('the map the server was started with', () => {
+  const startIn = async (cwd: string, ...args: string[]): Promise<Client> => {
+    const started = new Client({ name: 'dita-mcp-test', version: '0.0.0' });
+    await started.connect(
+      new StdioClientTransport({ command: process.execPath, args: [cli, '--root', '.', ...args], cwd }),
+    );
+    return started;
+  };
+  const start = (...args: string[]): Promise<Client> => startIn(projectDir, ...args);
+  const call = async (
+    client: Client,
+    name: string,
+    args: Record<string, unknown>,
+  ): Promise<{ isError: boolean; body: unknown }> => {
+    const answer = (await client.callTool({ name, arguments: args })) as Answer;
+    const text = answer.content[0]?.text ?? '';
+    return { isError: answer.isError === true, body: answer.isError === true ? text : JSON.parse(text) };
+  };
+
+  it('is the default map of key_lookup and list_keys, as it is of the other tools', async () => {
+    const client = await start('--map', 'keys.ditamap');
+    try {
+      const looked = await call(client, 'key_lookup', { key: 'usage-topic' });
+      assert.strictEqual(looked.isError, false);
+      assert.strictEqual((looked.body as { map: string; defined: boolean }).map, 'keys.ditamap');
+      assert.strictEqual((looked.body as { defined: boolean }).defined, true);
+
+      const listed = await call(client, 'list_keys', {});
+      assert.strictEqual((listed.body as { map: string }).map, 'keys.ditamap');
+      assert.deepStrictEqual(
+        (listed.body as { keys: { items: Array<{ key: string }> } }).keys.items.map((k) => k.key),
+        ['usage-topic'],
+      );
+    } finally {
+      await client.close();
+    }
+  });
+
+  it('is enough on its own when the folder has no dita-check.json', async () => {
+    const parent = mkdtempSync(join(tmpdir(), 'dita-mcp-'));
+    const folder = join(parent, 'project');
+    let client: Client | undefined;
+    try {
+      cpSync(projectDir, folder, { recursive: true });
+      rmSync(join(folder, 'dita-check.json'));
+      client = await startIn(folder, '--map', 'keys.ditamap');
+
+      const looked = await call(client, 'key_lookup', { key: 'usage-topic' });
+      assert.strictEqual(looked.isError, false);
+      assert.strictEqual((looked.body as { map: string; defined: boolean }).map, 'keys.ditamap');
+      assert.strictEqual((looked.body as { defined: boolean }).defined, true);
+
+      const listed = await call(client, 'list_keys', {});
+      assert.strictEqual((listed.body as { map: string }).map, 'keys.ditamap');
+    } finally {
+      await client?.close();
+      rmSync(parent, { recursive: true, force: true });
+    }
+  });
+
+  it('takes the same map named twice for one map', async () => {
+    const client = await start('--map', 'keys.ditamap', '--map', 'keys.ditamap');
+    try {
+      const looked = await call(client, 'key_lookup', { key: 'usage-topic' });
+      assert.strictEqual(looked.isError, false);
+      assert.strictEqual((looked.body as { map: string }).map, 'keys.ditamap');
+    } finally {
+      await client.close();
+    }
+  });
+
+  it('takes two spellings of one map for one map where the file system ignores case, in either order', async () => {
+    for (const spellings of [
+      ['keys.ditamap', 'KEYS.ditamap'],
+      ['KEYS.ditamap', 'keys.ditamap'],
+    ]) {
+      const client = await start('--map', spellings[0], '--map', spellings[1]);
+      try {
+        const looked = await call(client, 'key_lookup', { key: 'usage-topic' });
+        if (nodePlatform.path.caseSensitive) {
+          // Two different files here, so the call has to say which one it means.
+          assert.strictEqual(looked.isError, true);
+          assert.match(String(looked.body), /started with 2 maps/);
+        } else {
+          assert.strictEqual(looked.isError, false);
+          assert.strictEqual((looked.body as { map: string }).map, 'keys.ditamap');
+        }
+      } finally {
+        await client.close();
+      }
+    }
+  });
+
+  it('is not guessed when the server was started with several: the call names one', async () => {
+    const client = await start('--map', 'guide.ditamap', '--map', 'keys.ditamap');
+    try {
+      const guessed = await call(client, 'key_lookup', { key: 'usage-topic' });
+      assert.strictEqual(guessed.isError, true);
+      assert.match(String(guessed.body), /started with 2 maps: name the one whose keys to read with "map"/);
+
+      const named = await call(client, 'key_lookup', { key: 'usage-topic', map: 'keys.ditamap' });
+      assert.strictEqual((named.body as { map: string }).map, 'keys.ditamap');
+    } finally {
+      await client.close();
+    }
   });
 });
