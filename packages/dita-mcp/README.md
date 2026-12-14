@@ -47,8 +47,10 @@ The server speaks MCP over stdio. Point a client at the command and give it the 
 map; `--config` names a config file. Without `--root` and `--config`, the server looks for `dita-check.json` in
 the folder it was started in.
 
-None of them is required: an agent can name the map in the call, by an absolute path or one relative to the folder
-the server runs in. Each call then reads the repository of that map, or without one the folder that holds the map
+None of them is required: an agent can name the map in the call, by an absolute path or a relative one. A relative
+map, with no root to be relative to, is looked for in the workspace folders the client has told the server about
+(the MCP `roots` capability), then in the folder the server runs in; when it is in neither, the error says where
+it looked and to pass an absolute path or set `root`. Each call then reads the repository of that map, or without one the folder that holds the map
 and the files it names.
 
 Without `--root`, a call may name a map anywhere the server's user can read. The agent writes that call, so a
@@ -73,8 +75,8 @@ replaces it.
 ## Paths and paging
 
 - A path in a tool's answer is relative to the root and uses `/`.
-- A path in a tool's arguments is relative to the root too; `root` itself is relative to the folder the server
-  was started in.
+- A path in a tool's arguments is relative to the root too; `root` itself, and a map when there is no root yet, is
+  relative to a workspace folder of the client, else to the folder the server was started in.
 - Every list is paged: `limit` (default 50, at most 500) and `offset`. The answer says `total`, `hasMore` and
   `nextOffset`, so a long list is read page by page instead of flooding the conversation.
 - The analysis may read only inside the root. A reference that leaves it is reported at the place that names

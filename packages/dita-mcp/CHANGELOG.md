@@ -32,6 +32,13 @@ All notable changes to `dita-mcp`.
 
 ### Fixed
 
+- A relative `map` (`key_lookup`, `list_keys`) or `maps` entry, with no root to be relative to, was read from the folder
+  the server was started in, which is rarely the project, and failed with the path it had wrongly worked out and
+  nothing else, while a map named by its absolute path worked. It is now looked for in the workspace folders the
+  client lists (the MCP `roots` capability), then in the folder the server runs in; a relative `root` is looked for
+  the same way. When it is in none of them the error names every folder it looked in and says to pass an absolute path
+  or set `root`.
+
 - On Windows and macOS, a reference whose capitalization differs from the file on disk opened the file, so the
   answers differed from Linux. File names below the root are now compared exactly on every system, as in
   `dita-check`.

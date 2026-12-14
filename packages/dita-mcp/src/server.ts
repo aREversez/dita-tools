@@ -5,6 +5,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { IssueCategory } from '@dita-viewer/core';
 import { z } from 'zod';
+import { isAbsolute } from 'node:path';
 import { confine, readCeiling } from './ceiling';
 import { checkProject } from './check';
 import type { Config } from './config';
@@ -17,6 +18,7 @@ import { findUnreferenced } from './unreferenced';
 import { fitRoot } from './fitRoot';
 import { whereUsed } from './whereUsed';
 import type { ScopeArgs } from './project';
+import { foldersOfRoots, placeInBases } from './workspace';
 
 export const TOOL_NAMES = ['check', 'where_used', 'refs_of', 'unreferenced', 'map_outline', 'key_lookup', 'list_keys', 'rename_preview'] as const;
 
@@ -33,12 +35,12 @@ const rootArg = z
   .string()
   .min(1)
   .optional()
-  .describe('Usually leave out: it follows from the map. The folder to read from: absolute, or relative to the folder the server was started in.');
+  .describe('Usually leave out: it follows from the map. The folder to read from: absolute, or relative to a workspace folder of the client or to the folder the server was started in.');
 const mapsArg = z
   .array(z.string().min(1))
   .min(1)
   .optional()
-  .describe('The maps to start from: absolute paths, or relative to the root. Default: the maps of dita-check.json, else of --map. Without either, find the top-level .ditamap or .bookmap in the workspace and name it. Maps named together are checked as one publication, so ask about unrelated ones (a translation and its source) one at a time.');
+  .describe('The maps to start from: absolute paths, or relative to the root (without a root: to a workspace folder of the client, else to the folder the server was started in). Default: the maps of dita-check.json, else of --map. Without either, find the top-level .ditamap or .bookmap in the workspace and name it. Maps named together are checked as one publication, so ask about unrelated ones (a translation and its source) one at a time.');
 const ditavalArg = z.string().min(1).optional().describe('A DITAVAL applied to every map of this call, relative to the root.');
 const offsetArg = z.number().int().min(0).optional().describe('How many items of the list to skip; default 0.');
 const limitArg = z.number().int().min(1).max(MAX_LIMIT).optional().describe(`How many items of the list to return, at most ${MAX_LIMIT}; default ${DEFAULT_LIMIT}.`);
@@ -63,12 +65,40 @@ export function createServer(options: ServerOptions): McpServer {
 
   // A call may narrow what is read but not widen it past what the server was started with (see ceiling.ts).
   const ceiling = readCeiling(options);
+
+  /** The workspace folders the client has told the server about, if it can; none otherwise. */
+  const workspaceFolders = async (): Promise<string[]> => {
+    if (server.server.getClientCapabilities()?.roots === undefined) return [];
+    try {
+      return foldersOfRoots((await server.server.listRoots()).roots.map((r) => r.uri));
+    } catch {
+      return []; // a client that cannot answer is a client without roots
+    }
+  };
+
+  /**
+   * A relative root or map, made absolute. Where a map is relative to the root, nothing is needed; a map with no
+   * root to be relative to is looked for in the client's workspace folders, then in the folder the server runs in,
+   * instead of in the latter alone.
+   */
+  const placed = async (scope: ScopeArgs): Promise<ScopeArgs> => {
+    const relativeRoot = scope.root !== undefined && !isAbsolute(scope.root);
+    const relativeMaps = scope.root === undefined && options.config?.root === undefined && (scope.maps ?? []).some((m) => !isAbsolute(m));
+    if (!relativeRoot && !relativeMaps) return scope;
+    const bases = [...(await workspaceFolders()), options.cwd];
+    return {
+      ...scope,
+      root: scope.root === undefined ? undefined : placeInBases(scope.root, bases, 'root'),
+      maps: relativeMaps ? scope.maps!.map((m) => placeInBases(m, bases, 'map')) : scope.maps,
+    };
+  };
+
   const scopeOf = async (args: { root?: string; maps?: string[]; ditaval?: string }): Promise<ScopeArgs> =>
-    confine(await fitRoot(scopeFromArgs(args, options), options.config, options.cwd), options.config, options.cwd, ceiling);
+    confine(await fitRoot(await placed(scopeFromArgs(args, options)), options.config, options.cwd), options.config, options.cwd, ceiling);
 
   /** The root and map of a question about keys, which is about one map. */
   const keyScope = async (args: { map?: string; root?: string; ditaval?: string }) => {
-    const asked = { root: args.root ?? options.defaults.root, maps: args.map === undefined ? undefined : [args.map], ditaval: args.ditaval };
+    const asked = await placed({ root: args.root ?? options.defaults.root, maps: args.map === undefined ? undefined : [args.map], ditaval: args.ditaval });
     const fitted = confine(await fitRoot(asked, options.config, options.cwd), options.config, options.cwd, ceiling);
     return { root: fitted.root, map: fitted.maps?.[0], ditaval: fitted.ditaval };
   };
@@ -172,7 +202,7 @@ export function createServer(options: ServerOptions): McpServer {
         'Look one key up in the key space of one map: where it is defined (file, line, key scope, href and target), and where it is used, with the uses that match no definition. A key means nothing outside a map, so the map is part of the question. Read-only.',
       inputSchema: {
         key: z.string().min(1).describe('The key, as written in a keyref, a conkeyref or a map; a scoped key may be written "scope.name".'),
-        map: z.string().min(1).optional().describe('The map whose key space to read, relative to the root. Default: the only map of dita-check.json, if it lists one.'),
+        map: z.string().min(1).optional().describe('The map whose key space to read: an absolute path, or relative to the root (without a root: to a workspace folder of the client, else to the folder the server was started in). Default: the only map of dita-check.json, if it lists one.'),
         root: rootArg,
         ditaval: ditavalArg,
         offset: offsetArg,
@@ -202,7 +232,7 @@ export function createServer(options: ServerOptions): McpServer {
       description:
         'List the definitions of one map\'s key space, sorted by key and scope, with the qualified names, the scope each lives in and its target. The discovery step before key_lookup, which needs the exact name. Read-only.',
       inputSchema: {
-        map: z.string().min(1).optional().describe('The map whose key space to read, relative to the root. Default: the only map of dita-check.json, if it lists one.'),
+        map: z.string().min(1).optional().describe('The map whose key space to read: an absolute path, or relative to the root (without a root: to a workspace folder of the client, else to the folder the server was started in). Default: the only map of dita-check.json, if it lists one.'),
         root: rootArg,
         ditaval: ditavalArg,
         prefix: z.string().min(1).optional().describe('Keep only keys, or qualified names, that start with this.'),
