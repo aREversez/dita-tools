@@ -35,12 +35,17 @@ const rootArg = z
   .string()
   .min(1)
   .optional()
-  .describe('Usually leave out: it follows from the map. The folder to read from: absolute, or relative to a workspace folder of the client or to the folder the server was started in.');
+  .describe('Folder to read from. Usually omit: the server works it out. Absolute, or relative to the workspace.');
 const mapsArg = z
   .array(z.string().min(1))
   .min(1)
   .optional()
-  .describe('The maps to start from: absolute paths, or relative to the root (without a root: to a workspace folder of the client, else to the folder the server was started in). Default: the maps of dita-check.json, else of --map. Without either, find the top-level .ditamap or .bookmap in the workspace and name it. Maps named together are checked as one publication, so ask about unrelated ones (a translation and its source) one at a time.');
+  .describe('Maps to start from; absolute paths are safest (relative ones are read from the root, else the workspace). Omit to use those of dita-check.json or --map; without either, name the top-level .ditamap or .bookmap. Maps named together are checked as one publication, so ask about a translation and its source separately.');
+const mapArg = z
+  .string()
+  .min(1)
+  .optional()
+  .describe('Map whose key space to read; an absolute path is safest (a relative one is read from the root, else the workspace). Omit if dita-check.json lists exactly one map.');
 const ditavalArg = z.string().min(1).optional().describe('A DITAVAL applied to every map of this call, relative to the root.');
 const offsetArg = z.number().int().min(0).optional().describe('How many items of the list to skip; default 0.');
 const limitArg = z.number().int().min(1).max(MAX_LIMIT).optional().describe(`How many items of the list to return, at most ${MAX_LIMIT}; default ${DEFAULT_LIMIT}.`);
@@ -203,7 +208,7 @@ export function createServer(options: ServerOptions): McpServer {
         'Look one key up in the key space of one map: where it is defined (file, line, key scope, href and target), and where it is used, with the uses that match no definition. A key means nothing outside a map, so the map is part of the question. Read-only.',
       inputSchema: {
         key: z.string().min(1).describe('The key, as written in a keyref, a conkeyref or a map; a scoped key may be written "scope.name".'),
-        map: z.string().min(1).optional().describe('The map whose key space to read: an absolute path, or relative to the root (without a root: to a workspace folder of the client, else to the folder the server was started in). Default: the only map of dita-check.json, if it lists one.'),
+        map: mapArg,
         root: rootArg,
         ditaval: ditavalArg,
         offset: offsetArg,
@@ -233,7 +238,7 @@ export function createServer(options: ServerOptions): McpServer {
       description:
         'List the definitions of one map\'s key space, sorted by key and scope, with the qualified names, the scope each lives in and its target. The discovery step before key_lookup, which needs the exact name. Read-only.',
       inputSchema: {
-        map: z.string().min(1).optional().describe('The map whose key space to read: an absolute path, or relative to the root (without a root: to a workspace folder of the client, else to the folder the server was started in). Default: the only map of dita-check.json, if it lists one.'),
+        map: mapArg,
         root: rootArg,
         ditaval: ditavalArg,
         prefix: z.string().min(1).optional().describe('Keep only keys, or qualified names, that start with this.'),
