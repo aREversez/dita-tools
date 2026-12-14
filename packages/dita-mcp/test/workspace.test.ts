@@ -39,6 +39,10 @@ describe('placing a relative path', () => {
     );
   });
 
+  it('adds why the workspace was not looked in, when the caller knows', () => {
+    assert.throws(() => placeInBases('guide.ditamap', [other], 'map', 'because'), (err: Error) => err.message.includes('(because)'));
+  });
+
   it('reads only file: roots, as folders', () => {
     assert.deepStrictEqual(foldersOfRoots([pathToFileURL(base).href, 'https://example.com/x']), [base]);
   });
@@ -84,6 +88,25 @@ describe('a server started away from the workspace', () => {
       assert.ok(text(answer).includes(away), text(answer));
       assert.ok(text(answer).includes('absolute path'), text(answer));
       assert.ok(text(answer).includes('"root"'), text(answer));
+      assert.ok(text(answer).includes('does not declare the MCP roots capability'), text(answer));
+      assert.ok(text(answer).includes('--root'), text(answer));
+    } finally {
+      await client.close();
+    }
+  });
+
+  it('says that listing the roots failed, and still looks in the folder the server runs in', async () => {
+    const client = new Client({ name: 'dita-mcp-test', version: '0.0.0' }, { capabilities: { roots: {} } });
+    client.setRequestHandler(ListRootsRequestSchema, async () => {
+      throw new Error('no roots today');
+    });
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli], cwd: away }));
+    try {
+      const answer = await client.callTool({ name: 'list_keys', arguments: { map: 'guide.ditamap' } });
+      assert.strictEqual((answer as { isError?: boolean }).isError, true);
+      assert.ok(text(answer).includes('listing its roots failed'), text(answer));
+      assert.ok(text(answer).includes('no roots today'), text(answer));
+      assert.ok(text(answer).includes(away), text(answer));
     } finally {
       await client.close();
     }

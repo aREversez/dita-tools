@@ -27,9 +27,10 @@ export function foldersOfRoots(uris: string[]): string[] {
 /**
  * The absolute path a call means: `path` itself when it is absolute, else where it exists in the first of `bases`.
  * Throws, naming every folder it looked in, when it exists in none -- the message says what the caller can do,
- * not only where the path was wrongly taken to be.
+ * not only where the path was wrongly taken to be. `note` says why the client's workspace folders were not among
+ * the places looked in, when they were not.
  */
-export function placeInBases(path: string, bases: string[], what: 'map' | 'root'): string {
+export function placeInBases(path: string, bases: string[], what: 'map' | 'root', note?: string): string {
   if (isAbsolute(path)) return path;
   const looked = [...new Set(bases)];
   for (const base of looked) {
@@ -38,5 +39,10 @@ export function placeInBases(path: string, bases: string[], what: 'map' | 'root'
   }
   const where = looked.length === 0 ? 'nowhere' : looked.join(', ');
   const fix = what === 'map' ? 'pass an absolute path, or set "root" to the folder the map is relative to' : 'pass an absolute path';
-  throw new Error(`${path}: no such ${what === 'map' ? 'file' : 'folder'}; a relative path was looked for in ${where}. To read it, ${fix}`);
+  const why = note === undefined ? '' : ` (${note})`;
+  throw new Error(`${path}: no such ${what === 'map' ? 'file' : 'folder'}; a relative path was looked for in ${where}${why}. To read it, ${fix}`);
 }
+
+/** Why a client's workspace folders are not known: it does not offer them, or it offered and could not list them. */
+export const NO_ROOTS_CAPABILITY = 'the client does not declare the MCP roots capability; start the server with --root, or pass an absolute path';
+export const rootsFailed = (err: unknown): string => `the client declares the MCP roots capability but listing its roots failed: ${err instanceof Error ? err.message : String(err)}`;

@@ -18,7 +18,7 @@ import { findUnreferenced } from './unreferenced';
 import { fitRoot } from './fitRoot';
 import { whereUsed } from './whereUsed';
 import type { ScopeArgs } from './project';
-import { foldersOfRoots, placeInBases } from './workspace';
+import { foldersOfRoots, NO_ROOTS_CAPABILITY, placeInBases, rootsFailed } from './workspace';
 
 export const TOOL_NAMES = ['check', 'where_used', 'refs_of', 'unreferenced', 'map_outline', 'key_lookup', 'list_keys', 'rename_preview'] as const;
 
@@ -66,13 +66,13 @@ export function createServer(options: ServerOptions): McpServer {
   // A call may narrow what is read but not widen it past what the server was started with (see ceiling.ts).
   const ceiling = readCeiling(options);
 
-  /** The workspace folders the client has told the server about, if it can; none otherwise. */
-  const workspaceFolders = async (): Promise<string[]> => {
-    if (server.server.getClientCapabilities()?.roots === undefined) return [];
+  /** The workspace folders the client has told the server about; `why` says so when it has not, or could not. */
+  const workspaceFolders = async (): Promise<{ folders: string[]; why?: string }> => {
+    if (server.server.getClientCapabilities()?.roots === undefined) return { folders: [], why: NO_ROOTS_CAPABILITY };
     try {
-      return foldersOfRoots((await server.server.listRoots()).roots.map((r) => r.uri));
-    } catch {
-      return []; // a client that cannot answer is a client without roots
+      return { folders: foldersOfRoots((await server.server.listRoots()).roots.map((r) => r.uri)) };
+    } catch (err) {
+      return { folders: [], why: rootsFailed(err) }; // the cwd is still looked in; the error says why the workspace was not
     }
   };
 
@@ -85,11 +85,12 @@ export function createServer(options: ServerOptions): McpServer {
     const relativeRoot = scope.root !== undefined && !isAbsolute(scope.root);
     const relativeMaps = scope.root === undefined && options.config?.root === undefined && (scope.maps ?? []).some((m) => !isAbsolute(m));
     if (!relativeRoot && !relativeMaps) return scope;
-    const bases = [...(await workspaceFolders()), options.cwd];
+    const workspace = await workspaceFolders();
+    const bases = [...workspace.folders, options.cwd];
     return {
       ...scope,
-      root: scope.root === undefined ? undefined : placeInBases(scope.root, bases, 'root'),
-      maps: relativeMaps ? scope.maps!.map((m) => placeInBases(m, bases, 'map')) : scope.maps,
+      root: scope.root === undefined ? undefined : placeInBases(scope.root, bases, 'root', workspace.why),
+      maps: relativeMaps ? scope.maps!.map((m) => placeInBases(m, bases, 'map', workspace.why)) : scope.maps,
     };
   };
 

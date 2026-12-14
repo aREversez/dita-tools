@@ -37,7 +37,8 @@ All notable changes to `dita-mcp`.
   nothing else, while a map named by its absolute path worked. It is now looked for in the workspace folders the
   client lists (the MCP `roots` capability), then in the folder the server runs in; a relative `root` is looked for
   the same way. When it is in none of them the error names every folder it looked in and says to pass an absolute path
-  or set `root`.
+  or set `root`; it also says why the workspace was not among them: the client does not declare the roots capability
+  (start the server with `--root`), or it does and listing its roots failed (with the client's own message).
 
 - On Windows and macOS, a reference whose capitalization differs from the file on disk opened the file, so the
   answers differed from Linux. File names below the root are now compared exactly on every system, as in
