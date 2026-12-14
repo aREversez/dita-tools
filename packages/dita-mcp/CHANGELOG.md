@@ -7,7 +7,7 @@ All notable changes to `dita-mcp`.
 ### Added
 
 - An MCP server over stdio, `dita-mcp`, with eight read-only tools:
-  - `check`: the completeness checks of `@dita-viewer/core` 1.3.0 on the project's maps, with the `checks` of
+  - `check`: the completeness checks of `@dita-viewer/core` 1.4.0 on the project's maps, with the `checks` of
     `dita-check.json`, filtered by severity floor, category or file prefix, and paged.
   - `where_used`: the references that point at a file, from core's reference graph, with file, line, kind and
     how the reference was written, and whether a root map reaches the file.
@@ -32,6 +32,11 @@ All notable changes to `dita-mcp`.
 
 ### Fixed
 
+- `where_used`, `refs_of`, `check`, `map_outline` and `key_lookup` gave the line of the closing `>` of a start tag that
+  spans lines, while `rename_preview` gave the line of the attribute it rewrites, so the same reference had two
+  lines. With `@dita-viewer/core` 1.4.0 the first five name the line the tag begins on, which is the line of the
+  `href` in the usual case of a tag that begins with it; `rename_preview` still reports the line and column of the
+  value to replace, which is a later line when the attribute is written after the tag begins.
 - A relative `map` (`key_lookup`, `list_keys`) or `maps` entry, with no root to be relative to, was read from the folder
   the server was started in, which is rarely the project, and failed with the path it had wrongly worked out and
   nothing else, while a map named by its absolute path worked. It is now looked for in the workspace folders the

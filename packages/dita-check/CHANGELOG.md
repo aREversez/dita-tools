@@ -10,6 +10,14 @@ never in a patch release. A project that keeps a baseline should read that entry
 
 Until 1.0.0 a minor release may also change the command line or the config file; the entry says so under "Changed".
 
+## Unreleased
+
+### Output
+
+- `@dita-viewer/core` 1.4.0. A finding in a start tag that spans lines is reported at the line the tag begins on
+  (the `<`), not at the line of its closing `>`. Only the line changes: a baseline holds no line numbers and is not
+  affected, and the counts and exit codes are as they were.
+
 ## 0.4.0 - 2026-12-14
 
 ### Changed
