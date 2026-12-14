@@ -1,0 +1,33 @@
+# Changelog
+
+All notable changes to `dita-mcp`.
+
+## 0.1.0 - 2026-12-14
+
+### Added
+
+- An MCP server over stdio, `dita-mcp`, with eight read-only tools:
+  - `check`: the completeness checks of `@dita-viewer/core` 1.4.0 on the project's maps, with the `checks` of
+    `dita-check.json`, filtered by severity floor, category or file prefix, and paged.
+  - `where_used`: the references that point at a file, from core's reference graph, with file, line, kind and
+    how the reference was written, and whether a root map reaches the file.
+  - `refs_of`: the other direction -- the references one file makes, with the line of each, where it lands and
+    how it was written.
+  - `unreferenced`: files no map and no topic they reach refers to, with core's include and exclude filters.
+  - `map_outline`: the navigation elements of the maps and the maps they reference, in crawl order, with file,
+    line, target or key and whether each carries its own navigation title.
+  - `key_lookup`: the definitions of one key in one map's key space (scope, href, target, file, line) and the
+    places it is used, including the uses that match no definition.
+  - `list_keys`: every definition of one map's key space, sorted by key and scope, with an optional prefix.
+  - `rename_preview`: the text edits a rename would make, from core's `computeRefEdits`, with file, line, column
+    and the old and new text. Nothing is written.
+- The project is whatever `dita-check.json` says (root, maps, per-map DITAVAL, checks), so an agent and a CI job
+  see one definition of the project; `--root`, `--map` and `--config` set the defaults for a run.
+- Every list is paged (`limit`, `offset`, `total`, `hasMore`, `nextOffset`); a call's failure is a tool error and
+  leaves the server usable.
+- The analysis reads only inside the root, and files it refused are listed.
+- `--root`, or a `root` in `dita-check.json`, limits what any call may read: a call can narrow it, never widen
+  it. Without either there is no limit on the path a call names. Outside a repository the root grows to hold the
+  files the maps name, so that `maps/` beside `topics/` works.
+- A map is named by its absolute path, or by a relative one, which is looked for in the workspace folders the
+  client lists (the MCP `roots` capability), then in the folder the server runs in.

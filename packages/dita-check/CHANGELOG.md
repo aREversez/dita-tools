@@ -10,6 +10,62 @@ never in a patch release. A project that keeps a baseline should read that entry
 
 Until 1.0.0 a minor release may also change the command line or the config file; the entry says so under "Changed".
 
+## Unreleased
+
+### Output
+
+- `@dita-viewer/core` 1.4.0. A finding in a start tag that spans lines is reported at the line the tag begins on
+  (the `<`), not at the line of its closing `>`. Only the line changes: a baseline holds no line numbers and is not
+  affected, and the counts and exit codes are as they were.
+
+## 0.4.0 - 2026-12-14
+
+### Changed
+
+- The text report, and the text that follows the GitHub annotations, ends with three lines that say what was
+  checked: how many DITA files were read, what was looked for and what was not, so that "no issues" is not read
+  as "nothing is wrong". Findings, counts, exit codes and the JSON and GitLab reports are as they were.
+- `checks.includeRemote` is no longer a setting. It never did anything: web links were not tested with it on. A
+  `dita-check.json` that sets it to `true` now exits with 2 and says to remove the line; `false` is still
+  accepted.
+
+## 0.3.0 - 2026-12-13
+
+### Fixed
+
+- On Windows and macOS, a reference whose capitalization differs from the file on disk opened the file, so the run
+  reported less than on Linux. File names below the root are now compared exactly on every system, and a map or
+  DITAVAL named in another case is refused.
+
+### Output
+
+- Windows and macOS only: a wrong-case reference is now also reported as missing (`missing-reference` or
+  `missing-resource`), what only the wrongly named file would have supplied (its keys, its references) is no longer
+  seen, and with `"orphans"` the file is reported as `unreferenced-file`. Linux reports what it did. A baseline
+  written on Windows or macOS should be updated once.
+
+## 0.2.0 - 2026-12-13
+
+### Added
+
+- `"orphans"` in `dita-check.json`: reports the `.dita` files under the root that no map reaches, as `unreferenced-file`
+  warnings, with an `ignore` list for files and folders that are meant to stay unlisted. Off unless the file asks.
+
+### Fixed
+
+- In the GitHub and GitLab reports, a root inside a folder whose name starts with two dots (`..docs`) was taken for a
+  root outside the workspace, so its findings got paths relative to the root and the annotations missed their files.
+
+### Output
+
+- A new category, `unreferenced-file`, appears only when `"orphans"` is set; nothing else that is reported changes.
+- `@dita-viewer/core` 1.3.0. New findings: an `<xref>` or `<link>` to a topic id the target file lacks, or whose href is
+  only a fragment that does not resolve, is `invalid-ref-topic-id` or `invalid-id-reference`; so is an element path into
+  a topic that writes no element ids. Findings that go away: `format-mismatch` on `<ditavalref>`, `<schemeref>`,
+  `<learningObjectMapRef>` and `<learningGroupMapRef>`, the missing-title warning on a `<glossentry>` with a
+  `<glossterm>`, and the root warning on a ditabase `<dita>` file. A project with a baseline should run
+  `--update-baseline` once after upgrading.
+
 ## 0.1.0 - 2026-12-12
 
 ### Added

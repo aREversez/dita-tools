@@ -6,7 +6,8 @@
 //     "baseline": "dita-check-baseline.json",         // fail only on findings not in this file
 //     "maps": [ "docs/guide.ditamap",                 // a path, or a map with a DITAVAL of its own
 //               { "map": "docs/admin.ditamap", "ditaval": "docs/admin.ditaval" } ],
-//     "checks": { "reportUnreferencedLinks": false }  // switch checks on or off, by core's names
+//     "checks": { "reportUnreferencedLinks": false }, // switch checks on or off, by core's names
+//     "orphans": { "ignore": ["templates"] }          // report .dita files no map reaches; true for no exceptions
 //   }
 //
 // Paths are relative to the folder of the file. The file is read strictly: a key or a check name it does not
@@ -17,6 +18,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { CHECK_FLAGS, isCheckFlag, type ChecksOverride, type MapEntry } from './check';
 import { isFailOn, type FailOn } from './exitCodes';
+import type { OrphanOptions } from './orphans';
 
 export const CONFIG_FILE_NAME = 'dita-check.json';
 
@@ -34,10 +36,13 @@ export interface Config {
   /** Absolute paths. */
   maps?: MapEntry[];
   checks?: ChecksOverride;
+  /** Absolute paths in `ignore`. Not set: orphans are not looked for. */
+  orphans?: OrphanOptions;
 }
 
-const TOP_LEVEL_KEYS = ['root', 'failOn', 'baseline', 'maps', 'checks'];
+const TOP_LEVEL_KEYS = ['root', 'failOn', 'baseline', 'maps', 'checks', 'orphans'];
 const MAP_KEYS = ['map', 'ditaval'];
+const ORPHAN_KEYS = ['ignore'];
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -113,11 +118,31 @@ export function parseConfig(text: string, file: string): Config {
     const checks: ChecksOverride = {};
     for (const [name, value] of Object.entries(data.checks as Record<string, unknown>)) {
       if (name === 'useDitaval') fail('checks.useDitaval cannot be set: a DITAVAL is applied when a map names one');
+      // Accepted in 0.3.0 and before, where it did nothing. `false` says what is true, so it may stay.
+      if (name === 'includeRemote') {
+        if (value === false) continue;
+        fail('checks.includeRemote: web links are not tested; remove this line');
+      }
       if (!isCheckFlag(name)) fail(`unknown check "${name}" (known: ${CHECK_FLAGS.join(', ')})`);
       if (typeof value !== 'boolean') fail(`checks.${name} must be true or false`);
       checks[name as keyof ChecksOverride] = value as boolean;
     }
     config.checks = checks;
+  }
+
+  if (data.orphans !== undefined) {
+    if (typeof data.orphans === 'boolean') {
+      if (data.orphans) config.orphans = { ignore: [] };
+    } else if (isObject(data.orphans)) {
+      for (const key of Object.keys(data.orphans)) {
+        if (!ORPHAN_KEYS.includes(key)) fail(`orphans: unknown key "${key}" (known: ${ORPHAN_KEYS.join(', ')})`);
+      }
+      const ignore = data.orphans.ignore;
+      if (ignore !== undefined && !Array.isArray(ignore)) fail('orphans.ignore must be a list of paths');
+      config.orphans = { ignore: ((ignore ?? []) as unknown[]).map((p, i) => path(p, `orphans.ignore[${i}]`)) };
+    } else {
+      fail('orphans must be true, false or an object with "ignore"');
+    }
   }
   return config;
 }

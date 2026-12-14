@@ -1,0 +1,282 @@
+// The MCP surface: read-only tools over one DITA project. An answer is JSON text, because findings,
+// references, files, keys and edits are structured data an agent reads field by field. A failure is a tool
+// error with its message, not a dead server: the next call still works.
+
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { IssueCategory } from '@dita-viewer/core';
+import { z } from 'zod';
+import { isAbsolute } from 'node:path';
+import { confine, readCeiling } from './ceiling';
+import { checkProject } from './check';
+import type { Config } from './config';
+import { keyLookup, listKeys } from './keys';
+import { mapOutline } from './mapOutline';
+import { DEFAULT_LIMIT, MAX_LIMIT } from './paging';
+import { refsOf } from './refsOf';
+import { renamePreview } from './rename';
+import { findUnreferenced } from './unreferenced';
+import { fitRoot } from './fitRoot';
+import { whereUsed } from './whereUsed';
+import type { ScopeArgs } from './project';
+import { foldersOfRoots, NO_ROOTS_CAPABILITY, placeInBases, rootsFailed } from './workspace';
+
+export const TOOL_NAMES = ['check', 'where_used', 'refs_of', 'unreferenced', 'map_outline', 'key_lookup', 'list_keys', 'rename_preview'] as const;
+
+export interface ServerOptions {
+  /** Where the server was started; a path in a call that is not absolute is read from here. */
+  cwd: string;
+  config?: Config;
+  /** Absolute paths from the command line, used when a call names none. */
+  defaults: { root?: string; maps: string[] };
+  version: string;
+}
+
+const rootArg = z
+  .string()
+  .min(1)
+  .optional()
+  .describe(
+    'Usually leave out: the root follows from --root or dita-check.json, else from the first map - the nearest folder above it holding .git, or outside a repository the folder holding the map and the files it names. A call may narrow a limit set by --root or dita-check.json, never widen it. When given: absolute, or relative to a workspace folder of the client, else to the folder the server was started in.',
+  );
+const mapsArg = z
+  .array(z.string().min(1))
+  .min(1)
+  .optional()
+  .describe(
+    'The maps to start from. Prefer ABSOLUTE paths: without a root, a relative map is looked up in the workspace folders of the client, then in the folder the server was started in - often neither holds the project, so an absolute path is the safe first call. With a root: relative to it. Default: the maps of dita-check.json, else of --map. Without either, find the top-level .ditamap or .bookmap of the target project and name it here. Maps named together are checked as one publication, so ask about unrelated ones (a translation and its source) one at a time.',
+  );
+const mapArg = z
+  .string()
+  .min(1)
+  .optional()
+  .describe(
+    'The map whose key space to read. Prefer an ABSOLUTE path: without a root, a relative map is looked up in the workspace folders of the client, then in the folder the server was started in. With a root: relative to it. Default: the only map of dita-check.json, if it lists one. Without that, find the top-level .ditamap or .bookmap of the target project and name it here.',
+  );
+const ditavalArg = z.string().min(1).optional().describe('A DITAVAL applied to every map of this call, relative to the root.');
+const offsetArg = z.number().int().min(0).optional().describe('How many items of the list to skip; default 0.');
+const limitArg = z.number().int().min(1).max(MAX_LIMIT).optional().describe(`How many items of the list to return, at most ${MAX_LIMIT}; default ${DEFAULT_LIMIT}.`);
+
+/** The root and maps a call asks about: what the call names, else what the server was started with; the config fills the rest. */
+function scopeFromArgs(args: { root?: string; maps?: string[]; ditaval?: string }, options: ServerOptions): ScopeArgs {
+  const maps = args.maps !== undefined && args.maps.length > 0 ? args.maps : options.defaults.maps.length > 0 ? options.defaults.maps : undefined;
+  return { root: args.root ?? options.defaults.root, maps, ditaval: args.ditaval };
+}
+
+async function call(work: () => Promise<unknown>) {
+  try {
+    return { content: [{ type: 'text' as const, text: JSON.stringify(await work(), null, 2) }] };
+  } catch (err) {
+    return { isError: true, content: [{ type: 'text' as const, text: err instanceof Error ? err.message : String(err) }] };
+  }
+}
+
+export function createServer(options: ServerOptions): McpServer {
+  const server = new McpServer({ name: 'dita-mcp', version: options.version });
+  const readOnly = { readOnlyHint: true, openWorldHint: false };
+
+  // A call may narrow what is read but not widen it past what the server was started with (see ceiling.ts).
+  const ceiling = readCeiling(options);
+
+  /** The workspace folders the client has told the server about; `why` says so when it has not, or could not. */
+  const workspaceFolders = async (): Promise<{ folders: string[]; why?: string }> => {
+    if (server.server.getClientCapabilities()?.roots === undefined) return { folders: [], why: NO_ROOTS_CAPABILITY };
+    try {
+      return { folders: foldersOfRoots((await server.server.listRoots()).roots.map((r) => r.uri)) };
+    } catch (err) {
+      return { folders: [], why: rootsFailed(err) }; // the cwd is still looked in; the error says why the workspace was not
+    }
+  };
+
+  /**
+   * A relative root or map, made absolute. Where a map is relative to the root, nothing is needed; a map with no
+   * root to be relative to is looked for in the client's workspace folders, then in the folder the server runs in,
+   * instead of in the latter alone.
+   */
+  const placed = async (scope: ScopeArgs): Promise<ScopeArgs> => {
+    const relativeRoot = scope.root !== undefined && !isAbsolute(scope.root);
+    const relativeMaps = scope.root === undefined && options.config?.root === undefined && (scope.maps ?? []).some((m) => !isAbsolute(m));
+    if (!relativeRoot && !relativeMaps) return scope;
+    const workspace = await workspaceFolders();
+    const bases = [...workspace.folders, options.cwd];
+    return {
+      ...scope,
+      root: scope.root === undefined ? undefined : placeInBases(scope.root, bases, 'root', workspace.why),
+      maps: relativeMaps ? scope.maps!.map((m) => placeInBases(m, bases, 'map', workspace.why)) : scope.maps,
+    };
+  };
+
+  const scopeOf = async (args: { root?: string; maps?: string[]; ditaval?: string }): Promise<ScopeArgs> =>
+    confine(await fitRoot(await placed(scopeFromArgs(args, options)), options.config, options.cwd), options.config, options.cwd, ceiling);
+
+  /** The root and map of a question about keys, which is about one map. */
+  const keyScope = async (args: { map?: string; root?: string; ditaval?: string }) => {
+    const asked = await placed({ root: args.root ?? options.defaults.root, maps: args.map === undefined ? undefined : [args.map], ditaval: args.ditaval });
+    const fitted = confine(await fitRoot(asked, options.config, options.cwd), options.config, options.cwd, ceiling);
+    return { root: fitted.root, map: fitted.maps?.[0], ditaval: fitted.ditaval };
+  };
+
+  server.registerTool(
+    'check',
+    {
+      title: 'Check a DITA project',
+      description:
+        'Run the completeness checks of @dita-viewer/core on the project\'s maps and everything they reach: broken references, undefined keys, duplicate ids and keys, unreferenced links and the rest. Returns findings with file, line, severity, category and message, filtered and paged. Read-only.',
+      inputSchema: {
+        root: rootArg,
+        maps: mapsArg,
+        ditaval: ditavalArg,
+        severity: z
+          .enum(['error', 'warning', 'info'])
+          .optional()
+          .describe('Keep findings at least this severe: "error" for errors only, "warning" for warnings and errors. Default: everything.'),
+        category: z.string().min(1).optional().describe('Keep one category, as the findings spell it (for example "missing-reference").'),
+        filePrefix: z.string().min(1).optional().describe('Keep findings under a file or folder, relative to the root (for example "docs/admin").'),
+        offset: offsetArg,
+        limit: limitArg,
+      },
+      annotations: readOnly,
+    },
+    (args) =>
+      call(async () =>
+        checkProject(
+          { ...(await scopeOf(args)), severity: args.severity, category: args.category as IssueCategory | undefined, filePrefix: args.filePrefix, offset: args.offset, limit: args.limit },
+          options.config,
+          options.cwd,
+        ),
+      ),
+  );
+
+  server.registerTool(
+    'where_used',
+    {
+      title: 'Find what references a file',
+      description:
+        'Find the topicrefs, maprefs, keyrefs, conrefs and links of the crawled maps that point at one file, with the file and line of each, and say whether a root map reaches the file at all. Use it before changing, moving or deleting a file. Read-only.',
+      inputSchema: { file: z.string().min(1).describe('The file to ask about, relative to the root.'), root: rootArg, maps: mapsArg, ditaval: ditavalArg, offset: offsetArg, limit: limitArg },
+      annotations: readOnly,
+    },
+    (args) => call(async () => whereUsed({ ...(await scopeOf(args)), file: args.file, offset: args.offset, limit: args.limit }, options.config, options.cwd)),
+  );
+
+  server.registerTool(
+    'refs_of',
+    {
+      title: 'Show what a file points at',
+      description:
+        'The references one file makes -- topicrefs, maprefs, keyrefs, conrefs, images, links -- with the line of each, where it lands and how it was written (href, keyref, conref, conkeyref). The other direction of where_used: what this file depends on. Read-only.',
+      inputSchema: { file: z.string().min(1).describe('The file to ask about, relative to the root.'), root: rootArg, maps: mapsArg, ditaval: ditavalArg, offset: offsetArg, limit: limitArg },
+      annotations: readOnly,
+    },
+    (args) => call(async () => refsOf({ ...(await scopeOf(args)), file: args.file, offset: args.offset, limit: args.limit }, options.config, options.cwd)),
+  );
+
+  server.registerTool(
+    'unreferenced',
+    {
+      title: 'List files no map refers to',
+      description:
+        'List the files under the given folders that no map, and no topic those maps reach, refers to, after the include and exclude filters. Answers what can be deleted and what the build forgets to include. Read-only.',
+      inputSchema: {
+        root: rootArg,
+        maps: mapsArg,
+        folders: z.array(z.string().min(1)).min(1).optional().describe('The folders to look in, relative to the root. Default: the whole root.'),
+        include: z.string().optional().describe('File name patterns to keep, comma-separated, with * and ?. Default: every file.'),
+        exclude: z.string().optional().describe('File name patterns to leave out, comma-separated. Default: .DS_Store, .gitignore, .hgignore, *.ditaval, *.xpr.'),
+        excludeFolders: z.string().optional().describe('Folder name patterns not to descend into, comma-separated. Default: CVS, .svn, _svn, .git, .hg, temp, out.'),
+        offset: offsetArg,
+        limit: limitArg,
+      },
+      annotations: readOnly,
+    },
+    (args) =>
+      call(async () =>
+        findUnreferenced(
+          {
+            ...(await scopeOf(args)),
+            folders: args.folders,
+            include: args.include,
+            exclude: args.exclude,
+            excludeFolders: args.excludeFolders,
+            offset: args.offset,
+            limit: args.limit,
+          },
+          options.config,
+          options.cwd,
+        ),
+      ),
+  );
+
+  server.registerTool(
+    'key_lookup',
+    {
+      title: 'Look a key up in a map',
+      description:
+        'Look one key up in the key space of one map: where it is defined (file, line, key scope, href and target), and where it is used, with the uses that match no definition. A key means nothing outside a map, so the map is part of the question. Read-only.',
+      inputSchema: {
+        key: z.string().min(1).describe('The key, as written in a keyref, a conkeyref or a map; a scoped key may be written "scope.name".'),
+        map: mapArg,
+        root: rootArg,
+        ditaval: ditavalArg,
+        offset: offsetArg,
+        limit: limitArg,
+      },
+      annotations: readOnly,
+    },
+    (args) => call(async () => keyLookup({ key: args.key, offset: args.offset, limit: args.limit, ...(await keyScope(args)) }, options.config, options.cwd)),
+  );
+
+  server.registerTool(
+    'map_outline',
+    {
+      title: 'Show what a map contains',
+      description:
+        'The navigation elements of the project\'s maps in crawl order -- topicrefs, maprefs, keydefs and the rest -- each with the map file, line, target or key, and whether it carries its own navigation title. The place to start when the project is unfamiliar. Read-only.',
+      inputSchema: { root: rootArg, maps: mapsArg, ditaval: ditavalArg, offset: offsetArg, limit: limitArg },
+      annotations: readOnly,
+    },
+    (args) => call(async () => mapOutline({ ...(await scopeOf(args)), offset: args.offset, limit: args.limit }, options.config, options.cwd)),
+  );
+
+  server.registerTool(
+    'list_keys',
+    {
+      title: 'List the keys of a map',
+      description:
+        'List the definitions of one map\'s key space, sorted by key and scope, with the qualified names, the scope each lives in and its target. The discovery step before key_lookup, which needs the exact name. Read-only.',
+      inputSchema: {
+        map: mapArg,
+        root: rootArg,
+        ditaval: ditavalArg,
+        prefix: z.string().min(1).optional().describe('Keep only keys, or qualified names, that start with this.'),
+        offset: offsetArg,
+        limit: limitArg,
+      },
+      annotations: readOnly,
+    },
+    (args) => call(async () => listKeys({ prefix: args.prefix, offset: args.offset, limit: args.limit, ...(await keyScope(args)) }, options.config, options.cwd)),
+  );
+
+  server.registerTool(
+    'rename_preview',
+    {
+      title: 'Preview a rename',
+      description:
+        'Preview what renaming or moving files would change: the edits to hrefs, keyrefs, conrefs and similar values that point at them, computed by @dita-viewer/core with its own resolution rules. Returns file, line, column and the old and new text of each edit. Nothing is written: apply the edits yourself. Read-only.',
+      inputSchema: {
+        renames: z
+          .array(z.object({ from: z.string().min(1), to: z.string().min(1) }))
+          .min(1)
+          .describe('The files and where they go, both relative to the root. Name a folder in both paths to move the folder.'),
+        root: rootArg,
+        maps: mapsArg,
+        ditaval: ditavalArg,
+        offset: offsetArg,
+        limit: limitArg,
+      },
+      annotations: readOnly,
+    },
+    (args) => call(async () => renamePreview({ ...(await scopeOf(args)), renames: args.renames, offset: args.offset, limit: args.limit }, options.config, options.cwd)),
+  );
+
+  return server;
+}

@@ -46,6 +46,13 @@ describe('formatGithub', () => {
     assert.ok(rootLevel[0].startsWith('::error file=docs/a.dita,'), rootLevel[0]);
   });
 
+  it('does not take a folder whose name starts with two dots for a way out of the workspace', () => {
+    const lines = formatGithub(result([finding({ file: 'a.dita' })], { root: resolve('/work/repo/..docs') }), repo);
+    assert.ok(lines[0].startsWith('::error file=..docs/a.dita,'), lines[0]);
+    const gitlab = JSON.parse(formatGitlab(result([finding({ file: 'a.dita' })], { root: resolve('/work/repo/..docs') }), repo)) as Array<{ location: { path: string } }>;
+    assert.strictEqual(gitlab[0].location.path, '..docs/a.dita');
+  });
+
   it('keeps the path relative to the root when the root is outside the workspace', () => {
     const lines = formatGithub(result([finding({ file: 'a.dita' })], { root: resolve('/elsewhere/repo') }), repo);
     assert.ok(lines[0].startsWith('::error file=a.dita,'), lines[0]);

@@ -72,4 +72,10 @@ describe('plan', () => {
     assert.throws(() => plan(parseArgs([]), undefined), (e: unknown) => e instanceof UsageError && /no map given.*dita-check\.json/.test(e.message));
     assert.throws(() => plan(parseArgs([]), { file: '/r/dita-check.json' }), UsageError);
   });
+
+  it('hands on the orphan search from the config, and leaves the key out when there is none', () => {
+    const withOrphans = plan(parseArgs([]), { ...config, orphans: { ignore: ['/r/templates'] } });
+    assert.deepStrictEqual(withOrphans.orphans, { ignore: ['/r/templates'] });
+    assert.ok(!('orphans' in plan(parseArgs([]), config)));
+  });
 });

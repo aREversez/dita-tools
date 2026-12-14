@@ -17,11 +17,16 @@ import {
 } from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
 import { readCrawlFilter } from './ditaval';
+import { asOnDisk, exactCase } from './exactCase';
 import type { Severity } from './exitCodes';
 import { byCode } from './order';
+import { findOrphans, ORPHAN_CATEGORY, type OrphanOptions } from './orphans';
 import { reportPath } from './paths';
 import { enforceRoots } from './readBoundary';
 import { findRoot } from './root';
+
+/** What a finding is about: a category of core's checks, or one that dita-check adds. */
+export type FindingCategory = IssueCategory | typeof ORPHAN_CATEGORY;
 
 export interface Finding {
   /** Relative to the root, with "/". */
@@ -29,7 +34,7 @@ export interface Finding {
   /** 1-based. */
   line: number;
   severity: Severity;
-  category: IssueCategory;
+  category: FindingCategory;
   message: string;
 }
 
@@ -50,6 +55,18 @@ export interface CheckResult {
   findings: Finding[];
   /** What the analysis tried to read outside the root and was refused, relative to the root. */
   refused: string[];
+  /** What the run looked at, so that a report can say it; `--json` does not carry it. */
+  scope?: Scope;
+}
+
+export interface Scope {
+  /** The maps and topics that were read, each once. */
+  files: number;
+  /** The switches the checks ran with. */
+  checks: CompletenessOptions;
+  orphans: boolean;
+  /** True when a DITAVAL filtered one of the runs. */
+  filtered: boolean;
 }
 
 /**
@@ -62,10 +79,13 @@ export const CHECK_OPTIONS: CompletenessOptions = {
   reportDuplicateKeys: true,
 };
 
-/** The checks a caller can switch: core's list less `useDitaval`, which a DITAVAL file implies. */
-export type CheckFlag = Exclude<(typeof CHECK_IDS)[number], 'useDitaval'>;
+/**
+ * The checks a caller can switch: core's list less `useDitaval`, which a DITAVAL file implies, and
+ * `includeRemote`, which only works when the caller gives core a way to reach the web, and this package does not.
+ */
+export type CheckFlag = Exclude<(typeof CHECK_IDS)[number], 'useDitaval' | 'includeRemote'>;
 
-export const CHECK_FLAGS: readonly CheckFlag[] = CHECK_IDS.filter((id): id is CheckFlag => id !== 'useDitaval');
+export const CHECK_FLAGS: readonly CheckFlag[] = CHECK_IDS.filter((id): id is CheckFlag => id !== 'useDitaval' && id !== 'includeRemote');
 
 export function isCheckFlag(name: string): name is CheckFlag {
   return (CHECK_FLAGS as readonly string[]).includes(name);
@@ -75,8 +95,7 @@ export function isCheckFlag(name: string): name is CheckFlag {
 export type ChecksOverride = Partial<Record<CheckFlag, boolean>>;
 
 /**
- * The options handed to core: `CHECK_OPTIONS` with the caller's switches on top. Like core's own
- * `optionsFromSettings`, the network is only used when non-DITA files are checked at all.
+ * The options handed to core: `CHECK_OPTIONS` with the caller's switches on top.
  */
 export function completenessOptions(checks: ChecksOverride | undefined, ditavalFiles: string[]): CompletenessOptions {
   const o: CompletenessOptions = { ...CHECK_OPTIONS, ditavalFiles };
@@ -84,12 +103,11 @@ export function completenessOptions(checks: ChecksOverride | undefined, ditavalF
     const on = checks?.[flag];
     if (typeof on === 'boolean') o[flag] = on; // an undefined value is "not told", not "off"
   }
-  o.includeRemote = o.includeRemote && o.checkNonDita;
   return o;
 }
 
 /**
- * Map roots from the OASIS shells that core 1.1.0 has no default @class for. Without this, a file that has
+ * Map roots from the OASIS shells that core 1.3.0 has no default @class for. Without this, a file that has
  * only its DOCTYPE to say what it is would be refused.
  */
 const OTHER_MAP_ROOTS = new Set(['subjectScheme', 'learningMap', 'learningBookmap']);
@@ -107,8 +125,15 @@ export interface MapEntry {
  * links to and another lists is then not reported as "not referenced in any map". Maps that use different
  * DITAVAL files cannot share a crawl (a DITAVAL changes what the crawl keeps), so each file gets a run of its
  * own and those maps do not see each other. A finding that several runs report is returned once.
+ *
+ * With `orphans`, the `.dita` files under the root that none of the maps reaches are reported as well. What a
+ * map reaches is taken from a crawl that applies no DITAVAL: a topic that a filter leaves out of one build is
+ * still part of the project, and is not an orphan.
  */
-export async function checkMaps(entries: readonly MapEntry[], options: { root?: string; checks?: ChecksOverride } = {}): Promise<CheckResult> {
+export async function checkMaps(
+  entries: readonly MapEntry[],
+  options: { root?: string; checks?: ChecksOverride; orphans?: OrphanOptions } = {},
+): Promise<CheckResult> {
   if (entries.length === 0) throw new Error('no map given');
   const wanted = entries.map((e) => ({
     given: e.map,
@@ -134,6 +159,8 @@ export async function checkMaps(entries: readonly MapEntry[], options: { root?: 
   for (const w of wanted) {
     if (!isPathInside(root, w.map)) throw new Error(`${w.given} is outside the root ${root}`);
     if (w.ditaval !== undefined && !isPathInside(root, w.ditaval)) throw new Error(`${w.givenDitaval} is outside the root ${root}`);
+    w.map = asOnDisk(root, w.given, w.map);
+    if (w.ditaval !== undefined) w.ditaval = asOnDisk(root, w.givenDitaval ?? w.ditaval, w.ditaval);
   }
 
   // One run per DITAVAL file (and one for none); a map given twice with the same DITAVAL is one entry.
@@ -147,14 +174,18 @@ export async function checkMaps(entries: readonly MapEntry[], options: { root?: 
   const filters = new Map<string, DitavalFilter>();
   for (const run of runs.values()) if (run.ditaval !== undefined) filters.set(run.ditaval, readCrawlFilter(run.ditaval));
 
-  const boundary = enforceRoots(analysisHostFromFileSystem(nodePlatform), [root]);
+  const boundary = enforceRoots(exactCase(analysisHostFromFileSystem(nodePlatform), root), [root]);
   // The renderers and resolvers of core consult this; the crawl is held by the host above. Both, so that a
   // later core that widens one cannot open the other. It is process-wide state: put it back when done.
   setReadRoots([root]);
   try {
     const found = new Map<string, Finding>();
+    const read = new Set<string>();
+    const crawls: Array<Awaited<ReturnType<typeof crawlMaps>>> = [];
     for (const run of runs.values()) {
       const crawl = await crawlMaps([...run.maps.keys()], boundary.host, { filter: run.ditaval === undefined ? undefined : filters.get(run.ditaval) });
+      crawls.push(crawl);
+      for (const f of crawl.fileRoots) read.add(f.file);
       // A topic passes every check on its own, so a wrong path in a build job would stay green. A file that
       // does not parse has no entry here and is reported as a finding.
       for (const [map, given] of run.maps) {
@@ -169,9 +200,25 @@ export async function checkMaps(entries: readonly MapEntry[], options: { root?: 
         found.set(JSON.stringify([f.file, f.line, f.severity, f.category, f.message]), f);
       }
     }
+    if (options.orphans !== undefined) {
+      const reached = new Set<string>();
+      // One crawl without a filter reaches everything any map lists; the runs above already did that when none used a DITAVAL.
+      const unfiltered = [...runs.values()].every((r) => r.ditaval === undefined) ? undefined : await crawlMaps(wanted.map((w) => w.map), boundary.host);
+      for (const crawl of unfiltered === undefined ? crawls : [unfiltered]) {
+        for (const original of crawl.visited.values()) reached.add(original);
+        for (const ref of crawl.refs) if (ref.target) reached.add(ref.target);
+      }
+      for (const f of findOrphans(root, reached, options.orphans)) found.set(JSON.stringify([f.file, f.line, f.severity, f.category, f.message]), f);
+    }
     const findings = [...found.values()].sort((a, b) => byCode(a.file, b.file) || a.line - b.line || byCode(a.category, b.category) || byCode(a.message, b.message));
     const maps = [...new Set(wanted.map((w) => reportPath(root, w.map)))];
-    return { root, maps, findings, refused: boundary.refused().map((p) => reportPath(root, p)) };
+    const scope: Scope = {
+      files: read.size,
+      checks: completenessOptions(options.checks, []),
+      orphans: options.orphans !== undefined,
+      filtered: filters.size > 0,
+    };
+    return { root, maps, findings, refused: boundary.refused().map((p) => reportPath(root, p)), scope };
   } finally {
     setReadRoots(undefined);
   }

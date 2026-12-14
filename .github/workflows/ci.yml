@@ -7,12 +7,19 @@ on:
 
 jobs:
   verify:
+    # Both packages say "node": ">=20", so both ends of that range are run: 20 is the oldest that is supported,
+    # 22 is what the release workflows publish with.
+    name: verify (Node ${{ matrix.node }})
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
       - run: npm run verify

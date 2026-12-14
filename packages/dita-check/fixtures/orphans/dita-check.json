@@ -1,0 +1,1 @@
+{ "root": ".", "maps": ["guide.ditamap"], "orphans": { "ignore": ["templates"] } }
