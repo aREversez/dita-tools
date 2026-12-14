@@ -47,11 +47,13 @@ The server speaks MCP over stdio. Point a client at the command and give it the 
 map; `--config` names a config file. Without `--root` and `--config`, the server looks for `dita-check.json` in
 the folder it was started in.
 
-`--root` is a ceiling and not only a default: a tool call may name a `root` of its own to look at less, but a
-root that is not inside the one the server was started with is refused, so an agent cannot widen what it may read.
-Without `--root`, the ceiling is the `root` of `dita-check.json`, else the repository of the first map (from
-`--map`, else from the config), else the repository of the folder the server was started in. To let the server read
-more, start it with a wider `--root`.
+None of them is required: an agent can name the map in the call, by an absolute path or one relative to the folder
+the server runs in. Each call then reads the repository of that map, or without one the folder that holds the map
+and the files it names.
+
+Without `--root`, a call may name a map anywhere the server's user can read. The agent writes that call, so a
+document that talks it into another path gets an answer about that path. Where that matters, pass `--root`: nothing
+outside it is read, and a call can narrow it but not widen it. A `root` in `dita-check.json` limits the same way.
 
 ## The project: dita-check.json
 

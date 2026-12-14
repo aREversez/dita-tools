@@ -14,6 +14,7 @@ import { DEFAULT_LIMIT, MAX_LIMIT } from './paging';
 import { refsOf } from './refsOf';
 import { renamePreview } from './rename';
 import { findUnreferenced } from './unreferenced';
+import { fitRoot } from './fitRoot';
 import { whereUsed } from './whereUsed';
 import type { ScopeArgs } from './project';
 
@@ -32,12 +33,12 @@ const rootArg = z
   .string()
   .min(1)
   .optional()
-  .describe('What may be read: an absolute path, or relative to the folder the server was started in. Must stay inside what the server was started to read: a call may narrow it, never widen it. Default: the root of dita-check.json, else the repository of the first map.');
+  .describe('Usually leave out: it follows from the map. The folder to read from: absolute, or relative to the folder the server was started in.');
 const mapsArg = z
   .array(z.string().min(1))
   .min(1)
   .optional()
-  .describe('The maps to start from, relative to the root. Default: the maps of dita-check.json, else the maps given with --map.');
+  .describe('The maps to start from: absolute paths, or relative to the root. Default: the maps of dita-check.json, else of --map. Without either, find the top-level .ditamap or .bookmap in the workspace and name it. Maps named together are checked as one publication, so ask about unrelated ones (a translation and its source) one at a time.');
 const ditavalArg = z.string().min(1).optional().describe('A DITAVAL applied to every map of this call, relative to the root.');
 const offsetArg = z.number().int().min(0).optional().describe('How many items of the list to skip; default 0.');
 const limitArg = z.number().int().min(1).max(MAX_LIMIT).optional().describe(`How many items of the list to return, at most ${MAX_LIMIT}; default ${DEFAULT_LIMIT}.`);
@@ -62,8 +63,15 @@ export function createServer(options: ServerOptions): McpServer {
 
   // A call may narrow what is read but not widen it past what the server was started with (see ceiling.ts).
   const ceiling = readCeiling(options);
-  const scopeOf = (args: { root?: string; maps?: string[]; ditaval?: string }): ScopeArgs =>
-    confine(scopeFromArgs(args, options), options.config, options.cwd, ceiling);
+  const scopeOf = async (args: { root?: string; maps?: string[]; ditaval?: string }): Promise<ScopeArgs> =>
+    confine(await fitRoot(scopeFromArgs(args, options), options.config, options.cwd), options.config, options.cwd, ceiling);
+
+  /** The root and map of a question about keys, which is about one map. */
+  const keyScope = async (args: { map?: string; root?: string; ditaval?: string }) => {
+    const asked = { root: args.root ?? options.defaults.root, maps: args.map === undefined ? undefined : [args.map], ditaval: args.ditaval };
+    const fitted = confine(await fitRoot(asked, options.config, options.cwd), options.config, options.cwd, ceiling);
+    return { root: fitted.root, map: fitted.maps?.[0], ditaval: fitted.ditaval };
+  };
 
   server.registerTool(
     'check',
@@ -87,9 +95,9 @@ export function createServer(options: ServerOptions): McpServer {
       annotations: readOnly,
     },
     (args) =>
-      call(() =>
+      call(async () =>
         checkProject(
-          { ...scopeOf(args), severity: args.severity, category: args.category as IssueCategory | undefined, filePrefix: args.filePrefix, offset: args.offset, limit: args.limit },
+          { ...(await scopeOf(args)), severity: args.severity, category: args.category as IssueCategory | undefined, filePrefix: args.filePrefix, offset: args.offset, limit: args.limit },
           options.config,
           options.cwd,
         ),
@@ -105,7 +113,7 @@ export function createServer(options: ServerOptions): McpServer {
       inputSchema: { file: z.string().min(1).describe('The file to ask about, relative to the root.'), root: rootArg, maps: mapsArg, ditaval: ditavalArg, offset: offsetArg, limit: limitArg },
       annotations: readOnly,
     },
-    (args) => call(() => whereUsed({ ...scopeOf(args), file: args.file, offset: args.offset, limit: args.limit }, options.config, options.cwd)),
+    (args) => call(async () => whereUsed({ ...(await scopeOf(args)), file: args.file, offset: args.offset, limit: args.limit }, options.config, options.cwd)),
   );
 
   server.registerTool(
@@ -117,7 +125,7 @@ export function createServer(options: ServerOptions): McpServer {
       inputSchema: { file: z.string().min(1).describe('The file to ask about, relative to the root.'), root: rootArg, maps: mapsArg, ditaval: ditavalArg, offset: offsetArg, limit: limitArg },
       annotations: readOnly,
     },
-    (args) => call(() => refsOf({ ...scopeOf(args), file: args.file, offset: args.offset, limit: args.limit }, options.config, options.cwd)),
+    (args) => call(async () => refsOf({ ...(await scopeOf(args)), file: args.file, offset: args.offset, limit: args.limit }, options.config, options.cwd)),
   );
 
   server.registerTool(
@@ -139,10 +147,10 @@ export function createServer(options: ServerOptions): McpServer {
       annotations: readOnly,
     },
     (args) =>
-      call(() =>
+      call(async () =>
         findUnreferenced(
           {
-            ...scopeOf(args),
+            ...(await scopeOf(args)),
             folders: args.folders,
             include: args.include,
             exclude: args.exclude,
@@ -172,12 +180,7 @@ export function createServer(options: ServerOptions): McpServer {
       },
       annotations: readOnly,
     },
-    (args) =>
-      call(() => {
-        const root = args.root ?? options.defaults.root;
-        confine({ root, maps: args.map === undefined ? undefined : [args.map] }, options.config, options.cwd, ceiling);
-        return keyLookup({ ...args, root, ditaval: args.ditaval }, options.config, options.cwd);
-      }),
+    (args) => call(async () => keyLookup({ key: args.key, offset: args.offset, limit: args.limit, ...(await keyScope(args)) }, options.config, options.cwd)),
   );
 
   server.registerTool(
@@ -189,7 +192,7 @@ export function createServer(options: ServerOptions): McpServer {
       inputSchema: { root: rootArg, maps: mapsArg, ditaval: ditavalArg, offset: offsetArg, limit: limitArg },
       annotations: readOnly,
     },
-    (args) => call(() => mapOutline({ ...scopeOf(args), offset: args.offset, limit: args.limit }, options.config, options.cwd)),
+    (args) => call(async () => mapOutline({ ...(await scopeOf(args)), offset: args.offset, limit: args.limit }, options.config, options.cwd)),
   );
 
   server.registerTool(
@@ -208,12 +211,7 @@ export function createServer(options: ServerOptions): McpServer {
       },
       annotations: readOnly,
     },
-    (args) =>
-      call(() => {
-        const root = args.root ?? options.defaults.root;
-        confine({ root, maps: args.map === undefined ? undefined : [args.map] }, options.config, options.cwd, ceiling);
-        return listKeys({ ...args, root }, options.config, options.cwd);
-      }),
+    (args) => call(async () => listKeys({ prefix: args.prefix, offset: args.offset, limit: args.limit, ...(await keyScope(args)) }, options.config, options.cwd)),
   );
 
   server.registerTool(
@@ -235,7 +233,7 @@ export function createServer(options: ServerOptions): McpServer {
       },
       annotations: readOnly,
     },
-    (args) => call(() => renamePreview({ ...scopeOf(args), renames: args.renames, offset: args.offset, limit: args.limit }, options.config, options.cwd)),
+    (args) => call(async () => renamePreview({ ...(await scopeOf(args)), renames: args.renames, offset: args.offset, limit: args.limit }, options.config, options.cwd)),
   );
 
   return server;

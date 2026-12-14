@@ -27,17 +27,9 @@ describe('the read ceiling', () => {
       assert.strictEqual(readCeiling({ cwd: repo, config, defaults: { maps: [] } }), join(repo, 'docs'));
     });
 
-    it('is the repository of the first map, from the command line before the config', () => {
-      const config: Config = { file: join(repo, 'dita-check.json'), maps: [{ map: resolve(tmpdir(), 'elsewhere', 'x.ditamap') }] };
-      assert.strictEqual(readCeiling({ cwd: tmpdir(), config, defaults: { maps: [join(repo, 'docs', 'guide.ditamap')] } }), repo);
-      assert.strictEqual(
-        readCeiling({ cwd: tmpdir(), config: { file: config.file, maps: [{ map: join(repo, 'docs', 'admin', 'a.ditamap') }] }, defaults: { maps: [] } }),
-        repo,
-      );
-    });
-
-    it('is the repository of the working folder when nothing names a root or a map', () => {
-      assert.strictEqual(readCeiling({ cwd: join(repo, 'docs'), defaults: { maps: [] } }), repo);
+    it('is none when neither --root nor a root in dita-check.json sets one', () => {
+      const config: Config = { file: join(repo, 'dita-check.json'), maps: [{ map: join(repo, 'docs', 'guide.ditamap') }] };
+      assert.strictEqual(readCeiling({ cwd: repo, config, defaults: { maps: [join(repo, 'docs', 'guide.ditamap')] } }), undefined);
     });
   });
 
@@ -78,6 +70,11 @@ describe('the read ceiling', () => {
       } finally {
         rmSync(other, { recursive: true, force: true });
       }
+    });
+
+    it('lets every call through when there is no ceiling', () => {
+      const args = { root: tmpdir(), maps: [guide()] };
+      assert.strictEqual(confine(args, undefined, repo, undefined), args);
     });
 
     it('leaves a call that cannot be resolved to the tool, which reports it in its own words', () => {
