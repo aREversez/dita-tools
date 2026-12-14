@@ -19,7 +19,7 @@ describe('the README', () => {
   });
 
   it('shows how a client starts it over stdio', () => {
-    assert.match(text, /"command": "node"/);
+    assert.match(text, /"command": "npx",\s+"args": \["-y", "dita-mcp"\]/);
     assert.match(text, /--root/);
   });
 });

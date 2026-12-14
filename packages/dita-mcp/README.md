@@ -16,32 +16,23 @@ has while editing documentation:
 Every tool is **read-only**. The server opens files and crawls maps; it never writes, moves or deletes
 anything. `rename_preview` returns the text edits a rename would make, and applying them is the client's job.
 
-## Status
-
-The package is not on npm yet. Build and run it from this repository:
-
-```
-npm install
-npm run build -w dita-mcp
-node packages/dita-mcp/dist/cli.js --root /path/to/docs
-```
-
-`RELEASING.md` describes how a version is published.
-
 ## Configuring a client
 
-The server speaks MCP over stdio. Point a client at the command and give it the project:
+The server speaks MCP over stdio and needs Node 20 or later. There is nothing to install first, and no path to give:
 
 ```json
 {
   "mcpServers": {
     "dita": {
-      "command": "node",
-      "args": ["/path/to/dita-tools/packages/dita-mcp/dist/cli.js", "--root", "/path/to/docs"]
+      "command": "npx",
+      "args": ["-y", "dita-mcp"]
     }
   }
 }
 ```
+
+To run it from this repository instead, build it with `npm install` and `npm run build -w dita-mcp`, then point the
+client at `node` with `packages/dita-mcp/dist/cli.js`. `RELEASING.md` describes how a version is published.
 
 `--root` is what the server may read; `--map` (repeatable) is where a crawl starts when a tool call names no
 map; `--config` names a config file. Without `--root` and `--config`, the server looks for `dita-check.json` in
