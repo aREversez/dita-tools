@@ -35,17 +35,23 @@ const rootArg = z
   .string()
   .min(1)
   .optional()
-  .describe('Folder to read from. Usually omit: the server works it out. Absolute, or relative to the workspace.');
+  .describe(
+    'Usually leave out: the root follows from --root or dita-check.json, else from the first map - the nearest folder above it holding .git, or outside a repository the folder holding the map and the files it names. A call may narrow a limit set by --root or dita-check.json, never widen it. When given: absolute, or relative to a workspace folder of the client, else to the folder the server was started in.',
+  );
 const mapsArg = z
   .array(z.string().min(1))
   .min(1)
   .optional()
-  .describe('Maps to start from; absolute paths are safest (relative ones are read from the root, else the workspace). Omit to use those of dita-check.json or --map; without either, name the top-level .ditamap or .bookmap. Maps named together are checked as one publication, so ask about a translation and its source separately.');
+  .describe(
+    'The maps to start from. Prefer ABSOLUTE paths: without a root, a relative map is looked up in the workspace folders of the client, then in the folder the server was started in - often neither holds the project, so an absolute path is the safe first call. With a root: relative to it. Default: the maps of dita-check.json, else of --map. Without either, find the top-level .ditamap or .bookmap of the target project and name it here. Maps named together are checked as one publication, so ask about unrelated ones (a translation and its source) one at a time.',
+  );
 const mapArg = z
   .string()
   .min(1)
   .optional()
-  .describe('Map whose key space to read; an absolute path is safest (a relative one is read from the root, else the workspace). Omit if dita-check.json lists exactly one map.');
+  .describe(
+    'The map whose key space to read. Prefer an ABSOLUTE path: without a root, a relative map is looked up in the workspace folders of the client, then in the folder the server was started in. With a root: relative to it. Default: the only map of dita-check.json, if it lists one. Without that, find the top-level .ditamap or .bookmap of the target project and name it here.',
+  );
 const ditavalArg = z.string().min(1).optional().describe('A DITAVAL applied to every map of this call, relative to the root.');
 const offsetArg = z.number().int().min(0).optional().describe('How many items of the list to skip; default 0.');
 const limitArg = z.number().int().min(1).max(MAX_LIMIT).optional().describe(`How many items of the list to return, at most ${MAX_LIMIT}; default ${DEFAULT_LIMIT}.`);

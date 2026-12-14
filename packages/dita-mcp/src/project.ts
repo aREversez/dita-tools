@@ -53,7 +53,7 @@ export function resolveScope(args: ScopeArgs, config: Config | undefined, cwd: s
         })
       : configured.map((entry) => ({ ...entry }));
   if (entries.length === 0) {
-    throw new Error('no map: find the .ditamap and .bookmap files of the project and name the top-level one in "maps"');
+    throw new Error('no map: find the .ditamap and .bookmap files of the project and name the top-level one in "maps" by its absolute path');
   }
   if (root === undefined) root = findRoot(entries[0].map);
 
