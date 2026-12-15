@@ -1,0 +1,49 @@
+{
+  "name": "dita-fix",
+  "version": "0.1.0",
+  "description": "Repairs a DITA project: points broken references at the file that exists, and renames or moves a file or folder with every reference to it. Shows what it would change unless told to write.",
+  "keywords": [
+    "dita",
+    "refactoring",
+    "rename",
+    "broken-links",
+    "documentation",
+    "xml"
+  ],
+  "homepage": "https://github.com/aREversez/dita-tools/tree/main/packages/dita-fix#readme",
+  "bugs": {
+    "url": "https://github.com/aREversez/dita-tools/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aREversez/dita-tools.git",
+    "directory": "packages/dita-fix"
+  },
+  "license": "MIT",
+  "author": "aREversez",
+  "bin": {
+    "dita-fix": "./dist/cli.js"
+  },
+  "exports": {
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md",
+    "!dist/**/*.map"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && tsc -p tsconfig.test.json && mocha --config .mocharc.json",
+    "prepublishOnly": "npm run build"
+  },
+  "dependencies": {
+    "@dita-viewer/core": "1.5.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

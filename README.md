@@ -7,5 +7,6 @@ They run on Node 20 or later and need no editor.
 | --- | --- | --- |
 | [`dita-check`](packages/dita-check) | Fails a build when a DITA map has broken references, undefined keys or duplicate IDs. | 0.5.0 |
 | [`dita-mcp`](packages/dita-mcp) | An MCP server that answers an AI agent's questions about a DITA project: what is broken, what uses a file, what a key means, what a rename would change. | 0.1.2 |
+| [`dita-fix`](packages/dita-fix) | Repairs a project: points broken references at the file that exists, and renames or moves a file or folder with every reference to it. Shows what it would change unless told to `--write`. | unreleased |
 
 This repository holds one package per tool. Each package is built, tested and published on its own.

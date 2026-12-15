@@ -1,0 +1,80 @@
+// Rename or move a file or a folder, and rewrite every reference to it so the project stays valid.
+//
+// The references are found in the files the maps reach, plus every file of a renamed folder (its own relative
+// links change when it moves, even when no map reaches it). A file that no map reaches and that is outside the
+// renamed folder is not searched: a reference there to the renamed file will break. The plan says so.
+
+import { existsSync, statSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { isPathInside } from '@dita-viewer/core';
+import { describeEdits, planEdits, type EditLine, type FilePlan, type Rename } from './edits';
+import { walkFiles } from './files';
+import { reportPath } from './paths';
+import { loadProject } from './project';
+import type { Scope } from './scope';
+
+export interface RenamePlan {
+  /** Absolute. */
+  root: string;
+  /** Relative to the root, with "/". */
+  from: string;
+  to: string;
+  isFolder: boolean;
+  /** The folders above the new path that do not exist yet and will be created. */
+  createsFolders: boolean;
+  filesScanned: number;
+  files: FilePlan[];
+  edits: EditLine[];
+  warnings: string[];
+  /** Absolute paths, for the apply step. */
+  rename: Rename;
+}
+
+/** Whether two paths name one entry on this file system: a rename that only changes case, where case is ignored. */
+function sameEntry(a: string, b: string): boolean {
+  try {
+    const x = statSync(a);
+    const y = statSync(b);
+    return x.ino !== 0 && x.ino === y.ino && x.dev === y.dev;
+  } catch {
+    return false;
+  }
+}
+
+export async function planRename(scope: Scope, fromArg: string, toArg: string, cwd: string): Promise<RenamePlan> {
+  const oldPath = resolve(cwd, fromArg);
+  const newPath = resolve(cwd, toArg);
+  const rel = (path: string): string => reportPath(scope.root, path);
+
+  for (const [given, path] of [[fromArg, oldPath], [toArg, newPath]] as const) {
+    if (!isPathInside(scope.root, path)) throw new Error(`${given} is outside the root ${scope.root}`);
+    if (path === scope.root) throw new Error(`${given} is the root itself`);
+  }
+  if (oldPath === newPath) throw new Error(`${fromArg} is renamed to itself: nothing to change`);
+  if (!existsSync(oldPath)) throw new Error(`${fromArg}: no such file or folder`);
+  const isFolder = statSync(oldPath).isDirectory();
+  if (isFolder && isPathInside(oldPath, newPath)) throw new Error(`${toArg} is inside ${fromArg}: a folder cannot move into itself`);
+  if (existsSync(newPath) && !sameEntry(oldPath, newPath)) throw new Error(`${toArg}: already exists; nothing is overwritten`);
+
+  // The files that move with the rename hold references of their own that are relative to where they are.
+  const moving = isFolder ? walkFiles(oldPath).paths : [oldPath];
+  const project = await loadProject(scope, moving);
+  const rename: Rename = { oldPath, newPath };
+  const files = planEdits(project.texts, [rename]);
+
+  return {
+    root: scope.root,
+    from: rel(oldPath),
+    to: rel(newPath),
+    isFolder,
+    createsFolders: !existsSync(dirname(newPath)),
+    filesScanned: project.texts.size,
+    files,
+    edits: describeEdits(scope.root, files),
+    warnings: [
+      ...project.warnings,
+      ...(project.texts.size === 0 ? ['no file of the project was found to hold references'] : []),
+    ],
+    rename,
+  };
+}

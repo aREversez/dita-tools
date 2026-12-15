@@ -1,0 +1,93 @@
+import * as assert from 'node:assert';
+import { existsSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { writePlan } from '../src/apply';
+import { planLinks } from '../src/links';
+import { map, project, read, scopeOf, topic } from './helpers';
+
+describe('repairing broken links', () => {
+  it('points a reference at the one file of that name, and rewrites it when told to', async () => {
+    const dir = project({
+      'guide.ditamap': map('intro.dita', 'usage.dita'),
+      'topics/intro.dita': topic('intro'),
+      'usage.dita': topic('usage', '<xref href="intro.dita"/>'),
+    });
+    const plan = await planLinks(scopeOf(dir));
+    assert.strictEqual(plan.brokenTargets, 1);
+    assert.strictEqual(plan.brokenReferences, 2);
+    assert.deepStrictEqual(plan.fixes, [{ target: 'intro.dita', to: 'topics/intro.dita', kind: 'unique', references: 2 }]);
+    assert.deepStrictEqual(plan.left, []);
+    assert.deepStrictEqual(plan.edits.map((e) => [e.file, e.oldText, e.newText]), [
+      ['guide.ditamap', 'intro.dita', 'topics/intro.dita'],
+      ['usage.dita', 'intro.dita', 'topics/intro.dita'],
+    ]);
+
+    assert.ok(read(dir, 'guide.ditamap').includes('href="intro.dita"'), 'planning writes nothing');
+    writePlan(plan.files);
+    assert.ok(read(dir, 'guide.ditamap').includes('href="topics/intro.dita"'));
+    assert.ok(read(dir, 'usage.dita').includes('href="topics/intro.dita"'));
+    assert.strictEqual((await planLinks(scopeOf(dir))).brokenReferences, 0, 'nothing is broken after the repair');
+  });
+
+  it('lists, and does not touch, a reference to a name that exists nowhere', async () => {
+    const dir = project({ 'guide.ditamap': map('gone.dita', 'usage.dita'), 'usage.dita': topic('usage') });
+    const plan = await planLinks(scopeOf(dir));
+    assert.deepStrictEqual(plan.left, [{ target: 'gone.dita', kind: 'none', candidates: [], references: 1 }]);
+    assert.strictEqual(plan.files.length, 0);
+  });
+
+  it('lists the candidates when several files have the name, and picks none of them', async () => {
+    const dir = project({
+      'guide.ditamap': map('a.dita'),
+      'one/a.dita': topic('a'),
+      'two/a.dita': topic('a2'),
+    });
+    const plan = await planLinks(scopeOf(dir));
+    assert.strictEqual(plan.left.length, 1);
+    assert.strictEqual(plan.left[0].kind, 'multiple');
+    assert.deepStrictEqual([...plan.left[0].candidates].sort(), ['one/a.dita', 'two/a.dita']);
+    assert.strictEqual(plan.files.length, 0);
+  });
+
+  it('repairs a name that differs in case only just when asked, since it is another file on Linux', async () => {
+    const dir = project({ 'guide.ditamap': map('Intro.dita'), 'intro.dita': topic('intro') });
+    const asked = await planLinks(scopeOf(dir));
+    assert.deepStrictEqual(asked.left.map((l) => [l.target, l.kind, l.candidates]), [['Intro.dita', 'case', ['intro.dita']]]);
+    assert.strictEqual(asked.files.length, 0);
+
+    const accepted = await planLinks(scopeOf(dir), { acceptCase: true });
+    assert.deepStrictEqual(accepted.fixes.map((f) => [f.target, f.to, f.kind]), [['Intro.dita', 'intro.dita', 'case']]);
+    writePlan(accepted.files);
+    assert.ok(read(dir, 'guide.ditamap').includes('href="intro.dita"'));
+  });
+
+  it('keeps the byte order mark and the line endings of the file it writes', async () => {
+    const text = map('intro.dita').replace(/\n/g, '\r\n');
+    const dir = project({ 'guide.ditamap': `﻿${text}`, 'topics/intro.dita': topic('intro') });
+    const plan = await planLinks(scopeOf(dir));
+    writePlan(plan.files);
+    const written = read(dir, 'guide.ditamap');
+    assert.strictEqual(written, `﻿${text.replace('href="intro.dita"', 'href="topics/intro.dita"')}`);
+  });
+
+  it('refuses to write a file that changed after it was read, and writes none of the others', async () => {
+    const dir = project({
+      'guide.ditamap': map('intro.dita', 'usage.dita'),
+      'topics/intro.dita': topic('intro'),
+      'usage.dita': topic('usage', '<xref href="intro.dita"/>'),
+    });
+    const plan = await planLinks(scopeOf(dir));
+    const before = read(dir, 'guide.ditamap');
+    writeFileSync(join(dir, 'usage.dita'), topic('usage', 'edited meanwhile'));
+    assert.throws(() => writePlan(plan.files), /usage\.dita changed since it was read; nothing was written/);
+    assert.strictEqual(read(dir, 'guide.ditamap'), before);
+  });
+
+  it('has nothing to do in a project with no broken reference', async () => {
+    const dir = project({ 'guide.ditamap': map('usage.dita'), 'usage.dita': topic('usage') });
+    const plan = await planLinks(scopeOf(dir));
+    assert.strictEqual(plan.brokenReferences, 0);
+    assert.strictEqual(plan.files.length, 0);
+    assert.ok(existsSync(join(dir, 'usage.dita')));
+  });
+});

@@ -1,0 +1,72 @@
+# dita-fix
+
+A command that repairs a DITA project, built on [`@dita-viewer/core`](https://www.npmjs.com/package/@dita-viewer/core).
+It writes files, so it **shows what it would change and writes nothing unless you pass `--write`**.
+
+```
+dita-fix links --map guide.ditamap            # show the repairs
+dita-fix links --map guide.ditamap --write    # make them
+dita-fix rename topics/usage.dita topics/using.dita --map guide.ditamap --write
+```
+
+It needs Node 20 or later and no editor. It does not validate against a schema; for that keep DITA-OT or a RELAX NG
+validator in the build, and [`dita-check`](https://www.npmjs.com/package/dita-check) for the references.
+
+## links: repair broken references
+
+`dita-fix links` finds every reference to a file that is not there (`href`, `conref`, `conrefend`, `data`,
+`longdescref`) and looks for the file by name in the project. What it does with each missing file:
+
+| What exists | What `links` does |
+| --- | --- |
+| One file of that name | Points the references at it. |
+| One file whose name differs in case only | Lists it. Another file on Linux, so it is repaired only with `--accept-case`. |
+| Several files of that name | Lists the candidates, best first. A person chooses. |
+| Nothing of that name | Lists it. |
+
+The choice of candidate is core's (`proposeFixes`), the same one the VS Code DITA Viewer offers. A reference is
+repaired only when the answer is certain; everything else is listed, never guessed. Names are compared as Linux
+compares them, on every system, so what is repaired here is what breaks a Linux CI job.
+
+Exit code: `0` everything that was found is repaired (or would be), `1` some references are left that need a
+decision, `2` the command failed.
+
+## rename: move a file or folder with its references
+
+`dita-fix rename <from> <to>` renames or moves a file or a folder and rewrites every reference to it, so the project
+has no new broken reference. Paths are relative to the current folder. A folder is renamed by naming it. The
+relative references *inside* a moved file are rewritten too, because they depend on where the file is.
+
+It refuses, and changes nothing, when `<from>` does not exist, when `<to>` exists (nothing is overwritten), when
+either is outside the root, and when a folder would move into itself. Missing folders above `<to>` are created.
+
+References are looked for in every file the maps reach, and in every file of a renamed folder. **A file that no map
+reaches, outside the renamed folder, is not searched**, so a reference there to the renamed file will break; set
+`"orphans"` in `dita-check.json` and run `dita-check` first to see whether the project has such files.
+
+## What gets written
+
+- Only the references, as small text edits. The rest of the file is kept byte for byte: line endings, a byte order
+  mark, the DOCTYPE, the spacing.
+- A file that changed between reading and writing is refused, and then none is written.
+- The files are written one by one. If a write fails half-way (a full disk, a locked file), the files before it
+  are written. Run it in a repository, and review the result with your version control before you commit.
+
+## The project
+
+`dita-fix` reads the same `dita-check.json` as `dita-check` and `dita-mcp`: `root`, and `maps` (each with an
+optional `ditaval`). An unknown key is an error. Precedence: what the command line names (`--map`, `--root`,
+`--ditaval`), then `dita-check.json`, then the repository of the first map. Nothing outside the root is read or
+written.
+
+## Options
+
+```
+--map <file>      a map to start from; may be given more than once
+--root <dir>      what may be read and written
+--ditaval <file>  apply a DITAVAL file to every map of the run
+--config <file>   read this config file instead of dita-check.json
+--write           make the changes
+--accept-case     (links) also repair a name that differs in case only
+--json            print the result as JSON
+```
