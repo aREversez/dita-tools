@@ -2,7 +2,7 @@
 // caller adds (the files of a renamed folder, which the maps may not reach). A file nothing in the project reads
 // is not part of what a repair here has to keep valid.
 
-import { isPathInside } from '@dita-viewer/core';
+import { isPathInside, type DitavalFilter } from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
 import { crawlProject } from './crawl';
 import type { SourceText } from './edits';
@@ -22,10 +22,12 @@ export interface LoadedProject {
   warnings: string[];
   /** A synchronous `exists` that spells names as on disk, for the broken-link probe. */
   exists: (path: string) => boolean;
+  /** The DITAVAL of the run; undefined when there is none. */
+  filter?: DitavalFilter;
 }
 
 export async function loadProject(scope: Scope, extra: readonly string[] = []): Promise<LoadedProject> {
-  const { crawl, host } = await crawlProject(scope);
+  const { crawl, host, filter } = await crawlProject(scope);
   const exists = exactExists(scope.root);
   const warnings: string[] = [];
 
@@ -45,5 +47,5 @@ export async function loadProject(scope: Scope, extra: readonly string[] = []): 
       warnings.push(`${reportPath(scope.root, path)}: cannot be read (${err instanceof Error ? err.message : String(err)})`);
     }
   }
-  return { root: scope.root, texts, warnings, exists };
+  return { root: scope.root, texts, warnings, exists, filter };
 }

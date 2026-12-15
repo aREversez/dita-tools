@@ -3,7 +3,14 @@ import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { writePlan } from '../src/apply';
 import { planLinks } from '../src/links';
+import { resolveScope, type Scope } from '../src/scope';
 import { map, project, read, scopeOf, topic } from './helpers';
+
+const DITAVAL = '<?xml version="1.0" encoding="UTF-8"?>\n<val>\n  <prop action="exclude" att="audience" val="internal"/>\n</val>\n';
+
+/** A scope whose run applies `ditaval`, as dita-check.json would. */
+const scopeWith = (dir: string, ditaval: string): Scope =>
+  resolveScope({ root: dir, maps: [join(dir, 'guide.ditamap')], ditaval: join(dir, ditaval) }, undefined, dir);
 
 describe('repairing broken links', () => {
   it('points a reference at the one file of that name, and rewrites it when told to', async () => {
@@ -89,5 +96,37 @@ describe('repairing broken links', () => {
     assert.strictEqual(plan.brokenReferences, 0);
     assert.strictEqual(plan.files.length, 0);
     assert.ok(existsSync(join(dir, 'usage.dita')));
+  });
+});
+
+describe('a run under a DITAVAL', () => {
+  const files = (): Record<string, string> => ({
+    'guide.ditamap': map('scope.dita'),
+    'scope.dita': topic('scope', '<xref href="gone.dita"/><ph audience="internal"><xref href="hidden.dita"/></ph>'),
+    'keep.ditaval': DITAVAL,
+  });
+
+  it('does not report a reference in content the DITAVAL leaves out, as dita-check does not', async () => {
+    const dir = project(files());
+    const plan = await planLinks(scopeWith(dir, 'keep.ditaval'));
+    assert.deepStrictEqual(plan.left.map((l) => l.target), ['gone.dita']);
+    assert.deepStrictEqual(plan.warnings, ['1 reference is in content the DITAVAL leaves out, and is not looked at']);
+  });
+
+  it('reports both without the DITAVAL, so the filter is what hides the second', async () => {
+    const dir = project(files());
+    const plan = await planLinks(scopeOf(dir));
+    assert.deepStrictEqual(plan.left.map((l) => l.target).sort(), ['gone.dita', 'hidden.dita']);
+    assert.deepStrictEqual(plan.warnings, []);
+  });
+
+  it('keeps a reference of the same value that the DITAVAL leaves in', async () => {
+    const dir = project({
+      'guide.ditamap': map('scope.dita'),
+      'scope.dita': topic('scope', '<xref href="gone.dita"/><ph audience="internal"><xref href="gone.dita"/></ph>'),
+      'keep.ditaval': DITAVAL,
+    });
+    const plan = await planLinks(scopeWith(dir, 'keep.ditaval'));
+    assert.deepStrictEqual(plan.left.map((l) => [l.target, l.references]), [['gone.dita', 1]]);
   });
 });

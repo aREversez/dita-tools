@@ -37,6 +37,7 @@ describe('dita-fix', () => {
     const r = run(dir, 'links', '--map', 'guide.ditamap');
     assert.strictEqual(r.code, 1);
     assert.match(r.out, /gone\.dita {2}\(1 reference\): nothing of that name in the project/);
+    assert.match(r.out, /Nothing was written: the references above need a decision first\./);
   });
 
   it('renames with --write and prints JSON on request', () => {

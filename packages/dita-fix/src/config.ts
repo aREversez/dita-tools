@@ -2,12 +2,14 @@
 // needs one). The file belongs to dita-check; reading it here is what makes the check, the agent's questions and
 // the repair look at one project instead of three definitions of it.
 //
-// A key the file does not know is an error, as it is for dita-check. The values that only dita-check uses
-// ("failOn", "baseline", "checks", "orphans") are checked for their shape and not used; the names of the checks
-// are not compared with core's list, so a typo there is for `dita-check` to report.
+// The file is read as strictly as dita-check reads it: a key or a check name it does not know is an error and not
+// ignored, because a typo would otherwise leave a check on that someone meant to turn off, or the other way round,
+// and nothing would say so. The values that only dita-check uses ("failOn", "baseline", "checks", "orphans") are
+// checked and not used.
 
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { CHECK_IDS } from '@dita-viewer/core';
 
 export const CONFIG_FILE_NAME = 'dita-check.json';
 
@@ -31,7 +33,11 @@ export interface Config {
 
 const TOP_LEVEL_KEYS = ['root', 'failOn', 'baseline', 'maps', 'checks', 'orphans'];
 const MAP_KEYS = ['map', 'ditaval'];
+const ORPHAN_KEYS = ['ignore'];
 const FAIL_ON_VALUES = ['error', 'warning'];
+
+/** The checks a config may switch: core's list less `useDitaval` and `includeRemote`, as dita-check and dita-mcp take them. */
+const CHECK_FLAGS: readonly string[] = CHECK_IDS.filter((id) => id !== 'useDitaval' && id !== 'includeRemote');
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -82,9 +88,31 @@ export function parseConfig(text: string, file: string): Config {
   if (data.baseline !== undefined && (typeof data.baseline !== 'string' || data.baseline === '')) {
     fail('baseline must be a path, as a string');
   }
-  if (data.checks !== undefined && !isObject(data.checks)) fail('checks must be an object');
-  if (data.orphans !== undefined && typeof data.orphans !== 'boolean' && !isObject(data.orphans)) {
-    fail('orphans must be true, false or an object with "ignore"');
+  if (data.checks !== undefined) {
+    if (!isObject(data.checks)) fail('checks must be an object');
+    for (const [name, value] of Object.entries(data.checks as Record<string, unknown>)) {
+      if (name === 'useDitaval') fail('checks.useDitaval cannot be set: a DITAVAL is applied when a map names one');
+      // Accepted in 0.3.0 and before, where it did nothing. `false` says what is true, so it may stay.
+      if (name === 'includeRemote') {
+        if (value === false) continue;
+        fail('checks.includeRemote: web links are not tested; remove this line');
+      }
+      if (!CHECK_FLAGS.includes(name)) fail(`unknown check "${name}" (known: ${CHECK_FLAGS.join(', ')})`);
+      if (typeof value !== 'boolean') fail(`checks.${name} must be true or false`);
+    }
+  }
+
+  // Not used here, but a file that dita-check refuses must not be accepted: the two read one project.
+  if (data.orphans !== undefined && typeof data.orphans !== 'boolean') {
+    const orphans = data.orphans;
+    if (!isObject(orphans)) return fail('orphans must be true, false or an object with "ignore"');
+    for (const key of Object.keys(orphans)) {
+      if (!ORPHAN_KEYS.includes(key)) fail(`orphans: unknown key "${key}" (known: ${ORPHAN_KEYS.join(', ')})`);
+    }
+    const ignore = orphans.ignore;
+    if (ignore !== undefined && (!Array.isArray(ignore) || ignore.some((p) => typeof p !== 'string' || p === ''))) {
+      fail('orphans.ignore must be a list of paths');
+    }
   }
 
   if (data.maps !== undefined) {

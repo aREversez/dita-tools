@@ -7,6 +7,7 @@
 
 import { buildFileIndex, findBrokenRefs, proposeFixes, type BrokenRef, type FixKind } from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
+import { conditionalRefs } from './conditional';
 import { describeEdits, planEdits, type EditLine, type FilePlan, type Rename } from './edits';
 import { walkFiles } from './files';
 import { byCode } from './order';
@@ -60,12 +61,22 @@ export async function planLinks(scope: Scope, options: LinksOptions = {}): Promi
   const rel = (path: string): string => reportPath(scope.root, path);
 
   const broken: BrokenRef[] = [];
+  const conditional = project.filter === undefined ? undefined : conditionalRefs(project.filter);
+  let excludedRefs = 0;
   for (const [path, source] of project.texts) {
-    broken.push(...findBrokenRefs({ file: { path, text: source.text }, exists: project.exists, pathOps }));
+    const found = findBrokenRefs({ file: { path, text: source.text }, exists: project.exists, pathOps });
+    const kept = conditional === undefined ? found : conditional.keep(source.text, found);
+    excludedRefs += found.length - kept.length;
+    broken.push(...kept);
   }
 
   const listing = walkFiles(scope.root);
   const warnings = [...project.warnings];
+  if (excludedRefs > 0) {
+    warnings.push(
+      `${excludedRefs} ${excludedRefs === 1 ? 'reference is' : 'references are'} in content the DITAVAL leaves out, and ${excludedRefs === 1 ? 'is' : 'are'} not looked at`,
+    );
+  }
   if (!listing.complete) warnings.push(`the project has more files than the ${listing.paths.length} that were indexed: a name found once is not repaired, only listed`);
   const plan = proposeFixes({
     broken,

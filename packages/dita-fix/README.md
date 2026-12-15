@@ -29,6 +29,10 @@ The choice of candidate is core's (`proposeFixes`), the same one the VS Code DIT
 repaired only when the answer is certain; everything else is listed, never guessed. Names are compared as Linux
 compares them, on every system, so what is repaired here is what breaks a Linux CI job.
 
+When the run has a DITAVAL (`--ditaval`, or a `ditaval` on a map in `dita-check.json`), a reference written in
+content the DITAVAL leaves out is not looked at, as `dita-check` does not report it either; a warning says how many
+were left out. A topic that only excluded content reaches is not read at all.
+
 References are looked for only in the files the maps reach: a broken reference in a file no map reaches is not
 found. Set `"orphans"` in `dita-check.json` and run `dita-check` first to see whether the project has such files.
 A name is looked for among the files of the root; `node_modules` and `.git` are left out, so a name that exists
@@ -62,9 +66,9 @@ reaches, outside the renamed folder, is not searched**, so a reference there to 
 ## The project
 
 `dita-fix` reads the same `dita-check.json` as `dita-check` and `dita-mcp`: `root`, and `maps` (each with an
-optional `ditaval`). An unknown key is an error. Precedence: what the command line names (`--map`, `--root`,
-`--ditaval`), then `dita-check.json`, then the repository of the first map. Nothing outside the root is read or
-written.
+optional `ditaval`). It reads the file as strictly as `dita-check` does: an unknown key, or the name of a check
+core does not know, is an error. Precedence: what the command line names (`--map`, `--root`, `--ditaval`), then
+`dita-check.json`, then the repository of the first map. Nothing outside the root is read or written.
 
 ## Options
 

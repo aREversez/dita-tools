@@ -32,7 +32,7 @@ export function formatLinks(plan: LinksPlan, write: boolean): string[] {
     }
   }
   for (const warning of plan.warnings) out.push('', `warning: ${warning}`);
-  out.push('', closing(plan.edits.length > 0, write));
+  out.push('', closing(plan.edits.length > 0, write, plan.left.length));
   return out;
 }
 
@@ -46,7 +46,8 @@ export function formatRename(plan: RenamePlan, write: boolean): string[] {
   return out;
 }
 
-function closing(changes: boolean, write: boolean): string {
+function closing(changes: boolean, write: boolean, left = 0): string {
+  if (left > 0 && !changes) return 'Nothing was written: the references above need a decision first.';
   if (write) return changes ? 'Done. Review the changes with your version control.' : 'Nothing to change.';
   return changes ? 'Dry run: nothing was written. Run again with --write to apply.' : 'Nothing to change.';
 }

@@ -14,6 +14,8 @@ export interface ProjectCrawl {
   crawl: CrawlResult;
   /** The host the crawl read through; whatever reads more uses it, so the same limit holds. */
   host: Boundary['host'];
+  /** The DITAVAL of the run, as the crawl applied it; undefined when the run has none. */
+  filter?: DitavalFilter;
 }
 
 /**
@@ -35,7 +37,7 @@ export async function crawlProject(scope: Scope): Promise<ProjectCrawl> {
   setReadRoots([scope.root]);
   try {
     const crawl = await crawlMaps(maps, boundary.host, { filter: ditaval === undefined ? undefined : filters.get(ditaval) });
-    return { crawl, host: boundary.host };
+    return { crawl, host: boundary.host, filter: ditaval === undefined ? undefined : filters.get(ditaval) };
   } finally {
     setReadRoots(undefined);
   }
