@@ -36,7 +36,7 @@ options:
                     given more than once; default: the maps of dita-check.json
   --root <dir>      what may be read and written; default: the root of
                     dita-check.json, else the repository of the first map
-  --ditaval <file>  apply a DITAVAL file to every map of the run
+  --ditaval <file>  (links) apply a DITAVAL file to every map of the run
   --config <file>   read this config file; default: dita-check.json in the
                     current folder, if there is one
   --write           make the changes

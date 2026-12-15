@@ -41,18 +41,29 @@ export function writePlan(files: readonly FilePlan[], move?: Rename): Written {
     }
   }
 
-  // A file whose write started is put back too: a write that failed may have cut the file short.
+  // A file whose write started is put back too: a write that failed may have cut the file short. Each one is read
+  // back first, because a write refused at the open (a locked or read-only file) left the file as it was: it is
+  // then neither written nor reported as a file that could not be put back.
   const started: typeof next = [];
   const undo = (): string => {
     const stuck: string[] = [];
+    let putBack = 0;
     for (const file of started) {
       try {
+        if (readFileSync(file.path, 'utf8') === file.raw) continue;
+      } catch {
+        stuck.push(file.path);
+        continue;
+      }
+      try {
         writeFileSync(file.path, file.raw);
+        putBack++;
       } catch {
         stuck.push(file.path);
       }
     }
-    return stuck.length === 0 ? 'the files written before it were put back' : `these could not be put back: ${stuck.join(', ')}`;
+    if (stuck.length > 0) return `these could not be put back: ${stuck.join(', ')}`;
+    return putBack === 0 ? 'no file was changed' : 'the files written before it were put back';
   };
 
   for (const file of next) {

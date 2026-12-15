@@ -67,9 +67,10 @@ reaches, outside the renamed folder, is not searched**, so a reference there to 
   mark, the DOCTYPE, the spacing.
 - A file that changed between reading and writing is refused, and then none is written.
 - The files are written one by one. If a write fails half-way (a full disk, a locked file), or the final move is
-  refused, the files already written are put back from the text they had, and the error says so. If one of them
-  cannot be put back, the error names it. Run it in a repository all the same, and review the result with your
-  version control before you commit.
+  refused, the files already written are put back from the text they had, and the error says so. A file the refused
+  write left as it was is left alone, and the error says no file was changed when there is nothing to put back. If
+  one of them cannot be put back, the error names it. Run it in a repository all the same, and review the result
+  with your version control before you commit.
 
 ## The project
 
@@ -83,7 +84,7 @@ core does not know, is an error. Precedence: what the command line names (`--map
 ```
 --map <file>      a map to start from; may be given more than once
 --root <dir>      what may be read and written
---ditaval <file>  apply a DITAVAL file to every map of the run
+--ditaval <file>  (links) apply a DITAVAL file to every map of the run
 --config <file>   read this config file instead of dita-check.json
 --write           make the changes
 --accept-case     (links) also repair a name that differs in case only

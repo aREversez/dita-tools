@@ -218,4 +218,47 @@ describe('a write that fails half-way', () => {
     assert.strictEqual(read(dir, 'a.dita'), before.a);
     assert.strictEqual(read(dir, 'guide.ditamap'), before.map);
   });
+
+  it('does not call a file it could not write one it could not put back', async () => {
+    const dir = setup();
+    const plan = await rename(dir, 'b.dita', 'c.dita');
+    assert.strictEqual(plan.files.length, 2);
+    const before = new Map(plan.files.map((file) => [file.path, fs.readFileSync(file.path, 'utf8')]));
+    const real = fs.writeFileSync;
+    const failing = plan.files[1].path;
+    // A locked file: the write is refused before anything of it changes, and a second attempt would be refused too.
+    mock.method(fs, 'writeFileSync', (path: PathOrFileDescriptor, ...rest: unknown[]) => {
+      if (path === failing) throw new Error('EPERM: operation not permitted');
+      return (real as (...a: unknown[]) => void)(path, ...rest);
+    });
+    assert.throws(
+      () => writePlan(plan.files, plan.rename),
+      /cannot be written \(EPERM: operation not permitted\); the files written before it were put back$/,
+      'the file that was never written is not reported as one that could not be put back',
+    );
+    mock.restoreAll();
+    for (const [path, text] of before) assert.strictEqual(fs.readFileSync(path, 'utf8'), text);
+  });
+
+  it('names a file it wrote and could not put back', async () => {
+    const dir = setup();
+    const plan = await rename(dir, 'b.dita', 'c.dita');
+    assert.strictEqual(plan.files.length, 2);
+    const before = new Map(plan.files.map((file) => [file.path, fs.readFileSync(file.path, 'utf8')]));
+    const real = fs.writeFileSync;
+    const first = plan.files[0].path;
+    const failing = plan.files[1].path;
+    // The first file is rewritten, the second fails, and putting the first one back fails too.
+    mock.method(fs, 'writeFileSync', (path: PathOrFileDescriptor, ...rest: unknown[]) => {
+      if (path === failing) throw new Error('disk full');
+      if (path === first && rest[0] === before.get(first)) throw new Error('EPERM');
+      return (real as (...a: unknown[]) => void)(path, ...rest);
+    });
+    assert.throws(
+      () => writePlan(plan.files, plan.rename),
+      (err: unknown) => err instanceof Error && err.message.endsWith(`; these could not be put back: ${first}`),
+      'the file that could not be put back is named',
+    );
+    mock.restoreAll();
+  });
 });
