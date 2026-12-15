@@ -2,7 +2,7 @@
 
 All notable changes to `dita-fix`.
 
-## Unreleased
+## 0.1.1 - 2026-12-15
 
 ### Fixed
 
@@ -14,8 +14,11 @@ All notable changes to `dita-fix`.
 - `rename` warns when `dita-check.json` names the renamed file or folder, which it does not rewrite.
 - A write that fails half-way, or a move that is refused after the references were written, puts the written files
   back instead of leaving the project half renamed.
+- A write that is refused before anything of it changes (a locked or read-only file) is no longer reported as a
+  file that could not be put back; when nothing was changed, the error says so.
 - The check that a rename does not overwrite a file, made again just before the write, no longer passes a name
   that differs in case only when that name is a different file, as it is on Linux.
+- `--help` marks `--ditaval` as a `links` option, as `--accept-case` is; a rename does not apply a DITAVAL.
 
 ## 0.1.0 - 2026-12-15
 
