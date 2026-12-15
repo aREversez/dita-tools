@@ -2,6 +2,13 @@
 
 All notable changes to `dita-mcp`.
 
+## Unreleased
+
+### Changed
+
+- `@dita-viewer/core` 1.5.0, in place of 1.4.0. The answers of the tools are as they were: the changes of that
+  release are to how a topic is rendered and how reused content is resolved, which no tool uses.
+
 ## 0.1.1 - 2026-12-14
 
 ### Fixed

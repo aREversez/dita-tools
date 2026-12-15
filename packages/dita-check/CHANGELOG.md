@@ -12,6 +12,12 @@ Until 1.0.0 a minor release may also change the command line or the config file;
 
 ## Unreleased
 
+### Changed
+
+- `@dita-viewer/core` 1.5.0. What `dita-check` reports is as it was: the changes of that release are to how a topic is
+  rendered and how reused content is resolved, which the checks do not use, and a project with a start tag or a
+  DOCTYPE that spans lines is reported at the same lines.
+
 ### Output
 
 - `@dita-viewer/core` 1.4.0. A finding in a start tag that spans lines is reported at the line the tag begins on
