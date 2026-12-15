@@ -1,7 +1,8 @@
 // Writing a plan. Nothing is written unless every file is still as it was when the plan was made, and every new
 // text is computed before the first file is touched, so a stale plan or an edit that does not fit fails whole.
-// After that the files are written one by one: a failure in the middle (a full disk, a locked file) leaves some
-// written, which is what version control is for; the error names the file.
+// The folders a move needs are created before the first file is written, so a blocked move leaves every file as it
+// was. After that the files are written one by one: a failure in the middle (a full disk, a locked file) leaves
+// some written, which is what version control is for; the error names the file.
 
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -31,6 +32,11 @@ export function writePlan(files: readonly FilePlan[], move?: Rename): Written {
     if (existsSync(move.newPath) && move.oldPath.toLowerCase() !== move.newPath.toLowerCase()) {
       throw new Error(`${move.newPath} now exists; nothing was written`);
     }
+    try {
+      mkdirSync(dirname(move.newPath), { recursive: true });
+    } catch (err) {
+      throw new Error(`${dirname(move.newPath)}: cannot be created (${err instanceof Error ? err.message : String(err)})`);
+    }
   }
 
   for (const file of next) {
@@ -41,8 +47,11 @@ export function writePlan(files: readonly FilePlan[], move?: Rename): Written {
     }
   }
   if (move !== undefined) {
-    mkdirSync(dirname(move.newPath), { recursive: true });
-    renameSync(move.oldPath, move.newPath);
+    try {
+      renameSync(move.oldPath, move.newPath);
+    } catch (err) {
+      throw new Error(`${move.oldPath}: cannot be moved (${err instanceof Error ? err.message : String(err)})`);
+    }
   }
   return { files: next.length, moved: move !== undefined };
 }

@@ -14,8 +14,9 @@ validator in the build, and [`dita-check`](https://www.npmjs.com/package/dita-ch
 
 ## links: repair broken references
 
-`dita-fix links` finds every reference to a file that is not there (`href`, `conref`, `conrefend`, `data`,
-`longdescref`) and looks for the file by name in the project. What it does with each missing file:
+`dita-fix links` finds, in every file the maps reach, the references to a file that is not there (`href`,
+`conref`, `conrefend`, `data`, `longdescref`) and looks for the file by name in the project. What it does with
+each missing file:
 
 | What exists | What `links` does |
 | --- | --- |
@@ -28,6 +29,11 @@ The choice of candidate is core's (`proposeFixes`), the same one the VS Code DIT
 repaired only when the answer is certain; everything else is listed, never guessed. Names are compared as Linux
 compares them, on every system, so what is repaired here is what breaks a Linux CI job.
 
+References are looked for only in the files the maps reach: a broken reference in a file no map reaches is not
+found. Set `"orphans"` in `dita-check.json` and run `dita-check` first to see whether the project has such files.
+A name is looked for among the files of the root; `node_modules` and `.git` are left out, so a name that exists
+only in build output can be the one a reference is pointed at.
+
 Exit code: `0` everything that was found is repaired (or would be), `1` some references are left that need a
 decision, `2` the command failed.
 
@@ -38,7 +44,8 @@ has no new broken reference. Paths are relative to the current folder. A folder 
 relative references *inside* a moved file are rewritten too, because they depend on where the file is.
 
 It refuses, and changes nothing, when `<from>` does not exist, when `<to>` exists (nothing is overwritten), when
-either is outside the root, and when a folder would move into itself. Missing folders above `<to>` are created.
+either is outside the root, when a folder would move into itself, and when a file is in the way of the new folders
+above `<to>`. Missing folders above `<to>` are created.
 
 References are looked for in every file the maps reach, and in every file of a renamed folder. **A file that no map
 reaches, outside the renamed folder, is not searched**, so a reference there to the renamed file will break; set

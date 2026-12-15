@@ -1,5 +1,5 @@
 import * as assert from 'node:assert';
-import { existsSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { writePlan } from '../src/apply';
 import { planLinks } from '../src/links';
@@ -49,6 +49,15 @@ describe('renaming a file', () => {
     assert.ok(read(dir, 'deeper/usage.dita').includes('href="../intro.dita"'));
     assert.strictEqual((await planLinks(scopeOf(dir))).brokenReferences, 0);
   });
+
+  it('creates the folders above the new path before it writes, so a blocked move writes nothing', async () => {
+    const dir = project({ 'guide.ditamap': map('a.dita'), 'a.dita': topic('a') });
+    const plan = await rename(dir, 'a.dita', 'sub/b.dita');
+    writeFileSync(join(dir, 'sub'), 'a file takes the place of the folder after the plan');
+    assert.throws(() => writePlan(plan.files, plan.rename), /cannot be created/);
+    assert.ok(read(dir, 'guide.ditamap').includes('href="a.dita"'), 'nothing was written');
+    assert.ok(existsSync(join(dir, 'a.dita')), 'the file was not moved');
+  });
 });
 
 describe('renaming a folder', () => {
@@ -80,6 +89,14 @@ describe('renaming a folder', () => {
     writePlan(plan.files, plan.rename);
     assert.ok(read(dir, 'docs/topics/orphan.dita').includes('href="../../other.dita"'));
   });
+
+  it('a name that differs in case only, where the file system ignores case', async () => {
+    const dir = project({ 'guide.ditamap': map('topics/a.dita'), 'topics/a.dita': topic('a') });
+    const plan = await rename(dir, 'topics', 'Topics');
+    writePlan(plan.files, plan.rename);
+    assert.ok(existsSync(join(dir, 'Topics', 'a.dita')));
+    assert.ok(read(dir, 'guide.ditamap').includes('href="Topics/a.dita"'));
+  });
 });
 
 describe('what a rename refuses', () => {
@@ -103,6 +120,12 @@ describe('what a rename refuses', () => {
   it('a folder moved into itself', async () => {
     const d = project({ 'guide.ditamap': map('t/a.dita'), 't/a.dita': topic('a') });
     await assert.rejects(rename(d, 't', 't/inner'), /cannot move into itself/);
+  });
+
+  it('a file in the way of the new folders', async () => {
+    const d = dir();
+    await assert.rejects(rename(d, 'a.dita', 'b.dita/c.dita'), /the folders above it cannot be created: b\.dita is a file/);
+    assert.ok(read(d, 'guide.ditamap').includes('href="a.dita"'), 'the plan changed nothing');
   });
 
   it('a rename to itself', async () => {

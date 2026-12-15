@@ -53,8 +53,15 @@ export async function planRename(scope: Scope, fromArg: string, toArg: string, c
   if (oldPath === newPath) throw new Error(`${fromArg} is renamed to itself: nothing to change`);
   if (!existsSync(oldPath)) throw new Error(`${fromArg}: no such file or folder`);
   const isFolder = statSync(oldPath).isDirectory();
-  if (isFolder && isPathInside(oldPath, newPath)) throw new Error(`${toArg} is inside ${fromArg}: a folder cannot move into itself`);
-  if (existsSync(newPath) && !sameEntry(oldPath, newPath)) throw new Error(`${toArg}: already exists; nothing is overwritten`);
+  const same = sameEntry(oldPath, newPath);
+  // On a file system that ignores case, a name that differs in case only names the folder itself, not one inside it.
+  if (isFolder && !same && isPathInside(oldPath, newPath)) throw new Error(`${toArg} is inside ${fromArg}: a folder cannot move into itself`);
+  if (existsSync(newPath) && !same) throw new Error(`${toArg}: already exists; nothing is overwritten`);
+  // The folders above the new path are created for the move, so the nearest one that exists must be a folder to
+  // create them in; a file there would block the move after the references were rewritten.
+  let anchor = dirname(newPath);
+  while (!existsSync(anchor)) anchor = dirname(anchor);
+  if (!statSync(anchor).isDirectory()) throw new Error(`${toArg}: the folders above it cannot be created: ${rel(anchor)} is a file`);
 
   // The files that move with the rename hold references of their own that are relative to where they are.
   const moving = isFolder ? walkFiles(oldPath).paths : [oldPath];
