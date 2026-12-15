@@ -21,6 +21,19 @@ The workflow refuses a tag that is not `dita-fix-` and the version of `package.j
 entry for that version, and a changelog that still has an "Unreleased" section. A rerun for a version that is
 already on npm skips the publish and stays green.
 
+## When the trusted publisher is validated
+
+A new trusted publisher shows as pending until the first publish that goes through it succeeds, and npm expires it
+if that does not happen within two days (npm's "Trusted publisher configuration expiry"). The publish step skips a
+version that is already on the registry, so **pushing the tag of a version published by hand does not validate the
+connection**: after a hand publish the tag is checked, the gate and the pack check run, and the publish is skipped.
+The connection is validated by the first version the workflow actually publishes, which is normally the next patch.
+
+So a first release that was published by hand leaves the connection pending. Either ship the next patch through
+the workflow within the two days, or let the connection expire and create it again at the next release that has
+something to publish.
+
+
 ## One-time setup: the first release
 
 A trusted publisher can only be attached to a package that exists, so the first version is published by hand, and
