@@ -1,6 +1,6 @@
 {
   "name": "dita-mcp",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "description": "An MCP server that answers questions about a DITA project: broken references, what uses a file, unreferenced files, what a key means, and what a rename would change. Read-only.",
   "keywords": [
     "dita",
@@ -42,7 +42,7 @@
     "check:pack": "node scripts/check-pack.cjs"
   },
   "dependencies": {
-    "@dita-viewer/core": "1.4.0",
+    "@dita-viewer/core": "1.5.0",
     "@modelcontextprotocol/sdk": "1.32.2",
     "zod": "4.6.7"
   },

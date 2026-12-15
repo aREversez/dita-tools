@@ -5,10 +5,11 @@
 // Only the part of a path below the root is compared. What is above it is not part of the project, and its
 // spelling is whatever the person typed to get there.
 //
-// Same code as packages/dita-check/src/exactCase.ts; see root.ts on why it is copied.
+// Same code as packages/dita-check/src/exactCase.ts, plus `spellingOnDisk` below for one choice the server makes;
+// see root.ts on why it is copied.
 
 import { readdirSync } from 'node:fs';
-import { dirname, isAbsolute, join, normalize, relative, sep } from 'node:path';
+import { basename, dirname, isAbsolute, join, normalize, relative, sep } from 'node:path';
 import type { AnalysisHost } from '@dita-viewer/core';
 
 /** The names of `path` below `root`, or undefined when it is not below it (the read boundary deals with that). */
@@ -98,4 +99,24 @@ export function asOnDisk(root: string, given: string, path: string): string {
     }
   }
   return dir;
+}
+
+/**
+ * The spelling the folder uses for `path`, when the file name is listed in another case; `path` itself when it
+ * is spelled as on disk, when the folder lists no such name, or when the folder cannot be read. A name the folder
+ * does list is still compared exactly, as `asOnDisk` does; this is for choosing between two spellings of one file
+ * that a caller gave together, without guessing at a name that is not there.
+ */
+export function spellingOnDisk(path: string): string {
+  const dir = dirname(path);
+  const name = basename(path);
+  let entries: string[];
+  try {
+    entries = readdirSync(dir);
+  } catch {
+    return path;
+  }
+  if (entries.includes(name)) return path;
+  const actual = entries.find((entry) => entry.toLowerCase() === name.toLowerCase());
+  return actual === undefined ? path : join(dir, actual);
 }

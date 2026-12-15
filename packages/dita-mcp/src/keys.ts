@@ -98,7 +98,7 @@ export interface ListKeysResult {
 function keySpace(args: { map?: string; root?: string; ditaval?: string }, config: Config | undefined, cwd: string): Scope {
   const only = config?.maps?.length === 1 ? config.maps[0] : undefined;
   if (args.map === undefined && only === undefined) {
-    throw new Error(config?.maps?.length ? 'the config lists several maps: name the one whose keys to read with "map"' : 'no map: find the .ditamap and .bookmap files of the project and name the top-level one in "map" by its absolute path');
+    throw new Error(config?.maps?.length ? 'the config lists several maps: name the one whose keys to read with "map", or start the server with one --map' : 'no map: find the .ditamap and .bookmap files of the project and name the top-level one in "map" by its absolute path, or start the server with one --map');
   }
   return resolveScope(
     {

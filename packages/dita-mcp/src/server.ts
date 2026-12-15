@@ -4,14 +4,17 @@
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { IssueCategory } from '@dita-viewer/core';
+import { nodePlatform } from '@dita-viewer/core/node';
 import { z } from 'zod';
 import { isAbsolute } from 'node:path';
 import { confine, readCeiling } from './ceiling';
 import { checkProject } from './check';
 import type { Config } from './config';
+import { spellingOnDisk } from './exactCase';
 import { keyLookup, listKeys } from './keys';
 import { mapOutline } from './mapOutline';
 import { DEFAULT_LIMIT, MAX_LIMIT } from './paging';
+import { samePath } from './paths';
 import { refsOf } from './refsOf';
 import { renamePreview } from './rename';
 import { findUnreferenced } from './unreferenced';
@@ -50,7 +53,7 @@ const mapArg = z
   .min(1)
   .optional()
   .describe(
-    'The map whose key space to read. Prefer an ABSOLUTE path: without a root, a relative map is looked up in the workspace folders of the client, then in the folder the server was started in. With a root: relative to it. Default: the only map of dita-check.json, if it lists one. Without that, find the top-level .ditamap or .bookmap of the target project and name it here.',
+    'The map whose key space to read. Prefer an ABSOLUTE path: without a root, a relative map is looked up in the workspace folders of the client, then in the folder the server was started in. With a root: relative to it. Default: the one map the server was started with (--map); started with several, name one here. Without that, the only map of dita-check.json, if it lists one. Without both, find the top-level .ditamap or .bookmap of the target project and name it here.',
   );
 const ditavalArg = z.string().min(1).optional().describe('A DITAVAL applied to every map of this call, relative to the root.');
 const offsetArg = z.number().int().min(0).optional().describe('How many items of the list to skip; default 0.');
@@ -108,9 +111,29 @@ export function createServer(options: ServerOptions): McpServer {
   const scopeOf = async (args: { root?: string; maps?: string[]; ditaval?: string }): Promise<ScopeArgs> =>
     confine(await fitRoot(await placed(scopeFromArgs(args, options)), options.config, options.cwd), options.config, options.cwd, ceiling);
 
-  /** The root and map of a question about keys, which is about one map. */
+  /** The root and map of a question about keys, which is about one map: a key space belongs to a single map. */
   const keyScope = async (args: { map?: string; root?: string; ditaval?: string }) => {
-    const asked = await placed({ root: args.root ?? options.defaults.root, maps: args.map === undefined ? undefined : [args.map], ditaval: args.ditaval });
+    // The same map named twice is still one map, in two spellings too on a file system that ignores case;
+    // several different ones leave the key space ambiguous.
+    const caseSensitive = nodePlatform.path.caseSensitive;
+    const groups: string[][] = [];
+    for (const map of options.defaults.maps) {
+      const same = groups.find((group) => samePath(group[0], map, caseSensitive));
+      if (same === undefined) groups.push([map]);
+      else same.push(map);
+    }
+    // Keep the spelling the folder uses for a group of two spellings, so the exact-case crawl accepts it whichever
+    // spelling was given first. A map given only in the wrong case is still left for the crawl to refuse.
+    const started = groups.map((group) => (group.length > 1 && !caseSensitive ? spellingOnDisk(group[0]) : group[0]));
+    if (args.map === undefined && started.length > 1) {
+      throw new Error(`the server was started with ${started.length} maps: name the one whose keys to read with "map"`);
+    }
+    const map = args.map ?? started[0];
+    const asked = await placed({
+      root: args.root ?? options.defaults.root,
+      maps: map === undefined ? undefined : [map],
+      ditaval: args.ditaval,
+    });
     const fitted = confine(await fitRoot(asked, options.config, options.cwd), options.config, options.cwd, ceiling);
     return { root: fitted.root, map: fitted.maps?.[0], ditaval: fitted.ditaval };
   };

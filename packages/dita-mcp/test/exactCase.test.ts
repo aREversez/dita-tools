@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { checkMaps } from '../src/check';
+import { spellingOnDisk } from '../src/exactCase';
 
 // The same answer on every system. On a file system that ignores case (Windows, macOS) this fails if the check
 // reads through a host that opens a file in any case; on Linux it passes either way, and the wrapper itself is
@@ -20,5 +21,11 @@ describe('a reference written in another case', () => {
   it('is reported as wrong capitalization and as a missing file', async () => {
     const r = await checkMaps([{ map: join(dir, 'guide.ditamap') }], { root: dir });
     assert.deepStrictEqual(r.findings.map((f) => f.category), ['incorrect-case-reference', 'missing-reference']);
+  });
+
+  it('offers the spelling on disk when two spellings are given together', () => {
+    assert.strictEqual(spellingOnDisk(join(dir, 'GUIDE.DITAMAP')), join(dir, 'guide.ditamap'));
+    assert.strictEqual(spellingOnDisk(join(dir, 'guide.ditamap')), join(dir, 'guide.ditamap'));
+    assert.strictEqual(spellingOnDisk(join(dir, 'missing.ditamap')), join(dir, 'missing.ditamap'));
   });
 });

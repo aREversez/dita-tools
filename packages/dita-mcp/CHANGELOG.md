@@ -2,6 +2,23 @@
 
 All notable changes to `dita-mcp`.
 
+## 0.1.2 - 2026-12-15
+
+### Changed
+
+- `@dita-viewer/core` 1.5.0, in place of 1.4.0. The answers of the tools are as they were: the changes of that
+  release are to how a topic is rendered and how reused content is resolved, which no tool uses.
+
+## 0.1.1 - 2026-12-14
+
+### Fixed
+
+- `key_lookup` and `list_keys` take the map the server was started with (`--map`) as their default, as the
+  other tools do. Before, they ignored it and read the only map of `dita-check.json`, or failed without one.
+  Started with several maps, the two ask the call to name one instead of guessing.
+- A map given twice in two spellings on a file system that ignores case is one map, and the spelling the
+  folder uses is the one read, whichever spelling came first.
+
 ## 0.1.0 - 2026-12-14
 
 ### Added
