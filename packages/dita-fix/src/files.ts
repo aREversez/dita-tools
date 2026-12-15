@@ -1,11 +1,18 @@
 // The files under a folder, by name, for the two things that need them: the index a broken link is looked up in,
 // and the files inside a folder that is renamed.
 
-import { readdirSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 /** Folders that are never part of a project's content. */
 const SKIPPED_FOLDERS = new Set(['node_modules', '.git']);
+
+/**
+ * Folders at the top of the root that hold what a build wrote (DITA-OT's `out` and `temp`, and the usual `dist` and
+ * `build`), not what a person maintains. A file found only there is not the file a broken reference was meant for.
+ * Only the top of the root is looked at, so a topic folder that happens to be called `build` further down stays.
+ */
+export const OUTPUT_FOLDERS: ReadonlySet<string> = new Set(['out', 'dist', 'build', 'temp']);
 
 /** Far above what a documentation repository holds; the same figure core uses for its own file index. */
 export const MAX_INDEXED_FILES = 100000;
@@ -19,9 +26,10 @@ export interface FileList {
 
 /**
  * Every file under `dir`, sorted by path. Symbolic links are not followed and not listed: a link can lead
- * out of the root, and the read boundary is what keeps a run inside it.
+ * out of the root, and the read boundary is what keeps a run inside it. `skipAtTop` names folders directly under
+ * `dir` that are left out too.
  */
-export function walkFiles(dir: string, cap = MAX_INDEXED_FILES): FileList {
+export function walkFiles(dir: string, cap = MAX_INDEXED_FILES, skipAtTop: ReadonlySet<string> = new Set()): FileList {
   const paths: string[] = [];
   let complete = true;
   const visit = (current: string): void => {
@@ -37,7 +45,7 @@ export function walkFiles(dir: string, cap = MAX_INDEXED_FILES): FileList {
       if (entry.isSymbolicLink()) continue;
       const full = join(current, entry.name);
       if (entry.isDirectory()) {
-        if (!SKIPPED_FOLDERS.has(entry.name)) visit(full);
+        if (!SKIPPED_FOLDERS.has(entry.name) && !(current === dir && skipAtTop.has(entry.name))) visit(full);
       } else if (entry.isFile()) {
         if (paths.length >= cap) {
           complete = false;
@@ -49,4 +57,15 @@ export function walkFiles(dir: string, cap = MAX_INDEXED_FILES): FileList {
   };
   visit(dir);
   return { paths, complete };
+}
+
+/** Whether two paths name one entry on this file system: a rename that only changes case, where case is ignored. */
+export function sameEntry(a: string, b: string): boolean {
+  try {
+    const x = statSync(a);
+    const y = statSync(b);
+    return x.ino !== 0 && x.ino === y.ino && x.dev === y.dev;
+  } catch {
+    return false;
+  }
 }

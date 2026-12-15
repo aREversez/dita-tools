@@ -9,7 +9,7 @@ import { buildFileIndex, findBrokenRefs, proposeFixes, type BrokenRef, type FixK
 import { nodePlatform } from '@dita-viewer/core/node';
 import { conditionalRefs } from './conditional';
 import { describeEdits, planEdits, type EditLine, type FilePlan, type Rename } from './edits';
-import { walkFiles } from './files';
+import { OUTPUT_FOLDERS, walkFiles, MAX_INDEXED_FILES } from './files';
 import { byCode } from './order';
 import { reportPath } from './paths';
 import { loadProject } from './project';
@@ -70,7 +70,7 @@ export async function planLinks(scope: Scope, options: LinksOptions = {}): Promi
     broken.push(...kept);
   }
 
-  const listing = walkFiles(scope.root);
+  const listing = walkFiles(scope.root, MAX_INDEXED_FILES, OUTPUT_FOLDERS);
   const warnings = [...project.warnings];
   if (excludedRefs > 0) {
     warnings.push(

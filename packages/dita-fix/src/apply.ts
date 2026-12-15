@@ -1,12 +1,14 @@
 // Writing a plan. Nothing is written unless every file is still as it was when the plan was made, and every new
 // text is computed before the first file is touched, so a stale plan or an edit that does not fit fails whole.
 // The folders a move needs are created before the first file is written, so a blocked move leaves every file as it
-// was. After that the files are written one by one: a failure in the middle (a full disk, a locked file) leaves
-// some written, which is what version control is for; the error names the file.
+// was. After that the files are written one by one. A failure in the middle (a full disk, a locked file, a move
+// that is refused) puts back the files already written from the text they had, so the project is as it was; the
+// error names the file, and says so if a file could not be put back.
 
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { applyEdits, type FilePlan, type Rename } from './edits';
+import { sameEntry } from './files';
 
 const BOM = '﻿';
 
@@ -16,7 +18,7 @@ export interface Written {
 }
 
 export function writePlan(files: readonly FilePlan[], move?: Rename): Written {
-  const next: Array<{ path: string; content: string }> = [];
+  const next: Array<{ path: string; raw: string; content: string }> = [];
   for (const plan of files) {
     const raw = readFileSync(plan.path, 'utf8');
     const bom = raw.startsWith(BOM);
@@ -24,12 +26,12 @@ export function writePlan(files: readonly FilePlan[], move?: Rename): Written {
     if (text !== plan.source.text || bom !== plan.source.bom) {
       throw new Error(`${plan.path} changed since it was read; nothing was written`);
     }
-    next.push({ path: plan.path, content: (bom ? BOM : '') + applyEdits(text, plan.edits) });
+    next.push({ path: plan.path, raw, content: (bom ? BOM : '') + applyEdits(text, plan.edits) });
   }
   if (move !== undefined) {
     if (!existsSync(move.oldPath)) throw new Error(`${move.oldPath} is gone; nothing was written`);
     // A rename that only changes case finds its own entry at the new path on a file system that ignores case.
-    if (existsSync(move.newPath) && move.oldPath.toLowerCase() !== move.newPath.toLowerCase()) {
+    if (existsSync(move.newPath) && !sameEntry(move.oldPath, move.newPath)) {
       throw new Error(`${move.newPath} now exists; nothing was written`);
     }
     try {
@@ -39,18 +41,33 @@ export function writePlan(files: readonly FilePlan[], move?: Rename): Written {
     }
   }
 
+  // A file whose write started is put back too: a write that failed may have cut the file short.
+  const started: typeof next = [];
+  const undo = (): string => {
+    const stuck: string[] = [];
+    for (const file of started) {
+      try {
+        writeFileSync(file.path, file.raw);
+      } catch {
+        stuck.push(file.path);
+      }
+    }
+    return stuck.length === 0 ? 'the files written before it were put back' : `these could not be put back: ${stuck.join(', ')}`;
+  };
+
   for (const file of next) {
+    started.push(file);
     try {
       writeFileSync(file.path, file.content);
     } catch (err) {
-      throw new Error(`${file.path}: cannot be written (${err instanceof Error ? err.message : String(err)})`);
+      throw new Error(`${file.path}: cannot be written (${err instanceof Error ? err.message : String(err)}); ${undo()}`);
     }
   }
   if (move !== undefined) {
     try {
       renameSync(move.oldPath, move.newPath);
     } catch (err) {
-      throw new Error(`${move.oldPath}: cannot be moved (${err instanceof Error ? err.message : String(err)})`);
+      throw new Error(`${move.oldPath}: cannot be moved (${err instanceof Error ? err.message : String(err)}); ${undo()}`);
     }
   }
   return { files: next.length, moved: move !== undefined };

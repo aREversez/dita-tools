@@ -2,6 +2,21 @@
 
 All notable changes to `dita-fix`.
 
+## Unreleased
+
+### Fixed
+
+- `rename` no longer applies a DITAVAL. A topic that only excluded content reaches was not read, so its references
+  to the renamed file were left broken in the build that includes it, with no word of it. It now rewrites them and
+  warns that the DITAVAL was not applied.
+- `links` no longer repairs a reference to a file that exists only in build output: `out`, `dist`, `build` and
+  `temp` directly under the root are left out of the files a name is looked up in.
+- `rename` warns when `dita-check.json` names the renamed file or folder, which it does not rewrite.
+- A write that fails half-way, or a move that is refused after the references were written, puts the written files
+  back instead of leaving the project half renamed.
+- The check that a rename does not overwrite a file, made again just before the write, no longer passes a name
+  that differs in case only when that name is a different file, as it is on Linux.
+
 ## 0.1.0 - 2026-12-15
 
 ### Added

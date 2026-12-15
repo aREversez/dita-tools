@@ -130,3 +130,22 @@ describe('a run under a DITAVAL', () => {
     assert.deepStrictEqual(plan.left.map((l) => [l.target, l.references]), [['gone.dita', 1]]);
   });
 });
+
+describe('repairing links: what a build wrote is not a candidate', () => {
+  it('lists a reference whose only match is in the build output, and still repairs one that is in the project', async () => {
+    const dir = project({
+      'guide.ditamap': map('intro.dita', 'usage.dita'),
+      'out/html5/intro.dita': topic('intro'),
+      'topics/usage.dita': topic('usage'),
+    });
+    const plan = await planLinks(scopeOf(dir));
+    assert.deepStrictEqual(plan.fixes.map((f) => [f.target, f.to]), [['usage.dita', 'topics/usage.dita']]);
+    assert.deepStrictEqual(plan.left.map((l) => [l.target, l.kind, l.candidates]), [['intro.dita', 'none', []]]);
+  });
+
+  it('skips those folders only at the top of the root: a topic folder called build further down stays', async () => {
+    const dir = project({ 'guide.ditamap': map('intro.dita'), 'docs/build/intro.dita': topic('intro') });
+    const plan = await planLinks(scopeOf(dir));
+    assert.deepStrictEqual(plan.fixes.map((f) => f.to), ['docs/build/intro.dita']);
+  });
+});

@@ -17,11 +17,31 @@ export interface ScopeArgs {
   ditaval?: string;
 }
 
+/** A path the config file names, and the key it is under. */
+export interface ConfigPath {
+  key: string;
+  /** Absolute. */
+  path: string;
+}
+
 export interface Scope {
   /** Absolute. */
   root: string;
   /** Absolute paths. */
   entries: MapEntry[];
+  /** The config file the run read, and every path in it, whether or not this tool uses it. */
+  config?: { file: string; paths: ConfigPath[] };
+}
+
+function configPaths(config: Config): ConfigPath[] {
+  const paths: ConfigPath[] = [];
+  config.maps?.forEach((m, i) => {
+    paths.push({ key: `maps[${i}]`, path: m.map });
+    if (m.ditaval !== undefined) paths.push({ key: `maps[${i}].ditaval`, path: m.ditaval });
+  });
+  if (config.baseline !== undefined) paths.push({ key: 'baseline', path: config.baseline });
+  config.orphansIgnore?.forEach((p, i) => paths.push({ key: `orphans.ignore[${i}]`, path: p }));
+  return paths;
 }
 
 const file = (path: string, given: string): void => {
@@ -66,5 +86,5 @@ export function resolveScope(args: ScopeArgs, config: Config | undefined, cwd: s
       if (!isPathInside(root, entry.ditaval)) throw new Error(`${entry.ditaval} is outside the root ${root}`);
     }
   }
-  return { root, entries };
+  return config === undefined ? { root, entries } : { root, entries, config: { file: config.file, paths: configPaths(config) } };
 }

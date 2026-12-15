@@ -3,12 +3,16 @@
 // The references are found in the files the maps reach, plus every file of a renamed folder (its own relative
 // links change when it moves, even when no map reaches it). A file that no map reaches and that is outside the
 // renamed folder is not searched: a reference there to the renamed file will break. The plan says so.
+//
+// A DITAVAL is not applied. It is a view of the content for one build, and a rename changes the source of every
+// build: a topic that only excluded content reaches must have its references rewritten too, or the build that
+// includes it breaks.
 
 import { existsSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { isPathInside } from '@dita-viewer/core';
 import { describeEdits, planEdits, type EditLine, type FilePlan, type Rename } from './edits';
-import { walkFiles } from './files';
+import { sameEntry, walkFiles } from './files';
 import { reportPath } from './paths';
 import { loadProject } from './project';
 import type { Scope } from './scope';
@@ -30,15 +34,13 @@ export interface RenamePlan {
   rename: Rename;
 }
 
-/** Whether two paths name one entry on this file system: a rename that only changes case, where case is ignored. */
-function sameEntry(a: string, b: string): boolean {
-  try {
-    const x = statSync(a);
-    const y = statSync(b);
-    return x.ino !== 0 && x.ino === y.ino && x.dev === y.dev;
-  } catch {
-    return false;
-  }
+/** The paths in the config file that the rename moves. The file is JSON that a person keeps; it is not rewritten here. */
+function configWarnings(scope: Scope, oldPath: string, rel: (path: string) => string): string[] {
+  if (scope.config === undefined) return [];
+  const file = rel(scope.config.file);
+  return scope.config.paths
+    .filter((p) => p.path === oldPath || isPathInside(oldPath, p.path))
+    .map((p) => `${file} names ${rel(p.path)} (${p.key}); it is not changed, so edit it to the new path`);
 }
 
 export async function planRename(scope: Scope, fromArg: string, toArg: string, cwd: string): Promise<RenamePlan> {
@@ -65,7 +67,8 @@ export async function planRename(scope: Scope, fromArg: string, toArg: string, c
 
   // The files that move with the rename hold references of their own that are relative to where they are.
   const moving = isFolder ? walkFiles(oldPath).paths : [oldPath];
-  const project = await loadProject(scope, moving);
+  const filtered = scope.entries.some((e) => e.ditaval !== undefined);
+  const project = await loadProject({ ...scope, entries: scope.entries.map((e) => ({ map: e.map })) }, moving);
   const rename: Rename = { oldPath, newPath };
   const files = planEdits(project.texts, [rename]);
 
@@ -80,6 +83,8 @@ export async function planRename(scope: Scope, fromArg: string, toArg: string, c
     edits: describeEdits(scope.root, files),
     warnings: [
       ...project.warnings,
+      ...(filtered ? ['the DITAVAL was not applied: a rename changes the source of every build, so references in content it leaves out are rewritten too'] : []),
+      ...configWarnings(scope, oldPath, rel),
       ...(project.texts.size === 0 ? ['no file of the project was found to hold references'] : []),
     ],
     rename,

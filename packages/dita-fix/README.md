@@ -35,8 +35,9 @@ were left out. A topic that only excluded content reaches is not read at all.
 
 References are looked for only in the files the maps reach: a broken reference in a file no map reaches is not
 found. Set `"orphans"` in `dita-check.json` and run `dita-check` first to see whether the project has such files.
-A name is looked for among the files of the root; `node_modules` and `.git` are left out, so a name that exists
-only in build output can be the one a reference is pointed at.
+A name is looked for among the files of the root. `node_modules` and `.git` are left out, and so are `out`, `dist`,
+`build` and `temp` directly under the root, where a build writes its output: a file that exists only there is not
+repaired to, and the reference is listed as nothing of that name.
 
 Exit code: `0` everything that was found is repaired (or would be), `1` some references are left that need a
 decision, `2` the command failed.
@@ -51,6 +52,11 @@ It refuses, and changes nothing, when `<from>` does not exist, when `<to>` exist
 either is outside the root, when a folder would move into itself, and when a file is in the way of the new folders
 above `<to>`. Missing folders above `<to>` are created.
 
+A DITAVAL is not applied to a rename, though it is to `links`: a rename changes the source of every build, so a
+reference in content that one DITAVAL leaves out is rewritten too, and a warning says the DITAVAL was not applied.
+`dita-check.json` is not rewritten. When it names the renamed file or folder (as a map, a `ditaval`, the `baseline`
+or an `orphans.ignore` path), a warning says which key, and you edit it.
+
 References are looked for in every file the maps reach, and in every file of a renamed folder. **A file that no map
 reaches, outside the renamed folder, is not searched**, so a reference there to the renamed file will break; set
 `"orphans"` in `dita-check.json` and run `dita-check` first to see whether the project has such files.
@@ -60,8 +66,10 @@ reaches, outside the renamed folder, is not searched**, so a reference there to 
 - Only the references, as small text edits. The rest of the file is kept byte for byte: line endings, a byte order
   mark, the DOCTYPE, the spacing.
 - A file that changed between reading and writing is refused, and then none is written.
-- The files are written one by one. If a write fails half-way (a full disk, a locked file), the files before it
-  are written. Run it in a repository, and review the result with your version control before you commit.
+- The files are written one by one. If a write fails half-way (a full disk, a locked file), or the final move is
+  refused, the files already written are put back from the text they had, and the error says so. If one of them
+  cannot be put back, the error names it. Run it in a repository all the same, and review the result with your
+  version control before you commit.
 
 ## The project
 
