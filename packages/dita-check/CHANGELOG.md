@@ -10,7 +10,7 @@ never in a patch release. A project that keeps a baseline should read that entry
 
 Until 1.0.0 a minor release may also change the command line or the config file; the entry says so under "Changed".
 
-## Unreleased
+## 0.5.0 - 2026-12-15
 
 ### Changed
 
