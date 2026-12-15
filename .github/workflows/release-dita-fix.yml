@@ -1,0 +1,60 @@
+# Publish dita-fix to npm when a dita-fix-<version> tag is pushed.
+#
+#   # raise "version" in packages/dita-fix/package.json, date its entry in the CHANGELOG, commit, then:
+#   git tag dita-fix-0.1.0 && git push origin dita-fix-0.1.0   (push the tag by name: --follow-tags skips lightweight tags)
+#
+# Publishing uses npm's OIDC trusted publishing: no NODE_AUTH_TOKEN is stored anywhere. The package must already
+# exist on npm and carry a trusted publisher for aREversez/dita-tools + release-dita-fix.yml; the first version is
+# published by hand (see packages/dita-fix/RELEASING.md).
+
+name: Release dita-fix
+
+on:
+  push:
+    tags:
+      - 'dita-fix-[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: read
+  # Lets npm exchange a short-lived GitHub OIDC token for publish rights, and signs the provenance statement.
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+          cache: npm
+
+      - run: npm ci
+
+      # verify cannot know the tag; this is what stops "dita-fix-0.1.1" shipping 0.1.0, or a release with no notes.
+      - name: Check the tag and the changelog against packages/dita-fix
+        run: node packages/dita-fix/scripts/release-tag.cjs
+
+      - run: npm run verify
+
+      # Packs, installs the tarball into an empty project and repairs a broken reference there.
+      - name: Check the tarball
+        working-directory: packages/dita-fix
+        run: npm run check:pack
+
+      # Trusted publishing needs npm 11.5.1+; the npm bundled with Node 22 is still 10.x.
+      - name: Upgrade npm for OIDC publishing
+        run: npm install --global npm@^11.15.0
+
+      # npm refuses to overwrite a version, so a rerun of a published tag must not turn the job red.
+      - name: Publish dita-fix to npm
+        working-directory: packages/dita-fix
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if npm view "dita-fix@$version" version > /dev/null 2>&1; then
+            echo "dita-fix@$version is already on the registry; skipping."
+            exit 0
+          fi
+          npm publish --provenance --access public

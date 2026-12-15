@@ -2,7 +2,7 @@
 
 All notable changes to `dita-fix`.
 
-## Unreleased
+## 0.1.0 - 2026-12-15
 
 ### Added
 
