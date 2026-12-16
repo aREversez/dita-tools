@@ -76,6 +76,7 @@ async function main(argv: string[]): Promise<number> {
 
   for (const line of feed.skipped) console.error(`error: ${line}`);
   for (const line of feed.unresolved) console.error(`warning: ${line}`);
+  for (const line of feed.notes) console.error(`warning: ${line}`);
   console.error(
     `${feed.records.length} text block${feed.records.length === 1 ? '' : 's'} from ${feed.topics} topic${feed.topics === 1 ? '' : 's'}` +
       (feed.unresolved.length > 0 ? `; ${feed.unresolved.length} reference${feed.unresolved.length === 1 ? '' : 's'} filled in nothing` : '') +

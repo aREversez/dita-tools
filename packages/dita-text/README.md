@@ -74,7 +74,11 @@ holds the rest, and standard error says which topic and why), `2` the command fa
 `dita-text` reads the same `dita-check.json` as `dita-check`, `dita-mcp` and `dita-fix`: `root`, and `maps` (each
 with an optional `ditaval`). It reads the file as strictly as `dita-check` does: an unknown key, or the name of a
 check core does not know, is an error. Precedence: what the command line names (`--map`, `--root`, `--ditaval`),
-then `dita-check.json`, then the repository of the first map. Nothing outside the root is read.
+then `dita-check.json`, then the repository of the first map, then, when the map is in no repository, the map's own
+folder. Nothing outside the root is read, so with that last fallback a project whose maps sit beside its topics
+(`maps/` and `topics/`) is only partly in view, and the topics outside are not in the feed. `dita-text` says so in a
+warning on standard error when it had to leave files out of a root it guessed; pass `--root` with the folder of the
+whole project.
 
 Names are compared as Linux compares them, on every system, so what is read here is what a Linux CI job reads.
 

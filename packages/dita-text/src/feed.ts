@@ -11,6 +11,7 @@ import { crawlProject } from './crawl';
 import { extractBlocks, type TextBlock } from './extract';
 import { byCode } from './order';
 import { reportPath } from './paths';
+import { rootNote } from './rootNote';
 import type { Scope } from './scope';
 
 export interface FeedOptions {
@@ -31,6 +32,8 @@ export interface Feed {
   skipped: string[];
   /** References that filled in nothing, so some text may be missing from the block that holds them. */
   unresolved: string[];
+  /** Why the feed may lack text without a topic that was skipped: a root that was only guessed. Empty when there is none. */
+  notes: string[];
 }
 
 /** The files that can be topics; the maps among them are told apart by the crawl. */
@@ -54,9 +57,11 @@ export async function buildFeed(scope: Scope, options: FeedOptions = {}): Promis
   const unresolved = new Set<string>();
   const seen = new Set<string>();
   const topicFiles = new Set<string>();
+  const refused = new Set<string>();
 
   for (const entry of scope.entries) {
-    const { crawl, host, filter } = await crawlProject({ root: scope.root, entries: [entry] });
+    const { crawl, host, filter, refused: left } = await crawlProject({ ...scope, entries: [entry] });
+    for (const path of left) refused.add(path);
 
     let language: string | null = options.lang ?? null;
     try {
@@ -115,7 +120,7 @@ export async function buildFeed(scope: Scope, options: FeedOptions = {}): Promis
   // Each map was read on its own, so the records are in the order of the maps first. The feed is promised in the order
   // of the paths; the sort is stable, so the text of one file stays in the order it is written in.
   records.sort((a, b) => byCode(a.file, b.file));
-  return { records, topics: topicFiles.size, skipped, unresolved: [...unresolved].sort(byCode) };
+  return { records, topics: topicFiles.size, skipped, unresolved: [...unresolved].sort(byCode), notes: rootNote(scope, [...refused]) };
 }
 
 /** The feed as JSON Lines: one record per line, with a line feed after the last. Empty for a feed without records. */

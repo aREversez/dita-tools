@@ -16,3 +16,6 @@ All notable changes to `dita-text`.
 - Reads `root` and `maps` from `dita-check.json`, as the other tools of this repository do.
 - Exit code `1` when a topic that a map reaches could not be read or parsed, so a feed that is incomplete does not
   look complete. A reference that fills in nothing is a warning on standard error.
+- A warning on standard error when the root is only the folder of the map (no `--root`, no `root` in
+  `dita-check.json`, no repository above the map) and the project names files outside it: those topics are not in
+  the feed, and the warning says to pass `--root`. The exit code is not changed by it.

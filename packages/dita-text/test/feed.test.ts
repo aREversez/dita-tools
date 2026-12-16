@@ -115,4 +115,28 @@ describe('the feed of a project', () => {
     assert.strictEqual(formatFeed([]), '');
     assert.strictEqual(formatFeed([line]).split('\n').length, 2);
   });
+
+  describe('when no root is named and there is no repository', () => {
+    const layout = (): Record<string, string> => ({ 'maps/book.ditamap': map('../topics/a.dita'), 'topics/a.dita': topic('a', 'Hello') });
+    const guessed = (dir: string): ReturnType<typeof resolveScope> => resolveScope({ maps: [join(dir, 'maps/book.ditamap')] }, undefined, dir);
+
+    it('says that the root is a guess and that the topics outside it are not in the feed, instead of a feed that looks complete', async () => {
+      const feed = await buildFeed(guessed(project(layout())));
+      assert.deepStrictEqual(feed.records, []);
+      assert.strictEqual(feed.notes.length, 1);
+      assert.match(feed.notes[0], /no repository was found/);
+      assert.match(feed.notes[0], /\.\.\/topics\/a\.dita/);
+      assert.match(feed.notes[0], /--root/);
+    });
+
+    it('has no note when the root is named, when it is a repository, or when nothing lies outside the folder of the map', async () => {
+      const dir = project(layout());
+      const named = await buildFeed(resolveScope({ root: dir, maps: [join(dir, 'maps/book.ditamap')] }, undefined, dir));
+      assert.deepStrictEqual([named.notes, named.records.length], [[], 2]);
+      const repo = await buildFeed(guessed(project({ ...layout(), '.git/HEAD': 'ref: refs/heads/main\n' })));
+      assert.deepStrictEqual(repo.notes, []);
+      const inside = await buildFeed(guessed(project({ 'maps/book.ditamap': map('a.dita'), 'maps/a.dita': topic('a') })));
+      assert.deepStrictEqual(inside.notes, []);
+    });
+  });
 });

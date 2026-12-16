@@ -73,4 +73,12 @@ describe('dita-text', () => {
     assert.match(run(dir, '--help').out, /^usage: dita-text \[options\]/);
     assert.match(run(dir, '--version').out, /^\d+\.\d+\.\d+\n$/);
   });
+
+  it('warns on standard error that a guessed root left topics out of the feed', () => {
+    const dir = project({ 'maps/book.ditamap': map('../topics/a.dita'), 'topics/a.dita': topic('a', 'Hello') });
+    const r = run(dir, '--map', 'maps/book.ditamap');
+    assert.strictEqual(r.out, '');
+    assert.match(r.err, /^warning: no repository was found above the map/m);
+    assert.strictEqual(run(dir, '--map', 'maps/book.ditamap', '--root', '.').code, 0);
+  });
 });
