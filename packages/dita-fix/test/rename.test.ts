@@ -261,4 +261,13 @@ describe('a write that fails half-way', () => {
     );
     mock.restoreAll();
   });
+
+  it('warns that files outside a guessed root were not searched for references', async () => {
+    const dir = project({ 'maps/book.ditamap': map('../topics/real.dita', 'old.dita'), 'maps/old.dita': topic('old'), 'topics/real.dita': topic('real') });
+    const scope = resolveScope({ maps: [join(dir, 'maps/book.ditamap')] }, undefined, dir);
+    const plan = await planRename(scope, 'maps/old.dita', 'maps/new.dita', dir);
+    assert.strictEqual(plan.warnings.length, 1);
+    assert.match(plan.warnings[0], /no repository was found/);
+    assert.match(plan.warnings[0], /\.\.\/topics\/real\.dita/);
+  });
 });

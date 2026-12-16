@@ -8,6 +8,7 @@ import { crawlProject } from './crawl';
 import type { SourceText } from './edits';
 import { exactExists } from './exactCase';
 import { reportPath } from './paths';
+import { rootNote } from './rootNote';
 import type { Scope } from './scope';
 
 /** The files a reference can be written in; a PNG has nothing to rewrite. */
@@ -27,9 +28,9 @@ export interface LoadedProject {
 }
 
 export async function loadProject(scope: Scope, extra: readonly string[] = []): Promise<LoadedProject> {
-  const { crawl, host, filter } = await crawlProject(scope);
+  const { crawl, host, filter, refused } = await crawlProject(scope);
   const exists = exactExists(scope.root);
-  const warnings: string[] = [];
+  const warnings: string[] = rootNote(scope, refused);
 
   const candidates = new Set<string>([...crawl.rootMaps, ...crawl.visited.values(), ...extra]);
   const texts = new Map<string, SourceText>();

@@ -148,4 +148,42 @@ describe('repairing links: what a build wrote is not a candidate', () => {
     const plan = await planLinks(scopeOf(dir));
     assert.deepStrictEqual(plan.fixes.map((f) => f.to), ['docs/build/intro.dita']);
   });
+
+  describe('when no root is named and there is no repository', () => {
+    /** maps/ beside topics/, as a project outside a repository often is; the topic was moved without its references. */
+    const layout = (): Record<string, string> => ({
+      'maps/book.ditamap': map('../topics/real.dita'),
+      'moved/real.dita': topic('real'),
+    });
+    const guessed = (dir: string): Scope => resolveScope({ maps: [join(dir, 'maps/book.ditamap')] }, undefined, dir);
+
+    it('says that the root is the folder of the map and that what lies outside it was not read, instead of finding nothing', async () => {
+      const dir = project(layout());
+      const plan = await planLinks(guessed(dir));
+      assert.deepStrictEqual(plan.left.map((l) => [l.kind, l.candidates]), [['none', []]]);
+      assert.strictEqual(plan.warnings.length, 1);
+      assert.match(plan.warnings[0], /no repository was found/);
+      assert.match(plan.warnings[0], /\.\.\/topics\/real\.dita/);
+      assert.match(plan.warnings[0], /--root/);
+    });
+
+    it('stays quiet when a root is named, and finds the file outside the map\'s folder', async () => {
+      const dir = project(layout());
+      const plan = await planLinks(resolveScope({ root: dir, maps: [join(dir, 'maps/book.ditamap')] }, undefined, dir));
+      assert.deepStrictEqual(plan.fixes.map((f) => [f.to, f.kind]), [['moved/real.dita', 'unique']]);
+      assert.deepStrictEqual(plan.warnings, []);
+    });
+
+    it('stays quiet when nothing the project names lies outside the folder of the map', async () => {
+      const dir = project({ 'maps/book.ditamap': map('a.dita'), 'maps/a.dita': topic('a') });
+      assert.deepStrictEqual((await planLinks(guessed(dir))).warnings, []);
+    });
+
+    it('stays quiet in a repository, whose root is the repository', async () => {
+      const dir = project({ ...layout(), '.git/HEAD': 'ref: refs/heads/main\n' });
+      const plan = await planLinks(guessed(dir));
+      assert.deepStrictEqual(plan.fixes.map((f) => f.to), ['moved/real.dita']);
+      assert.deepStrictEqual(plan.warnings, []);
+    });
+  });
 });

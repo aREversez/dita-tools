@@ -3,7 +3,7 @@
 // in, or the map's own folder.
 
 import { existsSync, statSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { isPathInside } from '@dita-viewer/core';
 import type { Config, MapEntry } from './config';
 import { findRoot } from './root';
@@ -29,6 +29,11 @@ export interface Scope {
   root: string;
   /** Absolute paths. */
   entries: MapEntry[];
+  /**
+   * True when nothing named the root and there is no repository at it, so it is only the folder of the first map.
+   * Such a root is often too narrow (maps/ beside topics/), and a tool says so when it had to leave files out.
+   */
+  rootGuessed: boolean;
   /** The config file the run read, and every path in it, whether or not this tool uses it. */
   config?: { file: string; paths: ConfigPath[] };
 }
@@ -71,7 +76,9 @@ export function resolveScope(args: ScopeArgs, config: Config | undefined, cwd: s
   if (entries.length === 0) {
     throw new Error('no map: name the .ditamap or .bookmap to start from with --map, or list the maps in dita-check.json');
   }
+  const named = root !== undefined;
   if (root === undefined) root = findRoot(entries[0].map);
+  const rootGuessed = !named && !existsSync(join(root, '.git'));
 
   if (args.ditaval !== undefined) {
     const ditaval = resolve(cwd, args.ditaval);
@@ -86,5 +93,5 @@ export function resolveScope(args: ScopeArgs, config: Config | undefined, cwd: s
       if (!isPathInside(root, entry.ditaval)) throw new Error(`${entry.ditaval} is outside the root ${root}`);
     }
   }
-  return config === undefined ? { root, entries } : { root, entries, config: { file: config.file, paths: configPaths(config) } };
+  return config === undefined ? { root, entries, rootGuessed } : { root, entries, rootGuessed, config: { file: config.file, paths: configPaths(config) } };
 }
