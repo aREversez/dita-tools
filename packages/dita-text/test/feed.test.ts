@@ -16,6 +16,13 @@ describe('the feed of a project', () => {
     assert.deepStrictEqual([feed.skipped, feed.unresolved], [[], []]);
   });
 
+  it('keeps the order of the paths when several maps are read, not the order of the maps', async () => {
+    const dir = project({ 'one.ditamap': map('z.dita'), 'two.ditamap': map('a.dita'), 'z.dita': topic('z', 'Zed'), 'a.dita': topic('a', 'Aye') });
+    const scope = resolveScope({ root: dir, maps: [join(dir, 'one.ditamap'), join(dir, 'two.ditamap')] }, undefined, dir);
+    const feed = await buildFeed(scope);
+    assert.deepStrictEqual(texts(feed), ['a.dita title: a', 'a.dita p: Aye', 'z.dita title: z', 'z.dita p: Zed']);
+  });
+
   it('reports reused text once, where it is written, and nothing for the element that reuses it', async () => {
     const dir = project({
       'guide.ditamap': map('a.dita', 'shared.dita'),

@@ -112,6 +112,9 @@ export async function buildFeed(scope: Scope, options: FeedOptions = {}): Promis
       setReadRoots(undefined);
     }
   }
+  // Each map was read on its own, so the records are in the order of the maps first. The feed is promised in the order
+  // of the paths; the sort is stable, so the text of one file stays in the order it is written in.
+  records.sort((a, b) => byCode(a.file, b.file));
   return { records, topics: topicFiles.size, skipped, unresolved: [...unresolved].sort(byCode) };
 }
 
