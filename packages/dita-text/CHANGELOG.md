@@ -1,0 +1,18 @@
+# Changelog
+
+All notable changes to `dita-text`.
+
+## Unreleased
+
+### Added
+
+- `dita-text`: prints the text of a DITA project as JSON Lines, one record per block of text (a paragraph, a list
+  item, a title, a table cell, a step command, ...) with its file, line, element, `@id`, language and text, and the
+  keys that supplied part of it.
+- Content that a conref brings in is reported once, where it is written, and not where it is reused. Code blocks,
+  comments, index terms and the prolog are left out.
+- Keys are filled in from the key space of the map a topic is read in. Each map of a run is read on its own, so
+  maps can have DITAVAL files of their own; an element a DITAVAL excludes is left out.
+- Reads `root` and `maps` from `dita-check.json`, as the other tools of this repository do.
+- Exit code `1` when a topic that a map reaches could not be read or parsed, so a feed that is incomplete does not
+  look complete. A reference that fills in nothing is a warning on standard error.

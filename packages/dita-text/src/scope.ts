@@ -1,0 +1,70 @@
+// Where one run looks: the root it may read and write, and the maps it starts from. Maps named on the command
+// line win over the ones in dita-check.json. Without a config file the root is the repository the first map is
+// in, or the map's own folder.
+
+import { existsSync, statSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { isPathInside } from '@dita-viewer/core';
+import type { Config, MapEntry } from './config';
+import { findRoot } from './root';
+
+export interface ScopeArgs {
+  /** What may be read; relative to the working folder. Default: the config's root, or the repository of the first map. */
+  root?: string;
+  /** The maps to start from; relative to the working folder. Default: the config's maps. */
+  maps?: string[];
+  /** A DITAVAL applied to every map of this run; relative to the working folder. Default: the config's, map by map. */
+  ditaval?: string;
+}
+
+export interface Scope {
+  /** Absolute. */
+  root: string;
+  /** Absolute paths. */
+  entries: MapEntry[];
+}
+
+const file = (path: string, given: string): void => {
+  if (!existsSync(path)) throw new Error(`${given}: no such file`);
+  if (statSync(path).isDirectory()) throw new Error(`${given}: a folder, not a file: name a .ditamap or .bookmap in it`);
+  if (!statSync(path).isFile()) throw new Error(`${given}: not a file`);
+};
+
+export function resolveScope(args: ScopeArgs, config: Config | undefined, cwd: string): Scope {
+  let root = args.root !== undefined ? resolve(cwd, args.root) : config?.root;
+  if (root !== undefined) {
+    if (!existsSync(root)) throw new Error(`${root}: no such folder`);
+    if (!statSync(root).isDirectory()) throw new Error(`${root}: the root is not a folder`);
+  }
+
+  // A map the config lists too keeps the DITAVAL the config gives it: naming the map is not asking for it
+  // unfiltered, and the feed would otherwise be about different content than the check.
+  const configured = config?.maps ?? [];
+  const entries: MapEntry[] =
+    args.maps !== undefined && args.maps.length > 0
+      ? args.maps.map((map): MapEntry => {
+          const abs = resolve(cwd, map);
+          const known = configured.find((c) => c.map === abs);
+          return known?.ditaval === undefined ? { map: abs } : { map: abs, ditaval: known.ditaval };
+        })
+      : configured.map((entry) => ({ ...entry }));
+  if (entries.length === 0) {
+    throw new Error('no map: name the .ditamap or .bookmap to start from with --map, or list the maps in dita-check.json');
+  }
+  if (root === undefined) root = findRoot(entries[0].map);
+
+  if (args.ditaval !== undefined) {
+    const ditaval = resolve(cwd, args.ditaval);
+    for (const entry of entries) entry.ditaval = ditaval;
+  }
+
+  for (const entry of entries) {
+    file(entry.map, entry.map);
+    if (!isPathInside(root, entry.map)) throw new Error(`${entry.map} is outside the root ${root}`);
+    if (entry.ditaval !== undefined) {
+      file(entry.ditaval, entry.ditaval);
+      if (!isPathInside(root, entry.ditaval)) throw new Error(`${entry.ditaval} is outside the root ${root}`);
+    }
+  }
+  return { root, entries };
+}
