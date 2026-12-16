@@ -1,4 +1,5 @@
 import * as assert from 'node:assert';
+import { resolve } from 'node:path';
 import { resolveTopicXml } from '@dita-viewer/core';
 import { extractBlocks, type TextBlock } from '../src/extract';
 
@@ -17,7 +18,8 @@ describe('the blocks of a topic', () => {
     const list = blocks('<topic id="t"><title>Title</title>\n<body>\n<p>One</p>\n<ul><li>Two</li></ul></body></topic>');
     assert.deepStrictEqual(texts(list), ['title: Title', 'p: One', 'li: Two']);
     assert.deepStrictEqual(list.map((b) => b.line), [1, 3, 4]);
-    assert.ok(list.every((b) => b.file === FILE));
+    // Core makes the path absolute for the system it runs on: on Windows '/project/topic.dita' becomes 'D:\project\topic.dita'.
+    assert.ok(list.every((b) => b.file === resolve(FILE)));
   });
 
   it('flattens inline markup into the sentence and makes each run of white space one space', () => {
