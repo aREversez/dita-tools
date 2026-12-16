@@ -1,11 +1,12 @@
 // Keep an analysis inside a folder. A map can name a topic with `../../elsewhere/topic.dita`; without a limit
 // the crawl follows it and reports on files that are not part of the project, or reads whatever a build
-// machine happens to have next to the repository.
+// machine happens to have next to the repository. A tool that is asked about a file also must not answer about
+// anything outside the root.
 //
 // `setReadRoots` of @dita-viewer/core limits the readers of the renderers and the reference resolvers, but
-// not the crawl behind the completeness checks (core 1.3.0), so the limit is put on the host the crawl reads
-// through. `isPathInside` follows symbolic links, so a link inside the root that points outside it is refused
-// too (test/readBoundary.test.ts holds core to that).
+// not the crawl behind the completeness checks (core 1.3.0), so the limit is also put on the host the crawl
+// reads through. `isPathInside` follows symbolic links, so a link inside the root that points outside it is
+// refused too.
 
 import { resolve } from 'node:path';
 import { isPathInside, type AnalysisHost } from '@dita-viewer/core';
@@ -27,7 +28,7 @@ export function enforceRoots(host: AnalysisHost, roots: readonly string[]): Boun
 
   const isAllowed = (path: string): boolean => absRoots.some((r) => isPathInside(r, path));
 
-  // A file the project asked for: a refusal is recorded, so the report can say what was left unread.
+  // A file the project asked for: a refusal is recorded, so the answer can say what was left unread.
   const allowedFile = (path: string): boolean => {
     const ok = isAllowed(path);
     if (!ok) refused.add(path);

@@ -6,7 +6,7 @@ import { existsSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { isPathInside } from '@dita-viewer/core';
 import type { Config, MapEntry } from './config';
-import { findRoot } from './root';
+import { findRoot } from 'dita-project';
 
 export interface ScopeArgs {
   /** What may be read; relative to the working folder. Default: the config's root, or the repository of the first map. */

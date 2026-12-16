@@ -8,7 +8,7 @@ import type { Config } from './config';
 import { crawlProject } from './crawl';
 import { byCode } from './order';
 import { pageOf, type Page } from './paging';
-import { insideRoot, reportPath, samePath } from './paths';
+import { insideRoot, reportPath, samePath } from 'dita-project';
 import { resolveScope, type ScopeArgs } from './project';
 import { rootNote } from './rootNote';
 

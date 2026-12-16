@@ -13,7 +13,7 @@ import { dirname, resolve } from 'node:path';
 import { isPathInside } from '@dita-viewer/core';
 import { describeEdits, planEdits, type EditLine, type FilePlan, type Rename } from './edits';
 import { sameEntry, walkFiles } from './files';
-import { reportPath } from './paths';
+import { reportPath } from 'dita-project';
 import { loadProject } from './project';
 import type { Scope } from './scope';
 

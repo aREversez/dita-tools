@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { analysisHostFromFileSystem, type AnalysisHost } from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
 import { checkMaps } from '../src/check';
-import { asOnDisk, exactCase } from '../src/exactCase';
+import { asOnDisk, exactCase } from 'dita-project';
 
 const MAP = '<map class="- map/map "><topicref class="- map/topicref " href="topics/case.dita"/></map>';
 const TOPIC = '<topic class="- topic/topic " id="c"><title class="- topic/title ">Case</title></topic>';

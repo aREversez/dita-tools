@@ -12,3 +12,17 @@ export function reportPath(root: string, absPath: string): string {
 export function insideRoot(root: string, path: string): string {
   return resolve(root, path);
 }
+
+/**
+ * Whether two paths name the same file, by core's rule: backslashes become slashes, and case is ignored on a
+ * file system that ignores it.
+ */
+export function samePath(a: string, b: string, caseSensitive: boolean): boolean {
+  // Slashes first: on a host where `\` is not a separator, resolve would keep it in a segment and the
+  // `..` next to it would not be collapsed before the segment became a separator.
+  const comparable = (p: string): string => {
+    const slashed = resolve(p.replace(/\\/g, '/')).replace(/\\/g, '/');
+    return caseSensitive ? slashed : slashed.toLowerCase();
+  };
+  return comparable(a) === comparable(b);
+}

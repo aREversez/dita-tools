@@ -5,7 +5,7 @@
 import { computeRefEdits, offsetToLineCol, type FileInput } from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
 import { byCode } from './order';
-import { reportPath } from './paths';
+import { reportPath } from 'dita-project';
 
 /** A file as it was read. `text` is without the byte order mark that `bom` says it had. */
 export interface SourceText {

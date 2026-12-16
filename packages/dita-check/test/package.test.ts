@@ -57,9 +57,16 @@ describe('package.json', () => {
     assert.strictEqual(pkg.scripts.prepublishOnly, 'npm run build');
   });
 
-  it('has one dependency, @dita-viewer/core, at an exact version', () => {
-    assert.deepStrictEqual(Object.keys(pkg.dependencies), ['@dita-viewer/core']);
-    assert.match(pkg.dependencies['@dita-viewer/core'], /^\d+\.\d+\.\d+$/, 'a range would let a new core change what is reported without a release of dita-check');
+  it('has two dependencies, @dita-viewer/core and dita-project, at exact versions', () => {
+    assert.deepStrictEqual(Object.keys(pkg.dependencies).sort(), ['@dita-viewer/core', 'dita-project']);
+    for (const [name, version] of Object.entries(pkg.dependencies)) {
+      assert.match(version, /^\d+\.\d+\.\d+$/, `a range for ${name} would let it change what is reported without a release of dita-check`);
+    }
+  });
+
+  it('asks for the dita-project that is in this repository, so the tool is tested against what it will ship with', () => {
+    const shared = JSON.parse(readFileSync(join(repoDir, 'packages', 'dita-project', 'package.json'), 'utf8')) as Manifest;
+    assert.strictEqual(pkg.dependencies['dita-project'], shared.version);
   });
 
   it('asks for the Node that the workspace asks for', () => {

@@ -16,14 +16,10 @@ import {
   type IssueCategory,
 } from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
-import { readCrawlFilter } from './ditaval';
-import { asOnDisk, exactCase } from './exactCase';
+import { asOnDisk, enforceRoots, exactCase, findRoot, readCrawlFilter, reportPath } from 'dita-project';
 import type { Severity } from './exitCodes';
 import { byCode } from './order';
 import { findOrphans, ORPHAN_CATEGORY, type OrphanOptions } from './orphans';
-import { reportPath } from './paths';
-import { enforceRoots } from './readBoundary';
-import { findRoot } from './root';
 
 /** What a finding is about: a category of core's checks, or one that dita-check adds. */
 export type FindingCategory = IssueCategory | typeof ORPHAN_CATEGORY;

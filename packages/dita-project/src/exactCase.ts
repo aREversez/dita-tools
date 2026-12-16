@@ -4,11 +4,9 @@
 //
 // Only the part of a path below the root is compared. What is above it is not part of the project, and its
 // spelling is whatever the person typed to get there.
-//
-// Same code as packages/dita-mcp/src/exactCase.ts; see root.ts on why it is copied.
 
-import { readdirSync } from 'node:fs';
-import { dirname, isAbsolute, join, normalize, relative, sep } from 'node:path';
+import { existsSync, readdirSync } from 'node:fs';
+import { basename, dirname, isAbsolute, join, normalize, relative, sep } from 'node:path';
 import type { AnalysisHost } from '@dita-viewer/core';
 
 /** The names of `path` below `root`, or undefined when it is not below it (the read boundary deals with that). */
@@ -98,4 +96,55 @@ export function asOnDisk(root: string, given: string, path: string): string {
     }
   }
   return dir;
+}
+
+/**
+ * A synchronous `exists` that spells names as `exactCase` does: a file whose name differs in case from the one
+ * asked for does not exist. `findBrokenRefs` takes a synchronous probe, and without this a reference written in the
+ * wrong case would pass on Windows and macOS and be reported broken on Linux, where it breaks a build.
+ */
+export function exactExists(root: string): (path: string) => boolean {
+  const listings = new Map<string, Set<string> | undefined>();
+  const namesIn = (dir: string): Set<string> | undefined => {
+    if (!listings.has(dir)) {
+      try {
+        listings.set(dir, new Set(readdirSync(dir)));
+      } catch {
+        listings.set(dir, undefined);
+      }
+    }
+    return listings.get(dir);
+  };
+  return (path) => {
+    if (!existsSync(path)) return false;
+    const names = namesBelow(root, path);
+    if (!names) return true;
+    let dir = path;
+    for (let i = names.length - 1; i >= 0; i--) {
+      dir = dirname(dir);
+      const found = namesIn(dir);
+      if (found && !found.has(names[i])) return false;
+    }
+    return true;
+  };
+}
+
+/**
+ * The spelling the folder uses for `path`, when the file name is listed in another case; `path` itself when it
+ * is spelled as on disk, when the folder lists no such name, or when the folder cannot be read. A name the folder
+ * does list is still compared exactly, as `asOnDisk` does; this is for choosing between two spellings of one file
+ * that a caller gave together, without guessing at a name that is not there.
+ */
+export function spellingOnDisk(path: string): string {
+  const dir = dirname(path);
+  const name = basename(path);
+  let entries: string[];
+  try {
+    entries = readdirSync(dir);
+  } catch {
+    return path;
+  }
+  if (entries.includes(name)) return path;
+  const actual = entries.find((entry) => entry.toLowerCase() === name.toLowerCase());
+  return actual === undefined ? path : join(dir, actual);
 }

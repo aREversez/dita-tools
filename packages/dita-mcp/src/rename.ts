@@ -9,7 +9,7 @@ import type { Config } from './config';
 import { crawlProject } from './crawl';
 import { byCode } from './order';
 import { pageOf, type Page } from './paging';
-import { insideRoot, reportPath } from './paths';
+import { insideRoot, reportPath } from 'dita-project';
 import { resolveScope, type ScopeArgs } from './project';
 import { rootNote } from './rootNote';
 

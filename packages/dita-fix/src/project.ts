@@ -6,8 +6,7 @@ import { isPathInside, type DitavalFilter } from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
 import { crawlProject } from './crawl';
 import type { SourceText } from './edits';
-import { exactExists } from './exactCase';
-import { reportPath } from './paths';
+import { exactExists, reportPath } from 'dita-project';
 import { rootNote } from './rootNote';
 import type { Scope } from './scope';
 

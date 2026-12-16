@@ -18,6 +18,12 @@ All notable changes to `dita-mcp`.
 - A root that `fitRoot` widened over the files beside the map is still a guess, so the warning comes when a file
   lies beyond even that (a moved topic's old place, which the growth cannot reach because the file is not there).
 
+### Changed
+
+- Project loading (the root, the read boundary, DITAVAL, paths and file-name case) comes from the new package
+  `dita-project`, which `dita-mcp` shares with the other tools, in place of a copy kept in step by hand. What it does
+  and what it reports are as they were.
+
 ## 0.1.2 - 2026-12-15
 
 ### Changed

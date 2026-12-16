@@ -8,8 +8,7 @@ import { isPathInside } from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
 import type { MapEntry } from './check';
 import type { Config } from './config';
-import { samePath } from './paths';
-import { findRoot } from './root';
+import { findRoot, samePath } from 'dita-project';
 
 export interface ScopeArgs {
   /** What may be read; relative to the working folder. Default: the config's root, or the repository of the first map. */

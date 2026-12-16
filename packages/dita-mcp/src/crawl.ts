@@ -4,11 +4,9 @@
 
 import { analysisHostFromFileSystem, crawlMaps, setReadRoots, type CrawlResult, type DitavalFilter } from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
-import { readCrawlFilter } from './ditaval';
-import { asOnDisk, exactCase } from './exactCase';
+import { asOnDisk, type Boundary, enforceRoots, exactCase, readCrawlFilter } from 'dita-project';
 import { exclusive } from './exclusive';
 import type { Scope } from './project';
-import { enforceRoots, type Boundary } from './readBoundary';
 
 export interface ProjectCrawl {
   /** Absolute. */

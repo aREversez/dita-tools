@@ -10,7 +10,7 @@ import { buildKeyMapFromMap, parseDita, preprocessEntities, resolveTopicXml, set
 import { crawlProject } from './crawl';
 import { extractBlocks, type TextBlock } from './extract';
 import { byCode } from './order';
-import { reportPath } from './paths';
+import { reportPath } from 'dita-project';
 import { rootNote } from './rootNote';
 import type { Scope } from './scope';
 

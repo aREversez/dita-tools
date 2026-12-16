@@ -36,7 +36,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "npm run build --prefix ../dita-project && tsc -p tsconfig.json",
     "test": "npm run build && tsc -p tsconfig.test.json && mocha --config .mocharc.json",
     "prepublishOnly": "npm run build",
     "check:pack": "node scripts/check-pack.cjs"
@@ -44,6 +44,7 @@
   "dependencies": {
     "@dita-viewer/core": "1.5.0",
     "@modelcontextprotocol/sdk": "1.32.2",
+    "dita-project": "0.1.0",
     "zod": "4.6.7"
   },
   "publishConfig": {

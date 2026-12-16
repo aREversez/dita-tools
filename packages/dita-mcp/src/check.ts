@@ -1,8 +1,8 @@
 // The check behind the `check` tool: the completeness checks of @dita-viewer/core on a map and everything it
 // reaches, inside a read root, reported as plain findings with root-relative paths.
 //
-// Same code as packages/dita-check/src/check.ts, with the report of a run turned into a page here; see root.ts on
-// why the shared parts are copied.
+// Same code as packages/dita-check/src/check.ts, with the report of a run turned into a page here; what both need
+// to load a project (root, read boundary, DITAVAL, paths, file-name case) is in dita-project.
 
 import { existsSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -21,16 +21,12 @@ import {
 } from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
 import type { Config } from './config';
-import { readCrawlFilter } from './ditaval';
+import { asOnDisk, enforceRoots, exactCase, findRoot, readCrawlFilter, reportPath } from 'dita-project';
 import { exclusive } from './exclusive';
 import { byCode } from './order';
 import { pageOf, type Page } from './paging';
-import { reportPath } from './paths';
 import { resolveScope, type ScopeArgs } from './project';
 import { rootNote } from './rootNote';
-import { asOnDisk, exactCase } from './exactCase';
-import { enforceRoots } from './readBoundary';
-import { findRoot } from './root';
 
 type Severity = Issue['severity'];
 

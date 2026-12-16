@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { checkMaps } from '../src/check';
-import { spellingOnDisk } from '../src/exactCase';
+import { spellingOnDisk } from 'dita-project';
 
 // The same answer on every system. On a file system that ignores case (Windows, macOS) this fails if the check
 // reads through a host that opens a file in any case; on Linux it passes either way, and the wrapper itself is

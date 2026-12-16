@@ -3,6 +3,10 @@
 A release is a tag. `.github/workflows/release-dita-fix.yml` publishes to npm when a tag `dita-fix-<version>` is
 pushed, with npm's OIDC trusted publishing: no npm token is stored anywhere.
 
+`dita-fix` depends on `dita-project` at an exact version. Release `dita-project` first when the version this package
+asks for is not on npm yet (see `packages/dita-project/RELEASING.md`): `npm run check:pack` installs from the
+registry and fails until it is.
+
 ## Every release
 
 1. If core changed, read its CHANGELOG for the changes a repair depends on (`proposeFixes` and `computeRefEdits`)

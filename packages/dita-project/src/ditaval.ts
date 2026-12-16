@@ -3,8 +3,6 @@
 // build the crawl filter by handing every attribute of an element to `isExcluded`: under a file that excludes
 // by default, `href` and `format` would count as profiling values and the crawl would drop nearly every
 // reference.
-//
-// Same code as packages/dita-mcp/src/ditaval.ts; see root.ts on why it is copied.
 
 import { readFileSync } from 'node:fs';
 import { parseDita, parseDitaval, parseDitavalFilter, preprocessEntities, type DitavalFilter } from '@dita-viewer/core';

@@ -19,3 +19,9 @@ All notable changes to `dita-text`.
 - A warning on standard error when the root is only the folder of the map (no `--root`, no `root` in
   `dita-check.json`, no repository above the map) and the project names files outside it: those topics are not in
   the feed, and the warning says to pass `--root`. The exit code is not changed by it.
+
+### Changed
+
+- Project loading (the root, the read boundary, DITAVAL, paths and file-name case) comes from the new package
+  `dita-project`, which `dita-text` shares with the other tools, in place of a copy kept in step by hand. What it does
+  and what it reports are as they were.

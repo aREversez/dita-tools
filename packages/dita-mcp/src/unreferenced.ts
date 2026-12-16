@@ -14,11 +14,9 @@ import type { Config } from './config';
 import { exclusive } from './exclusive';
 import { byCode } from './order';
 import { pageOf, type Page } from './paging';
-import { insideRoot, reportPath } from './paths';
+import { asOnDisk, enforceRoots, exactCase, insideRoot, reportPath } from 'dita-project';
 import { resolveScope, type ScopeArgs } from './project';
 import { rootNote } from './rootNote';
-import { asOnDisk, exactCase } from './exactCase';
-import { enforceRoots } from './readBoundary';
 
 /**
  * Core's defaults for the filters -- its `DEFAULT_UNREFERENCED_FILTERS`, which the package does not export. The

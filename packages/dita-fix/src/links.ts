@@ -11,7 +11,7 @@ import { conditionalRefs } from './conditional';
 import { describeEdits, planEdits, type EditLine, type FilePlan, type Rename } from './edits';
 import { OUTPUT_FOLDERS, walkFiles, MAX_INDEXED_FILES } from './files';
 import { byCode } from './order';
-import { reportPath } from './paths';
+import { reportPath } from 'dita-project';
 import { loadProject } from './project';
 import type { Scope } from './scope';
 

@@ -18,6 +18,12 @@ Until 1.0.0 a minor release may also change the command line or the config file;
   map) and files were refused, the report says so and says to pass `--root`. `--json` and the findings are as they
   were.
 
+### Changed
+
+- Project loading (the root, the read boundary, DITAVAL, paths and file-name case) comes from the new package
+  `dita-project`, which `dita-check` shares with the other tools, in place of a copy kept in step by hand. What it does
+  and what it reports are as they were.
+
 ## 0.5.0 - 2026-12-15
 
 ### Changed
