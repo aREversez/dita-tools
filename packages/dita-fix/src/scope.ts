@@ -15,6 +15,8 @@ export interface ScopeArgs {
   maps?: string[];
   /** A DITAVAL applied to every map of this run; relative to the working folder. Default: the config's, map by map. */
   ditaval?: string;
+  /** The root is one `fitRoot` worked out, not one the caller named: it is still only a guess. Default: false. */
+  rootGuessed?: boolean;
 }
 
 /** A path the config file names, and the key it is under. */
@@ -78,7 +80,7 @@ export function resolveScope(args: ScopeArgs, config: Config | undefined, cwd: s
   }
   const named = root !== undefined;
   if (root === undefined) root = findRoot(entries[0].map);
-  const rootGuessed = !named && !existsSync(join(root, '.git'));
+  const rootGuessed = args.rootGuessed === true || (!named && !existsSync(join(root, '.git')));
 
   if (args.ditaval !== undefined) {
     const ditaval = resolve(cwd, args.ditaval);

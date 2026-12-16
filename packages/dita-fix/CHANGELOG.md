@@ -9,6 +9,8 @@ All notable changes to `dita-fix`.
 - `links` and `rename` warn when the root is only the folder of the map (no root named, no repository above the map)
   and the project names files outside it. They were left out without a word: a topic in a sibling folder was
   reported as broken with no candidates, and the repair that `--root` finds was missed.
+- Outside a repository the root is grown from the map's folder to hold the files the maps name that exist, as
+  `dita-mcp` does, so `maps/` beside `topics/` needs no `--root`.
 
 ## 0.1.1 - 2026-12-15
 

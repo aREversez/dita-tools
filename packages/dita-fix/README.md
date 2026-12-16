@@ -78,10 +78,11 @@ reaches, outside the renamed folder, is not searched**, so a reference there to 
 optional `ditaval`). It reads the file as strictly as `dita-check` does: an unknown key, or the name of a check
 core does not know, is an error. Precedence: what the command line names (`--map`, `--root`, `--ditaval`), then
 `dita-check.json`, then the repository of the first map, then, when the map is in no repository, the map's own
-folder. Nothing outside the root is read or written, so with that last fallback a project whose maps sit beside
-its topics (`maps/` and `topics/`) is only partly in view: a reference to a file outside the root is reported as
-broken, a repair never looks for the file there, and a rename does not rewrite references held there. `dita-fix`
-says so in a warning when it had to leave files out; pass `--root` with the folder of the whole project.
+folder, grown to hold the files the maps name that exist (so `maps/` beside `topics/` works). Nothing outside the
+root is read or written. What the growth cannot reach is a file that is not there any more, such as the old place
+of a moved topic: the reference to it is reported as broken, a repair never looks for the file outside the root,
+and a rename does not rewrite references held there. `dita-fix` says so in a warning when it had to leave files
+out of a root it worked out itself; pass `--root` with the folder of the whole project.
 
 ## Options
 

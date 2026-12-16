@@ -9,6 +9,7 @@ import { join, resolve } from 'node:path';
 import { parseArgs, UsageError } from './args';
 import { writePlan } from './apply';
 import { ConfigError, findConfig, loadConfig } from './config';
+import { fitRoot } from './fitRoot';
 import { planLinks } from './links';
 import { formatLinks, formatRename, jsonLinks, jsonRename } from './report';
 import { planRename } from './rename';
@@ -35,7 +36,9 @@ options:
   --map <file>      a map to start from, relative to the current folder; may be
                     given more than once; default: the maps of dita-check.json
   --root <dir>      what may be read and written; default: the root of
-                    dita-check.json, else the repository of the first map
+                    dita-check.json, else the repository of the first map,
+                    else the folder of the map, grown to hold the files the
+                    maps name
   --ditaval <file>  (links) apply a DITAVAL file to every map of the run
   --config <file>   read this config file; default: dita-check.json in the
                     current folder, if there is one
@@ -67,11 +70,9 @@ async function main(argv: string[]): Promise<number> {
   const cwd = process.cwd();
   const configFile = args.config !== undefined ? resolve(cwd, args.config) : findConfig(cwd);
   if (args.config !== undefined && configFile !== undefined && !existsSync(configFile)) throw new ConfigError(`${args.config}: no such file`);
-  const scope = resolveScope(
-    { root: args.root, maps: args.maps, ditaval: args.ditaval },
-    configFile === undefined ? undefined : loadConfig(configFile),
-    cwd,
-  );
+  const config = configFile === undefined ? undefined : loadConfig(configFile);
+  // Outside a repository the root is the map's folder, which is often too narrow; grow it before anything reads.
+  const scope = resolveScope(await fitRoot({ root: args.root, maps: args.maps, ditaval: args.ditaval }, config, cwd), config, cwd);
 
   if (args.command === 'links') {
     const plan = await planLinks(scope, { acceptCase: args.acceptCase });
