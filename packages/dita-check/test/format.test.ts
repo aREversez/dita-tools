@@ -29,6 +29,18 @@ describe('formatText', () => {
     const lines = formatText(result({ refused: ['../outside/secret.dita'] }));
     assert.deepStrictEqual(lines, ['no issues', 'note: 1 file outside the root was not read:', '  ../outside/secret.dita']);
   });
+
+  it('says that the root was only guessed when files were refused, and how to widen it', () => {
+    const lines = formatText(result({ refused: ['../topics/real.dita'], rootGuessed: true }));
+    assert.strictEqual(lines.length, 4);
+    assert.match(lines[3], /^note: no repository was found above the map and no root was named/);
+    assert.match(lines[3], /--root/);
+  });
+
+  it('does not say it when nothing was refused, or when the root was named or is a repository', () => {
+    assert.deepStrictEqual(formatText(result({ rootGuessed: true })), ['no issues']);
+    assert.strictEqual(formatText(result({ refused: ['../x.dita'] })).length, 3);
+  });
 });
 
 describe('formatText with a baseline', () => {

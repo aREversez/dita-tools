@@ -1,4 +1,7 @@
 import * as assert from 'node:assert';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { check, type Finding } from '../src/check';
 import { exitCodeFor } from '../src/exitCodes';
 import { fixture } from './fixtures';
@@ -128,6 +131,40 @@ describe('check', () => {
         check(fixture('clean', 'guide.ditamap'), { root: fixture('clean'), ditaval: fixture('clean', 'broken.ditaval') }),
         /broken\.ditaval/,
       );
+    });
+  });
+
+  describe('a root that nothing named', () => {
+    const made: string[] = [];
+    after(() => made.forEach((d) => rmSync(d, { recursive: true, force: true })));
+    /** maps/ beside topics/, outside a repository unless `git` is set. */
+    const layout = (git: boolean): string => {
+      const dir = mkdtempSync(join(tmpdir(), 'dita-check-root-'));
+      made.push(dir);
+      const files: Record<string, string> = {
+        'maps/book.ditamap': '<?xml version="1.0"?><map><title>B</title><topicref href="../topics/a.dita"/></map>',
+        'topics/a.dita': '<?xml version="1.0"?><topic id="a"><title>A</title></topic>',
+        ...(git ? { '.git/HEAD': 'ref: refs/heads/main\n' } : {}),
+      };
+      for (const [name, text] of Object.entries(files)) {
+        mkdirSync(dirname(join(dir, name)), { recursive: true });
+        writeFileSync(join(dir, name), text);
+      }
+      return dir;
+    };
+
+    it('is marked as guessed when it is the folder of the map, because no repository was found', async () => {
+      const dir = layout(false);
+      const r = await check(join(dir, 'maps', 'book.ditamap'));
+      assert.strictEqual(r.rootGuessed, true);
+      assert.deepStrictEqual(r.refused, ['../topics/a.dita']);
+    });
+
+    it('is not marked when a root is named, or when the root is a repository', async () => {
+      const dir = layout(false);
+      assert.strictEqual((await check(join(dir, 'maps', 'book.ditamap'), { root: dir })).rootGuessed, undefined);
+      const repo = layout(true);
+      assert.strictEqual((await check(join(repo, 'maps', 'book.ditamap'))).rootGuessed, undefined);
     });
   });
 });

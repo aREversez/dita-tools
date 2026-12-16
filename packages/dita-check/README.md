@@ -254,6 +254,10 @@ A file outside the root is treated as missing, so the reference to it is reporte
 names it, and the text report adds a note naming the files that were refused. `--json` lists them in `refused`.
 If a project legitimately refers outside its repository, widen the root.
 
+Outside a repository the root is only the folder of the first map, which is often narrower than the project (`maps/`
+beside `topics/`): the topics are then refused and reported as missing. When that happens, and nothing named the
+root, the text report says so; pass `--root` with the folder of the whole project.
+
 Paths in every report are relative to the root and use `/`, on every operating system.
 
 ## `--json`
