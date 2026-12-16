@@ -3,7 +3,12 @@
 //
 // Prints the text of a DITA project as JSON Lines, one record per block of text. Warnings go to standard error.
 //
-// Exit code: 0 the feed is complete, 1 some topic could not be read, so the feed is incomplete, 2 the tool failed.
+// Exit code: 0 no topic failed, 1 a topic a map reaches could not be read or parsed (`feed.skipped`), so the feed is
+// incomplete, 2 the tool failed.
+//
+// Files that a guessed root kept the crawl from are not a failure: they are a warning (`rootNote`) and the exit code
+// stays 0, because the feed on standard output is still usable. A root that was named on purpose (--root, or `root`
+// in dita-check.json) is a decision and is not warned about.
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -41,8 +46,8 @@ options:
   -h, --help        print this text
   -v, --version     print the version
 
-exit code: 0 the feed is complete, 1 a topic could not be read (the feed is
-incomplete), 2 the tool failed`;
+exit code: 0 no topic failed (a warning says when a guessed root left files out),
+1 a topic could not be read (the feed is incomplete), 2 the tool failed`;
 
 function version(): string {
   const pkg: unknown = JSON.parse(readFileSync(join(__dirname, '..', 'package.json'), 'utf8'));

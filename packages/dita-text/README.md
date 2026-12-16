@@ -66,8 +66,12 @@ read whole. Each map is read on its own, so maps with different DITAVAL files ca
 
 ## Exit code
 
-`0` the feed is complete, `1` a topic that a map reaches could not be read or parsed, so the feed is incomplete (it
-holds the rest, and standard error says which topic and why), `2` the command failed.
+`0` no topic failed, `1` a topic that a map reaches could not be read or parsed, so the feed is incomplete (it holds
+the rest, and standard error says which topic and why), `2` the command failed.
+
+Files that a root guessed from the map kept the tool from reading (a project with `maps/` beside `topics/`, outside a
+repository) are a warning and not a failure: the exit code stays `0` and the feed is usable, so pass `--root` when
+the warning appears. A root you named (`--root`, or `root` in `dita-check.json`) is a decision and is not warned about.
 
 ## The project
 
