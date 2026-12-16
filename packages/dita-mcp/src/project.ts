@@ -3,7 +3,7 @@
 // the repository the first map is in, or the working folder when no map is named yet.
 
 import { existsSync, statSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { isPathInside } from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
 import type { MapEntry } from './check';
@@ -18,6 +18,8 @@ export interface ScopeArgs {
   maps?: string[];
   /** A DITAVAL applied to every map of this call; relative to the root. Default: the config's, map by map. */
   ditaval?: string;
+  /** Set by `fitRoot` when it widened a root nothing named: the root it hands back is then still a guess. */
+  rootGuessed?: boolean;
 }
 
 export interface Scope {
@@ -25,6 +27,8 @@ export interface Scope {
   root: string;
   /** Absolute paths. */
   entries: MapEntry[];
+  /** True when nothing named the root and no repository is at it, so it is only the folder of the first map (or a widening of it). */
+  rootGuessed: boolean;
 }
 
 const file = (path: string, given: string): void => {
@@ -55,7 +59,9 @@ export function resolveScope(args: ScopeArgs, config: Config | undefined, cwd: s
   if (entries.length === 0) {
     throw new Error('no map: find the .ditamap and .bookmap files of the project and name the top-level one in "maps" by its absolute path, or start the server with --map');
   }
+  const named = root !== undefined;
   if (root === undefined) root = findRoot(entries[0].map);
+  const rootGuessed = args.rootGuessed === true || (!named && !existsSync(join(root, '.git')));
 
   if (args.ditaval !== undefined) {
     const ditaval = resolve(root, args.ditaval);
@@ -70,5 +76,5 @@ export function resolveScope(args: ScopeArgs, config: Config | undefined, cwd: s
       if (!isPathInside(root, entry.ditaval)) throw new Error(`${entry.ditaval} is outside the root ${root}`);
     }
   }
-  return { root, entries };
+  return { root, entries, rootGuessed };
 }

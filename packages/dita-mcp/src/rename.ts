@@ -11,6 +11,7 @@ import { byCode } from './order';
 import { pageOf, type Page } from './paging';
 import { insideRoot, reportPath } from './paths';
 import { resolveScope, type ScopeArgs } from './project';
+import { rootNote } from './rootNote';
 
 /** The files a reference can be written in; a PNG has nothing to rewrite. */
 const REFERENCE_EXTENSIONS = new Set(['.dita', '.ditamap', '.bookmap', '.xml']);
@@ -69,7 +70,8 @@ export async function renamePreview(args: RenameArgs, config: Config | undefined
     return { oldPath, newPath };
   });
 
-  const { crawl, host } = await crawlProject(scope);
+  const { crawl, host, refused } = await crawlProject(scope);
+  warnings.push(...rootNote(scope, refused));
 
   // The files of the project: every file the crawl opened (maps, topics and the resources they name) that can
   // hold a reference. A file nothing in the project reads is not part of what a rename here has to keep valid.

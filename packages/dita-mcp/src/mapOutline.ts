@@ -10,6 +10,7 @@ import { crawlProject } from './crawl';
 import { pageOf, type Page } from './paging';
 import { reportPath } from './paths';
 import { resolveScope, type ScopeArgs } from './project';
+import { rootNote } from './rootNote';
 
 export interface MapOutlineArgs extends ScopeArgs {
   offset?: number;
@@ -38,11 +39,16 @@ export interface MapOutlineResult {
   maps: string[];
   /** Every navigation element of the maps and the maps they reference, in crawl order. */
   entries: Page<OutlineEntry>;
+  /**
+   * Why this answer may be incomplete: a root guessed from the map kept the crawl from files the project names.
+   * Absent when there is nothing to say.
+   */
+  warnings?: string[];
 }
 
 export async function mapOutline(args: MapOutlineArgs, config: Config | undefined, cwd: string): Promise<MapOutlineResult> {
   const scope = resolveScope(args, config, cwd);
-  const { crawl } = await crawlProject(scope);
+  const { crawl, refused } = await crawlProject(scope);
 
   const entries = crawl.mapEntries.map((e): OutlineEntry => {
     const entry: OutlineEntry = { file: reportPath(scope.root, e.file), line: e.line, tag: e.tag, navTitle: e.navTitle };
@@ -52,9 +58,12 @@ export async function mapOutline(args: MapOutlineArgs, config: Config | undefine
     return entry;
   });
 
-  return {
+  const result: MapOutlineResult = {
     root: scope.root,
     maps: [...new Set(scope.entries.map((e) => reportPath(scope.root, e.map)))],
     entries: pageOf(entries, args.offset, args.limit),
   };
+  const warnings = rootNote(scope, refused);
+  if (warnings.length > 0) result.warnings = warnings;
+  return result;
 }

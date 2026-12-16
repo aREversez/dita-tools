@@ -27,6 +27,7 @@ import { byCode } from './order';
 import { pageOf, type Page } from './paging';
 import { reportPath } from './paths';
 import { resolveScope, type ScopeArgs } from './project';
+import { rootNote } from './rootNote';
 import { asOnDisk, exactCase } from './exactCase';
 import { enforceRoots } from './readBoundary';
 import { findRoot } from './root';
@@ -216,6 +217,11 @@ export interface CheckToolResult {
   findings: Page<Finding>;
   /** What the analysis tried to read outside the root and was refused, relative to the root. */
   refused: string[];
+  /**
+   * Why this answer may be incomplete: a root guessed from the map kept the crawl from files the project names.
+   * Absent when there is nothing to say.
+   */
+  warnings?: string[];
 }
 
 /** The `check` tool: the project's maps, checked with the switches of its dita-check.json, filtered and paged. */
@@ -233,5 +239,9 @@ export async function checkProject(args: CheckToolArgs, config: Config | undefin
       (args.category === undefined || f.category === args.category) &&
       (prefix === undefined || prefix === '' || f.file === prefix || f.file.startsWith(`${prefix}/`)),
   );
-  return { root: result.root, maps: result.maps, findings: pageOf(kept, args.offset, args.limit), refused: result.refused };
+  const out: CheckToolResult = { root: result.root, maps: result.maps, findings: pageOf(kept, args.offset, args.limit), refused: result.refused };
+  // `refused` is relative to the root, and the note names files from their absolute paths.
+  const warnings = rootNote(scope, result.refused.map((p) => resolve(scope.root, p)));
+  if (warnings.length > 0) out.warnings = warnings;
+  return out;
 }

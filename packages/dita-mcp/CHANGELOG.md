@@ -2,6 +2,22 @@
 
 All notable changes to `dita-mcp`.
 
+## Unreleased
+
+### Added
+
+- A tool answer says in `warnings` when the root was guessed from the map (no root named, no repository at it) and
+  files the maps name lay outside it and were not read, with the first three of them. An agent that reads it can
+  call again with `root` set to the folder of the whole project. Before, no tool said why a topic was
+  missing: `check` and `unreferenced` listed the refused files without a reason, and the others said nothing.
+  `warnings` is a new optional field of the answers of `check`, `where_used`, `refs_of`, `map_outline`, `key_lookup`
+  and `list_keys` (`unreferenced` and `rename_preview` had it already); it is absent when there is nothing to say.
+
+### Fixed
+
+- A root that `fitRoot` widened over the files beside the map is still a guess, so the warning comes when a file
+  lies beyond even that (a moved topic's old place, which the growth cannot reach because the file is not there).
+
 ## 0.1.2 - 2026-12-15
 
 ### Changed

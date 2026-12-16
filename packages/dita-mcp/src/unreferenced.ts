@@ -16,6 +16,7 @@ import { byCode } from './order';
 import { pageOf, type Page } from './paging';
 import { insideRoot, reportPath } from './paths';
 import { resolveScope, type ScopeArgs } from './project';
+import { rootNote } from './rootNote';
 import { asOnDisk, exactCase } from './exactCase';
 import { enforceRoots } from './readBoundary';
 
@@ -92,6 +93,8 @@ export async function findUnreferenced(args: UnreferencedArgs, config: Config | 
       setReadRoots(undefined);
     }
   });
+
+  warnings.push(...rootNote(scope, boundary.refused()));
 
   const unreferenced = found.unreferenced.map((p) => reportPath(scope.root, p)).sort(byCode);
   return {

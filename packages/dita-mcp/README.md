@@ -72,6 +72,11 @@ replaces it.
   `nextOffset`, so a long list is read page by page instead of flooding the conversation.
 - The analysis may read only inside the root. A reference that leaves it is reported at the place that names
   it, and the files that were refused are listed.
+- When nothing names the root and there is no repository at it, the root is worked out from the map and may be
+  narrower than the project (`maps/` beside `topics/`, where a topic was moved). If files the maps name were refused
+  for that reason, every tool says so in `warnings`, with the first of the files: what they hold is missing from
+  the answer, and a call with `root` set to the folder of the whole project reads it. The field is absent when there
+  is nothing to say, and a root that was named (`root`, `--root` or `dita-check.json`) is never warned about.
 
 ## Tools
 

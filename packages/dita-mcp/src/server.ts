@@ -135,7 +135,7 @@ export function createServer(options: ServerOptions): McpServer {
       ditaval: args.ditaval,
     });
     const fitted = confine(await fitRoot(asked, options.config, options.cwd), options.config, options.cwd, ceiling);
-    return { root: fitted.root, map: fitted.maps?.[0], ditaval: fitted.ditaval };
+    return { root: fitted.root, map: fitted.maps?.[0], ditaval: fitted.ditaval, rootGuessed: fitted.rootGuessed };
   };
 
   server.registerTool(

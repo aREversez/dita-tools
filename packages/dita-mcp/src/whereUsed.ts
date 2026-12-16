@@ -10,6 +10,7 @@ import { byCode } from './order';
 import { pageOf, type Page } from './paging';
 import { insideRoot, reportPath, samePath } from './paths';
 import { resolveScope, type ScopeArgs } from './project';
+import { rootNote } from './rootNote';
 
 export interface WhereUsedArgs extends ScopeArgs {
   /** The file to ask about; relative to the root. */
@@ -46,6 +47,11 @@ export interface WhereUsedResult {
   /** True when a root map reaches the file through references. */
   reachable: boolean;
   uses: Page<WhereUsedUse>;
+  /**
+   * Why this answer may be incomplete: a root guessed from the map kept the crawl from files the project names.
+   * Absent when there is nothing to say.
+   */
+  warnings?: string[];
 }
 
 export async function whereUsed(args: WhereUsedArgs, config: Config | undefined, cwd: string): Promise<WhereUsedResult> {
@@ -53,7 +59,7 @@ export async function whereUsed(args: WhereUsedArgs, config: Config | undefined,
   const target = insideRoot(scope.root, args.file);
   if (!isPathInside(scope.root, target)) throw new Error(`${args.file} is outside the root ${scope.root}`);
 
-  const { crawl } = await crawlProject(scope);
+  const { crawl, refused } = await crawlProject(scope);
   const caseSensitive = nodePlatform.path.caseSensitive;
   const graph = buildReferenceGraph(crawl, caseSensitive);
 
@@ -74,5 +80,7 @@ export async function whereUsed(args: WhereUsedArgs, config: Config | undefined,
     uses: pageOf(uses, args.offset, args.limit),
   };
   if (known !== undefined) result.kind = known.kind;
+  const warnings = rootNote(scope, refused);
+  if (warnings.length > 0) result.warnings = warnings;
   return result;
 }
