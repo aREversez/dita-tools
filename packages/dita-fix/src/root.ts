@@ -2,8 +2,9 @@
 // holds a `.git` (a folder, or the file a worktree or a submodule has), or the map's own folder when the map
 // is not in a repository.
 //
-// Same rule as packages/dita-check/src/root.ts and packages/dita-mcp/src/root.ts; the three are kept in step by hand
-// until the project loading is shared (roadmap: the search and RAG tools need it too).
+// Same rule in dita-check, dita-fix, dita-mcp and dita-text (src/root.ts); the copies are kept in step by hand
+// until the project loading is shared (roadmap: the search and RAG tools need it too). A test in
+// packages/dita-check/test/syncedCopies.test.ts fails when they drift.
 
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
