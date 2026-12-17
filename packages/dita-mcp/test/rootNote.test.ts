@@ -30,7 +30,9 @@ describe('the warning that a root guessed from the map left files out', () => {
   beforeEach(() => {
     folder = realpathSync(mkdtempSync(join(tmpdir(), 'dita-mcp-note-')));
   });
-  afterEach(() => rmSync(folder, { recursive: true, force: true }));
+  // A folder that is still a process's working folder cannot go on windows (EBUSY); the server of the protocol test
+  // was asked to leave just now, and these retries wait out its last moments.
+  afterEach(() => rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
 
   /** maps/ beside topics/, and the topic was moved without its reference: fitRoot cannot grow over a file that is not there. */
   const movedTopic = (): void =>
@@ -117,31 +119,31 @@ describe('the warning that a root guessed from the map left files out', () => {
   });
 
   describe('over the protocol', () => {
-    let client: Client;
-    before(async () => {
-      client = new Client({ name: 'dita-mcp-test', version: '0.0.0' });
-    });
-    after(async () => {
-      await client.close();
-    });
-
-    // The key tools take their scope through a path of their own (keyScope), where the flag fitRoot sets could be lost.
+    // The key tools take their scope through a path of their own (keyScope), where the flag fitRoot sets could be
+    // lost. The server runs with the folder as its working folder, so it is closed here and not in an after: the
+    // "after each" that takes the folder away runs before any after of this describe, and windows holds the folder
+    // for the child until it is gone.
     it('reaches the key tools, which take their root from fitRoot too', async () => {
       write({
         'maps/book.ditamap': '<map><title>B</title><keydef keys="k" href="../topics/a.dita"/><topicref href="../../missing/b.dita"/></map>',
         'topics/a.dita': '<topic id="a"><title>A</title></topic>',
       });
-      await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli], cwd: folder }));
-      const map = join(folder, 'maps/book.ditamap');
-      for (const [name, args] of [
-        ['list_keys', { map }],
-        ['key_lookup', { map, key: 'k' }],
-      ] as const) {
-        const answer = (await client.callTool({ name, arguments: args })) as { isError?: boolean; content: Array<{ text?: string }> };
-        assert.notStrictEqual(answer.isError, true, answer.content[0]?.text);
-        const found = notes(JSON.parse(answer.content[0].text ?? '{}') as { warnings?: string[] });
-        assert.strictEqual(found.length, 1, name);
-        assert.match(found[0], /\.\.\/missing\/b\.dita/, name);
+      const client = new Client({ name: 'dita-mcp-test', version: '0.0.0' });
+      try {
+        await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli], cwd: folder }));
+        const map = join(folder, 'maps/book.ditamap');
+        for (const [name, args] of [
+          ['list_keys', { map }],
+          ['key_lookup', { map, key: 'k' }],
+        ] as const) {
+          const answer = (await client.callTool({ name, arguments: args })) as { isError?: boolean; content: Array<{ text?: string }> };
+          assert.notStrictEqual(answer.isError, true, answer.content[0]?.text);
+          const found = notes(JSON.parse(answer.content[0].text ?? '{}') as { warnings?: string[] });
+          assert.strictEqual(found.length, 1, name);
+          assert.match(found[0], /\.\.\/missing\/b\.dita/, name);
+        }
+      } finally {
+        await client.close();
       }
     });
   });
