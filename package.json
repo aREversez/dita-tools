@@ -13,7 +13,7 @@
   "scripts": {
     "build": "tsc -b",
     "lint": "eslint packages/ --max-warnings 0",
-    "test": "npm test --workspaces --if-present && node --test scripts/bump-core.test.cjs scripts/build-graph.test.cjs",
+    "test": "npm test --workspaces --if-present && node --test scripts/bump-core.test.cjs scripts/build-graph.test.cjs scripts/config-contract.test.cjs",
     "verify": "npm run lint && npm run build && npm test",
     "bump-core": "node scripts/bump-core.cjs"
   },
