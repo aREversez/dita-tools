@@ -6,6 +6,7 @@ All notable changes to `dita-mcp`.
 
 ### Added
 
+- An opt-in `--allow-write` mode exposes `rename_apply` for a single file. It re-plans on the server and requires the SHA-256 `planDigest` from `rename_preview` to match before applying through `dita-refactor`.
 - The README says under "What it does not do" that one project is analysed per process at a time, because the read
   roots of core are process-wide.
 - A tool answer says in `warnings` when the root was guessed from the map (no root named, no repository at it) and

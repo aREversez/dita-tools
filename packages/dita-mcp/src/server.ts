@@ -15,7 +15,7 @@ import { keyLookup, listKeys } from './keys';
 import { mapOutline } from './mapOutline';
 import { DEFAULT_LIMIT, MAX_LIMIT } from './paging';
 import { refsOf } from './refsOf';
-import { renamePreview } from './rename';
+import { renameApply as applyRename, renamePreview } from './rename';
 import { findUnreferenced } from './unreferenced';
 import { fitRoot } from './fitRoot';
 import { whereUsed } from './whereUsed';
@@ -31,6 +31,8 @@ export interface ServerOptions {
   /** Absolute paths from the command line, used when a call names none. */
   defaults: { root?: string; maps: string[] };
   version: string;
+  /** Enables the explicitly requested, confirmation-based rename_apply tool. */
+  allowWrite?: boolean;
 }
 
 const rootArg = z
@@ -299,6 +301,30 @@ export function createServer(options: ServerOptions): McpServer {
     },
     (args) => call(async () => renamePreview({ ...(await scopeOf(args)), renames: args.renames, offset: args.offset, limit: args.limit }, options.config, options.cwd)),
   );
+
+  if (options.allowWrite) {
+    server.registerTool(
+      'rename_apply',
+      {
+        title: 'Apply a confirmed file rename',
+        description:
+          'Rebuild the single-file rename plan on the server and compare its SHA-256 digest with the digest returned by rename_preview. If any source text, rename target or computed edit changed, refuse without writing. Requires starting the server with --allow-write. Folder renames are not supported by this tool yet.',
+        inputSchema: {
+          from: z.string().min(1).describe('The existing file, relative to the project root.'),
+          to: z.string().min(1).describe('The new file path, relative to the project root.'),
+          planDigest: z.string().regex(/^[a-f0-9]{64}$/).describe('The planDigest returned by rename_preview for this exact single-file rename.'),
+          root: rootArg,
+          maps: mapsArg,
+          ditaval: ditavalArg,
+        },
+        annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+      },
+      (args) =>
+        call(async () =>
+          applyRename({ ...(await scopeOf(args)), from: args.from, to: args.to, planDigest: args.planDigest }, options.config, options.cwd),
+        ),
+    );
+  }
 
   return server;
 }

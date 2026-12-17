@@ -6,17 +6,25 @@
 // crawl and the words of its root warning, and shows the plan as a page of edits.
 
 import { isPathInside, offsetToLineCol } from '@dita-viewer/core';
-import { existsSync } from 'node:fs';
-import { loadProject, planEdits, type RefactorTools } from 'dita-refactor';
+import { createHash } from 'node:crypto';
+import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
+import { loadProject, planEdits, writePlan, type FilePlan, type RefactorTools } from 'dita-refactor';
 import type { Config } from './config';
 import { crawlProject } from './crawl';
 import { byCode } from './order';
 import { pageOf, type Page } from './paging';
 import { insideRoot, reportPath } from 'dita-project';
+import { isAbsolute, relative, sep } from 'node:path';
 import { resolveScope, type Scope, type ScopeArgs } from './project';
 import { rootNote } from './rootNote';
+import { exclusive } from './exclusive';
 
 const tools: RefactorTools<Scope> = { crawlProject, rootNote };
+
+function lexicallyInside(root: string, path: string): boolean {
+  const rel = relative(root, path);
+  return rel !== '' && rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
+}
 
 export interface RenameArgs extends ScopeArgs {
   /** The files and where they go; both relative to the root. A folder may be renamed by naming it in both paths. */
@@ -55,6 +63,25 @@ export interface RenamePreview {
   edits: Page<RenameEdit>;
   /** What the preview could not take into account. */
   warnings: string[];
+  /** SHA-256 of the complete single-file plan and its source snapshots; present only when it can be applied. */
+  planDigest?: string;
+}
+
+function digestPlan(root: string, renames: Array<{ oldPath: string; newPath: string }>, files: ReturnType<typeof planEdits>): { digest: string; sources: Array<{ oldPath: string; newPath: string; source: string }> } {
+  const realRoot = realpathSync(root);
+  const snapshots = renames.map((rename) => {
+    const realSource = realpathSync(rename.oldPath);
+    if (realSource === realRoot || !isPathInside(realRoot, realSource)) {
+      throw new Error(`${rename.oldPath} resolves outside the project root; nothing was written`);
+    }
+    return { ...rename, source: readFileSync(realSource, 'utf8') };
+  });
+  const payload = {
+    root,
+    snapshots,
+    files: files.map((file) => ({ path: file.path, after: file.after, source: file.source, edits: file.edits })),
+  };
+  return { digest: createHash('sha256').update(JSON.stringify(payload)).digest('hex'), sources: snapshots };
 }
 
 export async function renamePreview(args: RenameArgs, config: Config | undefined, cwd: string): Promise<RenamePreview> {
@@ -65,7 +92,7 @@ export async function renamePreview(args: RenameArgs, config: Config | undefined
     const oldPath = insideRoot(scope.root, rename.from);
     const newPath = insideRoot(scope.root, rename.to);
     for (const path of [oldPath, newPath]) {
-      if (!isPathInside(scope.root, path)) throw new Error(`${reportPath(scope.root, path)} is outside the root ${scope.root}`);
+      if (!lexicallyInside(scope.root, path)) throw new Error(`${reportPath(scope.root, path)} is outside the root ${scope.root}`);
     }
     if (oldPath === newPath) warnings.push(`${reportPath(scope.root, oldPath)} is renamed to itself: nothing to change`);
     else if (!existsSync(oldPath)) warnings.push(`${reportPath(scope.root, oldPath)} does not exist; the preview assumes it will`);
@@ -104,5 +131,44 @@ export async function renamePreview(args: RenameArgs, config: Config | undefined
     filesAffected: files.length,
     edits: pageOf(edits, args.offset, args.limit),
     warnings,
+    ...(renames.length === 1 && existsSync(renames[0].oldPath) && lstatSync(renames[0].oldPath).isFile()
+      ? { planDigest: digestPlan(scope.root, renames, files).digest }
+      : {}),
   };
+}
+
+export interface RenameApplyArgs extends ScopeArgs {
+  from: string;
+  to: string;
+  planDigest: string;
+}
+
+/** Re-plan a single-file rename on the server, compare its complete snapshot, then apply it. */
+export async function renameApply(args: RenameApplyArgs, config: Config | undefined, cwd: string) {
+  const scope = resolveScope(args, config, cwd);
+  const oldPath = insideRoot(scope.root, args.from);
+  const newPath = insideRoot(scope.root, args.to);
+  if (!lexicallyInside(scope.root, oldPath) || !lexicallyInside(scope.root, newPath)) {
+    throw new Error('the rename is outside the project root; nothing was written');
+  }
+  if (oldPath === newPath) throw new Error('the source and destination are the same path; nothing was written');
+  if (!existsSync(oldPath) || !lstatSync(oldPath).isFile()) {
+    throw new Error(`${args.from}: rename_apply currently accepts an existing file, not a folder`);
+  }
+  const renames = [{ oldPath, newPath }];
+  const project = await loadProject(scope, tools);
+  const files = planEdits(project.texts, renames);
+  const snapshot = digestPlan(scope.root, renames, files);
+  if (snapshot.digest !== args.planDigest) {
+    throw new Error('the project or rename plan changed since the preview; run rename_preview again and confirm the new plan');
+  }
+  const source = snapshot.sources[0].source;
+  const bom = source.startsWith('\uFEFF');
+  const guardedFiles: FilePlan[] = files.some((file) => file.path === oldPath)
+    ? files
+    : [...files, { path: oldPath, source: { text: bom ? source.slice(1) : source, bom }, edits: [], validateOnly: true }];
+  return exclusive(async () => {
+    const written = writePlan(scope.root, guardedFiles, renames[0]);
+    return { root: scope.root, from: args.from, to: args.to, ...written, planDigest: snapshot.digest };
+  });
 }

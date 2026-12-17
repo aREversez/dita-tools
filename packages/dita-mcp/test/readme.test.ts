@@ -13,9 +13,10 @@ describe('the README', () => {
     assert.deepStrictEqual(missing, []);
   });
 
-  it('says that the server is read-only, which is what a client relies on when it lets the call run unattended', () => {
+  it('says that writes are opt-in and require a fresh preview digest', () => {
     assert.match(text, /read-only/i);
-    assert.match(text, /never writes/);
+    assert.match(text, /without that flag the tool is not registered/i);
+    assert.match(text, /time-of-check\/time-of-use/i);
   });
 
   it('shows how a client starts it over stdio', () => {

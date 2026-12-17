@@ -12,12 +12,13 @@ export interface Args {
   config?: string;
   help: boolean;
   version: boolean;
+  allowWrite: boolean;
 }
 
 const VALUE_OPTIONS = new Set(['--root', '--map', '--config']);
 
 export function parseArgs(argv: readonly string[]): Args {
-  const args: Args = { maps: [], help: false, version: false };
+  const args: Args = { maps: [], help: false, version: false, allowWrite: false };
   let rest = false;
   const seen = new Set<string>();
   for (let i = 0; i < argv.length; i++) {
@@ -26,6 +27,7 @@ export function parseArgs(argv: readonly string[]): Args {
     else if (a === '--') rest = true;
     else if (a === '--help' || a === '-h') args.help = true;
     else if (a === '--version' || a === '-v') args.version = true;
+    else if (a === '--allow-write') args.allowWrite = true;
     else if (VALUE_OPTIONS.has(a)) {
       const value = argv[++i];
       if (value === undefined) throw new UsageError(`${a} needs a value`);
