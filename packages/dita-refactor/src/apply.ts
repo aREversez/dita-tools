@@ -108,7 +108,7 @@ export function writePlan(root: string, files: readonly FilePlan[], move?: Renam
     if (text !== plan.source.text || bom !== plan.source.bom) {
       throw new Error(`${plan.path} changed since it was read; nothing was written`);
     }
-    next.push({ path: plan.path, raw, content: (bom ? BOM : '') + applyEdits(text, plan.edits) });
+    if (!plan.validateOnly) next.push({ path: plan.path, raw, content: (bom ? BOM : '') + applyEdits(text, plan.edits) });
   }
   if (move !== undefined) {
     if (!existsSync(move.oldPath)) throw new Error(`${move.oldPath} is gone; nothing was written`);

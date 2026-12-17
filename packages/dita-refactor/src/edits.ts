@@ -32,6 +32,8 @@ export interface FilePlan {
   after?: string;
   source: SourceText;
   edits: TextEdit[];
+  /** Check this file as part of a transaction without rewriting it. Used to guard a move source. */
+  validateOnly?: boolean;
 }
 
 /** One edit as a person reads it. */

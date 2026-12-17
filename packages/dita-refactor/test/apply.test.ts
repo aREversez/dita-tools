@@ -27,6 +27,38 @@ describe('writing a plan', () => {
     assert.ok(existsSync(join(dir, 'using.dita')) && !existsSync(join(dir, 'usage.dita')));
   });
 
+  it('checks a move source for staleness without rewriting it', () => {
+    const dir = project(files());
+    const source = join(dir, 'usage.dita');
+    const original = fs.readFileSync(source, 'utf8');
+    const move = { oldPath: source, newPath: join(dir, 'using.dita') };
+    const guard: FilePlan = {
+      path: source,
+      source: { text: original, bom: false },
+      edits: [],
+      validateOnly: true,
+    };
+    writePlan(dir, [guard], move);
+    assert.strictEqual(fs.readFileSync(move.newPath, 'utf8'), original);
+    assert.ok(!existsSync(source));
+  });
+
+  it('refuses a stale validation-only move source without moving it', () => {
+    const dir = project(files());
+    const source = join(dir, 'usage.dita');
+    const move = { oldPath: source, newPath: join(dir, 'using.dita') };
+    const guard: FilePlan = {
+      path: source,
+      source: { text: fs.readFileSync(source, 'utf8'), bom: false },
+      edits: [],
+      validateOnly: true,
+    };
+    writeFileSync(source, 'changed after preview');
+    assert.throws(() => writePlan(dir, [guard], move), /usage\.dita changed since it was read/);
+    assert.ok(existsSync(source));
+    assert.ok(!existsSync(move.newPath));
+  });
+
   it('keeps a byte order mark where there was one', () => {
     const dir = project(files());
     const text = read(dir, 'intro.dita');

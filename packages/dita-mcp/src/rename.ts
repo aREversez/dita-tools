@@ -8,7 +8,7 @@
 import { isPathInside, offsetToLineCol } from '@dita-viewer/core';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
-import { loadProject, planEdits, writePlan, type RefactorTools } from 'dita-refactor';
+import { loadProject, planEdits, writePlan, type FilePlan, type RefactorTools } from 'dita-refactor';
 import type { Config } from './config';
 import { crawlProject } from './crawl';
 import { byCode } from './order';
@@ -61,7 +61,7 @@ export interface RenamePreview {
   planDigest?: string;
 }
 
-function digestPlan(root: string, renames: Array<{ oldPath: string; newPath: string }>, files: ReturnType<typeof planEdits>): string {
+function digestPlan(root: string, renames: Array<{ oldPath: string; newPath: string }>, files: ReturnType<typeof planEdits>): { digest: string; sources: Array<{ oldPath: string; newPath: string; source: string }> } {
   const realRoot = realpathSync(root);
   const snapshots = renames.map((rename) => {
     const realSource = realpathSync(rename.oldPath);
@@ -75,7 +75,7 @@ function digestPlan(root: string, renames: Array<{ oldPath: string; newPath: str
     snapshots,
     files: files.map((file) => ({ path: file.path, after: file.after, source: file.source, edits: file.edits })),
   };
-  return createHash('sha256').update(JSON.stringify(payload)).digest('hex');
+  return { digest: createHash('sha256').update(JSON.stringify(payload)).digest('hex'), sources: snapshots };
 }
 
 export async function renamePreview(args: RenameArgs, config: Config | undefined, cwd: string): Promise<RenamePreview> {
@@ -126,7 +126,7 @@ export async function renamePreview(args: RenameArgs, config: Config | undefined
     edits: pageOf(edits, args.offset, args.limit),
     warnings,
     ...(renames.length === 1 && existsSync(renames[0].oldPath) && statSync(renames[0].oldPath).isFile()
-      ? { planDigest: digestPlan(scope.root, renames, files) }
+      ? { planDigest: digestPlan(scope.root, renames, files).digest }
       : {}),
   };
 }
@@ -152,12 +152,17 @@ export async function renameApply(args: RenameApplyArgs, config: Config | undefi
   const renames = [{ oldPath, newPath }];
   const project = await loadProject(scope, tools);
   const files = planEdits(project.texts, renames);
-  const currentDigest = digestPlan(scope.root, renames, files);
-  if (currentDigest !== args.planDigest) {
+  const snapshot = digestPlan(scope.root, renames, files);
+  if (snapshot.digest !== args.planDigest) {
     throw new Error('the project or rename plan changed since the preview; run rename_preview again and confirm the new plan');
   }
+  const source = snapshot.sources[0].source;
+  const bom = source.startsWith('\uFEFF');
+  const guardedFiles: FilePlan[] = files.some((file) => file.path === oldPath)
+    ? files
+    : [...files, { path: oldPath, source: { text: bom ? source.slice(1) : source, bom }, edits: [], validateOnly: true }];
   return exclusive(async () => {
-    const written = writePlan(scope.root, files, renames[0]);
-    return { root: scope.root, from: args.from, to: args.to, ...written, planDigest: currentDigest };
+    const written = writePlan(scope.root, guardedFiles, renames[0]);
+    return { root: scope.root, from: args.from, to: args.to, ...written, planDigest: snapshot.digest };
   });
 }
