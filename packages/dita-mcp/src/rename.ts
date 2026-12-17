@@ -14,11 +14,17 @@ import { crawlProject } from './crawl';
 import { byCode } from './order';
 import { pageOf, type Page } from './paging';
 import { insideRoot, reportPath } from 'dita-project';
+import { isAbsolute, relative, sep } from 'node:path';
 import { resolveScope, type Scope, type ScopeArgs } from './project';
 import { rootNote } from './rootNote';
 import { exclusive } from './exclusive';
 
 const tools: RefactorTools<Scope> = { crawlProject, rootNote };
+
+function lexicallyInside(root: string, path: string): boolean {
+  const rel = relative(root, path);
+  return rel !== '' && rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
+}
 
 export interface RenameArgs extends ScopeArgs {
   /** The files and where they go; both relative to the root. A folder may be renamed by naming it in both paths. */
@@ -86,7 +92,7 @@ export async function renamePreview(args: RenameArgs, config: Config | undefined
     const oldPath = insideRoot(scope.root, rename.from);
     const newPath = insideRoot(scope.root, rename.to);
     for (const path of [oldPath, newPath]) {
-      if (!isPathInside(scope.root, path)) throw new Error(`${reportPath(scope.root, path)} is outside the root ${scope.root}`);
+      if (!lexicallyInside(scope.root, path)) throw new Error(`${reportPath(scope.root, path)} is outside the root ${scope.root}`);
     }
     if (oldPath === newPath) warnings.push(`${reportPath(scope.root, oldPath)} is renamed to itself: nothing to change`);
     else if (!existsSync(oldPath)) warnings.push(`${reportPath(scope.root, oldPath)} does not exist; the preview assumes it will`);
@@ -142,7 +148,7 @@ export async function renameApply(args: RenameApplyArgs, config: Config | undefi
   const scope = resolveScope(args, config, cwd);
   const oldPath = insideRoot(scope.root, args.from);
   const newPath = insideRoot(scope.root, args.to);
-  if (!isPathInside(scope.root, oldPath) || !isPathInside(scope.root, newPath)) {
+  if (!lexicallyInside(scope.root, oldPath) || !lexicallyInside(scope.root, newPath)) {
     throw new Error('the rename is outside the project root; nothing was written');
   }
   if (oldPath === newPath) throw new Error('the source and destination are the same path; nothing was written');
