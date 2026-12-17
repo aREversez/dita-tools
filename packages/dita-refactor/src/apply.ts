@@ -17,7 +17,7 @@ import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { isPathInside } from '@dita-viewer/core';
 import { applyEdits, type FilePlan, type Rename } from './edits';
 import { moveEntry } from './moveEntry';
-import { sameEntry } from './files';
+import { isCaseOnlyRename } from './files';
 
 const BOM = '﻿';
 
@@ -114,7 +114,7 @@ export function writePlan(root: string, files: readonly FilePlan[], move?: Renam
   if (move !== undefined) {
     if (!existsSync(move.oldPath)) throw new Error(`${move.oldPath} is gone; nothing was written`);
     // A rename that only changes case finds its own entry at the new path on a file system that ignores case.
-    if (existsSync(move.newPath) && !sameEntry(move.oldPath, move.newPath)) {
+    if (move.oldPath !== move.newPath && existsSync(move.newPath) && !isCaseOnlyRename(move.oldPath, move.newPath)) {
       throw new Error(`${move.newPath} now exists; nothing was written`);
     }
     made = missingFolders(dirname(move.newPath));

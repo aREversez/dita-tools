@@ -1,5 +1,5 @@
 import * as assert from 'node:assert';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { sameEntry, writePlan } from '../src';
@@ -31,6 +31,26 @@ describe('case-only renames on a case-insensitive file system', () => {
       writePlan(dir, [], { oldPath: from, newPath: to });
       assert.deepStrictEqual(readdirSync(dir), ['Topics']);
       assert.deepStrictEqual(readdirSync(to), ['one.dita']);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('a second name for the same file', () => {
+  it('is a collision, not a case-only rename, and nothing is written or left behind', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'dita-refactor-link-'));
+    try {
+      const from = join(dir, 'a.dita');
+      const to = join(dir, 'b.dita');
+      writeFileSync(from, '<topic/>');
+      try {
+        linkSync(from, to);
+      } catch {
+        return; // hard links are not available here
+      }
+      assert.throws(() => writePlan(dir, [], { oldPath: from, newPath: to }), /b\.dita now exists; nothing was written/);
+      assert.deepStrictEqual(readdirSync(dir).sort(), ['a.dita', 'b.dita']);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

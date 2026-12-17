@@ -25,3 +25,5 @@ as `RefactorTools`.
   plan instead of being taken as a path that does not exist yet.
 - A case-only rename on a case-insensitive file system moves through a unique temporary sibling, so the requested
   spelling is actually recorded on disk.
+- A second name for the same file (a hard link) is a name that is taken, not a case-only rename: the move is refused
+  before anything is written, instead of leaving a hidden temporary sibling behind.

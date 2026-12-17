@@ -12,7 +12,7 @@ import { existsSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { isPathInside } from '@dita-viewer/core';
 import { describeEdits, planEdits, type EditLine, type FilePlan, type Rename } from './edits';
-import { sameEntry, walkFiles } from './files';
+import { isCaseOnlyRename, walkFiles } from './files';
 import { reportPath } from 'dita-project';
 import { loadProject, type RefactorScope, type RefactorTools } from './project';
 
@@ -60,7 +60,7 @@ export async function planRename<Scope extends RefactorScope>(
   if (oldPath === newPath) throw new Error(`${fromArg} is renamed to itself: nothing to change`);
   if (!existsSync(oldPath)) throw new Error(`${fromArg}: no such file or folder`);
   const isFolder = statSync(oldPath).isDirectory();
-  const same = sameEntry(oldPath, newPath);
+  const same = isCaseOnlyRename(oldPath, newPath);
   // On a file system that ignores case, a name that differs in case only names the folder itself, not one inside it.
   if (isFolder && !same && isPathInside(oldPath, newPath)) throw new Error(`${toArg} is inside ${fromArg}: a folder cannot move into itself`);
   if (existsSync(newPath) && !same) throw new Error(`${toArg}: already exists; nothing is overwritten`);

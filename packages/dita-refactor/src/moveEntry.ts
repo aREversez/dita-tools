@@ -6,10 +6,10 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync, renameSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
-import { sameEntry } from './files';
+import { isCaseOnlyRename } from './files';
 
 export function moveEntry(from: string, to: string): void {
-  if (!sameEntry(from, to)) {
+  if (!isCaseOnlyRename(from, to)) {
     renameSync(from, to);
     return;
   }
