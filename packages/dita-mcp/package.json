@@ -1,7 +1,7 @@
 {
   "name": "dita-mcp",
   "version": "0.1.2",
-  "description": "An MCP server that answers questions about a DITA project and can optionally apply a digest-confirmed single-file rename."
+  "description": "An MCP server that answers questions about a DITA project and can optionally apply a digest-confirmed single-file rename.",
   "keywords": [
     "dita",
     "mcp",

@@ -12,9 +12,10 @@ has while editing documentation:
 - `key_lookup` -- what does this key mean in this map, and where is it used?
 - `list_keys` -- which keys does this map define?
 - `rename_preview` -- what would a rename change, and exactly where?
+- `rename_apply` (opt-in) -- apply a single-file rename only when its preview digest is still current.
 
 By default, every tool is **read-only**. The server opens files and crawls maps but does not write, move or delete
-anything. `rename_preview` returns the text edits a rename would make, and applying them is the client's job.
+anything. `rename_preview` returns the text edits a rename would make; by default, applying them is the client's job.
 
 An explicitly enabled write path is available for a **single-file rename**. Start the server with `--allow-write` to
 expose `rename_apply`; without that flag the tool is not registered. First call `rename_preview` with exactly one
@@ -188,7 +189,7 @@ exact name; `prefix` keeps keys, or qualified names, that start with it.
 
 Uses core's `computeRefEdits` on every file of the project, so the edits follow DITA resolution rather than a
 text search: hrefs, keyrefs, conrefs and key definitions. Answers `{ root, renames, filesScanned, filesAffected,
-edits, warnings }`. Each edit has the `file` that holds it, `line`, `column`, `start`, `end`, the `oldText` and
+edits, warnings }`; for one existing file rename it also returns `planDigest`, a SHA-256 digest of the complete plan and source snapshots. Each edit has the `file` that holds it, `line`, `column`, `start`, `end`, the `oldText` and
 the `newText`, and `after`, the new path of a file that is itself renamed. Column and offsets count UTF-16 code
 units, as an editor does. A file that is already missing is not read; a broken reference is a finding of
 `check`, not a warning here.

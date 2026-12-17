@@ -118,7 +118,7 @@ export async function renamePreview(args: RenameArgs, config: Config | undefined
     filesAffected: files.length,
     edits: pageOf(edits, args.offset, args.limit),
     warnings,
-    ...(renames.length === 1 && existsSync(renames[0].oldPath) && statSync(renames[0].oldPath).isFile()
+    ...(renames.length === 1 && renames[0].oldPath !== renames[0].newPath && existsSync(renames[0].oldPath) && statSync(renames[0].oldPath).isFile()
       ? { planDigest: digestPlan(scope.root, renames, files) }
       : {}),
   };
