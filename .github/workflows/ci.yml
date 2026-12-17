@@ -7,13 +7,19 @@ on:
 
 jobs:
   verify:
-    # Both packages say "node": ">=20", so both ends of that range are run: 20 is the oldest that is supported,
+    # The packages say "node": ">=20", so both ends of that range are run: 20 is the oldest that is supported,
     # 22 is what the release workflows publish with.
-    name: verify (Node ${{ matrix.node }})
-    runs-on: ubuntu-24.04
+    # Every OS is run too: the tools carry file-system logic whose answers differ by platform (a rename that only
+    # changes case is one entry where case is ignored and two where it is not; a path is built of / or \), and the
+    # tests already carry their own Windows guards (the .cmd that npm links, the shell npm needs there, the symlink
+    # that needs a privilege and is skipped where it cannot be made). What is green on Linux alone says nothing
+    # about the rest.
+    name: verify (${{ matrix.os }}, Node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-24.04, macos-15, windows-2025]
         node: [20, 22]
     steps:
       - uses: actions/checkout@v4
