@@ -12,3 +12,14 @@ They run on Node 20 or later and need no editor.
 | [`dita-text`](packages/dita-text) | Prints the text of a DITA project as JSON Lines, one record per block of text with its file, line, element and language: reused content once where it is written, keys filled in, code blocks left out. The feed for terminology checks, translation-memory reports and corpora. | 0.1.0 (not yet released) |
 
 This repository holds one package per tool. Each package is built, tested and published on its own; the four tools depend on `dita-project`, so it is published first.
+
+## Moving to a new release of `@dita-viewer/core`
+
+Every package pins `@dita-viewer/core` to one exact version, so that what a package was tested with is what it is published with. To move all of them at once:
+
+```
+npm run bump-core -- 1.6.0
+npm run verify
+```
+
+The script rewrites the pin in each `packages/*/package.json` (only the version changes; a range such as `^1.6.0` is refused) and then lets npm bring `package-lock.json` up to date, so the resolved URL and the integrity hash come from the registry. `--dry-run` only prints what would change; `--no-lock` leaves the lockfile alone (for when you are offline). Each package still gets its own CHANGELOG line and release.

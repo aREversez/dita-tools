@@ -13,8 +13,9 @@
   "scripts": {
     "build": "npm run build --workspaces --if-present",
     "lint": "eslint packages/ --max-warnings 0",
-    "test": "npm test --workspaces --if-present",
-    "verify": "npm run lint && npm run build && npm test"
+    "test": "npm test --workspaces --if-present && node --test scripts/bump-core.test.cjs",
+    "verify": "npm run lint && npm run build && npm test",
+    "bump-core": "node scripts/bump-core.cjs"
   },
   "devDependencies": {
     "@types/mocha": "^10.0.10",
