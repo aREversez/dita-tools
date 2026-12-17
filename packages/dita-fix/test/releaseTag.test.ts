@@ -1,7 +1,7 @@
 import * as assert from 'node:assert';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -50,7 +50,7 @@ describe('the check of a release tag', () => {
 describe('scripts/release-tag.cjs as a command', () => {
   let tmp: string;
   beforeEach(() => {
-    tmp = mkdtempSync(join(tmpdir(), 'dita-fix-'));
+    tmp = realpathSync(mkdtempSync(join(tmpdir(), 'dita-fix-')));
     mkdirSync(join(tmp, 'packages', 'dita-fix'), { recursive: true });
     writeFileSync(join(tmp, 'packages', 'dita-fix', 'package.json'), '{ "name": "dita-fix", "version": "0.1.0" }');
     writeFileSync(join(tmp, 'packages', 'dita-fix', 'CHANGELOG.md'), changelog('0.1.0 - 2026-12-15'));
