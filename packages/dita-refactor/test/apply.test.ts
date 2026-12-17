@@ -61,6 +61,117 @@ describe('writing a plan', () => {
     assert.ok(read(dir, 'intro.dita').includes('href="usage.dita"'));
   });
 
+  it('puts earlier files back when a later write fails before changing its target', () => {
+    const dir = project(files());
+    const first = join(dir, 'intro.dita');
+    const second = join(dir, 'guide.ditamap');
+    const firstRaw = fs.readFileSync(first, 'utf8');
+    const secondRaw = fs.readFileSync(second, 'utf8');
+    const plan: FilePlan[] = [
+      { path: first, source: { text: firstRaw, bom: false }, edits: [{ start: 0, end: 0, newText: '<!-- changed -->' }] },
+      { path: second, source: { text: secondRaw, bom: false }, edits: [{ start: 0, end: 0, newText: '<!-- changed -->' }] },
+    ];
+    const original = fs.writeFileSync.bind(fs);
+    let writes = 0;
+    mock.method(fs, 'writeFileSync', (...args: Parameters<typeof fs.writeFileSync>) => {
+      writes++;
+      if (writes === 2) throw new Error('EIO');
+      return original(...args);
+    });
+    try {
+      assert.throws(() => writePlan(dir, plan), /guide\.ditamap: cannot be written \(EIO\); the files written before it were put back/);
+    } finally {
+      mock.restoreAll();
+    }
+    assert.strictEqual(fs.readFileSync(first, 'utf8'), firstRaw);
+    assert.strictEqual(fs.readFileSync(second, 'utf8'), secondRaw);
+  });
+
+  it('restores a file when its own write fails after truncating it', () => {
+    const dir = project(files());
+    const intro = join(dir, 'intro.dita');
+    const original = fs.readFileSync(intro, 'utf8');
+    const plan: FilePlan[] = [
+      { path: intro, source: { text: original, bom: false }, edits: [{ start: 0, end: 0, newText: '<!-- planned -->' }] },
+    ];
+    const realWrite = fs.writeFileSync.bind(fs);
+    let writes = 0;
+    mock.method(fs, 'writeFileSync', ((...args: Parameters<typeof fs.writeFileSync>) => {
+      writes++;
+      if (writes === 1) {
+        realWrite(args[0] as fs.PathOrFileDescriptor, '');
+        throw new Error('EIO after truncate');
+      }
+      return realWrite(...args);
+    }) as typeof fs.writeFileSync);
+    try {
+      assert.throws(() => writePlan(dir, plan), /cannot be written \(EIO after truncate\); the files written before it were put back/);
+    } finally {
+      mock.restoreAll();
+    }
+    assert.strictEqual(fs.readFileSync(intro, 'utf8'), original);
+  });
+
+  it('does not overwrite a file changed by another process during rollback', () => {
+    const dir = project(files());
+    const intro = join(dir, 'intro.dita');
+    const original = fs.readFileSync(intro, 'utf8');
+    const plan: FilePlan[] = [
+      { path: intro, source: { text: original, bom: false }, edits: [{ start: 0, end: 0, newText: '<!-- planned -->' }] },
+    ];
+    const foreign = 'written by another process';
+    mock.method(fs, 'renameSync', () => {
+      writeFileSync(intro, foreign);
+      throw new Error('EPERM');
+    });
+    try {
+      assert.throws(() => writePlan(dir, plan, { oldPath: join(dir, 'usage.dita'), newPath: join(dir, 'using.dita') }),
+        /cannot be moved \(EPERM\); these could not be put back: .*intro\.dita/);
+    } finally {
+      mock.restoreAll();
+    }
+    assert.strictEqual(fs.readFileSync(intro, 'utf8'), foreign);
+  });
+
+  it('says that a folder cannot be made below a file, in the words of the write, and changes nothing', () => {
+    const dir = project(files());
+    const before = read(dir, 'intro.dita');
+    const move = { oldPath: join(dir, 'usage.dita'), newPath: join(dir, 'intro.dita', 'usage.dita') };
+    assert.throws(() => writePlan(dir, [], move), /cannot be created/);
+    assert.strictEqual(read(dir, 'intro.dita'), before);
+    assert.ok(existsSync(move.oldPath));
+  });
+
+  it('refuses a plan whose path cannot be resolved for a reason other than being missing', () => {
+    const dir = project(files());
+    const move = { oldPath: join(dir, 'usage.dita'), newPath: join(dir, 'using.dita') };
+    mock.method(fs, 'realpathSync', () => {
+      throw Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' });
+    });
+    try {
+      assert.throws(() => writePlan(dir, [], move), /EACCES/);
+    } finally {
+      mock.restoreAll();
+    }
+    assert.ok(existsSync(move.oldPath) && !existsSync(move.newPath));
+  });
+
+  it('continues removing parent folders when a child has already disappeared', () => {
+    const dir = project(files());
+    const move = { oldPath: join(dir, 'usage.dita'), newPath: join(dir, 'a', 'b', 'usage.dita') };
+    const plan = planEdits(new Map([[join(dir, 'intro.dita'), { text: read(dir, 'intro.dita'), bom: false }]]), [move]);
+    mock.method(fs, 'renameSync', () => {
+      fs.rmSync(join(dir, 'a', 'b'), { recursive: true });
+      throw new Error('EPERM');
+    });
+    try {
+      assert.throws(() => writePlan(dir, plan, move), /cannot be moved \(EPERM\)/);
+    } finally {
+      mock.restoreAll();
+    }
+    assert.ok(!existsSync(join(dir, 'a')), 'the remaining empty parent is removed');
+  });
+
   it('keeps a folder it made that has since gained a file of someone else', () => {
     const dir = project(files());
     const move = { oldPath: join(dir, 'usage.dita'), newPath: join(dir, 'a', 'usage.dita') };

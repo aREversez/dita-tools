@@ -71,7 +71,8 @@ reaches, outside the renamed folder, is not searched**, so a reference there to 
 - The files are written one by one. If a write fails half-way (a full disk, a locked file), or the final move is
   refused, the files already written are put back from the text they had, and the error says so. A file the refused
   write left as it was is left alone, and the error says no file was changed when there is nothing to put back. If
-  one of them cannot be put back, the error names it. Run it in a repository all the same, and review the result
+  one of them cannot be put back, or was changed by someone else after it was written and is left as it is, the error
+  names it. Run it in a repository all the same, and review the result
   with your version control before you commit.
 
 ## The project

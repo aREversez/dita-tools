@@ -47,7 +47,9 @@ function removeMade(made: readonly string[]): string | undefined {
     try {
       rmdirSync(folder);
     } catch {
-      return existsSync(folder) ? folder : undefined;
+      // A directory may have disappeared since it was recorded. Keep walking so its empty parents are removed too.
+      if (!existsSync(folder)) continue;
+      return folder;
     }
   }
   return undefined;
@@ -63,7 +65,13 @@ function landing(path: string): string {
   for (let head = resolve(path); ; ) {
     try {
       return join(realpathSync(head), ...tail.reverse());
-    } catch {
+    } catch (err) {
+      // A component that is missing (ENOENT), or a path below a file (ENOTDIR), is a tail that does not exist yet:
+      // the walk up still resolves the nearest folder that does, so the check holds, and the write itself then
+      // refuses what cannot be made, in its own words. Anything else (a permission error, a link loop) means the
+      // path cannot be resolved, so it fails closed rather than weakening the confinement check.
+      const code = (err as NodeJS.ErrnoException).code;
+      if (code !== 'ENOENT' && code !== 'ENOTDIR') throw err;
       const parent = dirname(head);
       if (parent === head) return resolve(path);
       tail.push(basename(head));
@@ -121,13 +129,21 @@ export function writePlan(root: string, files: readonly FilePlan[], move?: Renam
   // back first, because a write refused at the open (a locked or read-only file) left the file as it was: it is
   // then neither written nor reported as a file that could not be put back.
   const started: typeof next = [];
-  const undo = (): string => {
+  const undo = (partiallyWritten?: string): string => {
     const stuck: string[] = [];
     let putBack = 0;
     for (const file of started) {
+      let current: string;
       try {
-        if (readFileSync(file.path, 'utf8') === file.raw) continue;
+        current = readFileSync(file.path, 'utf8');
       } catch {
+        stuck.push(file.path);
+        continue;
+      }
+      if (current === file.raw) continue;
+      // Do not overwrite a change made after this transaction wrote the file. A file that no longer contains
+      // our planned output cannot safely be distinguished from an independent concurrent edit.
+      if (current !== file.content && file.path !== partiallyWritten) {
         stuck.push(file.path);
         continue;
       }
@@ -149,7 +165,7 @@ export function writePlan(root: string, files: readonly FilePlan[], move?: Renam
     try {
       writeFileSync(file.path, file.content);
     } catch (err) {
-      throw new Error(`${file.path}: cannot be written (${err instanceof Error ? err.message : String(err)}); ${undo()}`);
+      throw new Error(`${file.path}: cannot be written (${err instanceof Error ? err.message : String(err)}); ${undo(file.path)}`);
     }
   }
   if (move !== undefined) {

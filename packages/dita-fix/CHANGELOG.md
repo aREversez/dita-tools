@@ -25,6 +25,8 @@ All notable changes to `dita-fix`.
   shares, in place of code that only `dita-fix` held. The command, its output and what it writes are as they were,
   with one addition: a plan is only written inside the root, and a path outside it is refused before any file is
   read or written (see below). The installed package is smaller by the code that moved.
+- A failed write no longer overwrites a file that someone else changed after `dita-fix` wrote it: the file is left as
+  it is and the error names it among those that could not be put back.
 
 ### Added
 

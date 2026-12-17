@@ -28,10 +28,15 @@ or to an agent and then applies it applies the plan it made, not one it was hand
   mark.
 - Only below `root`. Every path of the plan (a file, where it will be, the move) is checked before the first file is
   read: a path that is not absolute, is the root itself, lies outside it, or leaves it through a symbolic link
-  (also through a folder that does not exist yet, which the write would make) refuses the whole plan.
+  (also through a folder that does not exist yet, which the write would make) refuses the whole plan. This check
+  is made before writing; it is not an operating-system sandbox and does not prevent another process from replacing
+  a checked directory with a symbolic link between the check and the write. Do not use it as a boundary against a
+  hostile process that can concurrently modify the project tree.
 - All or nothing as far as the file system allows: the new folders of a move are made first, the files are written
-  one by one, and the move is made last. If a step fails, the files written are put back from the text they had and
-  the folders this write made are removed, innermost first and only while they are empty. A folder that gained a file
+  one by one, and the move is made last. If a step fails, files still containing this write's planned output are
+  put back from the text they had. A file someone else changed after it was written is left alone and named in the
+  error, not overwritten; the file whose own write failed is always put back, since the write may have cut it short.
+  The folders this write made are removed, innermost first and only while they are empty. A folder that gained a file
   of someone else's is kept, and the error says so.
 
 ## Limits
