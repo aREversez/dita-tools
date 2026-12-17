@@ -14,10 +14,11 @@ validator in the build, and [`dita-check`](https://www.npmjs.com/package/dita-ch
 
 ## The feed
 
-JSON Lines: one object per line, one line per block of text, in the order of the topic files' paths and then of the
-text in each file.
+JSON Lines: a format record on the first line, then one object per line, one line per block of text, in the order of
+the topic files' paths and then of the text in each file.
 
 ```
+{"format":"dita-text","version":1}
 {"file":"topics/intro.dita","line":3,"element":"title","lang":"en-US","text":"About Acme Solver","keys":["product"]}
 {"file":"topics/shared.dita","line":4,"element":"p","id":"warn","lang":"en-US","text":"Do not remove the mesh."}
 ```
@@ -63,6 +64,21 @@ text in each file.
 When the run has a DITAVAL (`--ditaval`, or a `ditaval` on a map in `dita-check.json`), an element it excludes is
 left out with everything below it, and so is a topic that only excluded topicrefs reach. A map without a DITAVAL is
 read whole. Each map is read on its own, so maps with different DITAVAL files can be in one run.
+
+## Feed format
+
+The first line is a format record, not a block: `{"format":"dita-text","version":1}`. It is there for every run,
+including one that found no text, so a consumer can tell a feed that is empty from one that is not a feed. A feed
+made by joining several (`cat a.jsonl b.jsonl`) holds one record per part; a consumer skips them wherever they stand.
+
+What a consumer may rely on:
+
+- **Frozen fields:** `file`, `line`, `element`, `text` and `lang` keep their names, types and meaning. Changing any of
+  them is a breaking change and raises `version`.
+- **May grow:** `id`, `keys` and any field added later, which is optional. A consumer must ignore a field it does not
+  know; adding one does not raise `version`.
+- A line with `format` and no `file` is a format record. A consumer that sees a `version` higher than it knows should
+  stop and say so rather than read on.
 
 ## Exit code
 

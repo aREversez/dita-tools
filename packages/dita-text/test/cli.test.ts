@@ -8,7 +8,9 @@ const run = (cwd: string, ...args: string[]): { code: number | null; out: string
   const r = spawnSync(process.execPath, [cli, ...args], { cwd, encoding: 'utf8' });
   return { code: r.status, out: r.stdout, err: r.stderr };
 };
-const records = (out: string): Record<string, unknown>[] => out.split('\n').filter(Boolean).map((l) => JSON.parse(l) as Record<string, unknown>);
+const lines = (out: string): Record<string, unknown>[] => out.split('\n').filter(Boolean).map((l) => JSON.parse(l) as Record<string, unknown>);
+/** The blocks of a feed: its lines without the format record on the first. */
+const records = (out: string): Record<string, unknown>[] => lines(out).slice(1);
 
 describe('dita-text', () => {
   const ok = (): string => project({ 'guide.ditamap': map('a.dita'), 'a.dita': topic('a', 'Hello') });
@@ -18,6 +20,32 @@ describe('dita-text', () => {
     assert.strictEqual(r.code, 0, r.err);
     assert.deepStrictEqual(records(r.out).map((x) => [x.file, x.element, x.text]), [['a.dita', 'title', 'a'], ['a.dita', 'p', 'Hello']]);
     assert.match(r.err, /^2 text blocks from 1 topic$/m);
+  });
+
+  it('starts the feed with the format record, and every line after it is a block of the shape the README promises', () => {
+    const r = run(ok(), '--map', 'guide.ditamap');
+    assert.strictEqual(r.out.split('\n')[0], '{"format":"dita-text","version":1}');
+    const all = lines(r.out);
+    assert.deepStrictEqual(all[0], { format: 'dita-text', version: 1 });
+    for (const block of all.slice(1)) {
+      assert.deepStrictEqual(['file', 'line', 'element', 'lang', 'text'].filter((k) => !(k in block)), []);
+      assert.ok(!('format' in block));
+    }
+    assert.match(r.err, /^2 text blocks from 1 topic$/m);
+  });
+
+  it('writes the format record to a file made with --out as well', () => {
+    const dir = ok();
+    run(dir, '--map', 'guide.ditamap', '--out', 'feed.jsonl');
+    assert.strictEqual(read(dir, 'feed.jsonl').split('\n')[0], '{"format":"dita-text","version":1}');
+  });
+
+  it('prints the format record alone for a project with no text, so the run can be told from a failed one', () => {
+    const dir = project({ 'guide.ditamap': map() });
+    const r = run(dir, '--map', 'guide.ditamap');
+    assert.strictEqual(r.code, 0, r.err);
+    assert.strictEqual(r.out, '{"format":"dita-text","version":1}\n');
+    assert.match(r.err, /^0 text blocks from 0 topics$/m);
   });
 
   it('writes the feed to a file with --out, and standard output stays empty', () => {
@@ -77,7 +105,7 @@ describe('dita-text', () => {
   it('warns on standard error that a guessed root left topics out of the feed', () => {
     const dir = project({ 'maps/book.ditamap': map('../topics/a.dita'), 'topics/a.dita': topic('a', 'Hello') });
     const r = run(dir, '--map', 'maps/book.ditamap');
-    assert.strictEqual(r.out, '');
+    assert.deepStrictEqual(records(r.out), []); // the format record is all there is
     assert.match(r.err, /^warning: no repository was found above the map/m);
     assert.strictEqual(run(dir, '--map', 'maps/book.ditamap', '--root', '.').code, 0);
   });

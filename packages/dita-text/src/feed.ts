@@ -125,3 +125,11 @@ export async function buildFeed(scope: Scope, options: FeedOptions = {}): Promis
 
 /** The feed as JSON Lines: one record per line, with a line feed after the last. Empty for a feed without records. */
 export const formatFeed = (records: readonly FeedRecord[]): string => records.map((r) => `${JSON.stringify(r)}\n`).join('');
+
+/** What the first line of every feed says it is. `version` goes up when a frozen field (see the README) changes. */
+export const FEED_FORMAT = 'dita-text';
+export const FEED_VERSION = 1;
+const META_LINE = `${JSON.stringify({ format: FEED_FORMAT, version: FEED_VERSION })}\n`;
+
+/** A feed as it is written out: the meta record, then the records. The meta line is there for a feed without records too. */
+export const formatFeedFile = (records: readonly FeedRecord[]): string => META_LINE + formatFeed(records);

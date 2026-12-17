@@ -20,6 +20,10 @@ All notable changes to `dita-text`.
   `dita-check.json`, no repository above the map) and the project names files outside it: those topics are not in
   the feed, and the warning says to pass `--root`. The exit code is not changed by it.
 
+- The first line of the feed is a format record, `{"format":"dita-text","version":1}`, also when no text was found.
+  The README says which fields are frozen (`file`, `line`, `element`, `text`, `lang`) and which may grow; a breaking
+  change to a frozen field raises `version`. A consumer that reads every line as a block must skip it.
+
 ### Changed
 
 - Project loading (the root, the read boundary, DITAVAL, paths and file-name case) comes from the new package

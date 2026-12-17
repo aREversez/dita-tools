@@ -14,7 +14,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs, UsageError } from './args';
 import { ConfigError, findConfig, loadConfig } from './config';
-import { buildFeed, formatFeed } from './feed';
+import { buildFeed, formatFeedFile } from './feed';
 import { resolveScope } from './scope';
 
 const EXIT_DONE = 0;
@@ -28,7 +28,8 @@ item, title, table cell and so on, with the inline markup flattened into it.
 Content that a conref brings in is left where it is written, and keys are filled
 in. Code blocks and comments are left out.
 
-Each record has: file (relative to the root), line, element, id (when the element
+The first line is not a block but the format record, {"format":"dita-text","version":1}.
+Each record after it has: file (relative to the root), line, element, id (when the element
 has one), lang (or null), text, and keys (the keys that supplied part of the
 text, when there are any).
 
@@ -75,7 +76,7 @@ async function main(argv: string[]): Promise<number> {
   );
 
   const feed = await buildFeed(scope, { lang: args.lang });
-  const text = formatFeed(feed.records);
+  const text = formatFeedFile(feed.records);
   if (args.out === undefined) process.stdout.write(text);
   else writeFileSync(resolve(cwd, args.out), text);
 
