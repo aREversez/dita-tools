@@ -6,6 +6,8 @@ All notable changes to `dita-mcp`.
 
 ### Added
 
+- The README says under "What it does not do" that one project is analysed per process at a time, because the read
+  roots of core are process-wide.
 - A tool answer says in `warnings` when the root was guessed from the map (no root named, no repository at it) and
   files the maps name lay outside it and were not read, with the first three of them. An agent that reads it can
   call again with `root` set to the folder of the whole project. Before, no tool said why a topic was

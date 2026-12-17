@@ -192,6 +192,9 @@ units, as an editor does. A file that is already missing is not read; a broken r
 - One crawl is one DITAVAL. Maps under different DITAVAL files cannot share the crawl that `where_used`,
   `key_lookup` and `rename_preview` are built on, and asking with such a set is an error rather than an answer
   about one of the two sets of content. `check` handles them, as dita-check does.
+- One project per process at a time. The read roots of `@dita-viewer/core` are process-wide, and the server queues
+  its calls so that two of them never overlap; a program that uses the same code for two projects at once, in one
+  process, would see the wrong roots. Per-call roots are asked for in [core issue #29](https://github.com/aREversez/VS-Code-DITA-Viewer/issues/29), "Per-call read roots instead of process-wide `setReadRoots`".
 
 ## Development
 

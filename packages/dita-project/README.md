@@ -22,3 +22,11 @@ package can be imported except what the package exports.
 
 The version of `dita-project` that a tool asks for is exact, so a change to the rule is a release of the tool that
 takes it, and its changelog says so.
+
+## Limits
+
+One project at a time per process. The read roots of `@dita-viewer/core` (`setReadRoots`) are process-wide state, not
+an argument of a call, and the tools set them for the length of a run and clear them after. `enforceRoots` bounds one
+host and is not affected, but two analyses of two projects that run at once in one process, with different roots,
+would read each other's. Run them one after the other, or in separate processes. Core has no per-call roots yet; the
+request is in [core issue #29](https://github.com/aREversez/VS-Code-DITA-Viewer/issues/29), "Per-call read roots instead of process-wide `setReadRoots`".
