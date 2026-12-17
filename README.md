@@ -28,3 +28,11 @@ The script rewrites the pin in each `packages/*/package.json` (only the version 
 ## Building
 
 `npm run build` runs `tsc -b` at the root. The order in which the packages are compiled is the `references` of each `tsconfig.json` (the four tools reference `dita-project`, and `dita-fix` and `dita-mcp` `dita-refactor`, which are composite projects), so a package builds what it needs first, whether it is built from the root or alone with `npm run build` inside its folder, and a package that did not change is skipped. When a package starts to depend on another one of the workspace, add the reference too; `scripts/build-graph.test.cjs` fails if the two differ.
+
+## Performance check
+
+`npm run perf` makes a project from a fixed seed in a temporary folder (about 3000 topics in 50 maps, with keys, conrefs, cross references and a few broken ones; `scripts/perf/generate.cjs`), runs `dita-check`, `dita-text` and a dry run of `dita-fix links` on it, and checks what they report against what the generator wrote: files read, findings by category, text records, repairs and references left. The project is never committed. The packages must be built first (`npm run build`).
+
+Time is printed and fails the run only above the generous budgets of `scripts/perf/budgets.json`, because a tight wall-clock limit fails on a busy runner and says nothing about the tool. The counts are what the run is for. Options after `--`: `--topics`, `--maps`, `--seed`, `--no-budget`, `--keep` (keep the project and print where it is).
+
+It is not part of `npm test` or `npm run verify`, and not of the CI matrix: the workflow `Perf` is started by hand and runs on ubuntu only. `scripts/perf.test.cjs`, which is part of `npm test`, only checks that the generator is deterministic and that the runner agrees with the tools on a small project.

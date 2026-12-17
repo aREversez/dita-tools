@@ -1,0 +1,23 @@
+name: Perf
+
+# Run by hand (Actions > Perf > Run workflow), on ubuntu only. It is not part of CI: a wall-clock limit is flaky on
+# the macOS and Windows runners, and what the run checks (counts of files, findings and records) is already what
+# the tests check there. The run prints the time of each tool and fails above the generous budgets of
+# scripts/perf/budgets.json, or when a count differs from what the generator wrote.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  perf:
+    name: perf (ubuntu-24.04, Node 22)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run perf
