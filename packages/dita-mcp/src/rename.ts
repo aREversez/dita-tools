@@ -72,7 +72,7 @@ function digestPlan(root: string, renames: Array<{ oldPath: string; newPath: str
   const snapshots = renames.map((rename) => {
     const realSource = realpathSync(rename.oldPath);
     if (realSource === realRoot || !isPathInside(realRoot, realSource)) {
-      throw new Error(`${rename.oldPath} resolves outside the project root; nothing was written`);
+      throw new Error(`${rename.oldPath} resolves outside the project root`);
     }
     return { ...rename, source: readFileSync(realSource, 'utf8') };
   });
@@ -124,6 +124,16 @@ export async function renamePreview(args: RenameArgs, config: Config | undefined
   }
   edits.sort((a, b) => byCode(a.file, b.file) || a.start - b.start || byCode(a.newText, b.newText));
 
+  // A preview only reads, so a file that cannot be confirmed later is a warning with no digest, not a failure.
+  let planDigest: string | undefined;
+  if (renames.length === 1 && existsSync(renames[0].oldPath) && lstatSync(renames[0].oldPath).isFile()) {
+    try {
+      planDigest = digestPlan(scope.root, renames, files).digest;
+    } catch (err) {
+      warnings.push(`no planDigest, so rename_apply cannot confirm this rename: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+
   return {
     root: scope.root,
     renames: args.renames.map((rename, i) => ({ from: reportPath(scope.root, renames[i].oldPath), to: reportPath(scope.root, renames[i].newPath) })),
@@ -131,9 +141,7 @@ export async function renamePreview(args: RenameArgs, config: Config | undefined
     filesAffected: files.length,
     edits: pageOf(edits, args.offset, args.limit),
     warnings,
-    ...(renames.length === 1 && existsSync(renames[0].oldPath) && lstatSync(renames[0].oldPath).isFile()
-      ? { planDigest: digestPlan(scope.root, renames, files).digest }
-      : {}),
+    ...(planDigest === undefined ? {} : { planDigest }),
   };
 }
 

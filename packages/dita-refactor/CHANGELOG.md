@@ -27,3 +27,6 @@ as `RefactorTools`.
   spelling is actually recorded on disk.
 - A second name for the same file (a hard link) is a name that is taken, not a case-only rename: the move is refused
   before anything is written, instead of leaving a hidden temporary sibling behind.
+- A `FilePlan` can be marked `validateOnly`: `writePlan` checks that the file is unchanged since it was read, as it does
+  for every file of the plan, but does not rewrite it. A caller uses it to guard the source of a move that holds no
+  reference to change.

@@ -20,6 +20,8 @@ All notable changes to `dita-mcp`.
 
 - A root that `fitRoot` widened over the files beside the map is still a guess, so the warning comes when a file
   lies beyond even that (a moved topic's old place, which the growth cannot reach because the file is not there).
+- `rename_preview` of a file reached through a link that leads out of the root no longer fails: it previews the edits,
+  leaves out `planDigest` and says why in `warnings`. `rename_apply` still refuses such a file.
 
 ### Changed
 

@@ -1,6 +1,6 @@
 import * as assert from 'node:assert';
 import { join } from 'node:path';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { renameApply, renamePreview } from '../src/rename';
 import { fixture, projectConfig, projectDir } from './fixtures';
@@ -70,6 +70,31 @@ describe('the opt-in rename apply operation', () => {
     cpSync(projectDir, dir, { recursive: true });
     return { dir, config: loadConfig(join(dir, 'dita-check.json')), cleanup: () => rmSync(parent, { recursive: true, force: true }) };
   };
+
+  it('previews a file reached through a link out of the root without a digest, and refuses to apply it', async () => {
+    const copy = copyProject();
+    const outside = mkdtempSync(join(tmpdir(), 'dita-mcp-outside-'));
+    try {
+      writeFileSync(join(outside, 'x.dita'), '<topic id="x"/>');
+      try {
+        symlinkSync(outside, join(copy.dir, 'linked'), 'dir');
+      } catch {
+        return; // links are not available here
+      }
+      const renames = [{ from: 'linked/x.dita', to: 'linked/y.dita' }];
+      const preview = await renamePreview({ renames }, copy.config, copy.dir);
+      assert.strictEqual(preview.planDigest, undefined);
+      assert.ok(preview.warnings.some((w) => /outside the project root/.test(w)));
+      await assert.rejects(
+        renameApply({ from: renames[0].from, to: renames[0].to, planDigest: 'a'.repeat(64) }, copy.config, copy.dir),
+        /outside the project root/,
+      );
+      assert.ok(existsSync(join(outside, 'x.dita')));
+    } finally {
+      copy.cleanup();
+      rmSync(outside, { recursive: true, force: true });
+    }
+  });
 
   it('applies only the single-file plan whose preview digest still matches', async () => {
     const copy = copyProject();
