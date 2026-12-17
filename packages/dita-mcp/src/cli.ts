@@ -1,78 +1,73 @@
-# Changelog
+#!/usr/bin/env node
+// dita-mcp [--root <dir>] [--map <file>]... [--config <file>]
+//
+// An MCP server over stdio for one DITA project; write tools are opt-in. The tools are the server's; a tool call may name
+// its own root and maps, and otherwise takes what is given here, else what dita-check.json says.
+//
+// stdout carries MCP messages only: a stray console.log would break the protocol. Errors go to stderr.
 
-All notable changes to `dita-mcp`.
+import { existsSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { parseArgs, UsageError } from './args';
+import { findConfig, loadConfig } from './config';
+import { createServer, TOOL_NAMES } from './server';
 
-## Unreleased
+const USAGE = `usage: dita-mcp [--root <dir>] [--map <file>]... [--config <file>] [--allow-write]
 
-### Added
+An MCP server over stdio for a DITA project, with ${TOOL_NAMES.length} read-only tools:
+${TOOL_NAMES.join(', ')}.
+When started with --allow-write, it also exposes rename_apply.
 
-- The README says under "What it does not do" that one project is analysed per process at a time, because the read
-  roots of core are process-wide.
-- A tool answer says in `warnings` when the root was guessed from the map (no root named, no repository at it) and
-  files the maps name lay outside it and were not read, with the first three of them. An agent that reads it can
-  call again with `root` set to the folder of the whole project. Before, no tool said why a topic was
-  missing: `check` and `unreferenced` listed the refused files without a reason, and the others said nothing.
-  `warnings` is a new optional field of the answers of `check`, `where_used`, `refs_of`, `map_outline`, `key_lookup`
-  and `list_keys` (`unreferenced` and `rename_preview` had it already); it is absent when there is nothing to say.
+options:
+  --root <dir>     what may be read; a tool call can narrow it, never widen it;
+                   default: the root of dita-check.json, else the repository of the
+                   first map
+  --map <file>     a map to start from, relative to the folder the server runs in;
+                   may be given more than once
+  --config <file>  read this config file; default: dita-check.json in the folder the
+                   server runs in, if there is one
+  --allow-write    expose rename_apply; it rechecks the preview digest before writing
+  -h, --help       print this text
+  -v, --version    print the version
 
-### Fixed
+exit code: 0 the client closed the connection, 2 the server could not start`;
 
-- A root that `fitRoot` widened over the files beside the map is still a guess, so the warning comes when a file
-  lies beyond even that (a moved topic's old place, which the growth cannot reach because the file is not there).
+function version(): string {
+  const pkg: unknown = JSON.parse(readFileSync(join(__dirname, '..', 'package.json'), 'utf8'));
+  return typeof pkg === 'object' && pkg !== null && 'version' in pkg ? String((pkg as { version: unknown }).version) : 'unknown';
+}
 
-### Changed
+async function main(argv: string[]): Promise<void> {
+  const args = parseArgs(argv);
+  if (args.help) {
+    process.stdout.write(`${USAGE}\n`);
+    return;
+  }
+  if (args.version) {
+    process.stdout.write(`${version()}\n`);
+    return;
+  }
 
-- Project loading (the root, the read boundary, DITAVAL, paths and file-name case) comes from the new package
-  `dita-project`, which `dita-mcp` shares with the other tools, in place of a copy kept in step by hand. What it does
-  and what it reports are as they were.
-- `rename_preview` reads the project and plans its edits with the new package `dita-refactor`, the plan `dita-fix`
-  writes, in place of a second copy of it. What it answers is as it was. One difference remains, on a file system
-  that ignores case (macOS, Windows): a file the crawl was told of under a spelling that is not the one on disk is
-  now skipped silently, as on Linux, instead of being reported as unreadable.
+  const cwd = process.cwd();
+  const configFile = args.config !== undefined ? resolve(cwd, args.config) : findConfig(cwd);
+  if (args.config !== undefined && configFile !== undefined && !existsSync(configFile)) throw new Error(`${args.config}: no such file`);
 
-## 0.1.2 - 2026-12-15
+  const server = createServer({
+    cwd,
+    config: configFile === undefined ? undefined : loadConfig(configFile),
+    defaults: {
+      root: args.root === undefined ? undefined : resolve(cwd, args.root),
+      maps: args.maps.map((map) => resolve(cwd, map)),
+    },
+    version: version(),
+    allowWrite: args.allowWrite,
+  });
+  await server.connect(new StdioServerTransport());
+}
 
-### Changed
-
-- `@dita-viewer/core` 1.5.0, in place of 1.4.0. The answers of the tools are as they were: the changes of that
-  release are to how a topic is rendered and how reused content is resolved, which no tool uses.
-
-## 0.1.1 - 2026-12-14
-
-### Fixed
-
-- `key_lookup` and `list_keys` take the map the server was started with (`--map`) as their default, as the
-  other tools do. Before, they ignored it and read the only map of `dita-check.json`, or failed without one.
-  Started with several maps, the two ask the call to name one instead of guessing.
-- A map given twice in two spellings on a file system that ignores case is one map, and the spelling the
-  folder uses is the one read, whichever spelling came first.
-
-## 0.1.0 - 2026-12-14
-
-### Added
-
-- An MCP server over stdio, `dita-mcp`, with eight read-only tools:
-  - `check`: the completeness checks of `@dita-viewer/core` 1.4.0 on the project's maps, with the `checks` of
-    `dita-check.json`, filtered by severity floor, category or file prefix, and paged.
-  - `where_used`: the references that point at a file, from core's reference graph, with file, line, kind and
-    how the reference was written, and whether a root map reaches the file.
-  - `refs_of`: the other direction -- the references one file makes, with the line of each, where it lands and
-    how it was written.
-  - `unreferenced`: files no map and no topic they reach refers to, with core's include and exclude filters.
-  - `map_outline`: the navigation elements of the maps and the maps they reference, in crawl order, with file,
-    line, target or key and whether each carries its own navigation title.
-  - `key_lookup`: the definitions of one key in one map's key space (scope, href, target, file, line) and the
-    places it is used, including the uses that match no definition.
-  - `list_keys`: every definition of one map's key space, sorted by key and scope, with an optional prefix.
-  - `rename_preview`: the text edits a rename would make, from core's `computeRefEdits`, with file, line, column
-    and the old and new text. Nothing is written.
-- The project is whatever `dita-check.json` says (root, maps, per-map DITAVAL, checks), so an agent and a CI job
-  see one definition of the project; `--root`, `--map` and `--config` set the defaults for a run.
-- Every list is paged (`limit`, `offset`, `total`, `hasMore`, `nextOffset`); a call's failure is a tool error and
-  leaves the server usable.
-- The analysis reads only inside the root, and files it refused are listed.
-- `--root`, or a `root` in `dita-check.json`, limits what any call may read: a call can narrow it, never widen
-  it. Without either there is no limit on the path a call names. Outside a repository the root grows to hold the
-  files the maps name, so that `maps/` beside `topics/` works.
-- A map is named by its absolute path, or by a relative one, which is looked for in the workspace folders the
-  client lists (the MCP `roots` capability), then in the folder the server runs in.
+main(process.argv.slice(2)).catch((err: unknown) => {
+  process.stderr.write(`${err instanceof Error ? err.message : String(err)}\n`);
+  if (err instanceof UsageError) process.stderr.write('run dita-mcp --help for the options\n');
+  process.exitCode = 2;
+});
