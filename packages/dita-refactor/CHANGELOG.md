@@ -23,3 +23,5 @@ as `RefactorTools`.
   removed too.
 - A path that cannot be resolved for a reason other than being missing (a permission error, a link loop) refuses the
   plan instead of being taken as a path that does not exist yet.
+- A case-only rename on a case-insensitive file system moves through a unique temporary sibling, so the requested
+  spelling is actually recorded on disk.
