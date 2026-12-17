@@ -194,6 +194,19 @@ the `newText`, and `after`, the new path of a file that is itself renamed. Colum
 units, as an editor does. A file that is already missing is not read; a broken reference is a finding of
 `check`, not a warning here.
 
+
+
+
+### `rename_apply` (only with `--allow-write`)
+
+```json
+{ "from": "docs/usage.dita", "to": "docs/using.dita", "planDigest": "<digest from rename_preview>" }
+```
+
+Re-crawls the project, recomputes the complete single-file plan and refuses if its digest no longer matches. It then
+applies the edits and move through `dita-refactor`'s root checks, stale-file checks and rollback. It currently accepts
+one existing file, not folders or batches.
+
 ## What it does not do
 
 - Without `--allow-write`, it never writes. With that flag, only the digest-confirmed single-file `rename_apply` operation can write.
@@ -217,14 +230,3 @@ npm run check:pack        # in this folder, needs the network: pack and talk to 
 
 The tests run the tools against the small project in `fixtures/project` and start the built server over stdio
 with an MCP client, so the protocol path is covered too.
-
-
-### `rename_apply` (only with `--allow-write`)
-
-```json
-{ "from": "docs/usage.dita", "to": "docs/using.dita", "planDigest": "<digest from rename_preview>" }
-```
-
-Re-crawls the project, recomputes the complete single-file plan and refuses if its digest no longer matches. It then
-applies the edits and move through `dita-refactor`'s root checks, stale-file checks and rollback. It currently accepts
-one existing file, not folders or batches.

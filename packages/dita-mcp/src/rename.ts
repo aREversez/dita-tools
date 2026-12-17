@@ -7,7 +7,7 @@
 
 import { isPathInside, offsetToLineCol } from '@dita-viewer/core';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { loadProject, planEdits, writePlan, type FilePlan, type RefactorTools } from 'dita-refactor';
 import type { Config } from './config';
 import { crawlProject } from './crawl';
@@ -125,7 +125,7 @@ export async function renamePreview(args: RenameArgs, config: Config | undefined
     filesAffected: files.length,
     edits: pageOf(edits, args.offset, args.limit),
     warnings,
-    ...(renames.length === 1 && existsSync(renames[0].oldPath) && statSync(renames[0].oldPath).isFile()
+    ...(renames.length === 1 && existsSync(renames[0].oldPath) && lstatSync(renames[0].oldPath).isFile()
       ? { planDigest: digestPlan(scope.root, renames, files).digest }
       : {}),
   };
@@ -146,7 +146,7 @@ export async function renameApply(args: RenameApplyArgs, config: Config | undefi
     throw new Error('the rename is outside the project root; nothing was written');
   }
   if (oldPath === newPath) throw new Error('the source and destination are the same path; nothing was written');
-  if (!existsSync(oldPath) || !statSync(oldPath).isFile()) {
+  if (!existsSync(oldPath) || !lstatSync(oldPath).isFile()) {
     throw new Error(`${args.from}: rename_apply currently accepts an existing file, not a folder`);
   }
   const renames = [{ oldPath, newPath }];
