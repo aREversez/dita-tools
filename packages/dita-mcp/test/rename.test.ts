@@ -1,8 +1,10 @@
 import * as assert from 'node:assert';
 import { join } from 'node:path';
-import { readFileSync, existsSync } from 'node:fs';
-import { renamePreview } from '../src/rename';
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { renameApply, renamePreview } from '../src/rename';
 import { fixture, projectConfig, projectDir } from './fixtures';
+import { loadConfig } from '../src/config';
 
 const textOf = (path: string): string => readFileSync(join(projectDir, path), 'utf8');
 const locate = (text: string, offset: number): { line: number; column: number } => {
@@ -57,5 +59,53 @@ describe('the rename preview tool', () => {
   it('refuses a rename that leaves the root', async () => {
     const outside = fixture('outside-root', 'secret.dita');
     await assert.rejects(renamePreview({ renames: [{ from: 'usage.dita', to: outside }] }, projectConfig(), projectDir), /outside the root/);
+  });
+});
+
+
+describe('the opt-in rename apply operation', () => {
+  const copyProject = (): { dir: string; config: ReturnType<typeof loadConfig>; cleanup: () => void } => {
+    const parent = mkdtempSync(join(tmpdir(), 'dita-mcp-rename-'));
+    const dir = join(parent, 'project');
+    cpSync(projectDir, dir, { recursive: true });
+    return { dir, config: loadConfig(join(dir, 'dita-check.json')), cleanup: () => rmSync(parent, { recursive: true, force: true }) };
+  };
+
+  it('applies only the single-file plan whose preview digest still matches', async () => {
+    const copy = copyProject();
+    try {
+      const preview = await renamePreview({ renames: [{ from: 'usage.dita', to: 'using.dita' }] }, copy.config, copy.dir);
+      assert.ok(preview.planDigest);
+      const result = await renameApply(
+        { from: 'usage.dita', to: 'using.dita', planDigest: preview.planDigest! },
+        copy.config,
+        copy.dir,
+      );
+      assert.strictEqual(result.moved, true);
+      assert.ok(existsSync(join(copy.dir, 'using.dita')));
+      assert.ok(!existsSync(join(copy.dir, 'usage.dita')));
+      assert.ok(readFileSync(join(copy.dir, 'guide.ditamap'), 'utf8').includes('using.dita'));
+    } finally {
+      copy.cleanup();
+    }
+  });
+
+  it('refuses a stale preview without moving the file or rewriting references', async () => {
+    const copy = copyProject();
+    try {
+      const preview = await renamePreview({ renames: [{ from: 'usage.dita', to: 'using.dita' }] }, copy.config, copy.dir);
+      assert.ok(preview.planDigest);
+      const map = join(copy.dir, 'guide.ditamap');
+      writeFileSync(map, readFileSync(map, 'utf8') + '\n<!-- changed after preview -->\n');
+      await assert.rejects(
+        renameApply({ from: 'usage.dita', to: 'using.dita', planDigest: preview.planDigest! }, copy.config, copy.dir),
+        /changed since the preview/,
+      );
+      assert.ok(existsSync(join(copy.dir, 'usage.dita')));
+      assert.ok(!existsSync(join(copy.dir, 'using.dita')));
+      assert.ok(!readFileSync(map, 'utf8').includes('using.dita'));
+    } finally {
+      copy.cleanup();
+    }
   });
 });

@@ -13,7 +13,7 @@ import { parseArgs, UsageError } from './args';
 import { findConfig, loadConfig } from './config';
 import { createServer, TOOL_NAMES } from './server';
 
-const USAGE = `usage: dita-mcp [--root <dir>] [--map <file>]... [--config <file>]
+const USAGE = `usage: dita-mcp [--root <dir>] [--map <file>]... [--config <file>] [--allow-write]
 
 An MCP server over stdio for a DITA project, with ${TOOL_NAMES.length} read-only tools:
 ${TOOL_NAMES.join(', ')}.
@@ -26,7 +26,7 @@ options:
                    may be given more than once
   --config <file>  read this config file; default: dita-check.json in the folder the
                    server runs in, if there is one
-  -h, --help       print this text
+  --allow-write    expose rename_apply; it rechecks the preview digest before writing\n  -h, --help       print this text
   -v, --version    print the version
 
 exit code: 0 the client closed the connection, 2 the server could not start`;
@@ -59,6 +59,7 @@ async function main(argv: string[]): Promise<void> {
       maps: args.maps.map((map) => resolve(cwd, map)),
     },
     version: version(),
+    allowWrite: args.allowWrite,
   });
   await server.connect(new StdioServerTransport());
 }

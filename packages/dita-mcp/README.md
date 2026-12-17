@@ -13,8 +13,19 @@ has while editing documentation:
 - `list_keys` -- which keys does this map define?
 - `rename_preview` -- what would a rename change, and exactly where?
 
-Every tool is **read-only**. The server opens files and crawls maps; it never writes, moves or deletes
+By default, every tool is **read-only**. The server opens files and crawls maps but does not write, move or delete
 anything. `rename_preview` returns the text edits a rename would make, and applying them is the client's job.
+
+An explicitly enabled write path is available for a **single-file rename**. Start the server with `--allow-write` to
+expose `rename_apply`; without that flag the tool is not registered. First call `rename_preview` with exactly one
+existing file rename and retain its `planDigest`. Then call `rename_apply` with the same `from`, `to` and digest.
+The server crawls and computes the plan again, compares the digest of the complete plan and source snapshots, and
+refuses if anything changed. It then uses `dita-refactor`'s root confinement, stale-file checks and rollback-aware
+writer. Folder renames and multi-file rename requests are not accepted by `rename_apply` yet.
+
+This is an opt-in convenience, not a security sandbox. The path checks and writes still have a filesystem
+time-of-check/time-of-use window: another process with write access to the project can race a path change between
+validation and the operation. Do not expose a write-enabled server to untrusted clients or hostile project content.
 
 ## Configuring a client
 
@@ -184,7 +195,7 @@ units, as an editor does. A file that is already missing is not read; a broken r
 
 ## What it does not do
 
-- It never writes. Applying edits, and checking the result, is the client's job.
+- Without `--allow-write`, it never writes. With that flag, only the digest-confirmed single-file `rename_apply` operation can write.
 - It does not validate against a DTD or RELAX NG. Core checks references and consistency, not schema validity,
   so keep DITA-OT or a validator in the build.
 - Each call crawls the project again. That keeps an answer current and the server stateless; a very large

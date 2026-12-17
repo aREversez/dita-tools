@@ -6,8 +6,9 @@
 // crawl and the words of its root warning, and shows the plan as a page of edits.
 
 import { isPathInside, offsetToLineCol } from '@dita-viewer/core';
-import { existsSync } from 'node:fs';
-import { loadProject, planEdits, type RefactorTools } from 'dita-refactor';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { loadProject, planEdits, writePlan, type RefactorTools } from 'dita-refactor';
 import type { Config } from './config';
 import { crawlProject } from './crawl';
 import { byCode } from './order';
@@ -15,6 +16,7 @@ import { pageOf, type Page } from './paging';
 import { insideRoot, reportPath } from 'dita-project';
 import { resolveScope, type Scope, type ScopeArgs } from './project';
 import { rootNote } from './rootNote';
+import { exclusive } from './exclusive';
 
 const tools: RefactorTools<Scope> = { crawlProject, rootNote };
 
@@ -55,6 +57,18 @@ export interface RenamePreview {
   edits: Page<RenameEdit>;
   /** What the preview could not take into account. */
   warnings: string[];
+  /** SHA-256 of the complete single-file plan and its source snapshots; present only when it can be applied. */
+  planDigest?: string;
+}
+
+function digestPlan(root: string, renames: Array<{ oldPath: string; newPath: string }>, files: ReturnType<typeof planEdits>): string {
+  const snapshots = renames.map((rename) => ({ ...rename, source: readFileSync(rename.oldPath, 'utf8') }));
+  const payload = {
+    root,
+    snapshots,
+    files: files.map((file) => ({ path: file.path, after: file.after, source: file.source, edits: file.edits })),
+  };
+  return createHash('sha256').update(JSON.stringify(payload)).digest('hex');
 }
 
 export async function renamePreview(args: RenameArgs, config: Config | undefined, cwd: string): Promise<RenamePreview> {
@@ -104,5 +118,38 @@ export async function renamePreview(args: RenameArgs, config: Config | undefined
     filesAffected: files.length,
     edits: pageOf(edits, args.offset, args.limit),
     warnings,
+    ...(renames.length === 1 && existsSync(renames[0].oldPath) && statSync(renames[0].oldPath).isFile()
+      ? { planDigest: digestPlan(scope.root, renames, files) }
+      : {}),
   };
+}
+
+export interface RenameApplyArgs extends ScopeArgs {
+  from: string;
+  to: string;
+  planDigest: string;
+}
+
+/** Re-plan a single-file rename on the server, compare its complete snapshot, then apply it. */
+export async function renameApply(args: RenameApplyArgs, config: Config | undefined, cwd: string) {
+  const scope = resolveScope(args, config, cwd);
+  const oldPath = insideRoot(scope.root, args.from);
+  const newPath = insideRoot(scope.root, args.to);
+  if (!isPathInside(scope.root, oldPath) || !isPathInside(scope.root, newPath)) {
+    throw new Error('the rename is outside the project root; nothing was written');
+  }
+  if (!existsSync(oldPath) || !statSync(oldPath).isFile()) {
+    throw new Error(`${args.from}: rename_apply currently accepts an existing file, not a folder`);
+  }
+  const renames = [{ oldPath, newPath }];
+  const project = await loadProject(scope, tools);
+  const files = planEdits(project.texts, renames);
+  const currentDigest = digestPlan(scope.root, renames, files);
+  if (currentDigest !== args.planDigest) {
+    throw new Error('the project or rename plan changed since the preview; run rename_preview again and confirm the new plan');
+  }
+  return exclusive(async () => {
+    const written = writePlan(scope.root, files, renames[0]);
+    return { root: scope.root, from: args.from, to: args.to, ...written, planDigest: currentDigest };
+  });
 }

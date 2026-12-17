@@ -1,7 +1,7 @@
 {
   "name": "dita-mcp",
   "version": "0.1.2",
-  "description": "An MCP server that answers questions about a DITA project: broken references, what uses a file, unreferenced files, what a key means, and what a rename would change. Read-only.",
+  "description": "An MCP server that answers questions about a DITA project and can optionally apply a digest-confirmed single-file rename."
   "keywords": [
     "dita",
     "mcp",
