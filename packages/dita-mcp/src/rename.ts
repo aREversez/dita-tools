@@ -7,7 +7,7 @@
 
 import { isPathInside, offsetToLineCol } from '@dita-viewer/core';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { loadProject, planEdits, writePlan, type RefactorTools } from 'dita-refactor';
 import type { Config } from './config';
 import { crawlProject } from './crawl';
@@ -62,7 +62,14 @@ export interface RenamePreview {
 }
 
 function digestPlan(root: string, renames: Array<{ oldPath: string; newPath: string }>, files: ReturnType<typeof planEdits>): string {
-  const snapshots = renames.map((rename) => ({ ...rename, source: readFileSync(rename.oldPath, 'utf8') }));
+  const realRoot = realpathSync(root);
+  const snapshots = renames.map((rename) => {
+    const realSource = realpathSync(rename.oldPath);
+    if (realSource === realRoot || !isPathInside(realRoot, realSource)) {
+      throw new Error(`${rename.oldPath} resolves outside the project root; nothing was written`);
+    }
+    return { ...rename, source: readFileSync(realSource, 'utf8') };
+  });
   const payload = {
     root,
     snapshots,
@@ -118,7 +125,7 @@ export async function renamePreview(args: RenameArgs, config: Config | undefined
     filesAffected: files.length,
     edits: pageOf(edits, args.offset, args.limit),
     warnings,
-    ...(renames.length === 1 && renames[0].oldPath !== renames[0].newPath && existsSync(renames[0].oldPath) && statSync(renames[0].oldPath).isFile()
+    ...(renames.length === 1 && existsSync(renames[0].oldPath) && statSync(renames[0].oldPath).isFile()
       ? { planDigest: digestPlan(scope.root, renames, files) }
       : {}),
   };
@@ -138,6 +145,7 @@ export async function renameApply(args: RenameApplyArgs, config: Config | undefi
   if (!isPathInside(scope.root, oldPath) || !isPathInside(scope.root, newPath)) {
     throw new Error('the rename is outside the project root; nothing was written');
   }
+  if (oldPath === newPath) throw new Error('the source and destination are the same path; nothing was written');
   if (!existsSync(oldPath) || !statSync(oldPath).isFile()) {
     throw new Error(`${args.from}: rename_apply currently accepts an existing file, not a folder`);
   }
