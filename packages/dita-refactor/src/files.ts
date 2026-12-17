@@ -2,7 +2,7 @@
 // and the files inside a folder that is renamed.
 
 import { readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 
 /** Folders that are never part of a project's content. */
 const SKIPPED_FOLDERS = new Set(['node_modules', '.git']);
@@ -65,6 +65,20 @@ export function sameEntry(a: string, b: string): boolean {
     const x = statSync(a);
     const y = statSync(b);
     return x.ino !== 0 && x.ino === y.ino && x.dev === y.dev;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Whether moving `from` to `to` only changes the spelling of one entry: both paths name the same entry, and the
+ * folder of `to` does not list the new spelling. A second name for the same file (a hard link) is listed, so it
+ * is a name that is taken, not a rename to make.
+ */
+export function isCaseOnlyRename(from: string, to: string): boolean {
+  if (!sameEntry(from, to)) return false;
+  try {
+    return !readdirSync(dirname(to)).includes(basename(to));
   } catch {
     return false;
   }

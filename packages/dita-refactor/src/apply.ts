@@ -9,14 +9,15 @@
 //
 // A plan is only written inside the root it is given. Every path in it (the files, where they will be, the move) is
 // checked before the first file is read, so a plan with a `../` in it, a path outside the root, or a path that
-// leaves the root through a symbolic link, is refused whole. The plans of this package never hold such a path; the
-// check is for a plan that was not made by it, or made from a project that changed under it.
+// leaves the root through a symbolic link, is refused whole. The check is not protection against a concurrent
+// process replacing a checked directory with a symbolic link between the check and the write.
 
-import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmdirSync, writeFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { isPathInside } from '@dita-viewer/core';
 import { applyEdits, type FilePlan, type Rename } from './edits';
-import { sameEntry } from './files';
+import { moveEntry } from './moveEntry';
+import { isCaseOnlyRename } from './files';
 
 const BOM = '﻿';
 
@@ -113,7 +114,7 @@ export function writePlan(root: string, files: readonly FilePlan[], move?: Renam
   if (move !== undefined) {
     if (!existsSync(move.oldPath)) throw new Error(`${move.oldPath} is gone; nothing was written`);
     // A rename that only changes case finds its own entry at the new path on a file system that ignores case.
-    if (existsSync(move.newPath) && !sameEntry(move.oldPath, move.newPath)) {
+    if (move.oldPath !== move.newPath && existsSync(move.newPath) && !isCaseOnlyRename(move.oldPath, move.newPath)) {
       throw new Error(`${move.newPath} now exists; nothing was written`);
     }
     made = missingFolders(dirname(move.newPath));
@@ -170,7 +171,7 @@ export function writePlan(root: string, files: readonly FilePlan[], move?: Renam
   }
   if (move !== undefined) {
     try {
-      renameSync(move.oldPath, move.newPath);
+      moveEntry(move.oldPath, move.newPath);
     } catch (err) {
       throw new Error(`${move.oldPath}: cannot be moved (${err instanceof Error ? err.message : String(err)}); ${undo()}`);
     }
