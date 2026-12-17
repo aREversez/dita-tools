@@ -30,13 +30,14 @@
   "files": [
     "dist",
     "CHANGELOG.md",
-    "!dist/**/*.map"
+    "!dist/**/*.map",
+    "!dist/**/*.tsbuildinfo"
   ],
   "engines": {
     "node": ">=20"
   },
   "scripts": {
-    "build": "npm run build --prefix ../dita-project && tsc -p tsconfig.json",
+    "build": "tsc -b tsconfig.json",
     "test": "npm run build && tsc -p tsconfig.test.json && mocha --config .mocharc.json",
     "prepublishOnly": "npm run build",
     "check:pack": "node scripts/check-pack.cjs"
