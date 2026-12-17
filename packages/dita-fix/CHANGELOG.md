@@ -6,6 +6,10 @@ All notable changes to `dita-fix`.
 
 ### Fixed
 
+- `rename --write` into a folder that does not exist yet no longer leaves that folder behind when a later write
+  fails. The files were put back, the new folders were not. Now the folders this write made are removed again,
+  innermost first and only while they are empty; one that gained a file of someone else's is kept, and the error
+  says so. A folder that was already there is never touched.
 - `links` and `rename` warn when the root is only the folder of the map (no root named, no repository above the map)
   and the project names files outside it. They were left out without a word: a topic in a sibling folder was
   reported as broken with no candidates, and the repair that `--root` finds was missed.

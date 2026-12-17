@@ -262,6 +262,73 @@ describe('a write that fails half-way', () => {
     mock.restoreAll();
   });
 
+  describe('into folders it had to make', () => {
+    const failOnMap = (dir: string, before: string, beforeWrite?: () => void): void => {
+      const real = fs.writeFileSync;
+      const failing = join(dir, 'guide.ditamap');
+      mock.method(fs, 'writeFileSync', (path: PathOrFileDescriptor, ...rest: unknown[]) => {
+        if (path === failing && rest[0] !== before) {
+          beforeWrite?.();
+          throw new Error('disk full');
+        }
+        return (real as (...a: unknown[]) => void)(path, ...rest);
+      });
+    };
+
+    it('takes the new folders away again, and leaves the tree as it was', async () => {
+      const dir = setup();
+      const before = read(dir, 'guide.ditamap');
+      const plan = await rename(dir, 'b.dita', 'new/deep/c.dita');
+      failOnMap(dir, before);
+      assert.throws(() => writePlan(plan.files, plan.rename), /cannot be written \(disk full\); the files written before it were put back$/);
+      mock.restoreAll();
+      assert.ok(!existsSync(join(dir, 'new')), 'the outermost new folder is gone with the one inside it');
+      assert.ok(existsSync(join(dir, 'b.dita')));
+    });
+
+    it('takes them away when the move itself is refused', async () => {
+      const dir = setup();
+      const plan = await rename(dir, 'b.dita', 'new/deep/c.dita');
+      mock.method(fs, 'renameSync', () => {
+        throw new Error('EPERM');
+      });
+      assert.throws(() => writePlan(plan.files, plan.rename), /cannot be moved \(EPERM\)/);
+      mock.restoreAll();
+      assert.ok(!existsSync(join(dir, 'new')));
+    });
+
+    it('leaves a folder that was there before, and what is in it, alone', async () => {
+      const dir = project({ 'guide.ditamap': map('a.dita', 'b.dita'), 'a.dita': topic('a', '<xref href="b.dita"/>'), 'b.dita': topic('b'), 'sub/keep.txt': 'mine' });
+      const before = read(dir, 'guide.ditamap');
+      const plan = await rename(dir, 'b.dita', 'sub/deep/c.dita');
+      failOnMap(dir, before);
+      assert.throws(() => writePlan(plan.files, plan.rename), /disk full/);
+      mock.restoreAll();
+      assert.strictEqual(read(dir, 'sub/keep.txt'), 'mine');
+      assert.ok(!existsSync(join(dir, 'sub', 'deep')));
+    });
+
+    it('keeps a new folder that gained a file of someone else, and says so', async () => {
+      const dir = setup();
+      const before = read(dir, 'guide.ditamap');
+      const plan = await rename(dir, 'b.dita', 'new/c.dita');
+      failOnMap(dir, before, () => fs.writeFileSync(join(dir, 'new', 'foreign.txt'), 'not ours'));
+      assert.throws(
+        () => writePlan(plan.files, plan.rename),
+        (err: unknown) => err instanceof Error && /; the files written before it were put back; .*new was kept, it is not empty$/.test(err.message),
+      );
+      mock.restoreAll();
+      assert.strictEqual(read(dir, 'new/foreign.txt'), 'not ours');
+    });
+
+    it('does not take away the folders of a write that succeeded', async () => {
+      const dir = setup();
+      const plan = await rename(dir, 'b.dita', 'new/deep/c.dita');
+      writePlan(plan.files, plan.rename);
+      assert.ok(existsSync(join(dir, 'new', 'deep', 'c.dita')));
+    });
+  });
+
   it('warns that files outside a guessed root were not searched for references', async () => {
     const dir = project({ 'maps/book.ditamap': map('../topics/real.dita', 'old.dita'), 'maps/old.dita': topic('old'), 'topics/real.dita': topic('real') });
     const scope = resolveScope({ maps: [join(dir, 'maps/book.ditamap')] }, undefined, dir);

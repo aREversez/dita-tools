@@ -3,9 +3,11 @@
 // The folders a move needs are created before the first file is written, so a blocked move leaves every file as it
 // was. After that the files are written one by one. A failure in the middle (a full disk, a locked file, a move
 // that is refused) puts back the files already written from the text they had, so the project is as it was; the
-// error names the file, and says so if a file could not be put back.
+// error names the file, and says so if a file could not be put back. The folders that were made for the move are
+// taken away again, the ones this write made and no others, and only while they are empty: a folder that has gained
+// a file of someone else's is kept, and the error says so.
 
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { applyEdits, type FilePlan, type Rename } from './edits';
 import { sameEntry } from './files';
@@ -17,7 +19,36 @@ export interface Written {
   moved: boolean;
 }
 
+/** The folders `mkdirSync(dir, { recursive: true })` has to make, outermost first. Empty when `dir` exists. */
+function missingFolders(dir: string): string[] {
+  const missing: string[] = [];
+  for (let folder = dir; !existsSync(folder); ) {
+    missing.push(folder);
+    const parent = dirname(folder);
+    if (parent === folder) break;
+    folder = parent;
+  }
+  return missing.reverse();
+}
+
+/**
+ * Takes away the folders `made` (outermost first), innermost first, with a plain `rmdir` that refuses a folder that
+ * is not empty. It stops at the first one it cannot remove, since the ones above it hold it. Never throws: it runs
+ * while another error is on its way. Returns the folder that was kept, if any.
+ */
+function removeMade(made: readonly string[]): string | undefined {
+  for (const folder of [...made].reverse()) {
+    try {
+      rmdirSync(folder);
+    } catch {
+      return existsSync(folder) ? folder : undefined;
+    }
+  }
+  return undefined;
+}
+
 export function writePlan(files: readonly FilePlan[], move?: Rename): Written {
+  let made: string[] = [];
   const next: Array<{ path: string; raw: string; content: string }> = [];
   for (const plan of files) {
     const raw = readFileSync(plan.path, 'utf8');
@@ -34,9 +65,11 @@ export function writePlan(files: readonly FilePlan[], move?: Rename): Written {
     if (existsSync(move.newPath) && !sameEntry(move.oldPath, move.newPath)) {
       throw new Error(`${move.newPath} now exists; nothing was written`);
     }
+    made = missingFolders(dirname(move.newPath));
     try {
       mkdirSync(dirname(move.newPath), { recursive: true });
     } catch (err) {
+      removeMade(made);
       throw new Error(`${dirname(move.newPath)}: cannot be created (${err instanceof Error ? err.message : String(err)})`);
     }
   }
@@ -62,8 +95,10 @@ export function writePlan(files: readonly FilePlan[], move?: Rename): Written {
         stuck.push(file.path);
       }
     }
-    if (stuck.length > 0) return `these could not be put back: ${stuck.join(', ')}`;
-    return putBack === 0 ? 'no file was changed' : 'the files written before it were put back';
+    const kept = removeMade(made);
+    const folder = kept === undefined ? '' : `; ${kept} was kept, it is not empty`;
+    if (stuck.length > 0) return `these could not be put back: ${stuck.join(', ')}${folder}`;
+    return (putBack === 0 ? 'no file was changed' : 'the files written before it were put back') + folder;
   };
 
   for (const file of next) {
