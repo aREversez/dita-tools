@@ -90,9 +90,9 @@ export function scopeLines(result: CheckResult): string[] {
   ];
 }
 
-/** The findings as text, then the summary. */
-export function formatText(result: CheckResult, baseline?: BaselineSummary): string[] {
-  return [...findingLines(result), ...summaryLines(result, baseline), ...scopeLines(result)];
+/** The findings as text, then the summary, then `repair` (the hint of repair.ts) when there is one. */
+export function formatText(result: CheckResult, baseline?: BaselineSummary, repair: readonly string[] = []): string[] {
+  return [...findingLines(result), ...summaryLines(result, baseline), ...repair, ...scopeLines(result)];
 }
 
 /**

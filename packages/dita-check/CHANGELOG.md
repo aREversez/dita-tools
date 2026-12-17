@@ -14,6 +14,10 @@ Until 1.0.0 a minor release may also change the command line or the config file;
 
 ### Added
 
+- The text report says how many findings are references to a file that is not there, which `dita-fix links` may be
+  able to repair, and prints the command that shows what it would change (with the maps, root, config and DITAVAL of
+  the run). It counts by category (`missing-reference`, `missing-resource`, `incorrect-case-reference`) and reads
+  nothing from `dita-fix`. The findings, `--json`, `--format github` and `--format gitlab` are as they were.
 - When the root is only the folder of the map (no `--root`, no `root` in `dita-check.json`, no repository above the
   map) and files were refused, the report says so and says to pass `--root`. `--json` and the findings are as they
   were.

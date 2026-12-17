@@ -21,6 +21,8 @@ $ dita-check docs/guide.ditamap
 docs/install.dita:15: error: Referenced topic not found: troubleshooting.dita [missing-reference]
 docs/install.dita:15: warning: Link target is not referenced in any map: troubleshooting.dita [unreferenced-link]
 2 issues: 1 error, 1 warning
+note: 1 finding is a broken file reference that dita-fix links may be able to repair
+  see what it would change: dita-fix links --map docs/guide.ditamap   (--write makes the changes)
 ```
 
 ## What it checks
@@ -166,6 +168,12 @@ severity `info` never fail a build.
 | `json` | The data, as [described below](#--json). |
 | `github` | GitHub annotations: one `::error`, `::warning` or `::notice` command per finding, ten of each severity, then the count. GitHub shows no more than ten annotations of a severity in one step, so the findings beyond that follow as text lines, after a note that says why. |
 | `gitlab` | GitLab's Code Quality report, a JSON array. |
+
+The text report also says how many findings are references to a file that is not there (categories
+`missing-reference`, `missing-resource` and `incorrect-case-reference`), which
+[`dita-fix links`](../dita-fix#readme) may be able to repair, and the command that shows what it would change. It
+counts by category and reads nothing from `dita-fix`: whether a name can be repaired depends on the files, and
+`dita-fix` looks at them again. The other formats do not carry the note.
 
 `--output <file>` writes the report of `json` or `gitlab` to a file and prints the text report to stdout, so a job can
 keep the file as an artifact while its log stays readable. The file is written whether or not the build passes: an
