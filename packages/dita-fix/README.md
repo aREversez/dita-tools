@@ -66,6 +66,8 @@ reaches, outside the renamed folder, is not searched**, so a reference there to 
 - Only the references, as small text edits. The rest of the file is kept byte for byte: line endings, a byte order
   mark, the DOCTYPE, the spacing.
 - A file that changed between reading and writing is refused, and then none is written.
+- A path outside the root is refused, and then none is written: nothing is written below another folder, even if a
+  plan names it, whether by `../`, by an absolute path or through a symbolic link.
 - The files are written one by one. If a write fails half-way (a full disk, a locked file), or the final move is
   refused, the files already written are put back from the text they had, and the error says so. A file the refused
   write left as it was is left alone, and the error says no file was changed when there is nothing to put back. If

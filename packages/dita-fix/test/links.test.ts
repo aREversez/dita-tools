@@ -30,7 +30,7 @@ describe('repairing broken links', () => {
     ]);
 
     assert.ok(read(dir, 'guide.ditamap').includes('href="intro.dita"'), 'planning writes nothing');
-    writePlan(plan.files);
+    writePlan(plan.root, plan.files);
     assert.ok(read(dir, 'guide.ditamap').includes('href="topics/intro.dita"'));
     assert.ok(read(dir, 'usage.dita').includes('href="topics/intro.dita"'));
     assert.strictEqual((await planLinks(scopeOf(dir))).brokenReferences, 0, 'nothing is broken after the repair');
@@ -64,7 +64,7 @@ describe('repairing broken links', () => {
 
     const accepted = await planLinks(scopeOf(dir), { acceptCase: true });
     assert.deepStrictEqual(accepted.fixes.map((f) => [f.target, f.to, f.kind]), [['Intro.dita', 'intro.dita', 'case']]);
-    writePlan(accepted.files);
+    writePlan(accepted.root, accepted.files);
     assert.ok(read(dir, 'guide.ditamap').includes('href="intro.dita"'));
   });
 
@@ -72,7 +72,7 @@ describe('repairing broken links', () => {
     const text = map('intro.dita').replace(/\n/g, '\r\n');
     const dir = project({ 'guide.ditamap': `﻿${text}`, 'topics/intro.dita': topic('intro') });
     const plan = await planLinks(scopeOf(dir));
-    writePlan(plan.files);
+    writePlan(plan.root, plan.files);
     const written = read(dir, 'guide.ditamap');
     assert.strictEqual(written, `﻿${text.replace('href="intro.dita"', 'href="topics/intro.dita"')}`);
   });
@@ -86,7 +86,7 @@ describe('repairing broken links', () => {
     const plan = await planLinks(scopeOf(dir));
     const before = read(dir, 'guide.ditamap');
     writeFileSync(join(dir, 'usage.dita'), topic('usage', 'edited meanwhile'));
-    assert.throws(() => writePlan(plan.files), /usage\.dita changed since it was read; nothing was written/);
+    assert.throws(() => writePlan(plan.root, plan.files), /usage\.dita changed since it was read; nothing was written/);
     assert.strictEqual(read(dir, 'guide.ditamap'), before);
   });
 

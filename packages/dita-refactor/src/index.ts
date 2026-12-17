@@ -1,0 +1,11 @@
+// What dita-fix and dita-mcp share to change a DITA project: the plan of a repair or a rename (which references
+// change, and to what), and the write of that plan, whole or not at all. Each tool keeps what is its own: the
+// scope it builds, the crawl it runs, the words of its messages; the tool hands the crawl and the root warning in.
+
+export { planLinks, type LinkFix, type LinkLeft, type LinksOptions, type LinksPlan } from './links';
+export { planRename, type RenamePlan } from './rename';
+export { loadProject, REFERENCE_EXTENSIONS, type LoadedProject, type ProjectCrawl, type RefactorScope, type RefactorTools } from './project';
+export { applyEdits, describeEdits, planEdits, type EditLine, type FilePlan, type Rename, type SourceText, type TextEdit } from './edits';
+export { writePlan, type Written } from './apply';
+export { MAX_INDEXED_FILES, OUTPUT_FOLDERS, sameEntry, walkFiles, type FileList } from './files';
+export { conditionalRefs, type ConditionalRefs } from './conditional';

@@ -76,14 +76,14 @@ async function main(argv: string[]): Promise<number> {
 
   if (args.command === 'links') {
     const plan = await planLinks(scope, { acceptCase: args.acceptCase });
-    if (args.write && plan.files.length > 0) writePlan(plan.files);
+    if (args.write && plan.files.length > 0) writePlan(scope.root, plan.files);
     console.log(args.json ? jsonLinks(plan, args.write) : formatLinks(plan, args.write).join('\n'));
     return plan.left.length > 0 ? EXIT_LEFT : EXIT_DONE;
   }
 
   const [from, to] = args.paths;
   const plan = await planRename(scope, from, to, cwd);
-  if (args.write) writePlan(plan.files, plan.rename);
+  if (args.write) writePlan(scope.root, plan.files, plan.rename);
   console.log(args.json ? jsonRename(plan, args.write) : formatRename(plan, args.write).join('\n'));
   return EXIT_DONE;
 }

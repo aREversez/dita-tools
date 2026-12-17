@@ -1,20 +1,22 @@
 // What a rename would change: the href, conref, keyref and similar values that point at the renamed files, as
 // text edits computed by core's `computeRefEdits`. Nothing is written: the caller applies the edits, after
 // looking at them. Offsets are UTF-16 code units, as an editor counts them.
+//
+// The files are read and the edits planned by dita-refactor, the plan dita-fix writes; this tool brings its own
+// crawl and the words of its root warning, and shows the plan as a page of edits.
 
-import { computeRefEdits, isPathInside, offsetToLineCol, type FileInput } from '@dita-viewer/core';
-import { nodePlatform } from '@dita-viewer/core/node';
+import { isPathInside, offsetToLineCol } from '@dita-viewer/core';
 import { existsSync } from 'node:fs';
+import { loadProject, planEdits, type RefactorTools } from 'dita-refactor';
 import type { Config } from './config';
 import { crawlProject } from './crawl';
 import { byCode } from './order';
 import { pageOf, type Page } from './paging';
 import { insideRoot, reportPath } from 'dita-project';
-import { resolveScope, type ScopeArgs } from './project';
+import { resolveScope, type Scope, type ScopeArgs } from './project';
 import { rootNote } from './rootNote';
 
-/** The files a reference can be written in; a PNG has nothing to rewrite. */
-const REFERENCE_EXTENSIONS = new Set(['.dita', '.ditamap', '.bookmap', '.xml']);
+const tools: RefactorTools<Scope> = { crawlProject, rootNote };
 
 export interface RenameArgs extends ScopeArgs {
   /** The files and where they go; both relative to the root. A folder may be renamed by naming it in both paths. */
@@ -70,50 +72,26 @@ export async function renamePreview(args: RenameArgs, config: Config | undefined
     return { oldPath, newPath };
   });
 
-  const { crawl, host, refused } = await crawlProject(scope);
-  warnings.push(...rootNote(scope, refused));
-
   // The files of the project: every file the crawl opened (maps, topics and the resources they name) that can
   // hold a reference. A file nothing in the project reads is not part of what a rename here has to keep valid.
-  const candidates = new Set<string>([...crawl.rootMaps, ...crawl.visited.values()]);
-  const files: FileInput[] = [];
-  const texts = new Map<string, string>();
-  for (const path of candidates) {
-    if (!REFERENCE_EXTENSIONS.has(nodePlatform.path.extname(path).toLowerCase())) continue;
-    if (!isPathInside(scope.root, path)) continue;
-    // The crawl records a reference to a file that is not there; a broken reference is a finding of the check,
-    // not a file this preview has to read.
-    if (!existsSync(path)) continue;
-    try {
-      const text = await host.readFile(path);
-      // computeRefEdits strips a BOM before it counts offsets, so the text its offsets point into must be the
-      // same text without one.
-      const stripped = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
-      files.push({ path, text: stripped });
-      texts.set(path, stripped);
-    } catch (err) {
-      warnings.push(`${reportPath(scope.root, path)}: cannot be read (${err instanceof Error ? err.message : String(err)})`);
-    }
-  }
+  const project = await loadProject(scope, tools);
+  warnings.push(...project.warnings);
 
   const edits: RenameEdit[] = [];
-  const affected = new Set<string>();
-  for (const edit of computeRefEdits({ renames, files, pathOps: nodePlatform.path })) {
-    const text = texts.get(edit.sourcePath);
-    if (text === undefined) continue; // a file core was not handed; cannot happen, but an undefined text would throw
-    affected.add(edit.sourcePath);
-    for (const e of edit.edits) {
-      const at = offsetToLineCol(text, e.start);
+  const files = planEdits(project.texts, renames);
+  for (const file of files) {
+    for (const e of file.edits) {
+      const at = offsetToLineCol(file.source.text, e.start);
       const out: RenameEdit = {
-        file: reportPath(scope.root, edit.sourcePath),
+        file: reportPath(scope.root, file.path),
         line: at.line + 1,
         column: at.col + 1,
         start: e.start,
         end: e.end,
-        oldText: text.slice(e.start, e.end),
+        oldText: file.source.text.slice(e.start, e.end),
         newText: e.newText,
       };
-      if (edit.path !== edit.sourcePath) out.after = reportPath(scope.root, edit.path);
+      if (file.after !== undefined) out.after = reportPath(scope.root, file.after);
       edits.push(out);
     }
   }
@@ -122,8 +100,8 @@ export async function renamePreview(args: RenameArgs, config: Config | undefined
   return {
     root: scope.root,
     renames: args.renames.map((rename, i) => ({ from: reportPath(scope.root, renames[i].oldPath), to: reportPath(scope.root, renames[i].newPath) })),
-    filesScanned: files.length,
-    filesAffected: affected.size,
+    filesScanned: project.texts.size,
+    filesAffected: files.length,
     edits: pageOf(edits, args.offset, args.limit),
     warnings,
   };

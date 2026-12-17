@@ -21,6 +21,16 @@ All notable changes to `dita-fix`.
 - Project loading (the root, the read boundary, DITAVAL, paths and file-name case) comes from the new package
   `dita-project`, which `dita-fix` shares with the other tools, in place of a copy kept in step by hand. What it does
   and what it reports are as they were.
+- Planning a repair or a rename, and writing the plan, come from the new package `dita-refactor`, which `dita-mcp`
+  shares, in place of code that only `dita-fix` held. The command, its output and what it writes are as they were,
+  with one addition: a plan is only written inside the root, and a path outside it is refused before any file is
+  read or written (see below). The installed package is smaller by the code that moved.
+
+### Added
+
+- A write refuses a path that is outside the root, whether it is written as `../`, as an absolute path or reaches
+  out through a symbolic link, before it touches the disk. The plans `dita-fix` makes never hold such a path; this
+  is for the day a plan comes from somewhere else.
 
 ## 0.1.1 - 2026-12-15
 

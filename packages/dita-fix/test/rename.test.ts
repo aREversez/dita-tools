@@ -33,7 +33,7 @@ describe('renaming a file', () => {
     const dir = project(files());
     const plan = await rename(dir, 'usage.dita', 'guides/using.dita');
     assert.strictEqual(plan.createsFolders, true);
-    writePlan(plan.files, plan.rename);
+    writePlan(plan.root, plan.files, plan.rename);
     assert.ok(!existsSync(join(dir, 'usage.dita')));
     assert.ok(existsSync(join(dir, 'guides', 'using.dita')));
     assert.ok(read(dir, 'guide.ditamap').includes('href="guides/using.dita"'));
@@ -48,7 +48,7 @@ describe('renaming a file', () => {
       'usage.dita': topic('usage', '<xref href="intro.dita"/>'),
     });
     const plan = await rename(dir, 'usage.dita', 'deeper/usage.dita');
-    writePlan(plan.files, plan.rename);
+    writePlan(plan.root, plan.files, plan.rename);
     assert.ok(read(dir, 'deeper/usage.dita').includes('href="../intro.dita"'));
     assert.strictEqual((await planLinks(scopeOf(dir))).brokenReferences, 0);
   });
@@ -57,7 +57,7 @@ describe('renaming a file', () => {
     const dir = project({ 'guide.ditamap': map('a.dita'), 'a.dita': topic('a') });
     const plan = await rename(dir, 'a.dita', 'sub/b.dita');
     writeFileSync(join(dir, 'sub'), 'a file takes the place of the folder after the plan');
-    assert.throws(() => writePlan(plan.files, plan.rename), /cannot be created/);
+    assert.throws(() => writePlan(plan.root, plan.files, plan.rename), /cannot be created/);
     assert.ok(read(dir, 'guide.ditamap').includes('href="a.dita"'), 'nothing was written');
     assert.ok(existsSync(join(dir, 'a.dita')), 'the file was not moved');
   });
@@ -73,7 +73,7 @@ describe('renaming a folder', () => {
     });
     const plan = await rename(dir, 'topics', 'docs/topics');
     assert.strictEqual(plan.isFolder, true);
-    writePlan(plan.files, plan.rename);
+    writePlan(plan.root, plan.files, plan.rename);
     assert.ok(existsSync(join(dir, 'docs', 'topics', 'a.dita')));
     assert.ok(read(dir, 'guide.ditamap').includes('href="docs/topics/a.dita"'));
     assert.ok(read(dir, 'docs/topics/a.dita').includes('href="../../other.dita"'));
@@ -89,14 +89,14 @@ describe('renaming a folder', () => {
       'other.dita': topic('other'),
     });
     const plan = await rename(dir, 'topics', 'docs/topics');
-    writePlan(plan.files, plan.rename);
+    writePlan(plan.root, plan.files, plan.rename);
     assert.ok(read(dir, 'docs/topics/orphan.dita').includes('href="../../other.dita"'));
   });
 
   it('a name that differs in case only, where the file system ignores case', async () => {
     const dir = project({ 'guide.ditamap': map('topics/a.dita'), 'topics/a.dita': topic('a') });
     const plan = await rename(dir, 'topics', 'Topics');
-    writePlan(plan.files, plan.rename);
+    writePlan(plan.root, plan.files, plan.rename);
     assert.ok(existsSync(join(dir, 'Topics', 'a.dita')));
     assert.ok(read(dir, 'guide.ditamap').includes('href="Topics/a.dita"'));
   });
@@ -149,7 +149,7 @@ describe('renaming under a DITAVAL', () => {
     const plan = await planRename(scope, join(dir, 'a.dita'), join(dir, 'z.dita'), dir);
     assert.deepStrictEqual(plan.edits.map((e) => e.file), ['b.dita', 'guide.ditamap']);
     assert.ok(plan.warnings.some((w) => /DITAVAL was not applied/.test(w)));
-    writePlan(plan.files, plan.rename);
+    writePlan(plan.root, plan.files, plan.rename);
     assert.ok(read(dir, 'b.dita').includes('href="z.dita"'));
   });
 });
@@ -199,7 +199,7 @@ describe('a write that fails half-way', () => {
       if (path === failing && rest[0] !== before.map) throw new Error('disk full');
       return (real as (...a: unknown[]) => void)(path, ...rest);
     });
-    assert.throws(() => writePlan(plan.files, plan.rename), /guide\.ditamap: cannot be written \(disk full\); the files written before it were put back/);
+    assert.throws(() => writePlan(plan.root, plan.files, plan.rename), /guide\.ditamap: cannot be written \(disk full\); the files written before it were put back/);
     mock.restoreAll();
     assert.strictEqual(read(dir, 'a.dita'), before.a);
     assert.strictEqual(read(dir, 'guide.ditamap'), before.map);
@@ -213,7 +213,7 @@ describe('a write that fails half-way', () => {
     mock.method(fs, 'renameSync', () => {
       throw new Error('EPERM');
     });
-    assert.throws(() => writePlan(plan.files, plan.rename), /cannot be moved \(EPERM\); the files written before it were put back/);
+    assert.throws(() => writePlan(plan.root, plan.files, plan.rename), /cannot be moved \(EPERM\); the files written before it were put back/);
     mock.restoreAll();
     assert.strictEqual(read(dir, 'a.dita'), before.a);
     assert.strictEqual(read(dir, 'guide.ditamap'), before.map);
@@ -232,7 +232,7 @@ describe('a write that fails half-way', () => {
       return (real as (...a: unknown[]) => void)(path, ...rest);
     });
     assert.throws(
-      () => writePlan(plan.files, plan.rename),
+      () => writePlan(plan.root, plan.files, plan.rename),
       /cannot be written \(EPERM: operation not permitted\); the files written before it were put back$/,
       'the file that was never written is not reported as one that could not be put back',
     );
@@ -255,7 +255,7 @@ describe('a write that fails half-way', () => {
       return (real as (...a: unknown[]) => void)(path, ...rest);
     });
     assert.throws(
-      () => writePlan(plan.files, plan.rename),
+      () => writePlan(plan.root, plan.files, plan.rename),
       (err: unknown) => err instanceof Error && err.message.endsWith(`; these could not be put back: ${first}`),
       'the file that could not be put back is named',
     );
@@ -280,7 +280,7 @@ describe('a write that fails half-way', () => {
       const before = read(dir, 'guide.ditamap');
       const plan = await rename(dir, 'b.dita', 'new/deep/c.dita');
       failOnMap(dir, before);
-      assert.throws(() => writePlan(plan.files, plan.rename), /cannot be written \(disk full\); the files written before it were put back$/);
+      assert.throws(() => writePlan(plan.root, plan.files, plan.rename), /cannot be written \(disk full\); the files written before it were put back$/);
       mock.restoreAll();
       assert.ok(!existsSync(join(dir, 'new')), 'the outermost new folder is gone with the one inside it');
       assert.ok(existsSync(join(dir, 'b.dita')));
@@ -292,7 +292,7 @@ describe('a write that fails half-way', () => {
       mock.method(fs, 'renameSync', () => {
         throw new Error('EPERM');
       });
-      assert.throws(() => writePlan(plan.files, plan.rename), /cannot be moved \(EPERM\)/);
+      assert.throws(() => writePlan(plan.root, plan.files, plan.rename), /cannot be moved \(EPERM\)/);
       mock.restoreAll();
       assert.ok(!existsSync(join(dir, 'new')));
     });
@@ -302,7 +302,7 @@ describe('a write that fails half-way', () => {
       const before = read(dir, 'guide.ditamap');
       const plan = await rename(dir, 'b.dita', 'sub/deep/c.dita');
       failOnMap(dir, before);
-      assert.throws(() => writePlan(plan.files, plan.rename), /disk full/);
+      assert.throws(() => writePlan(plan.root, plan.files, plan.rename), /disk full/);
       mock.restoreAll();
       assert.strictEqual(read(dir, 'sub/keep.txt'), 'mine');
       assert.ok(!existsSync(join(dir, 'sub', 'deep')));
@@ -314,7 +314,7 @@ describe('a write that fails half-way', () => {
       const plan = await rename(dir, 'b.dita', 'new/c.dita');
       failOnMap(dir, before, () => fs.writeFileSync(join(dir, 'new', 'foreign.txt'), 'not ours'));
       assert.throws(
-        () => writePlan(plan.files, plan.rename),
+        () => writePlan(plan.root, plan.files, plan.rename),
         (err: unknown) => err instanceof Error && /; the files written before it were put back; .*new was kept, it is not empty$/.test(err.message),
       );
       mock.restoreAll();
@@ -324,7 +324,7 @@ describe('a write that fails half-way', () => {
     it('does not take away the folders of a write that succeeded', async () => {
       const dir = setup();
       const plan = await rename(dir, 'b.dita', 'new/deep/c.dita');
-      writePlan(plan.files, plan.rename);
+      writePlan(plan.root, plan.files, plan.rename);
       assert.ok(existsSync(join(dir, 'new', 'deep', 'c.dita')));
     });
   });

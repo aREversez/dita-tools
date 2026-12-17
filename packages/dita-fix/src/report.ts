@@ -1,7 +1,7 @@
 // What a run prints: what it found, what it changed (or would change), what it left, and what it could not take
 // into account. A dry run says so on its last line, so a reader who skimmed is not left thinking it was written.
 
-import type { EditLine } from './edits';
+import type { EditLine } from 'dita-refactor';
 import type { LinksPlan } from './links';
 import type { RenamePlan } from './rename';
 

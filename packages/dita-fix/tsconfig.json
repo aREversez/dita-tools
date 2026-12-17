@@ -7,5 +7,5 @@
     "tsBuildInfoFile": "./dist/tsconfig.tsbuildinfo"
   },
   "include": ["src/**/*"],
-  "references": [{ "path": "../dita-project" }]
+  "references": [{ "path": "../dita-project" }, { "path": "../dita-refactor" }]
 }

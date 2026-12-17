@@ -7,6 +7,9 @@ pushed, with npm's OIDC trusted publishing: no npm token is stored anywhere.
 asks for is not on npm yet (see `packages/dita-project/RELEASING.md`): `npm run check:pack` installs from the
 registry and fails until it is.
 
+`dita-mcp` also depends on `dita-refactor`, at an exact version, and `dita-refactor` depends on `dita-project`: release
+`dita-project`, then `dita-refactor` (see `packages/dita-refactor/RELEASING.md`), then the tools.
+
 ## Every release
 
 1. If core changed, read its CHANGELOG for the tools whose answers change (where-used, unreferenced files, key

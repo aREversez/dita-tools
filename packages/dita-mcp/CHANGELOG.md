@@ -25,6 +25,10 @@ All notable changes to `dita-mcp`.
 - Project loading (the root, the read boundary, DITAVAL, paths and file-name case) comes from the new package
   `dita-project`, which `dita-mcp` shares with the other tools, in place of a copy kept in step by hand. What it does
   and what it reports are as they were.
+- `rename_preview` reads the project and plans its edits with the new package `dita-refactor`, the plan `dita-fix`
+  writes, in place of a second copy of it. What it answers is as it was. One difference remains, on a file system
+  that ignores case (macOS, Windows): a file the crawl was told of under a spelling that is not the one on disk is
+  now skipped silently, as on Linux, instead of being reported as unreadable.
 
 ## 0.1.2 - 2026-12-15
 
