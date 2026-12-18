@@ -12,7 +12,7 @@ import { existsSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { isPathInside } from '@dita-viewer/core';
 import { describeEdits, planEdits, type EditLine, type FilePlan, type Rename } from './edits';
-import { isCaseOnlyRename, walkFiles } from './files';
+import { isCaseOnlyRename, unreadableCodes, unreadableNames, walkFiles } from './files';
 import { reportPath } from 'dita-project';
 import { loadProject, type RefactorScope, type RefactorTools } from './project';
 
@@ -71,7 +71,9 @@ export async function planRename<Scope extends RefactorScope>(
   if (!statSync(anchor).isDirectory()) throw new Error(`${toArg}: the folders above it cannot be created: ${rel(anchor)} is a file`);
 
   // The files that move with the rename hold references of their own that are relative to where they are.
-  const moving = isFolder ? walkFiles(oldPath).paths : [oldPath];
+  const listing = isFolder ? walkFiles(oldPath) : undefined;
+  const moving = listing === undefined ? [oldPath] : listing.paths;
+  const unreadable = listing?.unreadable ?? [];
   const filtered = scope.entries.some((e) => e.ditaval !== undefined);
   const project = await loadProject({ ...scope, entries: scope.entries.map((e) => ({ map: e.map })) }, tools, moving);
   const rename: Rename = { oldPath, newPath };
@@ -88,6 +90,11 @@ export async function planRename<Scope extends RefactorScope>(
     edits: describeEdits(scope.root, files),
     warnings: [
       ...project.warnings,
+      ...(unreadable.length > 0
+        ? [
+            `${unreadable.length} ${unreadable.length === 1 ? 'folder' : 'folders'} in ${rel(oldPath)} could not be read (${unreadableCodes(unreadable)}): ${unreadableNames(unreadable, rel)}; the relative references of the files in ${unreadable.length === 1 ? 'it' : 'them'} are not updated, and move with the folder as they are`,
+          ]
+        : []),
       ...(filtered ? ['the DITAVAL was not applied: a rename changes the source of every build, so references in content it leaves out are rewritten too'] : []),
       ...configWarnings(scope, oldPath, rel),
       ...(project.texts.size === 0 ? ['no file of the project was found to hold references'] : []),

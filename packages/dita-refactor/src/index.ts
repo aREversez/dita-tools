@@ -7,5 +7,5 @@ export { planRename, type RenamePlan } from './rename';
 export { loadProject, REFERENCE_EXTENSIONS, type LoadedProject, type ProjectCrawl, type RefactorScope, type RefactorTools } from './project';
 export { applyEdits, describeEdits, planEdits, type EditLine, type FilePlan, type Rename, type SourceText, type TextEdit } from './edits';
 export { writePlan, type Written } from './apply';
-export { MAX_INDEXED_FILES, OUTPUT_FOLDERS, isCaseOnlyRename, sameEntry, walkFiles, type FileList } from './files';
+export { MAX_INDEXED_FILES, OUTPUT_FOLDERS, isCaseOnlyRename, sameEntry, unreadableCodes, unreadableNames, walkFiles, type FileList, type ListFolder, type UnreadableFolder } from './files';
 export { conditionalRefs, type ConditionalRefs } from './conditional';

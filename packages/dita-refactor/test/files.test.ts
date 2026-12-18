@@ -1,6 +1,7 @@
 import * as assert from 'node:assert';
+import { readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { MAX_INDEXED_FILES, OUTPUT_FOLDERS, sameEntry, walkFiles } from '../src';
+import { MAX_INDEXED_FILES, OUTPUT_FOLDERS, sameEntry, unreadableCodes, unreadableNames, walkFiles, type ListFolder } from '../src';
 import { link, project } from './helpers';
 
 describe('the files under a folder', () => {
@@ -45,5 +46,58 @@ describe('the files under a folder', () => {
     assert.strictEqual(sameEntry(join(dir, 'a.dita'), join(dir, 'a.dita')), true);
     assert.strictEqual(sameEntry(join(dir, 'a.dita'), join(dir, 'b.dita')), false);
     assert.strictEqual(sameEntry(join(dir, 'a.dita'), join(dir, 'missing.dita')), false);
+  });
+});
+
+// A process that runs as root reads every folder, so these give `walkFiles` a lister that fails for one.
+describe('a folder under the walk that cannot be listed', () => {
+  const refusing =
+    (...bad: Array<[string, string]>): ListFolder =>
+    (d) => {
+      const hit = bad.find(([path]) => path === d);
+      if (hit !== undefined) throw Object.assign(new Error(`${hit[1]}: permission denied, scandir '${d}'`), { code: hit[1] });
+      return readdirSync(d, { withFileTypes: true });
+    };
+  const layout = (): Record<string, string> => ({ 'a.dita': '', 'locked/hidden.dita': '', 'other/b.dita': '', 'node_modules/pkg/y.dita': '' });
+  const names = (dir: string, paths: string[]): string[] => paths.map((p) => relative(dir, p).split('\\').join('/'));
+
+  it('is in `unreadable` with its error code, and the walk goes on with the others', () => {
+    const dir = project(layout());
+    const found = walkFiles(dir, MAX_INDEXED_FILES, new Set(), refusing([join(dir, 'locked'), 'EACCES']));
+    assert.deepStrictEqual(names(dir, found.paths), ['a.dita', 'other/b.dita']);
+    assert.deepStrictEqual(found.unreadable, [{ folder: join(dir, 'locked'), code: 'EACCES' }]);
+  });
+
+  it('leaves `complete` to the cap: it is true here, and the caller checks `unreadable` as well', () => {
+    const dir = project(layout());
+    assert.strictEqual(walkFiles(dir, MAX_INDEXED_FILES, new Set(), refusing([join(dir, 'locked'), 'EACCES'])).complete, true);
+  });
+
+  it('is none when every folder was listed', () => {
+    const dir = project(layout());
+    assert.deepStrictEqual(walkFiles(dir).unreadable, []);
+  });
+
+  it('is the root itself when that cannot be listed, and then nothing is found', () => {
+    const dir = project(layout());
+    const found = walkFiles(dir, MAX_INDEXED_FILES, new Set(), refusing([dir, 'EPERM']));
+    assert.deepStrictEqual([found.paths, found.unreadable], [[], [{ folder: dir, code: 'EPERM' }]]);
+  });
+
+  it('is not reported for a folder the walk leaves out anyway', () => {
+    const dir = project(layout());
+    const found = walkFiles(dir, MAX_INDEXED_FILES, new Set(['other']), refusing([join(dir, 'node_modules'), 'EACCES'], [join(dir, 'other'), 'EACCES']));
+    assert.deepStrictEqual(found.unreadable, []);
+  });
+
+  it('is named in a warning in the report\'s spelling, three at most', () => {
+    const u = ['a', 'b', 'c', 'd', 'e'].map((f) => ({ folder: `/r/${f}`, code: f === 'e' ? 'EPERM' : 'EACCES' }));
+    const rel = (p: string): string => p.slice(3);
+    assert.strictEqual(unreadableNames(u.slice(0, 1), rel), 'a');
+    assert.strictEqual(unreadableNames(u.slice(0, 2), rel), 'a and b');
+    assert.strictEqual(unreadableNames(u.slice(0, 3), rel), 'a, b and c');
+    assert.strictEqual(unreadableNames(u, rel), 'a, b, c and 2 more');
+    assert.strictEqual(unreadableCodes(u.slice(0, 2)), 'EACCES');
+    assert.strictEqual(unreadableCodes(u), 'EACCES and EPERM');
   });
 });

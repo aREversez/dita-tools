@@ -9,7 +9,7 @@ import { buildFileIndex, findBrokenRefs, proposeFixes, type BrokenRef, type FixK
 import { nodePlatform } from '@dita-viewer/core/node';
 import { conditionalRefs } from './conditional';
 import { describeEdits, planEdits, type EditLine, type FilePlan, type Rename } from './edits';
-import { OUTPUT_FOLDERS, walkFiles, MAX_INDEXED_FILES } from './files';
+import { OUTPUT_FOLDERS, unreadableCodes, unreadableNames, walkFiles, MAX_INDEXED_FILES } from './files';
 import { byCode } from './order';
 import { reportPath } from 'dita-project';
 import { loadProject, type RefactorScope, type RefactorTools } from './project';
@@ -77,12 +77,20 @@ export async function planLinks<Scope extends RefactorScope>(scope: Scope, tools
     );
   }
   if (!listing.complete) warnings.push(`the project has more files than the ${listing.paths.length} that were indexed: a name found once is not repaired, only listed`);
+  // A file of the name in a folder that was not listed would not be seen, so a name found once may not be the only one.
+  const indexComplete = listing.complete && listing.unreadable.length === 0;
+  if (listing.unreadable.length > 0) {
+    const n = listing.unreadable.length;
+    warnings.push(
+      `${n} ${n === 1 ? 'folder' : 'folders'} could not be read (${unreadableCodes(listing.unreadable)}): ${unreadableNames(listing.unreadable, rel)}; the files in ${n === 1 ? 'it' : 'them'} are not in the index, so a name found once is not repaired, only listed`,
+    );
+  }
   const plan = proposeFixes({
     broken,
     index: buildFileIndex(listing.paths, pathOps),
     pathOps,
     roots: [scope.root],
-    indexComplete: listing.complete,
+    indexComplete,
   });
 
   const renames: Rename[] = [];
@@ -92,7 +100,7 @@ export async function planLinks<Scope extends RefactorScope>(scope: Scope, tools
     const target = proposal.target;
     const references = target.refs.length;
     const chosen =
-      proposal.preselect ?? (options.acceptCase === true && proposal.kind === 'case' ? proposal.candidates[0]?.path : undefined);
+      proposal.preselect ?? (options.acceptCase === true && indexComplete && proposal.kind === 'case' ? proposal.candidates[0]?.path : undefined);
     if (chosen === undefined) {
       left.push({ target: rel(target.targetPath), kind: proposal.kind, candidates: proposal.candidates.map((c) => rel(c.path)), references });
     } else {
