@@ -2,7 +2,7 @@
 
 All notable changes to `dita-project`.
 
-## Unreleased
+## 0.1.0 - 2026-12-18
 
 First version. It holds what `dita-check`, `dita-fix`, `dita-mcp` and `dita-text` each carried a copy of, now in one
 place: `findRoot`, `enforceRoots`, `readCrawlFilter`, `reportPath`, `insideRoot`, `samePath`, `exactCase`,
