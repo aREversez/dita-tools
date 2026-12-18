@@ -1,6 +1,6 @@
 import * as assert from 'node:assert';
 import { join } from 'node:path';
-import fs, { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync, type PathOrFileDescriptor } from 'node:fs';
+import fs, { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync, type PathOrFileDescriptor } from 'node:fs';
 import { mock } from 'node:test';
 import { tmpdir } from 'node:os';
 import { exclusive } from '../src/exclusive';
@@ -230,6 +230,28 @@ describe('the opt-in rename apply operation', () => {
         await assert.rejects(renameApply({ from: 'chap', to: 'part/chap', planDigest: 'a'.repeat(64) }, copy.config, copy.dir), /symbolic link|changed since/);
         assert.ok(existsSync(join(copy.dir, 'chap')));
       } finally {
+        copy.cleanup();
+      }
+    });
+
+    // Where the host allows it: a process that runs as root, and Windows, read a folder with no permissions.
+    it('gives no digest for a folder that holds a folder the file system will not list, and refuses to apply it', async function () {
+      if (process.platform === 'win32' || (process.getuid !== undefined && process.getuid() === 0)) this.skip();
+      const copy = withChapter();
+      const locked = join(copy.dir, 'chap', 'img');
+      try {
+        chmodSync(locked, 0o000);
+        const preview = await renamePreview({ renames: [{ from: 'chap', to: 'part/chap' }] }, copy.config, copy.dir);
+        assert.strictEqual(preview.planDigest, undefined);
+        assert.ok(
+          preview.warnings.some((w) => w === 'no planDigest, so rename_apply cannot confirm this rename: img in the folder cannot be read (EACCES), so a digest of what moves cannot be made'),
+          preview.warnings.join(' | '),
+        );
+        await assert.rejects(renameApply({ from: 'chap', to: 'part/chap', planDigest: 'a'.repeat(64) }, copy.config, copy.dir), /img in the folder cannot be read \(EACCES\)/);
+        assert.ok(existsSync(join(copy.dir, 'chap')));
+        assert.ok(!existsSync(join(copy.dir, 'part')));
+      } finally {
+        chmodSync(locked, 0o755);
         copy.cleanup();
       }
     });

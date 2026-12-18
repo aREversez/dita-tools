@@ -82,7 +82,15 @@ const isFolder = (path: string): boolean => existsSync(path) && lstatSync(path).
 function folderEntries(folder: string): Array<{ path: string; sha256?: string }> {
   const entries: Array<{ path: string; sha256?: string }> = [];
   const visit = (dir: string): void => {
-    for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => byCode(a.name, b.name))) {
+    let listed;
+    try {
+      listed = readdirSync(dir, { withFileTypes: true });
+    } catch (err) {
+      const at = relative(folder, dir).split(sep).join('/');
+      const code = (err as NodeJS.ErrnoException).code ?? 'unknown error';
+      throw new Error(`${at === '' ? 'the folder' : `${at} in the folder`} cannot be read (${code}), so a digest of what moves cannot be made`);
+    }
+    for (const entry of listed.sort((a, b) => byCode(a.name, b.name))) {
       const path = join(dir, entry.name);
       const name = relative(folder, path).split(sep).join('/');
       if (entries.length >= MAX_FOLDER_ENTRIES) throw new Error(`the folder holds more than ${MAX_FOLDER_ENTRIES} entries`);
