@@ -2,7 +2,7 @@
 
 All notable changes to `dita-refactor`.
 
-## Unreleased
+## 0.1.0 - 2026-12-18
 
 First version. It holds the plan and the write that `dita-fix` carried, so that `dita-mcp` can use them instead of a
 second copy: `planLinks` and `planRename` (which references change, and to what), `planEdits`, `applyEdits` and
