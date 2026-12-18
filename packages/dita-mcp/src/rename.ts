@@ -21,6 +21,12 @@ import { exclusive } from './exclusive';
 
 const tools: RefactorTools<Scope> = { crawlProject, rootNote };
 
+/**
+ * Whether `path` is below `root` by how the two are written, without asking the file system. Both come from the one
+ * root of the call, so they share its spelling; a name below a folder that is not there yet has no real path to
+ * compare, and a folder that is there has one, so a root reached through a link (a macOS temporary folder is one)
+ * would not be taken for the same place.
+ */
 function lexicallyInside(root: string, path: string): boolean {
   const rel = relative(root, path);
   return rel !== '' && rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
@@ -133,7 +139,7 @@ export async function renamePreview(args: RenameArgs, config: Config | undefined
     if (oldPath === newPath) warnings.push(`${reportPath(scope.root, oldPath)} is renamed to itself: nothing to change`);
     else if (!existsSync(oldPath)) warnings.push(`${reportPath(scope.root, oldPath)} does not exist; the preview assumes it will`);
     else {
-      if (isFolder(oldPath) && !isCaseOnlyRename(oldPath, newPath) && isPathInside(oldPath, newPath)) {
+      if (isFolder(oldPath) && !isCaseOnlyRename(oldPath, newPath) && lexicallyInside(oldPath, newPath)) {
         warnings.push(`${reportPath(scope.root, newPath)} is inside ${reportPath(scope.root, oldPath)}: a folder cannot move into itself`);
       }
       if (existsSync(newPath) && !isCaseOnlyRename(oldPath, newPath)) {
@@ -172,7 +178,7 @@ export async function renamePreview(args: RenameArgs, config: Config | undefined
   let planDigest: string | undefined;
   if (renames.length === 1 && existsSync(renames[0].oldPath)) {
     const [rename] = renames;
-    const into = isFolder(rename.oldPath) && !isCaseOnlyRename(rename.oldPath, rename.newPath) && isPathInside(rename.oldPath, rename.newPath);
+    const into = isFolder(rename.oldPath) && !isCaseOnlyRename(rename.oldPath, rename.newPath) && lexicallyInside(rename.oldPath, rename.newPath);
     if (into || (existsSync(rename.newPath) && !isCaseOnlyRename(rename.oldPath, rename.newPath))) {
       // said above; nothing to confirm
     } else if (!lstatSync(rename.oldPath).isFile() && !isFolder(rename.oldPath)) {
@@ -215,7 +221,7 @@ export async function renameApply(args: RenameApplyArgs, config: Config | undefi
   if (!existsSync(oldPath) || !(lstatSync(oldPath).isFile() || isFolder(oldPath))) {
     throw new Error(`${args.from}: rename_apply accepts an existing file or folder`);
   }
-  if (isFolder(oldPath) && !isCaseOnlyRename(oldPath, newPath) && isPathInside(oldPath, newPath)) {
+  if (isFolder(oldPath) && !isCaseOnlyRename(oldPath, newPath) && lexicallyInside(oldPath, newPath)) {
     throw new Error(`${args.to} is inside ${args.from}: a folder cannot move into itself`);
   }
   if (existsSync(newPath) && !isCaseOnlyRename(oldPath, newPath)) throw new Error(`${args.to} already exists; nothing is overwritten and nothing was written`);

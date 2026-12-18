@@ -28,6 +28,9 @@ All notable changes to `dita-mcp`.
 
 ### Fixed
 
+- A folder moved into itself is recognised when the root is spelled through a link (a temporary folder on macOS is
+  one): `rename_preview` gave it a `planDigest` and `rename_apply` did not refuse it. The two paths are now compared
+  as they are written, not by what the file system resolves them to.
 - `rename_apply` and `links_apply` hold the server's lock from the plan to the write. Before, the lock was taken for the
   crawl and again for the write, so another call could change the project, or the read roots, between the two. The lock
   can now be taken again by the work that holds it (the crawl inside the apply passes through), while a call from

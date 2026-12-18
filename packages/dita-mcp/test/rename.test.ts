@@ -204,6 +204,28 @@ describe('the opt-in rename apply operation', () => {
       }
     });
 
+    it('does not let a root reached through a symbolic link hide a folder moved into itself', async function () {
+      const copy = withChapter();
+      const link = `${copy.dir}-link`;
+      try {
+        try {
+          symlinkSync(copy.dir, link, 'dir');
+        } catch {
+          return this.skip();
+        }
+        // A new name below the folder does not exist yet, so only the folder itself is resolved to its real place.
+        const config = loadConfig(join(link, 'dita-check.json'));
+        const inside = await renamePreview({ renames: [{ from: 'chap', to: 'chap/sub/chap' }] }, config, link);
+        assert.strictEqual(inside.planDigest, undefined);
+        assert.ok(inside.warnings.some((w) => /cannot move into itself/.test(w)));
+        await assert.rejects(renameApply({ from: 'chap', to: 'chap/sub/chap', planDigest: 'a'.repeat(64) }, config, link), /cannot move into itself/);
+        assert.ok(existsSync(join(copy.dir, 'chap', 'one.dita')));
+      } finally {
+        rmSync(link, { force: true });
+        copy.cleanup();
+      }
+    });
+
     it('does not confirm a target that exists, or a folder moved into itself, and says so in the preview', async () => {
       const copy = withChapter();
       try {
