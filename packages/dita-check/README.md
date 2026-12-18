@@ -109,6 +109,11 @@ docs/old/stale.dita:1: warning: File is not reached from the maps that were chec
 leaves out files, and folders with everything under them, that are meant to stay out of every map; the paths are
 relative to the config file.
 
+A folder under the root that cannot be read (a permission error, say) does not stop the search: the files in the other
+folders are still reported, and the folder is a warning of its own, category `orphan-scan-incomplete`, so that a short
+list is not taken for the whole one. The summary then says the search was partial. A folder under an ignored path is
+not reported. When the root itself cannot be read there is no search, and the run fails with exit code 2.
+
 - A file counts as reached when a map lists it, a reached file links to it or a key definition names it, whether or
   not it is in the build: a topic that a DITAVAL leaves out of one map is not an orphan.
 - Only `.dita` files are searched. Folders whose name starts with a dot, `node_modules` and symbolic links are skipped.

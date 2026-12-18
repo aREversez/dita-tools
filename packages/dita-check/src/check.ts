@@ -19,10 +19,10 @@ import { nodePlatform } from '@dita-viewer/core/node';
 import { asOnDisk, enforceRoots, exactCase, findRoot, readCrawlFilter, reportPath } from 'dita-project';
 import type { Severity } from './exitCodes';
 import { byCode } from './order';
-import { findOrphans, ORPHAN_CATEGORY, type OrphanOptions } from './orphans';
+import { findOrphans, ORPHAN_CATEGORY, ORPHAN_SCAN_CATEGORY, type OrphanOptions } from './orphans';
 
 /** What a finding is about: a category of core's checks, or one that dita-check adds. */
-export type FindingCategory = IssueCategory | typeof ORPHAN_CATEGORY;
+export type FindingCategory = IssueCategory | typeof ORPHAN_CATEGORY | typeof ORPHAN_SCAN_CATEGORY;
 
 export interface Finding {
   /** Relative to the root, with "/". */
@@ -66,6 +66,8 @@ export interface Scope {
   /** The switches the checks ran with. */
   checks: CompletenessOptions;
   orphans: boolean;
+  /** With `orphans`: how many folders could not be read, so that the search for topics no map reaches is partial. Absent when none. */
+  orphansSkipped?: number;
   /** True when a DITAVAL filtered one of the runs. */
   filtered: boolean;
 }
@@ -215,10 +217,12 @@ export async function checkMaps(
     }
     const findings = [...found.values()].sort((a, b) => byCode(a.file, b.file) || a.line - b.line || byCode(a.category, b.category) || byCode(a.message, b.message));
     const maps = [...new Set(wanted.map((w) => reportPath(root, w.map)))];
+    const orphansSkipped = findings.filter((f) => f.category === ORPHAN_SCAN_CATEGORY).length;
     const scope: Scope = {
       files: read.size,
       checks: completenessOptions(options.checks, []),
       orphans: options.orphans !== undefined,
+      ...(orphansSkipped > 0 ? { orphansSkipped } : {}),
       filtered: filters.size > 0,
     };
     return { root, maps, findings, refused: boundary.refused().map((p) => reportPath(root, p)), ...(rootGuessed ? { rootGuessed } : {}), scope };
