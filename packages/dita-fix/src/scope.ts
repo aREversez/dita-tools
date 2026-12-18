@@ -5,8 +5,9 @@
 import { existsSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { isPathInside } from '@dita-viewer/core';
+import { nodePlatform } from '@dita-viewer/core/node';
 import type { Config, MapEntry } from './config';
-import { findRoot } from 'dita-project';
+import { findRoot, samePath } from 'dita-project';
 
 export interface ScopeArgs {
   /** What may be read and written; relative to the working folder. Default: the config's root, or the repository of the first map. */
@@ -57,7 +58,11 @@ const file = (path: string, given: string): void => {
   if (!statSync(path).isFile()) throw new Error(`${given}: not a file`);
 };
 
-export function resolveScope(args: ScopeArgs, config: Config | undefined, cwd: string): Scope {
+/**
+ * `caseSensitive` is whether the file system tells `A.ditamap` from `a.ditamap`; it decides whether a map named on the
+ * command line is the one the config lists. Default: the file system this runs on.
+ */
+export function resolveScope(args: ScopeArgs, config: Config | undefined, cwd: string, caseSensitive: boolean = nodePlatform.path.caseSensitive): Scope {
   let root = args.root !== undefined ? resolve(cwd, args.root) : config?.root;
   if (root !== undefined) {
     if (!existsSync(root)) throw new Error(`${root}: no such folder`);
@@ -71,7 +76,7 @@ export function resolveScope(args: ScopeArgs, config: Config | undefined, cwd: s
     args.maps !== undefined && args.maps.length > 0
       ? args.maps.map((map): MapEntry => {
           const abs = resolve(cwd, map);
-          const known = configured.find((c) => c.map === abs);
+          const known = configured.find((c) => samePath(c.map, abs, caseSensitive));
           return known?.ditaval === undefined ? { map: abs } : { map: abs, ditaval: known.ditaval };
         })
       : configured.map((entry) => ({ ...entry }));
