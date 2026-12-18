@@ -1,6 +1,6 @@
 {
   "name": "dita-fix",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Repairs a DITA project: points broken references at the file that exists, and renames or moves a file or folder with every reference to it. Shows what it would change unless told to write.",
   "keywords": [
     "dita",
