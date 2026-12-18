@@ -12,6 +12,11 @@ describe('the arguments of the server', () => {
     assert.strictEqual(args.config, 'ci/dita-check.json');
   });
 
+  it('requires explicit opt-in for write tools', () => {
+    assert.strictEqual(parseArgs([]).allowWrite, false);
+    assert.strictEqual(parseArgs(['--allow-write']).allowWrite, true);
+  });
+
   it('takes everything after -- as a map, even what looks like an option', () => {
     assert.deepStrictEqual(parseArgs(['--', '--odd.ditamap']).maps, ['--odd.ditamap']);
   });

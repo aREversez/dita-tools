@@ -2,7 +2,7 @@
 // reaches, inside a read root, reported as plain findings with root-relative paths.
 
 import { existsSync, statSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import {
   analysisHostFromFileSystem,
   CHECK_IDS,
@@ -16,14 +16,10 @@ import {
   type IssueCategory,
 } from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
-import { readCrawlFilter } from './ditaval';
-import { asOnDisk, exactCase } from './exactCase';
+import { asOnDisk, enforceRoots, exactCase, findRoot, readCrawlFilter, reportPath } from 'dita-project';
 import type { Severity } from './exitCodes';
 import { byCode } from './order';
 import { findOrphans, ORPHAN_CATEGORY, type OrphanOptions } from './orphans';
-import { reportPath } from './paths';
-import { enforceRoots } from './readBoundary';
-import { findRoot } from './root';
 
 /** What a finding is about: a category of core's checks, or one that dita-check adds. */
 export type FindingCategory = IssueCategory | typeof ORPHAN_CATEGORY;
@@ -55,6 +51,11 @@ export interface CheckResult {
   findings: Finding[];
   /** What the analysis tried to read outside the root and was refused, relative to the root. */
   refused: string[];
+  /**
+   * Set (to true) when nothing named the root and there is no repository at it, so it is only the folder of the
+   * map, which may be narrower than the project. Absent otherwise.
+   */
+  rootGuessed?: boolean;
   /** What the run looked at, so that a report can say it; `--json` does not carry it. */
   scope?: Scope;
 }
@@ -147,6 +148,7 @@ export async function checkMaps(
   }
 
   let root: string;
+  let rootGuessed = false;
   if (options.root !== undefined) {
     root = resolve(options.root);
     if (!existsSync(root)) throw new Error(`${options.root}: no such folder`);
@@ -155,6 +157,7 @@ export async function checkMaps(
     const roots = [...new Set(wanted.map((w) => findRoot(w.map)))];
     if (roots.length > 1) throw new Error(`the maps are in different repositories (${roots.join(', ')}); name the root with --root`);
     root = roots[0];
+    rootGuessed = !existsSync(join(root, '.git'));
   }
   for (const w of wanted) {
     if (!isPathInside(root, w.map)) throw new Error(`${w.given} is outside the root ${root}`);
@@ -218,7 +221,7 @@ export async function checkMaps(
       orphans: options.orphans !== undefined,
       filtered: filters.size > 0,
     };
-    return { root, maps, findings, refused: boundary.refused().map((p) => reportPath(root, p)), scope };
+    return { root, maps, findings, refused: boundary.refused().map((p) => reportPath(root, p)), ...(rootGuessed ? { rootGuessed } : {}), scope };
   } finally {
     setReadRoots(undefined);
   }

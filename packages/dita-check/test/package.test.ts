@@ -49,17 +49,24 @@ describe('package.json', () => {
     assert.deepStrictEqual(pkg.exports, { './package.json': './package.json' });
   });
 
-  it('ships the build and the changelog, without source maps that point at source it does not ship', () => {
-    assert.deepStrictEqual(pkg.files, ['dist', 'CHANGELOG.md', '!dist/**/*.map']);
+  it('ships the build and the changelog, without source maps that point at source it does not ship, and without the build info of tsc -b', () => {
+    assert.deepStrictEqual(pkg.files, ['dist', 'CHANGELOG.md', '!dist/**/*.map', '!dist/**/*.tsbuildinfo']);
   });
 
   it('builds before it is published, so a publish from a clean checkout has something to ship', () => {
     assert.strictEqual(pkg.scripts.prepublishOnly, 'npm run build');
   });
 
-  it('has one dependency, @dita-viewer/core, at an exact version', () => {
-    assert.deepStrictEqual(Object.keys(pkg.dependencies), ['@dita-viewer/core']);
-    assert.match(pkg.dependencies['@dita-viewer/core'], /^\d+\.\d+\.\d+$/, 'a range would let a new core change what is reported without a release of dita-check');
+  it('has two dependencies, @dita-viewer/core and dita-project, at exact versions', () => {
+    assert.deepStrictEqual(Object.keys(pkg.dependencies).sort(), ['@dita-viewer/core', 'dita-project']);
+    for (const [name, version] of Object.entries(pkg.dependencies)) {
+      assert.match(version, /^\d+\.\d+\.\d+$/, `a range for ${name} would let it change what is reported without a release of dita-check`);
+    }
+  });
+
+  it('asks for the dita-project that is in this repository, so the tool is tested against what it will ship with', () => {
+    const shared = JSON.parse(readFileSync(join(repoDir, 'packages', 'dita-project', 'package.json'), 'utf8')) as Manifest;
+    assert.strictEqual(pkg.dependencies['dita-project'], shared.version);
   });
 
   it('asks for the Node that the workspace asks for', () => {

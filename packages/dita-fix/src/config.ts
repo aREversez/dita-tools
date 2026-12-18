@@ -29,6 +29,10 @@ export interface Config {
   /** Absolute. */
   root?: string;
   maps?: MapEntry[];
+  /** Absolute. Not used by dita-fix; kept so that a rename can say when it moves a file the config names. */
+  baseline?: string;
+  /** Absolute. As above. */
+  orphansIgnore?: string[];
 }
 
 const TOP_LEVEL_KEYS = ['root', 'failOn', 'baseline', 'maps', 'checks', 'orphans'];
@@ -88,6 +92,7 @@ export function parseConfig(text: string, file: string): Config {
   if (data.baseline !== undefined && (typeof data.baseline !== 'string' || data.baseline === '')) {
     fail('baseline must be a path, as a string');
   }
+  if (data.baseline !== undefined) config.baseline = path(data.baseline, 'baseline');
   if (data.checks !== undefined) {
     if (!isObject(data.checks)) fail('checks must be an object');
     for (const [name, value] of Object.entries(data.checks as Record<string, unknown>)) {
@@ -113,6 +118,7 @@ export function parseConfig(text: string, file: string): Config {
     if (ignore !== undefined && (!Array.isArray(ignore) || ignore.some((p) => typeof p !== 'string' || p === ''))) {
       fail('orphans.ignore must be a list of paths');
     }
+    if (Array.isArray(ignore)) config.orphansIgnore = (ignore as string[]).map((p, i) => path(p, `orphans.ignore[${i}]`));
   }
 
   if (data.maps !== undefined) {

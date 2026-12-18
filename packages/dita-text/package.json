@@ -1,0 +1,53 @@
+{
+  "name": "dita-text",
+  "version": "0.1.0",
+  "description": "Prints the text of a DITA project as JSON Lines, one record per block of text with its file, line, element and language, with conrefs and keys filled in and each reused text reported once, where it is written.",
+  "keywords": [
+    "dita",
+    "text-extraction",
+    "terminology",
+    "localization",
+    "translation",
+    "documentation",
+    "xml"
+  ],
+  "homepage": "https://github.com/aREversez/dita-tools/tree/main/packages/dita-text#readme",
+  "bugs": {
+    "url": "https://github.com/aREversez/dita-tools/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aREversez/dita-tools.git",
+    "directory": "packages/dita-text"
+  },
+  "license": "MIT",
+  "author": "aREversez",
+  "bin": {
+    "dita-text": "./dist/cli.js"
+  },
+  "exports": {
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md",
+    "!dist/**/*.map",
+    "!dist/**/*.tsbuildinfo"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "test": "npm run build && tsc -p tsconfig.test.json && mocha --config .mocharc.json",
+    "prepublishOnly": "npm run build",
+    "check:pack": "node scripts/check-pack.cjs"
+  },
+  "dependencies": {
+    "@dita-viewer/core": "1.5.0",
+    "dita-project": "0.1.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

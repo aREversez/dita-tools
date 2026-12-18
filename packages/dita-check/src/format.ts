@@ -41,6 +41,12 @@ export function summaryLines(result: CheckResult, baseline?: BaselineSummary): s
   if (result.refused.length > 0) {
     lines.push(`note: ${result.refused.length} file${result.refused.length === 1 ? '' : 's'} outside the root ${result.refused.length === 1 ? 'was' : 'were'} not read:`);
     for (const f of result.refused) lines.push(`  ${f}`);
+    if (result.rootGuessed === true) {
+      lines.push(
+        'note: no repository was found above the map and no root was named, so the root is the folder of the map; ' +
+          'a reference that leaves it is reported as missing. Pass --root with the folder of the whole project',
+      );
+    }
   }
   return lines;
 }
@@ -84,9 +90,9 @@ export function scopeLines(result: CheckResult): string[] {
   ];
 }
 
-/** The findings as text, then the summary. */
-export function formatText(result: CheckResult, baseline?: BaselineSummary): string[] {
-  return [...findingLines(result), ...summaryLines(result, baseline), ...scopeLines(result)];
+/** The findings as text, then the summary, then `repair` (the hint of repair.ts) when there is one. */
+export function formatText(result: CheckResult, baseline?: BaselineSummary, repair: readonly string[] = []): string[] {
+  return [...findingLines(result), ...summaryLines(result, baseline), ...repair, ...scopeLines(result)];
 }
 
 /**

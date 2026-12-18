@@ -1,0 +1,11 @@
+// What dita-check, dita-fix, dita-mcp and dita-text share to load a DITA project. Each tool keeps what is its own
+// (the configuration it reads, the crawl it runs, the scope it builds from them); everything below is the same rule
+// in all of them.
+
+export { findRoot } from './root';
+export { enforceRoots, type Boundary } from './readBoundary';
+export { readCrawlFilter } from './ditaval';
+export { insideRoot, reportPath, samePath } from './paths';
+export { asOnDisk, exactCase, exactExists, spellingOnDisk } from './exactCase';
+export { rootNote, type GuessableScope } from './rootNote';
+export { fitRoot, type FitRootTools, type FittableScope, type ScopeArgs } from './fitRoot';

@@ -2,6 +2,54 @@
 
 All notable changes to `dita-mcp`.
 
+## 0.2.0 - 2026-12-18
+
+### Added
+
+- `rename_apply` accepts a folder. The `planDigest` of `rename_preview` then covers every entry of the folder (the
+  hash of each file, and each subfolder), so a file added, removed or changed after the preview is refused. The files
+  a folder carries along are read for references of their own, relative to where they are, in the preview and in the
+  apply. A folder that holds a symbolic link, or has more than 20000 entries, gets no `planDigest` and the warning says
+  why; a target that already exists, or a folder moved into itself, is a warning with no digest in the preview and a
+  refusal in the apply.
+- `links_preview`, a read-only tool: the repair of references to missing files that `dita-fix links` would write, with
+  what is left for a person to decide and the edits. With `--allow-write`, `links_apply` writes it, and only when its
+  complete plan, and the text of every file it changes, still match the `planDigest` of the preview; the edits are
+  always the server's own.
+- An opt-in `--allow-write` mode exposes `rename_apply` for a single file. It re-plans on the server and requires the SHA-256 `planDigest` from `rename_preview` to match before applying through `dita-refactor`.
+- The README says under "What it does not do" that one project is analysed per process at a time, because the read
+  roots of core are process-wide.
+- A tool answer says in `warnings` when the root was guessed from the map (no root named, no repository at it) and
+  files the maps name lay outside it and were not read, with the first three of them. An agent that reads it can
+  call again with `root` set to the folder of the whole project. Before, no tool said why a topic was
+  missing: `check` and `unreferenced` listed the refused files without a reason, and the others said nothing.
+  `warnings` is a new optional field of the answers of `check`, `where_used`, `refs_of`, `map_outline`, `key_lookup`
+  and `list_keys` (`unreferenced` and `rename_preview` had it already); it is absent when there is nothing to say.
+
+### Fixed
+
+- A folder moved into itself is recognised when the root is spelled through a link (a temporary folder on macOS is
+  one): `rename_preview` gave it a `planDigest` and `rename_apply` did not refuse it. The two paths are now compared
+  as they are written, not by what the file system resolves them to.
+- `rename_apply` and `links_apply` hold the server's lock from the plan to the write. Before, the lock was taken for the
+  crawl and again for the write, so another call could change the project, or the read roots, between the two. The lock
+  can now be taken again by the work that holds it (the crawl inside the apply passes through), while a call from
+  outside, or one that outlives the work it was started in, still waits its turn.
+- A root that `fitRoot` widened over the files beside the map is still a guess, so the warning comes when a file
+  lies beyond even that (a moved topic's old place, which the growth cannot reach because the file is not there).
+- `rename_preview` of a file reached through a link that leads out of the root no longer fails: it previews the edits,
+  leaves out `planDigest` and says why in `warnings`. `rename_apply` still refuses such a file.
+
+### Changed
+
+- Project loading (the root, the read boundary, DITAVAL, paths and file-name case) comes from the new package
+  `dita-project`, which `dita-mcp` shares with the other tools, in place of a copy kept in step by hand. What it does
+  and what it reports are as they were.
+- `rename_preview` reads the project and plans its edits with the new package `dita-refactor`, the plan `dita-fix`
+  writes, in place of a second copy of it. What it answers is as it was. One difference remains, on a file system
+  that ignores case (macOS, Windows): a file the crawl was told of under a spelling that is not the one on disk is
+  now skipped silently, as on Linux, instead of being reported as unreadable.
+
 ## 0.1.2 - 2026-12-15
 
 ### Changed

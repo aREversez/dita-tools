@@ -1,8 +1,8 @@
 // The check behind the `check` tool: the completeness checks of @dita-viewer/core on a map and everything it
 // reaches, inside a read root, reported as plain findings with root-relative paths.
 //
-// Same code as packages/dita-check/src/check.ts, with the report of a run turned into a page here; see root.ts on
-// why the shared parts are copied.
+// Same code as packages/dita-check/src/check.ts, with the report of a run turned into a page here; what both need
+// to load a project (root, read boundary, DITAVAL, paths, file-name case) is in dita-project.
 
 import { existsSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -21,15 +21,12 @@ import {
 } from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
 import type { Config } from './config';
-import { readCrawlFilter } from './ditaval';
+import { asOnDisk, enforceRoots, exactCase, findRoot, readCrawlFilter, reportPath } from 'dita-project';
 import { exclusive } from './exclusive';
 import { byCode } from './order';
 import { pageOf, type Page } from './paging';
-import { reportPath } from './paths';
 import { resolveScope, type ScopeArgs } from './project';
-import { asOnDisk, exactCase } from './exactCase';
-import { enforceRoots } from './readBoundary';
-import { findRoot } from './root';
+import { rootNote } from './rootNote';
 
 type Severity = Issue['severity'];
 
@@ -216,6 +213,11 @@ export interface CheckToolResult {
   findings: Page<Finding>;
   /** What the analysis tried to read outside the root and was refused, relative to the root. */
   refused: string[];
+  /**
+   * Why this answer may be incomplete: a root guessed from the map kept the crawl from files the project names.
+   * Absent when there is nothing to say.
+   */
+  warnings?: string[];
 }
 
 /** The `check` tool: the project's maps, checked with the switches of its dita-check.json, filtered and paged. */
@@ -233,5 +235,9 @@ export async function checkProject(args: CheckToolArgs, config: Config | undefin
       (args.category === undefined || f.category === args.category) &&
       (prefix === undefined || prefix === '' || f.file === prefix || f.file.startsWith(`${prefix}/`)),
   );
-  return { root: result.root, maps: result.maps, findings: pageOf(kept, args.offset, args.limit), refused: result.refused };
+  const out: CheckToolResult = { root: result.root, maps: result.maps, findings: pageOf(kept, args.offset, args.limit), refused: result.refused };
+  // `refused` is relative to the root, and the note names files from their absolute paths.
+  const warnings = rootNote(scope, result.refused.map((p) => resolve(scope.root, p)));
+  if (warnings.length > 0) out.warnings = warnings;
+  return out;
 }

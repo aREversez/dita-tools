@@ -1,6 +1,6 @@
 import * as assert from 'node:assert';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parse } from 'yaml';
@@ -94,7 +94,7 @@ describe('the release workflow', () => {
 
     let tmp: string;
     beforeEach(() => {
-      tmp = mkdtempSync(join(tmpdir(), 'dita-fix-'));
+      tmp = realpathSync(mkdtempSync(join(tmpdir(), 'dita-fix-')));
       writeFileSync(join(tmp, 'package.json'), '{ "name": "dita-fix", "version": "0.1.0" }');
       // `npm view` succeeds when the stand-in says the version is on the registry; every call is recorded.
       writeFileSync(join(tmp, 'npm'), '#!/usr/bin/env bash\necho "$*" >> "$CALLS"\nif [ "$1" = view ]; then exit "${ON_REGISTRY:-1}"; fi\nexit 0\n');

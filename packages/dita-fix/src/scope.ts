@@ -3,10 +3,10 @@
 // in, or the map's own folder.
 
 import { existsSync, statSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { isPathInside } from '@dita-viewer/core';
 import type { Config, MapEntry } from './config';
-import { findRoot } from './root';
+import { findRoot } from 'dita-project';
 
 export interface ScopeArgs {
   /** What may be read and written; relative to the working folder. Default: the config's root, or the repository of the first map. */
@@ -15,6 +15,15 @@ export interface ScopeArgs {
   maps?: string[];
   /** A DITAVAL applied to every map of this run; relative to the working folder. Default: the config's, map by map. */
   ditaval?: string;
+  /** The root is one `fitRoot` worked out, not one the caller named: it is still only a guess. Default: false. */
+  rootGuessed?: boolean;
+}
+
+/** A path the config file names, and the key it is under. */
+export interface ConfigPath {
+  key: string;
+  /** Absolute. */
+  path: string;
 }
 
 export interface Scope {
@@ -22,6 +31,24 @@ export interface Scope {
   root: string;
   /** Absolute paths. */
   entries: MapEntry[];
+  /**
+   * True when nothing named the root and there is no repository at it, so it is only the folder of the first map.
+   * Such a root is often too narrow (maps/ beside topics/), and a tool says so when it had to leave files out.
+   */
+  rootGuessed: boolean;
+  /** The config file the run read, and every path in it, whether or not this tool uses it. */
+  config?: { file: string; paths: ConfigPath[] };
+}
+
+function configPaths(config: Config): ConfigPath[] {
+  const paths: ConfigPath[] = [];
+  config.maps?.forEach((m, i) => {
+    paths.push({ key: `maps[${i}]`, path: m.map });
+    if (m.ditaval !== undefined) paths.push({ key: `maps[${i}].ditaval`, path: m.ditaval });
+  });
+  if (config.baseline !== undefined) paths.push({ key: 'baseline', path: config.baseline });
+  config.orphansIgnore?.forEach((p, i) => paths.push({ key: `orphans.ignore[${i}]`, path: p }));
+  return paths;
 }
 
 const file = (path: string, given: string): void => {
@@ -51,7 +78,9 @@ export function resolveScope(args: ScopeArgs, config: Config | undefined, cwd: s
   if (entries.length === 0) {
     throw new Error('no map: name the .ditamap or .bookmap to start from with --map, or list the maps in dita-check.json');
   }
+  const named = root !== undefined;
   if (root === undefined) root = findRoot(entries[0].map);
+  const rootGuessed = args.rootGuessed === true || (!named && !existsSync(join(root, '.git')));
 
   if (args.ditaval !== undefined) {
     const ditaval = resolve(cwd, args.ditaval);
@@ -66,5 +95,5 @@ export function resolveScope(args: ScopeArgs, config: Config | undefined, cwd: s
       if (!isPathInside(root, entry.ditaval)) throw new Error(`${entry.ditaval} is outside the root ${root}`);
     }
   }
-  return { root, entries };
+  return config === undefined ? { root, entries, rootGuessed } : { root, entries, rootGuessed, config: { file: config.file, paths: configPaths(config) } };
 }

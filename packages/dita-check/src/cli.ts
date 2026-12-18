@@ -13,6 +13,7 @@ import { EXIT_FAILURE, exitCodeFor } from './exitCodes';
 import { formatJson, formatText } from './format';
 import { formatGithub, formatGitlab } from './report';
 import { plan } from './plan';
+import { repairLines } from './repair';
 
 const USAGE = `usage: dita-check [<map>...] [options]
 
@@ -72,14 +73,15 @@ async function main(argv: string[]): Promise<number> {
   // GitHub and GitLab read paths relative to the folder of the project, which their runners say in a variable.
   const github = { base: process.env.GITHUB_WORKSPACE ?? process.cwd() };
   const gitlab = { base: process.env.CI_PROJECT_DIR ?? process.cwd() };
+  const repair = repairLines(reported, args);
   const machine = args.format === 'json' ? formatJson(reported, summary) : args.format === 'gitlab' ? formatGitlab(reported, gitlab) : undefined;
   if (args.output !== undefined && machine !== undefined) {
     // The file is written whether or not the build passes: an empty report is what clears issues that were fixed.
     writeFileSync(resolve(args.output), `${machine}\n`);
-    for (const line of formatText(reported, summary)) console.log(line);
+    for (const line of formatText(reported, summary, repair)) console.log(line);
   } else if (machine !== undefined) console.log(machine);
   else if (args.format === 'github') for (const line of formatGithub(reported, github, summary)) console.log(line);
-  else for (const line of formatText(reported, summary)) console.log(line);
+  else for (const line of formatText(reported, summary, repair)) console.log(line);
   return exitCodeFor(reported.findings, run.failOn);
 }
 

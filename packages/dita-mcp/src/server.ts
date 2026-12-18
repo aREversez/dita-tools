@@ -10,20 +10,20 @@ import { isAbsolute } from 'node:path';
 import { confine, readCeiling } from './ceiling';
 import { checkProject } from './check';
 import type { Config } from './config';
-import { spellingOnDisk } from './exactCase';
+import { samePath, spellingOnDisk } from 'dita-project';
 import { keyLookup, listKeys } from './keys';
+import { linksApply, linksPreview } from './links';
 import { mapOutline } from './mapOutline';
 import { DEFAULT_LIMIT, MAX_LIMIT } from './paging';
-import { samePath } from './paths';
 import { refsOf } from './refsOf';
-import { renamePreview } from './rename';
+import { renameApply as applyRename, renamePreview } from './rename';
 import { findUnreferenced } from './unreferenced';
 import { fitRoot } from './fitRoot';
 import { whereUsed } from './whereUsed';
 import type { ScopeArgs } from './project';
 import { foldersOfRoots, NO_ROOTS_CAPABILITY, placeInBases, rootsFailed } from './workspace';
 
-export const TOOL_NAMES = ['check', 'where_used', 'refs_of', 'unreferenced', 'map_outline', 'key_lookup', 'list_keys', 'rename_preview'] as const;
+export const TOOL_NAMES = ['check', 'where_used', 'refs_of', 'unreferenced', 'map_outline', 'key_lookup', 'list_keys', 'rename_preview', 'links_preview'] as const;
 
 export interface ServerOptions {
   /** Where the server was started; a path in a call that is not absolute is read from here. */
@@ -32,6 +32,8 @@ export interface ServerOptions {
   /** Absolute paths from the command line, used when a call names none. */
   defaults: { root?: string; maps: string[] };
   version: string;
+  /** Enables the explicitly requested, confirmation-based rename_apply tool. */
+  allowWrite?: boolean;
 }
 
 const rootArg = z
@@ -135,7 +137,7 @@ export function createServer(options: ServerOptions): McpServer {
       ditaval: args.ditaval,
     });
     const fitted = confine(await fitRoot(asked, options.config, options.cwd), options.config, options.cwd, ceiling);
-    return { root: fitted.root, map: fitted.maps?.[0], ditaval: fitted.ditaval };
+    return { root: fitted.root, map: fitted.maps?.[0], ditaval: fitted.ditaval, rootGuessed: fitted.rootGuessed };
   };
 
   server.registerTool(
@@ -300,6 +302,67 @@ export function createServer(options: ServerOptions): McpServer {
     },
     (args) => call(async () => renamePreview({ ...(await scopeOf(args)), renames: args.renames, offset: args.offset, limit: args.limit }, options.config, options.cwd)),
   );
+
+  server.registerTool(
+    'links_preview',
+    {
+      title: 'Preview the repair of broken links',
+      description:
+        'Preview how references to files that are not there could be repaired: each is pointed at the file of that name that exists, when there is exactly one (or one that differs in case only, with acceptCase). What exists in several places, or nowhere, is listed with its candidates and never guessed at. Returns the repairs, what is left for a person, and the edits with file, line and column. Nothing is written. offset and limit page each list. Read-only.',
+      inputSchema: {
+        acceptCase: z.boolean().optional().describe('Also repair a reference whose file differs from it in the case of its name only.'),
+        root: rootArg,
+        maps: mapsArg,
+        ditaval: ditavalArg,
+        offset: offsetArg,
+        limit: limitArg,
+      },
+      annotations: readOnly,
+    },
+    (args) => call(async () => linksPreview({ ...(await scopeOf(args)), acceptCase: args.acceptCase, offset: args.offset, limit: args.limit }, options.config, options.cwd)),
+  );
+
+  if (options.allowWrite) {
+    server.registerTool(
+      'rename_apply',
+      {
+        title: 'Apply a confirmed file or folder rename',
+        description:
+          'Rebuild the rename plan of one file or folder on the server and compare its SHA-256 digest with the digest returned by rename_preview. If any source text, anything in a renamed folder, the rename target or a computed edit changed, refuse without writing. A folder holding a symbolic link, or a target that exists, is not confirmed. Requires starting the server with --allow-write.',
+        inputSchema: {
+          from: z.string().min(1).describe('The existing file or folder, relative to the project root.'),
+          to: z.string().min(1).describe('The new path, relative to the project root; it must not exist yet.'),
+          planDigest: z.string().regex(/^[a-f0-9]{64}$/).describe('The planDigest returned by rename_preview for this exact rename.'),
+          root: rootArg,
+          maps: mapsArg,
+          ditaval: ditavalArg,
+        },
+        annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+      },
+      (args) =>
+        call(async () =>
+          applyRename({ ...(await scopeOf(args)), from: args.from, to: args.to, planDigest: args.planDigest }, options.config, options.cwd),
+        ),
+    );
+
+    server.registerTool(
+      'links_apply',
+      {
+        title: 'Apply a confirmed repair of broken links',
+        description:
+          'Plan the repair of broken links again on the server and compare the SHA-256 digest of the complete plan, and of the text of every file it changes, with the digest returned by links_preview. If any file or any edit differs, refuse without writing. Use the same acceptCase as the preview. Requires starting the server with --allow-write.',
+        inputSchema: {
+          planDigest: z.string().regex(/^[a-f0-9]{64}$/).describe('The planDigest returned by links_preview.'),
+          acceptCase: z.boolean().optional().describe('As it was in the preview.'),
+          root: rootArg,
+          maps: mapsArg,
+          ditaval: ditavalArg,
+        },
+        annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+      },
+      (args) => call(async () => linksApply({ ...(await scopeOf(args)), acceptCase: args.acceptCase, planDigest: args.planDigest }, options.config, options.cwd)),
+    );
+  }
 
   return server;
 }

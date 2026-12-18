@@ -1,0 +1,97 @@
+// Rename or move a file or a folder, and rewrite every reference to it so the project stays valid.
+//
+// The references are found in the files the maps reach, plus every file of a renamed folder (its own relative
+// links change when it moves, even when no map reaches it). A file that no map reaches and that is outside the
+// renamed folder is not searched: a reference there to the renamed file will break. The plan says so.
+//
+// A DITAVAL is not applied. It is a view of the content for one build, and a rename changes the source of every
+// build: a topic that only excluded content reaches must have its references rewritten too, or the build that
+// includes it breaks.
+
+import { existsSync, statSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { isPathInside } from '@dita-viewer/core';
+import { describeEdits, planEdits, type EditLine, type FilePlan, type Rename } from './edits';
+import { isCaseOnlyRename, walkFiles } from './files';
+import { reportPath } from 'dita-project';
+import { loadProject, type RefactorScope, type RefactorTools } from './project';
+
+export interface RenamePlan {
+  /** Absolute. */
+  root: string;
+  /** Relative to the root, with "/". */
+  from: string;
+  to: string;
+  isFolder: boolean;
+  /** The folders above the new path that do not exist yet and will be created. */
+  createsFolders: boolean;
+  filesScanned: number;
+  files: FilePlan[];
+  edits: EditLine[];
+  warnings: string[];
+  /** Absolute paths, for the apply step. */
+  rename: Rename;
+}
+
+/** The paths in the config file that the rename moves. The file is JSON that a person keeps; it is not rewritten here. */
+function configWarnings(scope: RefactorScope, oldPath: string, rel: (path: string) => string): string[] {
+  if (scope.config === undefined) return [];
+  const file = rel(scope.config.file);
+  return scope.config.paths
+    .filter((p) => p.path === oldPath || isPathInside(oldPath, p.path))
+    .map((p) => `${file} names ${rel(p.path)} (${p.key}); it is not changed, so edit it to the new path`);
+}
+
+export async function planRename<Scope extends RefactorScope>(
+  scope: Scope,
+  tools: RefactorTools<Scope>,
+  fromArg: string,
+  toArg: string,
+  cwd: string,
+): Promise<RenamePlan> {
+  const oldPath = resolve(cwd, fromArg);
+  const newPath = resolve(cwd, toArg);
+  const rel = (path: string): string => reportPath(scope.root, path);
+
+  for (const [given, path] of [[fromArg, oldPath], [toArg, newPath]] as const) {
+    if (!isPathInside(scope.root, path)) throw new Error(`${given} is outside the root ${scope.root}`);
+    if (path === scope.root) throw new Error(`${given} is the root itself`);
+  }
+  if (oldPath === newPath) throw new Error(`${fromArg} is renamed to itself: nothing to change`);
+  if (!existsSync(oldPath)) throw new Error(`${fromArg}: no such file or folder`);
+  const isFolder = statSync(oldPath).isDirectory();
+  const same = isCaseOnlyRename(oldPath, newPath);
+  // On a file system that ignores case, a name that differs in case only names the folder itself, not one inside it.
+  if (isFolder && !same && isPathInside(oldPath, newPath)) throw new Error(`${toArg} is inside ${fromArg}: a folder cannot move into itself`);
+  if (existsSync(newPath) && !same) throw new Error(`${toArg}: already exists; nothing is overwritten`);
+  // The folders above the new path are created for the move, so the nearest one that exists must be a folder to
+  // create them in; a file there would block the move after the references were rewritten.
+  let anchor = dirname(newPath);
+  while (!existsSync(anchor)) anchor = dirname(anchor);
+  if (!statSync(anchor).isDirectory()) throw new Error(`${toArg}: the folders above it cannot be created: ${rel(anchor)} is a file`);
+
+  // The files that move with the rename hold references of their own that are relative to where they are.
+  const moving = isFolder ? walkFiles(oldPath).paths : [oldPath];
+  const filtered = scope.entries.some((e) => e.ditaval !== undefined);
+  const project = await loadProject({ ...scope, entries: scope.entries.map((e) => ({ map: e.map })) }, tools, moving);
+  const rename: Rename = { oldPath, newPath };
+  const files = planEdits(project.texts, [rename]);
+
+  return {
+    root: scope.root,
+    from: rel(oldPath),
+    to: rel(newPath),
+    isFolder,
+    createsFolders: !existsSync(dirname(newPath)),
+    filesScanned: project.texts.size,
+    files,
+    edits: describeEdits(scope.root, files),
+    warnings: [
+      ...project.warnings,
+      ...(filtered ? ['the DITAVAL was not applied: a rename changes the source of every build, so references in content it leaves out are rewritten too'] : []),
+      ...configWarnings(scope, oldPath, rel),
+      ...(project.texts.size === 0 ? ['no file of the project was found to hold references'] : []),
+    ],
+    rename,
+  };
+}

@@ -1,10 +1,13 @@
 import * as assert from 'node:assert';
-import { existsSync, writeFileSync } from 'node:fs';
+import fs, { existsSync, writeFileSync, type PathOrFileDescriptor } from 'node:fs';
+import { mock } from 'node:test';
 import { join } from 'node:path';
 import { writePlan } from '../src/apply';
 import { planLinks } from '../src/links';
 import { planRename } from '../src/rename';
-import { map, project, read, scopeOf, topic } from './helpers';
+import { resolveScope } from '../src/scope';
+import { loadConfig } from '../src/config';
+import { MAP_HEAD, map, project, read, scopeOf, topic } from './helpers';
 
 const rename = (dir: string, from: string, to: string): ReturnType<typeof planRename> => planRename(scopeOf(dir), join(dir, from), join(dir, to), dir);
 
@@ -30,7 +33,7 @@ describe('renaming a file', () => {
     const dir = project(files());
     const plan = await rename(dir, 'usage.dita', 'guides/using.dita');
     assert.strictEqual(plan.createsFolders, true);
-    writePlan(plan.files, plan.rename);
+    writePlan(plan.root, plan.files, plan.rename);
     assert.ok(!existsSync(join(dir, 'usage.dita')));
     assert.ok(existsSync(join(dir, 'guides', 'using.dita')));
     assert.ok(read(dir, 'guide.ditamap').includes('href="guides/using.dita"'));
@@ -45,7 +48,7 @@ describe('renaming a file', () => {
       'usage.dita': topic('usage', '<xref href="intro.dita"/>'),
     });
     const plan = await rename(dir, 'usage.dita', 'deeper/usage.dita');
-    writePlan(plan.files, plan.rename);
+    writePlan(plan.root, plan.files, plan.rename);
     assert.ok(read(dir, 'deeper/usage.dita').includes('href="../intro.dita"'));
     assert.strictEqual((await planLinks(scopeOf(dir))).brokenReferences, 0);
   });
@@ -54,7 +57,7 @@ describe('renaming a file', () => {
     const dir = project({ 'guide.ditamap': map('a.dita'), 'a.dita': topic('a') });
     const plan = await rename(dir, 'a.dita', 'sub/b.dita');
     writeFileSync(join(dir, 'sub'), 'a file takes the place of the folder after the plan');
-    assert.throws(() => writePlan(plan.files, plan.rename), /cannot be created/);
+    assert.throws(() => writePlan(plan.root, plan.files, plan.rename), /cannot be created/);
     assert.ok(read(dir, 'guide.ditamap').includes('href="a.dita"'), 'nothing was written');
     assert.ok(existsSync(join(dir, 'a.dita')), 'the file was not moved');
   });
@@ -70,7 +73,7 @@ describe('renaming a folder', () => {
     });
     const plan = await rename(dir, 'topics', 'docs/topics');
     assert.strictEqual(plan.isFolder, true);
-    writePlan(plan.files, plan.rename);
+    writePlan(plan.root, plan.files, plan.rename);
     assert.ok(existsSync(join(dir, 'docs', 'topics', 'a.dita')));
     assert.ok(read(dir, 'guide.ditamap').includes('href="docs/topics/a.dita"'));
     assert.ok(read(dir, 'docs/topics/a.dita').includes('href="../../other.dita"'));
@@ -86,14 +89,14 @@ describe('renaming a folder', () => {
       'other.dita': topic('other'),
     });
     const plan = await rename(dir, 'topics', 'docs/topics');
-    writePlan(plan.files, plan.rename);
+    writePlan(plan.root, plan.files, plan.rename);
     assert.ok(read(dir, 'docs/topics/orphan.dita').includes('href="../../other.dita"'));
   });
 
   it('a name that differs in case only, where the file system ignores case', async () => {
     const dir = project({ 'guide.ditamap': map('topics/a.dita'), 'topics/a.dita': topic('a') });
     const plan = await rename(dir, 'topics', 'Topics');
-    writePlan(plan.files, plan.rename);
+    writePlan(plan.root, plan.files, plan.rename);
     assert.ok(existsSync(join(dir, 'Topics', 'a.dita')));
     assert.ok(read(dir, 'guide.ditamap').includes('href="Topics/a.dita"'));
   });
@@ -131,5 +134,207 @@ describe('what a rename refuses', () => {
   it('a rename to itself', async () => {
     const d = dir();
     await assert.rejects(rename(d, 'a.dita', 'a.dita'), /renamed to itself/);
+  });
+});
+
+describe('renaming under a DITAVAL', () => {
+  it('rewrites the references in content the DITAVAL leaves out: the rename is for every build', async () => {
+    const dir = project({
+      'guide.ditamap': `${MAP_HEAD}<map><title>Guide</title>\n  <topicref href="a.dita"/>\n  <topicref href="b.dita" audience="internal"/>\n</map>\n`,
+      'a.dita': topic('a'),
+      'b.dita': topic('b', '<xref href="a.dita"/>'),
+      'internal.ditaval': '<val><prop action="exclude" att="audience" val="internal"/></val>',
+    });
+    const scope = resolveScope({ root: dir, maps: [join(dir, 'guide.ditamap')], ditaval: join(dir, 'internal.ditaval') }, undefined, dir);
+    const plan = await planRename(scope, join(dir, 'a.dita'), join(dir, 'z.dita'), dir);
+    assert.deepStrictEqual(plan.edits.map((e) => e.file), ['b.dita', 'guide.ditamap']);
+    assert.ok(plan.warnings.some((w) => /DITAVAL was not applied/.test(w)));
+    writePlan(plan.root, plan.files, plan.rename);
+    assert.ok(read(dir, 'b.dita').includes('href="z.dita"'));
+  });
+});
+
+describe('renaming a file that dita-check.json names', () => {
+  const config = { maps: ['guide.ditamap'], baseline: 'baseline.json', orphans: { ignore: ['drafts'] } };
+  const setup = (): string =>
+    project({
+      'dita-check.json': JSON.stringify(config),
+      'baseline.json': '{}',
+      'guide.ditamap': map('a.dita'),
+      'a.dita': topic('a'),
+      'drafts/x.dita': topic('x'),
+    });
+  const withConfig = (dir: string) => resolveScope({ root: dir }, loadConfig(join(dir, 'dita-check.json')), dir);
+
+  it('says which key still names the old path, and does not rewrite the file', async () => {
+    const dir = setup();
+    const plan = await planRename(withConfig(dir), join(dir, 'guide.ditamap'), join(dir, 'manual.ditamap'), dir);
+    assert.deepStrictEqual(plan.warnings, ['dita-check.json names guide.ditamap (maps[0]); it is not changed, so edit it to the new path']);
+    const folder = await planRename(withConfig(dir), join(dir, 'drafts'), join(dir, 'old-drafts'), dir);
+    assert.deepStrictEqual(folder.warnings, ['dita-check.json names drafts (orphans.ignore[0]); it is not changed, so edit it to the new path']);
+    assert.deepStrictEqual((await planRename(withConfig(dir), join(dir, 'a.dita'), join(dir, 'b.dita'), dir)).warnings, []);
+    assert.strictEqual(JSON.parse(read(dir, 'dita-check.json')).maps[0], 'guide.ditamap');
+  });
+});
+
+describe('a write that fails half-way', () => {
+  const setup = (): string =>
+    project({
+      'guide.ditamap': map('a.dita', 'b.dita'),
+      'a.dita': topic('a', '<xref href="b.dita"/>'),
+      'b.dita': topic('b'),
+    });
+
+  afterEach(() => mock.restoreAll());
+
+  it('puts back the files it had written, and says so', async () => {
+    const dir = setup();
+    const before = { map: read(dir, 'guide.ditamap'), a: read(dir, 'a.dita') };
+    const plan = await rename(dir, 'b.dita', 'c.dita');
+    assert.strictEqual(plan.files.length, 2);
+    const real = fs.writeFileSync;
+    const failing = join(dir, 'guide.ditamap');
+    // Writing a.dita works, then the map fails: a.dita must not stay rewritten.
+    mock.method(fs, 'writeFileSync', (path: PathOrFileDescriptor, ...rest: unknown[]) => {
+      if (path === failing && rest[0] !== before.map) throw new Error('disk full');
+      return (real as (...a: unknown[]) => void)(path, ...rest);
+    });
+    assert.throws(() => writePlan(plan.root, plan.files, plan.rename), /guide\.ditamap: cannot be written \(disk full\); the files written before it were put back/);
+    mock.restoreAll();
+    assert.strictEqual(read(dir, 'a.dita'), before.a);
+    assert.strictEqual(read(dir, 'guide.ditamap'), before.map);
+    assert.ok(existsSync(join(dir, 'b.dita')) && !existsSync(join(dir, 'c.dita')));
+  });
+
+  it('puts back every file when the move itself is refused', async () => {
+    const dir = setup();
+    const before = { map: read(dir, 'guide.ditamap'), a: read(dir, 'a.dita') };
+    const plan = await rename(dir, 'b.dita', 'c.dita');
+    mock.method(fs, 'renameSync', () => {
+      throw new Error('EPERM');
+    });
+    assert.throws(() => writePlan(plan.root, plan.files, plan.rename), /cannot be moved \(EPERM\); the files written before it were put back/);
+    mock.restoreAll();
+    assert.strictEqual(read(dir, 'a.dita'), before.a);
+    assert.strictEqual(read(dir, 'guide.ditamap'), before.map);
+  });
+
+  it('does not call a file it could not write one it could not put back', async () => {
+    const dir = setup();
+    const plan = await rename(dir, 'b.dita', 'c.dita');
+    assert.strictEqual(plan.files.length, 2);
+    const before = new Map(plan.files.map((file) => [file.path, fs.readFileSync(file.path, 'utf8')]));
+    const real = fs.writeFileSync;
+    const failing = plan.files[1].path;
+    // A locked file: the write is refused before anything of it changes, and a second attempt would be refused too.
+    mock.method(fs, 'writeFileSync', (path: PathOrFileDescriptor, ...rest: unknown[]) => {
+      if (path === failing) throw new Error('EPERM: operation not permitted');
+      return (real as (...a: unknown[]) => void)(path, ...rest);
+    });
+    assert.throws(
+      () => writePlan(plan.root, plan.files, plan.rename),
+      /cannot be written \(EPERM: operation not permitted\); the files written before it were put back$/,
+      'the file that was never written is not reported as one that could not be put back',
+    );
+    mock.restoreAll();
+    for (const [path, text] of before) assert.strictEqual(fs.readFileSync(path, 'utf8'), text);
+  });
+
+  it('names a file it wrote and could not put back', async () => {
+    const dir = setup();
+    const plan = await rename(dir, 'b.dita', 'c.dita');
+    assert.strictEqual(plan.files.length, 2);
+    const before = new Map(plan.files.map((file) => [file.path, fs.readFileSync(file.path, 'utf8')]));
+    const real = fs.writeFileSync;
+    const first = plan.files[0].path;
+    const failing = plan.files[1].path;
+    // The first file is rewritten, the second fails, and putting the first one back fails too.
+    mock.method(fs, 'writeFileSync', (path: PathOrFileDescriptor, ...rest: unknown[]) => {
+      if (path === failing) throw new Error('disk full');
+      if (path === first && rest[0] === before.get(first)) throw new Error('EPERM');
+      return (real as (...a: unknown[]) => void)(path, ...rest);
+    });
+    assert.throws(
+      () => writePlan(plan.root, plan.files, plan.rename),
+      (err: unknown) => err instanceof Error && err.message.endsWith(`; these could not be put back: ${first}`),
+      'the file that could not be put back is named',
+    );
+    mock.restoreAll();
+  });
+
+  describe('into folders it had to make', () => {
+    const failOnMap = (dir: string, before: string, beforeWrite?: () => void): void => {
+      const real = fs.writeFileSync;
+      const failing = join(dir, 'guide.ditamap');
+      mock.method(fs, 'writeFileSync', (path: PathOrFileDescriptor, ...rest: unknown[]) => {
+        if (path === failing && rest[0] !== before) {
+          beforeWrite?.();
+          throw new Error('disk full');
+        }
+        return (real as (...a: unknown[]) => void)(path, ...rest);
+      });
+    };
+
+    it('takes the new folders away again, and leaves the tree as it was', async () => {
+      const dir = setup();
+      const before = read(dir, 'guide.ditamap');
+      const plan = await rename(dir, 'b.dita', 'new/deep/c.dita');
+      failOnMap(dir, before);
+      assert.throws(() => writePlan(plan.root, plan.files, plan.rename), /cannot be written \(disk full\); the files written before it were put back$/);
+      mock.restoreAll();
+      assert.ok(!existsSync(join(dir, 'new')), 'the outermost new folder is gone with the one inside it');
+      assert.ok(existsSync(join(dir, 'b.dita')));
+    });
+
+    it('takes them away when the move itself is refused', async () => {
+      const dir = setup();
+      const plan = await rename(dir, 'b.dita', 'new/deep/c.dita');
+      mock.method(fs, 'renameSync', () => {
+        throw new Error('EPERM');
+      });
+      assert.throws(() => writePlan(plan.root, plan.files, plan.rename), /cannot be moved \(EPERM\)/);
+      mock.restoreAll();
+      assert.ok(!existsSync(join(dir, 'new')));
+    });
+
+    it('leaves a folder that was there before, and what is in it, alone', async () => {
+      const dir = project({ 'guide.ditamap': map('a.dita', 'b.dita'), 'a.dita': topic('a', '<xref href="b.dita"/>'), 'b.dita': topic('b'), 'sub/keep.txt': 'mine' });
+      const before = read(dir, 'guide.ditamap');
+      const plan = await rename(dir, 'b.dita', 'sub/deep/c.dita');
+      failOnMap(dir, before);
+      assert.throws(() => writePlan(plan.root, plan.files, plan.rename), /disk full/);
+      mock.restoreAll();
+      assert.strictEqual(read(dir, 'sub/keep.txt'), 'mine');
+      assert.ok(!existsSync(join(dir, 'sub', 'deep')));
+    });
+
+    it('keeps a new folder that gained a file of someone else, and says so', async () => {
+      const dir = setup();
+      const before = read(dir, 'guide.ditamap');
+      const plan = await rename(dir, 'b.dita', 'new/c.dita');
+      failOnMap(dir, before, () => fs.writeFileSync(join(dir, 'new', 'foreign.txt'), 'not ours'));
+      assert.throws(
+        () => writePlan(plan.root, plan.files, plan.rename),
+        (err: unknown) => err instanceof Error && /; the files written before it were put back; .*new was kept, it is not empty$/.test(err.message),
+      );
+      mock.restoreAll();
+      assert.strictEqual(read(dir, 'new/foreign.txt'), 'not ours');
+    });
+
+    it('does not take away the folders of a write that succeeded', async () => {
+      const dir = setup();
+      const plan = await rename(dir, 'b.dita', 'new/deep/c.dita');
+      writePlan(plan.root, plan.files, plan.rename);
+      assert.ok(existsSync(join(dir, 'new', 'deep', 'c.dita')));
+    });
+  });
+
+  it('warns that files outside a guessed root were not searched for references', async () => {
+    const dir = project({ 'maps/book.ditamap': map('../topics/real.dita', 'old.dita'), 'maps/old.dita': topic('old'), 'topics/real.dita': topic('real') });
+    const scope = resolveScope({ maps: [join(dir, 'maps/book.ditamap')] }, undefined, dir);
+    const plan = await planRename(scope, 'maps/old.dita', 'maps/new.dita', dir);
+    assert.strictEqual(plan.warnings.length, 1);
+    assert.match(plan.warnings[0], /no repository was found/);
+    assert.match(plan.warnings[0], /\.\.\/topics\/real\.dita/);
   });
 });

@@ -10,6 +10,24 @@ never in a patch release. A project that keeps a baseline should read that entry
 
 Until 1.0.0 a minor release may also change the command line or the config file; the entry says so under "Changed".
 
+## 0.6.0 - 2026-12-18
+
+### Added
+
+- The text report says how many findings are references to a file that is not there, which `dita-fix links` may be
+  able to repair, and prints the command that shows what it would change (with the maps, root, config and DITAVAL of
+  the run). It counts by category (`missing-reference`, `missing-resource`, `incorrect-case-reference`) and reads
+  nothing from `dita-fix`. The findings, `--json`, `--format github` and `--format gitlab` are as they were.
+- When the root is only the folder of the map (no `--root`, no `root` in `dita-check.json`, no repository above the
+  map) and files were refused, the report says so and says to pass `--root`. `--json` and the findings are as they
+  were.
+
+### Changed
+
+- Project loading (the root, the read boundary, DITAVAL, paths and file-name case) comes from the new package
+  `dita-project`, which `dita-check` shares with the other tools, in place of a copy kept in step by hand. What it does
+  and what it reports are as they were.
+
 ## 0.5.0 - 2026-12-15
 
 ### Changed

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // dita-mcp [--root <dir>] [--map <file>]... [--config <file>]
 //
-// A read-only MCP server over stdio for one DITA project. The tools are the server's; a tool call may name
+// An MCP server over stdio for one DITA project; write tools are opt-in. The tools are the server's; a tool call may name
 // its own root and maps, and otherwise takes what is given here, else what dita-check.json says.
 //
 // stdout carries MCP messages only: a stray console.log would break the protocol. Errors go to stderr.
@@ -13,10 +13,11 @@ import { parseArgs, UsageError } from './args';
 import { findConfig, loadConfig } from './config';
 import { createServer, TOOL_NAMES } from './server';
 
-const USAGE = `usage: dita-mcp [--root <dir>] [--map <file>]... [--config <file>]
+const USAGE = `usage: dita-mcp [--root <dir>] [--map <file>]... [--config <file>] [--allow-write]
 
 An MCP server over stdio for a DITA project, with ${TOOL_NAMES.length} read-only tools:
 ${TOOL_NAMES.join(', ')}.
+When started with --allow-write, it also exposes rename_apply and links_apply.
 
 options:
   --root <dir>     what may be read; a tool call can narrow it, never widen it;
@@ -26,6 +27,7 @@ options:
                    may be given more than once
   --config <file>  read this config file; default: dita-check.json in the folder the
                    server runs in, if there is one
+  --allow-write    expose rename_apply and links_apply; each rechecks the preview digest before writing
   -h, --help       print this text
   -v, --version    print the version
 
@@ -59,6 +61,7 @@ async function main(argv: string[]): Promise<void> {
       maps: args.maps.map((map) => resolve(cwd, map)),
     },
     version: version(),
+    allowWrite: args.allowWrite,
   });
   await server.connect(new StdioServerTransport());
 }

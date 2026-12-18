@@ -79,4 +79,24 @@ describe('dita-fix', () => {
     assert.match(run(dir, '--help').out, /usage: dita-fix links/);
     assert.match(run(dir, '--version').out, /^\d+\.\d+\.\d+\n$/);
   });
+
+  it('finds the topics beside a map\'s folder outside a repository, and repairs a moved one with --write', () => {
+    const dir = project({
+      'maps/book.ditamap': map('../topics/keep.dita', '../topics/real.dita'),
+      'topics/keep.dita': topic('keep'),
+      'moved/real.dita': topic('real'),
+    });
+    const r = run(dir, 'links', '--map', 'maps/book.ditamap', '--write');
+    assert.strictEqual(r.code, 0, r.err + r.out);
+    assert.ok(read(dir, 'maps/book.ditamap').includes('href="../moved/real.dita"'));
+  });
+
+  it('says that the root is a guess when nothing of what the map names exists outside it to grow to', () => {
+    const dir = project({ 'maps/book.ditamap': map('../topics/real.dita'), 'moved/real.dita': topic('real') });
+    const r = run(dir, 'links', '--map', 'maps/book.ditamap', '--json');
+    assert.strictEqual(r.code, 1);
+    const warnings = (JSON.parse(r.out) as { warnings: string[] }).warnings;
+    assert.strictEqual(warnings.length, 1);
+    assert.match(warnings[0], /--root/);
+  });
 });

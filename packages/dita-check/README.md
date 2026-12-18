@@ -21,6 +21,8 @@ $ dita-check docs/guide.ditamap
 docs/install.dita:15: error: Referenced topic not found: troubleshooting.dita [missing-reference]
 docs/install.dita:15: warning: Link target is not referenced in any map: troubleshooting.dita [unreferenced-link]
 2 issues: 1 error, 1 warning
+note: 1 finding is a broken file reference that dita-fix links may be able to repair
+  see what it would change: dita-fix links --map docs/guide.ditamap   (--write makes the changes)
 ```
 
 ## What it checks
@@ -167,6 +169,12 @@ severity `info` never fail a build.
 | `github` | GitHub annotations: one `::error`, `::warning` or `::notice` command per finding, ten of each severity, then the count. GitHub shows no more than ten annotations of a severity in one step, so the findings beyond that follow as text lines, after a note that says why. |
 | `gitlab` | GitLab's Code Quality report, a JSON array. |
 
+The text report also says how many findings are references to a file that is not there (categories
+`missing-reference`, `missing-resource` and `incorrect-case-reference`), which
+[`dita-fix links`](../dita-fix#readme) may be able to repair, and the command that shows what it would change. It
+counts by category and reads nothing from `dita-fix`: whether a name can be repaired depends on the files, and
+`dita-fix` looks at them again. The other formats do not carry the note.
+
 `--output <file>` writes the report of `json` or `gitlab` to a file and prints the text report to stdout, so a job can
 keep the file as an artifact while its log stays readable. The file is written whether or not the build passes: an
 empty report is what clears issues that were fixed. The baseline applies to every format.
@@ -193,9 +201,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: aREversez/dita-tools/packages/dita-check@dita-check-0.5.0
+      - uses: aREversez/dita-tools/packages/dita-check@dita-check-0.6.0
         with:
-          version: 0.5.0
+          version: 0.6.0
           maps: |
             docs/guide.ditamap
             docs/admin.ditamap
@@ -205,7 +213,7 @@ jobs:
 The action is used by a tag of this repository, `dita-check-<version>`, which is also the tag that publishes that
 version to npm. Inputs: `maps` (one per line; leave it out to take them from the config file), `config`, `root`, `ditaval`, `baseline`,
 `fail-on`, `working-directory` and `version`. They are passed to the command as arguments, never as script text.
-Without the action, `npx dita-check@0.5.0 docs/guide.ditamap --format github` does the same.
+Without the action, `npx dita-check@0.6.0 docs/guide.ditamap --format github` does the same.
 
 ### GitLab
 
@@ -213,7 +221,7 @@ Without the action, `npx dita-check@0.5.0 docs/guide.ditamap --format github` do
 dita-check:
   image: node:22
   script:
-    - npx dita-check@0.5.0 docs/guide.ditamap --format gitlab --output gl-code-quality-report.json
+    - npx dita-check@0.6.0 docs/guide.ditamap --format gitlab --output gl-code-quality-report.json
   artifacts:
     when: always
     reports:
@@ -253,6 +261,10 @@ and the DITAVAL must be inside it. A symbolic link inside the root that points o
 A file outside the root is treated as missing, so the reference to it is reported as an error at the place that
 names it, and the text report adds a note naming the files that were refused. `--json` lists them in `refused`.
 If a project legitimately refers outside its repository, widen the root.
+
+Outside a repository the root is only the folder of the first map, which is often narrower than the project (`maps/`
+beside `topics/`): the topics are then refused and reported as missing. When that happens, and nothing named the
+root, the text report says so; pass `--root` with the folder of the whole project.
 
 Paths in every report are relative to the root and use `/`, on every operating system.
 

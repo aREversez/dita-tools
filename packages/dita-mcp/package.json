@@ -1,7 +1,7 @@
 {
   "name": "dita-mcp",
-  "version": "0.1.2",
-  "description": "An MCP server that answers questions about a DITA project: broken references, what uses a file, unreferenced files, what a key means, and what a rename would change. Read-only.",
+  "version": "0.2.0",
+  "description": "An MCP server that answers questions about a DITA project and can optionally apply a digest-confirmed single-file rename.",
   "keywords": [
     "dita",
     "mcp",
@@ -30,13 +30,14 @@
   "files": [
     "dist",
     "CHANGELOG.md",
-    "!dist/**/*.map"
+    "!dist/**/*.map",
+    "!dist/**/*.tsbuildinfo"
   ],
   "engines": {
     "node": ">=20"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -b tsconfig.json",
     "test": "npm run build && tsc -p tsconfig.test.json && mocha --config .mocharc.json",
     "prepublishOnly": "npm run build",
     "check:pack": "node scripts/check-pack.cjs"
@@ -44,6 +45,8 @@
   "dependencies": {
     "@dita-viewer/core": "1.5.0",
     "@modelcontextprotocol/sdk": "1.32.2",
+    "dita-project": "0.1.0",
+    "dita-refactor": "0.1.0",
     "zod": "4.6.7"
   },
   "publishConfig": {

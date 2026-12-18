@@ -7,8 +7,9 @@ import type { Config } from './config';
 import { crawlProject } from './crawl';
 import { byCode } from './order';
 import { pageOf, type Page } from './paging';
-import { reportPath } from './paths';
+import { reportPath } from 'dita-project';
 import { resolveScope, type Scope } from './project';
+import { rootNote } from './rootNote';
 
 export interface KeyDefinition {
   key: string;
@@ -49,6 +50,8 @@ export interface KeyLookupArgs {
   root?: string;
   /** A DITAVAL to apply; relative to the root. Default: the config's, for the map it names. */
   ditaval?: string;
+  /** Set when the root was widened from a guess (see `fitRoot`); not an argument of the tool. */
+  rootGuessed?: boolean;
   offset?: number;
   limit?: number;
 }
@@ -65,6 +68,11 @@ export interface KeyLookupResult {
   uses: Page<KeyUseSite>;
   /** Uses that matched no definition (core's undefined-key finding). */
   undefinedUses: number;
+  /**
+   * Why this answer may be incomplete: a root guessed from the map kept the crawl from files the project names.
+   * Absent when there is nothing to say.
+   */
+  warnings?: string[];
 }
 
 export interface ListKeysArgs {
@@ -74,6 +82,8 @@ export interface ListKeysArgs {
   root?: string;
   /** A DITAVAL to apply; relative to the root. */
   ditaval?: string;
+  /** Set when the root was widened from a guess (see `fitRoot`); not an argument of the tool. */
+  rootGuessed?: boolean;
   /** Keep only keys, or qualified names, that start with this. */
   prefix?: string;
   offset?: number;
@@ -89,13 +99,18 @@ export interface ListKeysResult {
   prefix?: string;
   /** Every definition in the key space, sorted by key and scope; a key defined twice appears twice. */
   keys: Page<KeyDefinition>;
+  /**
+   * Why this answer may be incomplete: a root guessed from the map kept the crawl from files the project names.
+   * Absent when there is nothing to say.
+   */
+  warnings?: string[];
 }
 
 /**
  * The map whose keys a call reads. A key space belongs to one map, so a call that names none needs a config
  * with exactly one map; anything else is a question without an answer, not a question to guess at.
  */
-function keySpace(args: { map?: string; root?: string; ditaval?: string }, config: Config | undefined, cwd: string): Scope {
+function keySpace(args: { map?: string; root?: string; ditaval?: string; rootGuessed?: boolean }, config: Config | undefined, cwd: string): Scope {
   const only = config?.maps?.length === 1 ? config.maps[0] : undefined;
   if (args.map === undefined && only === undefined) {
     throw new Error(config?.maps?.length ? 'the config lists several maps: name the one whose keys to read with "map", or start the server with one --map' : 'no map: find the .ditamap and .bookmap files of the project and name the top-level one in "map" by its absolute path, or start the server with one --map');
@@ -106,6 +121,7 @@ function keySpace(args: { map?: string; root?: string; ditaval?: string }, confi
       maps: [args.map ?? only!.map],
       // The config's DITAVAL for the map comes with the map (see resolveScope); only a call's own replaces it.
       ditaval: args.ditaval,
+      rootGuessed: args.rootGuessed,
     },
     config,
     cwd,
@@ -129,7 +145,7 @@ function definitionOf(root: string, d: KeyDef): KeyDefinition {
 
 export async function keyLookup(args: KeyLookupArgs, config: Config | undefined, cwd: string): Promise<KeyLookupResult> {
   const scope = keySpace(args, config, cwd);
-  const { crawl } = await crawlProject(scope);
+  const { crawl, refused } = await crawlProject(scope);
 
   const definitions = crawl.keyDefs
     .filter((d) => d.key === args.key || d.qualified.includes(args.key))
@@ -154,7 +170,7 @@ export async function keyLookup(args: KeyLookupArgs, config: Config | undefined,
   const qualified = args.key.includes('.');
   const defined = definitions.some((d) => (qualified ? d.qualified.includes(args.key) : d.scopes.includes('')));
 
-  return {
+  const result: KeyLookupResult = {
     root: scope.root,
     map: reportPath(scope.root, scope.entries[0].map),
     key: args.key,
@@ -163,11 +179,14 @@ export async function keyLookup(args: KeyLookupArgs, config: Config | undefined,
     uses: pageOf(uses, args.offset, args.limit),
     undefinedUses: crawl.undefinedKeys.filter((u) => u.key === args.key).length,
   };
+  const warnings = rootNote(scope, refused);
+  if (warnings.length > 0) result.warnings = warnings;
+  return result;
 }
 
 export async function listKeys(args: ListKeysArgs, config: Config | undefined, cwd: string): Promise<ListKeysResult> {
   const scope = keySpace(args, config, cwd);
-  const { crawl } = await crawlProject(scope);
+  const { crawl, refused } = await crawlProject(scope);
 
   const prefix = args.prefix;
   const keys = crawl.keyDefs
@@ -181,5 +200,7 @@ export async function listKeys(args: ListKeysArgs, config: Config | undefined, c
     keys: pageOf(keys, args.offset, args.limit),
   };
   if (prefix !== undefined) result.prefix = prefix;
+  const warnings = rootNote(scope, refused);
+  if (warnings.length > 0) result.warnings = warnings;
   return result;
 }

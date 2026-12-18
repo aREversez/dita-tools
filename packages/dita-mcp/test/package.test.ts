@@ -49,19 +49,29 @@ describe('package.json', () => {
     assert.deepStrictEqual(pkg.exports, { './package.json': './package.json' });
   });
 
-  it('ships the build and the changelog, without source maps that point at source it does not ship', () => {
-    assert.deepStrictEqual(pkg.files, ['dist', 'CHANGELOG.md', '!dist/**/*.map']);
+  it('ships the build and the changelog, without source maps that point at source it does not ship, and without the build info of tsc -b', () => {
+    assert.deepStrictEqual(pkg.files, ['dist', 'CHANGELOG.md', '!dist/**/*.map', '!dist/**/*.tsbuildinfo']);
   });
 
   it('builds before it is published, so a publish from a clean checkout has something to ship', () => {
     assert.strictEqual(pkg.scripts.prepublishOnly, 'npm run build');
   });
 
-  it('has its three dependencies at exact versions', () => {
-    assert.deepStrictEqual(Object.keys(pkg.dependencies).sort(), ['@dita-viewer/core', '@modelcontextprotocol/sdk', 'zod']);
+  it('has its five dependencies at exact versions', () => {
+    assert.deepStrictEqual(Object.keys(pkg.dependencies).sort(), ['@dita-viewer/core', '@modelcontextprotocol/sdk', 'dita-project', 'dita-refactor', 'zod']);
     for (const [name, version] of Object.entries(pkg.dependencies)) {
       assert.match(version, /^\d+\.\d+\.\d+$/, `a range for ${name} would change what the server answers without a release of dita-mcp`);
     }
+  });
+
+  it('asks for the dita-project that is in this repository, so the tool is tested against what it will ship with', () => {
+    const shared = JSON.parse(readFileSync(join(repoDir, 'packages', 'dita-project', 'package.json'), 'utf8')) as Manifest;
+    assert.strictEqual(pkg.dependencies['dita-project'], shared.version);
+  });
+
+  it('asks for the dita-refactor that is in this repository, so the tool is tested against what it will ship with', () => {
+    const shared = JSON.parse(readFileSync(join(repoDir, 'packages', 'dita-refactor', 'package.json'), 'utf8')) as Manifest;
+    assert.strictEqual(pkg.dependencies['dita-refactor'], shared.version);
   });
 
   it('asks for the Node that the workspace asks for', () => {

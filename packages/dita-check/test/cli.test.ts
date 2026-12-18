@@ -40,6 +40,20 @@ describe('dita-check', () => {
     assert.strictEqual(r.stderr, '');
   });
 
+  it('says how many findings dita-fix links may repair, and the command to run', () => {
+    const map = fixture('sample', 'guide.ditamap');
+    const r = run(map, '--root', fixture('sample'));
+    assert.match(r.stdout, /^note: 1 finding is a broken file reference that dita-fix links may be able to repair$/m);
+    assert.match(r.stdout, /^ {2}see what it would change: dita-fix links --map \S*guide\.ditamap --root \S*sample {3}\(--write makes the changes\)$/m);
+  });
+
+  it('leaves the hint out of the JSON report and out of a clean one', () => {
+    const json = run(fixture('sample', 'guide.ditamap'), '--root', fixture('sample'), '--json');
+    assert.doesNotMatch(json.stdout, /dita-fix/);
+    assert.doesNotMatch(run(fixture('clean', 'guide.ditamap'), '--root', fixture('clean')).stdout, /dita-fix/);
+    assert.doesNotMatch(run(fixture('undefined-key', 'guide.ditamap'), '--root', fixture('undefined-key')).stdout, /dita-fix/);
+  });
+
   it('exits 0 for a clean map', () => {
     const r = run(fixture('clean', 'guide.ditamap'), '--root', fixture('clean'));
     assert.strictEqual(r.code, 0);

@@ -1,19 +1,36 @@
 // What a rename would change: the href, conref, keyref and similar values that point at the renamed files, as
 // text edits computed by core's `computeRefEdits`. Nothing is written: the caller applies the edits, after
 // looking at them. Offsets are UTF-16 code units, as an editor counts them.
+//
+// The files are read and the edits planned by dita-refactor, the plan dita-fix writes; this tool brings its own
+// crawl and the words of its root warning, and shows the plan as a page of edits.
 
-import { computeRefEdits, isPathInside, offsetToLineCol, type FileInput } from '@dita-viewer/core';
-import { nodePlatform } from '@dita-viewer/core/node';
-import { existsSync } from 'node:fs';
+import { isPathInside, offsetToLineCol } from '@dita-viewer/core';
+import { createHash } from 'node:crypto';
+import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
+import { isCaseOnlyRename, loadProject, planEdits, walkFiles, writePlan, type FilePlan, type RefactorTools } from 'dita-refactor';
 import type { Config } from './config';
 import { crawlProject } from './crawl';
 import { byCode } from './order';
 import { pageOf, type Page } from './paging';
-import { insideRoot, reportPath } from './paths';
-import { resolveScope, type ScopeArgs } from './project';
+import { insideRoot, reportPath } from 'dita-project';
+import { isAbsolute, join, relative, sep } from 'node:path';
+import { resolveScope, type Scope, type ScopeArgs } from './project';
+import { rootNote } from './rootNote';
+import { exclusive } from './exclusive';
 
-/** The files a reference can be written in; a PNG has nothing to rewrite. */
-const REFERENCE_EXTENSIONS = new Set(['.dita', '.ditamap', '.bookmap', '.xml']);
+const tools: RefactorTools<Scope> = { crawlProject, rootNote };
+
+/**
+ * Whether `path` is below `root` by how the two are written, without asking the file system. Both come from the one
+ * root of the call, so they share its spelling; a name below a folder that is not there yet has no real path to
+ * compare, and a folder that is there has one, so a root reached through a link (a macOS temporary folder is one)
+ * would not be taken for the same place.
+ */
+function lexicallyInside(root: string, path: string): boolean {
+  const rel = relative(root, path);
+  return rel !== '' && rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
+}
 
 export interface RenameArgs extends ScopeArgs {
   /** The files and where they go; both relative to the root. A folder may be renamed by naming it in both paths. */
@@ -52,6 +69,61 @@ export interface RenamePreview {
   edits: Page<RenameEdit>;
   /** What the preview could not take into account. */
   warnings: string[];
+  /** SHA-256 of the complete plan and of what moves (a file's text, or every entry of a folder); present only when it can be applied. */
+  planDigest?: string;
+}
+
+/** More entries than this in a folder and the plan is not confirmed: a digest has to read every one of them. */
+const MAX_FOLDER_ENTRIES = 20000;
+
+const isFolder = (path: string): boolean => existsSync(path) && lstatSync(path).isDirectory();
+
+/** What moves with a folder, so that the digest notices a file added, removed or changed in it. Never follows a link. */
+function folderEntries(folder: string): Array<{ path: string; sha256?: string }> {
+  const entries: Array<{ path: string; sha256?: string }> = [];
+  const visit = (dir: string): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => byCode(a.name, b.name))) {
+      const path = join(dir, entry.name);
+      const name = relative(folder, path).split(sep).join('/');
+      if (entries.length >= MAX_FOLDER_ENTRIES) throw new Error(`the folder holds more than ${MAX_FOLDER_ENTRIES} entries`);
+      if (entry.isSymbolicLink()) throw new Error(`${name} in the folder is a symbolic link`);
+      if (entry.isDirectory()) {
+        entries.push({ path: name });
+        visit(path);
+      } else if (entry.isFile()) {
+        entries.push({ path: name, sha256: createHash('sha256').update(readFileSync(path)).digest('hex') });
+      } else {
+        throw new Error(`${name} in the folder is neither a file nor a folder`);
+      }
+    }
+  };
+  visit(folder);
+  return entries;
+}
+
+type Snapshot = { oldPath: string; newPath: string; source: string } | { oldPath: string; newPath: string; entries: Array<{ path: string; sha256?: string }> };
+
+function digestPlan(root: string, renames: Array<{ oldPath: string; newPath: string }>, files: ReturnType<typeof planEdits>): { digest: string; snapshots: Snapshot[] } {
+  const realRoot = realpathSync(root);
+  const snapshots = renames.map((rename): Snapshot => {
+    const realSource = realpathSync(rename.oldPath);
+    if (realSource === realRoot || !isPathInside(realRoot, realSource)) {
+      throw new Error(`${rename.oldPath} resolves outside the project root`);
+    }
+    if (isFolder(rename.oldPath)) return { ...rename, entries: folderEntries(realSource) };
+    return { ...rename, source: readFileSync(realSource, 'utf8') };
+  });
+  const payload = {
+    root,
+    snapshots,
+    files: files.map((file) => ({ path: file.path, after: file.after, source: file.source, edits: file.edits })),
+  };
+  return { digest: createHash('sha256').update(JSON.stringify(payload)).digest('hex'), snapshots };
+}
+
+/** The files a folder carries along: they hold references of their own, relative to where they are. */
+function carried(oldPath: string): string[] {
+  return isFolder(oldPath) ? walkFiles(oldPath).paths : [];
 }
 
 export async function renamePreview(args: RenameArgs, config: Config | undefined, cwd: string): Promise<RenamePreview> {
@@ -62,67 +134,115 @@ export async function renamePreview(args: RenameArgs, config: Config | undefined
     const oldPath = insideRoot(scope.root, rename.from);
     const newPath = insideRoot(scope.root, rename.to);
     for (const path of [oldPath, newPath]) {
-      if (!isPathInside(scope.root, path)) throw new Error(`${reportPath(scope.root, path)} is outside the root ${scope.root}`);
+      if (!lexicallyInside(scope.root, path)) throw new Error(`${reportPath(scope.root, path)} is outside the root ${scope.root}`);
     }
     if (oldPath === newPath) warnings.push(`${reportPath(scope.root, oldPath)} is renamed to itself: nothing to change`);
     else if (!existsSync(oldPath)) warnings.push(`${reportPath(scope.root, oldPath)} does not exist; the preview assumes it will`);
+    else {
+      if (isFolder(oldPath) && !isCaseOnlyRename(oldPath, newPath) && lexicallyInside(oldPath, newPath)) {
+        warnings.push(`${reportPath(scope.root, newPath)} is inside ${reportPath(scope.root, oldPath)}: a folder cannot move into itself`);
+      }
+      if (existsSync(newPath) && !isCaseOnlyRename(oldPath, newPath)) {
+        warnings.push(`${reportPath(scope.root, newPath)} already exists: rename_apply would refuse, nothing is overwritten`);
+      }
+    }
     return { oldPath, newPath };
   });
 
-  const { crawl, host } = await crawlProject(scope);
-
   // The files of the project: every file the crawl opened (maps, topics and the resources they name) that can
   // hold a reference. A file nothing in the project reads is not part of what a rename here has to keep valid.
-  const candidates = new Set<string>([...crawl.rootMaps, ...crawl.visited.values()]);
-  const files: FileInput[] = [];
-  const texts = new Map<string, string>();
-  for (const path of candidates) {
-    if (!REFERENCE_EXTENSIONS.has(nodePlatform.path.extname(path).toLowerCase())) continue;
-    if (!isPathInside(scope.root, path)) continue;
-    // The crawl records a reference to a file that is not there; a broken reference is a finding of the check,
-    // not a file this preview has to read.
-    if (!existsSync(path)) continue;
-    try {
-      const text = await host.readFile(path);
-      // computeRefEdits strips a BOM before it counts offsets, so the text its offsets point into must be the
-      // same text without one.
-      const stripped = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
-      files.push({ path, text: stripped });
-      texts.set(path, stripped);
-    } catch (err) {
-      warnings.push(`${reportPath(scope.root, path)}: cannot be read (${err instanceof Error ? err.message : String(err)})`);
-    }
-  }
+  const project = await loadProject(scope, tools, renames.flatMap((r) => carried(r.oldPath)));
+  warnings.push(...project.warnings);
 
   const edits: RenameEdit[] = [];
-  const affected = new Set<string>();
-  for (const edit of computeRefEdits({ renames, files, pathOps: nodePlatform.path })) {
-    const text = texts.get(edit.sourcePath);
-    if (text === undefined) continue; // a file core was not handed; cannot happen, but an undefined text would throw
-    affected.add(edit.sourcePath);
-    for (const e of edit.edits) {
-      const at = offsetToLineCol(text, e.start);
+  const files = planEdits(project.texts, renames);
+  for (const file of files) {
+    for (const e of file.edits) {
+      const at = offsetToLineCol(file.source.text, e.start);
       const out: RenameEdit = {
-        file: reportPath(scope.root, edit.sourcePath),
+        file: reportPath(scope.root, file.path),
         line: at.line + 1,
         column: at.col + 1,
         start: e.start,
         end: e.end,
-        oldText: text.slice(e.start, e.end),
+        oldText: file.source.text.slice(e.start, e.end),
         newText: e.newText,
       };
-      if (edit.path !== edit.sourcePath) out.after = reportPath(scope.root, edit.path);
+      if (file.after !== undefined) out.after = reportPath(scope.root, file.after);
       edits.push(out);
     }
   }
   edits.sort((a, b) => byCode(a.file, b.file) || a.start - b.start || byCode(a.newText, b.newText));
 
+  // A preview only reads, so what cannot be confirmed later is a warning with no digest, not a failure.
+  let planDigest: string | undefined;
+  if (renames.length === 1 && existsSync(renames[0].oldPath)) {
+    const [rename] = renames;
+    const into = isFolder(rename.oldPath) && !isCaseOnlyRename(rename.oldPath, rename.newPath) && lexicallyInside(rename.oldPath, rename.newPath);
+    if (into || (existsSync(rename.newPath) && !isCaseOnlyRename(rename.oldPath, rename.newPath))) {
+      // said above; nothing to confirm
+    } else if (!lstatSync(rename.oldPath).isFile() && !isFolder(rename.oldPath)) {
+      warnings.push(`no planDigest, so rename_apply cannot confirm this rename: ${reportPath(scope.root, rename.oldPath)} is neither a file nor a folder`);
+    } else {
+      try {
+        planDigest = digestPlan(scope.root, renames, files).digest;
+      } catch (err) {
+        warnings.push(`no planDigest, so rename_apply cannot confirm this rename: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    }
+  }
+
   return {
     root: scope.root,
     renames: args.renames.map((rename, i) => ({ from: reportPath(scope.root, renames[i].oldPath), to: reportPath(scope.root, renames[i].newPath) })),
-    filesScanned: files.length,
-    filesAffected: affected.size,
+    filesScanned: project.texts.size,
+    filesAffected: files.length,
     edits: pageOf(edits, args.offset, args.limit),
     warnings,
+    ...(planDigest === undefined ? {} : { planDigest }),
   };
+}
+
+export interface RenameApplyArgs extends ScopeArgs {
+  from: string;
+  to: string;
+  planDigest: string;
+}
+
+/** Re-plan a rename of one file or folder on the server, compare its complete snapshot, then apply it. */
+export async function renameApply(args: RenameApplyArgs, config: Config | undefined, cwd: string) {
+  const scope = resolveScope(args, config, cwd);
+  const oldPath = insideRoot(scope.root, args.from);
+  const newPath = insideRoot(scope.root, args.to);
+  if (!lexicallyInside(scope.root, oldPath) || !lexicallyInside(scope.root, newPath)) {
+    throw new Error('the rename is outside the project root; nothing was written');
+  }
+  if (oldPath === newPath) throw new Error('the source and destination are the same path; nothing was written');
+  if (!existsSync(oldPath) || !(lstatSync(oldPath).isFile() || isFolder(oldPath))) {
+    throw new Error(`${args.from}: rename_apply accepts an existing file or folder`);
+  }
+  if (isFolder(oldPath) && !isCaseOnlyRename(oldPath, newPath) && lexicallyInside(oldPath, newPath)) {
+    throw new Error(`${args.to} is inside ${args.from}: a folder cannot move into itself`);
+  }
+  if (existsSync(newPath) && !isCaseOnlyRename(oldPath, newPath)) throw new Error(`${args.to} already exists; nothing is overwritten and nothing was written`);
+  const renames = [{ oldPath, newPath }];
+  // The lock is held from the plan to the write, so no other call of this server changes the project in between.
+  return exclusive(async () => {
+    const project = await loadProject(scope, tools, carried(oldPath));
+    const files = planEdits(project.texts, renames);
+    const snapshot = digestPlan(scope.root, renames, files);
+    if (snapshot.digest !== args.planDigest) {
+      throw new Error('the project or rename plan changed since the preview; run rename_preview again and confirm the new plan');
+    }
+    const [taken] = snapshot.snapshots;
+    // A file that is renamed is checked against the text the digest was made from, even when no edit touches it.
+    // A folder is checked by the digest of everything in it, and its files that change are checked by the plan.
+    let guardedFiles: FilePlan[] = files;
+    if ('source' in taken && !files.some((file) => file.path === oldPath)) {
+      const bom = taken.source.startsWith('\uFEFF');
+      guardedFiles = [...files, { path: oldPath, source: { text: bom ? taken.source.slice(1) : taken.source, bom }, edits: [], validateOnly: true }];
+    }
+    const written = writePlan(scope.root, guardedFiles, renames[0]);
+    return { root: scope.root, from: args.from, to: args.to, ...written, planDigest: snapshot.digest };
+  });
 }

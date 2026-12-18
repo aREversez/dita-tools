@@ -1,6 +1,6 @@
 // A small DITA project in a folder of its own, because these tests write.
 
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { resolveScope, type Scope } from '../src/scope';
@@ -15,7 +15,7 @@ export const topic = (id: string, body = ''): string => `${TOPIC_HEAD}<topic id=
 
 /** Writes `files` (relative path to text) into a new folder and returns it. */
 export function project(files: Record<string, string>): string {
-  const dir = mkdtempSync(join(tmpdir(), 'dita-fix-'));
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'dita-fix-')));
   created.push(dir);
   for (const [path, text] of Object.entries(files)) {
     const full = join(dir, path);

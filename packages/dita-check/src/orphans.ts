@@ -5,7 +5,7 @@
 import { readdirSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import type { Finding } from './check';
-import { reportPath } from './paths';
+import { reportPath } from 'dita-project';
 
 export interface OrphanOptions {
   /** Absolute. A file, or a folder with everything under it, that is allowed to be unreferenced. */

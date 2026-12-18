@@ -14,10 +14,9 @@ import type { Config } from './config';
 import { exclusive } from './exclusive';
 import { byCode } from './order';
 import { pageOf, type Page } from './paging';
-import { insideRoot, reportPath } from './paths';
+import { asOnDisk, enforceRoots, exactCase, insideRoot, reportPath } from 'dita-project';
 import { resolveScope, type ScopeArgs } from './project';
-import { asOnDisk, exactCase } from './exactCase';
-import { enforceRoots } from './readBoundary';
+import { rootNote } from './rootNote';
 
 /**
  * Core's defaults for the filters -- its `DEFAULT_UNREFERENCED_FILTERS`, which the package does not export. The
@@ -92,6 +91,8 @@ export async function findUnreferenced(args: UnreferencedArgs, config: Config | 
       setReadRoots(undefined);
     }
   });
+
+  warnings.push(...rootNote(scope, boundary.refused()));
 
   const unreferenced = found.unreferenced.map((p) => reportPath(scope.root, p)).sort(byCode);
   return {

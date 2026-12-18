@@ -1,0 +1,51 @@
+{
+  "name": "dita-project",
+  "version": "0.1.0",
+  "description": "What dita-check, dita-fix, dita-mcp and dita-text share to load a DITA project: the root, the read boundary, DITAVAL, paths and file-name case. A library for those tools, not a command.",
+  "keywords": [
+    "dita",
+    "documentation",
+    "xml"
+  ],
+  "homepage": "https://github.com/aREversez/dita-tools/tree/main/packages/dita-project#readme",
+  "bugs": {
+    "url": "https://github.com/aREversez/dita-tools/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aREversez/dita-tools.git",
+    "directory": "packages/dita-project"
+  },
+  "license": "MIT",
+  "author": "aREversez",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md",
+    "!dist/**/*.map",
+    "!dist/**/*.tsbuildinfo"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "test": "npm run build && tsc -p tsconfig.test.json && mocha --config .mocharc.json",
+    "prepublishOnly": "npm run build",
+    "check:pack": "node scripts/check-pack.cjs"
+  },
+  "dependencies": {
+    "@dita-viewer/core": "1.5.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

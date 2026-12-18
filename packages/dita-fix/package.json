@@ -1,6 +1,6 @@
 {
   "name": "dita-fix",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Repairs a DITA project: points broken references at the file that exists, and renames or moves a file or folder with every reference to it. Shows what it would change unless told to write.",
   "keywords": [
     "dita",
@@ -30,19 +30,22 @@
   "files": [
     "dist",
     "CHANGELOG.md",
-    "!dist/**/*.map"
+    "!dist/**/*.map",
+    "!dist/**/*.tsbuildinfo"
   ],
   "engines": {
     "node": ">=20"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -b tsconfig.json",
     "test": "npm run build && tsc -p tsconfig.test.json && mocha --config .mocharc.json",
     "prepublishOnly": "npm run build",
     "check:pack": "node scripts/check-pack.cjs"
   },
   "dependencies": {
-    "@dita-viewer/core": "1.5.0"
+    "@dita-viewer/core": "1.5.0",
+    "dita-project": "0.1.0",
+    "dita-refactor": "0.1.0"
   },
   "publishConfig": {
     "access": "public"

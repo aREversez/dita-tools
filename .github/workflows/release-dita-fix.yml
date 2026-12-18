@@ -54,7 +54,7 @@ jobs:
         run: |
           version=$(node -p "require('./package.json').version")
           if npm view "dita-fix@$version" version > /dev/null 2>&1; then
-            echo "dita-fix@$version is already on the registry; skipping."
+            echo "dita-fix@$version is already on the registry; skipping. A trusted publisher is validated by a publish, not by a skip (see RELEASING.md)."
             exit 0
           fi
           npm publish --provenance --access public

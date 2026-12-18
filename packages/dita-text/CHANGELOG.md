@@ -1,0 +1,31 @@
+# Changelog
+
+All notable changes to `dita-text`.
+
+## 0.1.0 - 2026-12-18
+
+### Added
+
+- `dita-text`: prints the text of a DITA project as JSON Lines, one record per block of text (a paragraph, a list
+  item, a title, a table cell, a step command, ...) with its file, line, element, `@id`, language and text, and the
+  keys that supplied part of it.
+- Content that a conref brings in is reported once, where it is written, and not where it is reused. Code blocks,
+  comments, index terms and the prolog are left out.
+- Keys are filled in from the key space of the map a topic is read in. Each map of a run is read on its own, so
+  maps can have DITAVAL files of their own; an element a DITAVAL excludes is left out.
+- Reads `root` and `maps` from `dita-check.json`, as the other tools of this repository do.
+- Exit code `1` when a topic that a map reaches could not be read or parsed, so a feed that is incomplete does not
+  look complete. A reference that fills in nothing is a warning on standard error.
+- A warning on standard error when the root is only the folder of the map (no `--root`, no `root` in
+  `dita-check.json`, no repository above the map) and the project names files outside it: those topics are not in
+  the feed, and the warning says to pass `--root`. The exit code is not changed by it.
+
+- The first line of the feed is a format record, `{"format":"dita-text","version":1}`, also when no text was found.
+  The README says which fields are frozen (`file`, `line`, `element`, `text`, `lang`) and which may grow; a breaking
+  change to a frozen field raises `version`. A consumer that reads every line as a block must skip it.
+
+### Changed
+
+- Project loading (the root, the read boundary, DITAVAL, paths and file-name case) comes from the new package
+  `dita-project`, which `dita-text` shares with the other tools, in place of a copy kept in step by hand. What it does
+  and what it reports are as they were.

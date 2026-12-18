@@ -5,15 +5,15 @@
 
 import { analysisHostFromFileSystem, crawlMaps, setReadRoots, type CrawlResult, type DitavalFilter } from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
-import { readCrawlFilter } from './ditaval';
-import { asOnDisk, exactCase } from './exactCase';
+import { asOnDisk, type Boundary, enforceRoots, exactCase, readCrawlFilter } from 'dita-project';
 import type { Scope } from './scope';
-import { enforceRoots, type Boundary } from './readBoundary';
 
 export interface ProjectCrawl {
   crawl: CrawlResult;
   /** The host the crawl read through; whatever reads more uses it, so the same limit holds. */
   host: Boundary['host'];
+  /** What the crawl tried to read outside the root and was refused; absolute paths. */
+  refused: string[];
   /** The DITAVAL of the run, as the crawl applied it; undefined when the run has none. */
   filter?: DitavalFilter;
 }
@@ -37,7 +37,7 @@ export async function crawlProject(scope: Scope): Promise<ProjectCrawl> {
   setReadRoots([scope.root]);
   try {
     const crawl = await crawlMaps(maps, boundary.host, { filter: ditaval === undefined ? undefined : filters.get(ditaval) });
-    return { crawl, host: boundary.host, filter: ditaval === undefined ? undefined : filters.get(ditaval) };
+    return { crawl, host: boundary.host, refused: boundary.refused(), filter: ditaval === undefined ? undefined : filters.get(ditaval) };
   } finally {
     setReadRoots(undefined);
   }

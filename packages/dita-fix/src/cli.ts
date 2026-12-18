@@ -9,6 +9,7 @@ import { join, resolve } from 'node:path';
 import { parseArgs, UsageError } from './args';
 import { writePlan } from './apply';
 import { ConfigError, findConfig, loadConfig } from './config';
+import { fitRoot } from './fitRoot';
 import { planLinks } from './links';
 import { formatLinks, formatRename, jsonLinks, jsonRename } from './report';
 import { planRename } from './rename';
@@ -35,8 +36,10 @@ options:
   --map <file>      a map to start from, relative to the current folder; may be
                     given more than once; default: the maps of dita-check.json
   --root <dir>      what may be read and written; default: the root of
-                    dita-check.json, else the repository of the first map
-  --ditaval <file>  apply a DITAVAL file to every map of the run
+                    dita-check.json, else the repository of the first map,
+                    else the folder of the map, grown to hold the files the
+                    maps name
+  --ditaval <file>  (links) apply a DITAVAL file to every map of the run
   --config <file>   read this config file; default: dita-check.json in the
                     current folder, if there is one
   --write           make the changes
@@ -67,22 +70,20 @@ async function main(argv: string[]): Promise<number> {
   const cwd = process.cwd();
   const configFile = args.config !== undefined ? resolve(cwd, args.config) : findConfig(cwd);
   if (args.config !== undefined && configFile !== undefined && !existsSync(configFile)) throw new ConfigError(`${args.config}: no such file`);
-  const scope = resolveScope(
-    { root: args.root, maps: args.maps, ditaval: args.ditaval },
-    configFile === undefined ? undefined : loadConfig(configFile),
-    cwd,
-  );
+  const config = configFile === undefined ? undefined : loadConfig(configFile);
+  // Outside a repository the root is the map's folder, which is often too narrow; grow it before anything reads.
+  const scope = resolveScope(await fitRoot({ root: args.root, maps: args.maps, ditaval: args.ditaval }, config, cwd), config, cwd);
 
   if (args.command === 'links') {
     const plan = await planLinks(scope, { acceptCase: args.acceptCase });
-    if (args.write && plan.files.length > 0) writePlan(plan.files);
+    if (args.write && plan.files.length > 0) writePlan(scope.root, plan.files);
     console.log(args.json ? jsonLinks(plan, args.write) : formatLinks(plan, args.write).join('\n'));
     return plan.left.length > 0 ? EXIT_LEFT : EXIT_DONE;
   }
 
   const [from, to] = args.paths;
   const plan = await planRename(scope, from, to, cwd);
-  if (args.write) writePlan(plan.files, plan.rename);
+  if (args.write) writePlan(scope.root, plan.files, plan.rename);
   console.log(args.json ? jsonRename(plan, args.write) : formatRename(plan, args.write).join('\n'));
   return EXIT_DONE;
 }

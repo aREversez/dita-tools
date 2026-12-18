@@ -30,7 +30,7 @@ describe('repairing broken links', () => {
     ]);
 
     assert.ok(read(dir, 'guide.ditamap').includes('href="intro.dita"'), 'planning writes nothing');
-    writePlan(plan.files);
+    writePlan(plan.root, plan.files);
     assert.ok(read(dir, 'guide.ditamap').includes('href="topics/intro.dita"'));
     assert.ok(read(dir, 'usage.dita').includes('href="topics/intro.dita"'));
     assert.strictEqual((await planLinks(scopeOf(dir))).brokenReferences, 0, 'nothing is broken after the repair');
@@ -64,7 +64,7 @@ describe('repairing broken links', () => {
 
     const accepted = await planLinks(scopeOf(dir), { acceptCase: true });
     assert.deepStrictEqual(accepted.fixes.map((f) => [f.target, f.to, f.kind]), [['Intro.dita', 'intro.dita', 'case']]);
-    writePlan(accepted.files);
+    writePlan(accepted.root, accepted.files);
     assert.ok(read(dir, 'guide.ditamap').includes('href="intro.dita"'));
   });
 
@@ -72,7 +72,7 @@ describe('repairing broken links', () => {
     const text = map('intro.dita').replace(/\n/g, '\r\n');
     const dir = project({ 'guide.ditamap': `﻿${text}`, 'topics/intro.dita': topic('intro') });
     const plan = await planLinks(scopeOf(dir));
-    writePlan(plan.files);
+    writePlan(plan.root, plan.files);
     const written = read(dir, 'guide.ditamap');
     assert.strictEqual(written, `﻿${text.replace('href="intro.dita"', 'href="topics/intro.dita"')}`);
   });
@@ -86,7 +86,7 @@ describe('repairing broken links', () => {
     const plan = await planLinks(scopeOf(dir));
     const before = read(dir, 'guide.ditamap');
     writeFileSync(join(dir, 'usage.dita'), topic('usage', 'edited meanwhile'));
-    assert.throws(() => writePlan(plan.files), /usage\.dita changed since it was read; nothing was written/);
+    assert.throws(() => writePlan(plan.root, plan.files), /usage\.dita changed since it was read; nothing was written/);
     assert.strictEqual(read(dir, 'guide.ditamap'), before);
   });
 
@@ -128,5 +128,62 @@ describe('a run under a DITAVAL', () => {
     });
     const plan = await planLinks(scopeWith(dir, 'keep.ditaval'));
     assert.deepStrictEqual(plan.left.map((l) => [l.target, l.references]), [['gone.dita', 1]]);
+  });
+});
+
+describe('repairing links: what a build wrote is not a candidate', () => {
+  it('lists a reference whose only match is in the build output, and still repairs one that is in the project', async () => {
+    const dir = project({
+      'guide.ditamap': map('intro.dita', 'usage.dita'),
+      'out/html5/intro.dita': topic('intro'),
+      'topics/usage.dita': topic('usage'),
+    });
+    const plan = await planLinks(scopeOf(dir));
+    assert.deepStrictEqual(plan.fixes.map((f) => [f.target, f.to]), [['usage.dita', 'topics/usage.dita']]);
+    assert.deepStrictEqual(plan.left.map((l) => [l.target, l.kind, l.candidates]), [['intro.dita', 'none', []]]);
+  });
+
+  it('skips those folders only at the top of the root: a topic folder called build further down stays', async () => {
+    const dir = project({ 'guide.ditamap': map('intro.dita'), 'docs/build/intro.dita': topic('intro') });
+    const plan = await planLinks(scopeOf(dir));
+    assert.deepStrictEqual(plan.fixes.map((f) => f.to), ['docs/build/intro.dita']);
+  });
+
+  describe('when no root is named and there is no repository', () => {
+    /** maps/ beside topics/, as a project outside a repository often is; the topic was moved without its references. */
+    const layout = (): Record<string, string> => ({
+      'maps/book.ditamap': map('../topics/real.dita'),
+      'moved/real.dita': topic('real'),
+    });
+    const guessed = (dir: string): Scope => resolveScope({ maps: [join(dir, 'maps/book.ditamap')] }, undefined, dir);
+
+    it('says that the root is the folder of the map and that what lies outside it was not read, instead of finding nothing', async () => {
+      const dir = project(layout());
+      const plan = await planLinks(guessed(dir));
+      assert.deepStrictEqual(plan.left.map((l) => [l.kind, l.candidates]), [['none', []]]);
+      assert.strictEqual(plan.warnings.length, 1);
+      assert.match(plan.warnings[0], /no repository was found/);
+      assert.match(plan.warnings[0], /\.\.\/topics\/real\.dita/);
+      assert.match(plan.warnings[0], /--root/);
+    });
+
+    it('stays quiet when a root is named, and finds the file outside the map\'s folder', async () => {
+      const dir = project(layout());
+      const plan = await planLinks(resolveScope({ root: dir, maps: [join(dir, 'maps/book.ditamap')] }, undefined, dir));
+      assert.deepStrictEqual(plan.fixes.map((f) => [f.to, f.kind]), [['moved/real.dita', 'unique']]);
+      assert.deepStrictEqual(plan.warnings, []);
+    });
+
+    it('stays quiet when nothing the project names lies outside the folder of the map', async () => {
+      const dir = project({ 'maps/book.ditamap': map('a.dita'), 'maps/a.dita': topic('a') });
+      assert.deepStrictEqual((await planLinks(guessed(dir))).warnings, []);
+    });
+
+    it('stays quiet in a repository, whose root is the repository', async () => {
+      const dir = project({ ...layout(), '.git/HEAD': 'ref: refs/heads/main\n' });
+      const plan = await planLinks(guessed(dir));
+      assert.deepStrictEqual(plan.fixes.map((f) => f.to), ['moved/real.dita']);
+      assert.deepStrictEqual(plan.warnings, []);
+    });
   });
 });
