@@ -164,18 +164,19 @@ export async function renameApply(args: RenameApplyArgs, config: Config | undefi
     throw new Error(`${args.from}: rename_apply currently accepts an existing file, not a folder`);
   }
   const renames = [{ oldPath, newPath }];
-  const project = await loadProject(scope, tools);
-  const files = planEdits(project.texts, renames);
-  const snapshot = digestPlan(scope.root, renames, files);
-  if (snapshot.digest !== args.planDigest) {
-    throw new Error('the project or rename plan changed since the preview; run rename_preview again and confirm the new plan');
-  }
-  const source = snapshot.sources[0].source;
-  const bom = source.startsWith('\uFEFF');
-  const guardedFiles: FilePlan[] = files.some((file) => file.path === oldPath)
-    ? files
-    : [...files, { path: oldPath, source: { text: bom ? source.slice(1) : source, bom }, edits: [], validateOnly: true }];
+  // The lock is held from the plan to the write, so no other call of this server changes the project in between.
   return exclusive(async () => {
+    const project = await loadProject(scope, tools);
+    const files = planEdits(project.texts, renames);
+    const snapshot = digestPlan(scope.root, renames, files);
+    if (snapshot.digest !== args.planDigest) {
+      throw new Error('the project or rename plan changed since the preview; run rename_preview again and confirm the new plan');
+    }
+    const source = snapshot.sources[0].source;
+    const bom = source.startsWith('\uFEFF');
+    const guardedFiles: FilePlan[] = files.some((file) => file.path === oldPath)
+      ? files
+      : [...files, { path: oldPath, source: { text: bom ? source.slice(1) : source, bom }, edits: [], validateOnly: true }];
     const written = writePlan(scope.root, guardedFiles, renames[0]);
     return { root: scope.root, from: args.from, to: args.to, ...written, planDigest: snapshot.digest };
   });

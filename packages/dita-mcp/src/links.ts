@@ -73,15 +73,18 @@ export interface LinksApplyArgs extends ScopeArgs {
   planDigest: string;
 }
 
-/** Plan the repair again on the server, compare it with the preview, and write it. */
+/**
+ * Plan the repair again on the server, compare it with the preview, and write it. The lock is held from the plan to the
+ * write, so no other call of this server changes the project, or the roots the crawl reads under, in between.
+ */
 export async function linksApply(args: LinksApplyArgs, config: Config | undefined, cwd: string) {
   const scope = resolveScope(args, config, cwd);
-  const plan = await planLinks(scope, tools, { acceptCase: args.acceptCase });
-  if (plan.files.length === 0) throw new Error('there is nothing to repair now; nothing was written');
-  if (digestOf(plan) !== args.planDigest) {
-    throw new Error('the project or the repair plan changed since the preview; run links_preview again and confirm the new plan');
-  }
   return exclusive(async () => {
+    const plan = await planLinks(scope, tools, { acceptCase: args.acceptCase });
+    if (plan.files.length === 0) throw new Error('there is nothing to repair now; nothing was written');
+    if (digestOf(plan) !== args.planDigest) {
+      throw new Error('the project or the repair plan changed since the preview; run links_preview again and confirm the new plan');
+    }
     const written = writePlan(scope.root, plan.files);
     return { root: scope.root, fixes: plan.fixes.length, ...written, planDigest: args.planDigest };
   });

@@ -2,6 +2,7 @@ import * as assert from 'node:assert';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { exclusive } from '../src/exclusive';
 import { linksApply, linksPreview } from '../src/links';
 import { loadConfig } from '../src/config';
 import { projectDir } from './fixtures';
@@ -63,6 +64,21 @@ describe('the links tools', () => {
       await assert.rejects(linksApply({ planDigest: preview.planDigest! }, p.config, p.dir), /changed since the preview/);
       assert.ok(!readFileSync(map, 'utf8').includes('docs/usage.dita'));
       assert.ok(existsSync(join(p.dir, 'docs', 'usage.dita')));
+    } finally {
+      p.cleanup();
+    }
+  });
+
+  it('hold the lock from the plan to the write: a call that arrives meanwhile sees the project already repaired', async () => {
+    const p = brokenProject();
+    try {
+      const preview = await linksPreview({}, p.config, p.dir);
+      const applying = linksApply({ planDigest: preview.planDigest! }, p.config, p.dir);
+      // Asked for while the apply is under way. If the lock were let go between the plan and the write, this would
+      // come in between them and read the map as it was.
+      const meanwhile = exclusive(async () => readFileSync(join(p.dir, 'guide.ditamap'), 'utf8'));
+      await applying;
+      assert.ok((await meanwhile).includes('docs/usage.dita'));
     } finally {
       p.cleanup();
     }

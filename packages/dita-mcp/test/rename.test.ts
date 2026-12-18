@@ -2,6 +2,7 @@ import * as assert from 'node:assert';
 import { join } from 'node:path';
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { exclusive } from '../src/exclusive';
 import { renameApply, renamePreview } from '../src/rename';
 import { fixture, projectConfig, projectDir } from './fixtures';
 import { loadConfig } from '../src/config';
@@ -110,6 +111,19 @@ describe('the opt-in rename apply operation', () => {
       assert.ok(existsSync(join(copy.dir, 'using.dita')));
       assert.ok(!existsSync(join(copy.dir, 'usage.dita')));
       assert.ok(readFileSync(join(copy.dir, 'guide.ditamap'), 'utf8').includes('using.dita'));
+    } finally {
+      copy.cleanup();
+    }
+  });
+
+  it('holds the lock from the plan to the write: a call that arrives meanwhile sees the rename done', async () => {
+    const copy = copyProject();
+    try {
+      const preview = await renamePreview({ renames: [{ from: 'usage.dita', to: 'using.dita' }] }, copy.config, copy.dir);
+      const applying = renameApply({ from: 'usage.dita', to: 'using.dita', planDigest: preview.planDigest! }, copy.config, copy.dir);
+      const meanwhile = exclusive(async () => readFileSync(join(copy.dir, 'guide.ditamap'), 'utf8'));
+      await applying;
+      assert.ok((await meanwhile).includes('using.dita'));
     } finally {
       copy.cleanup();
     }

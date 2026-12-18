@@ -22,6 +22,10 @@ All notable changes to `dita-mcp`.
 
 ### Fixed
 
+- `rename_apply` and `links_apply` hold the server's lock from the plan to the write. Before, the lock was taken for the
+  crawl and again for the write, so another call could change the project, or the read roots, between the two. The lock
+  can now be taken again by the work that holds it (the crawl inside the apply passes through), while a call from
+  outside, or one that outlives the work it was started in, still waits its turn.
 - A root that `fitRoot` widened over the files beside the map is still a guess, so the warning comes when a file
   lies beyond even that (a moved topic's old place, which the growth cannot reach because the file is not there).
 - `rename_preview` of a file reached through a link that leads out of the root no longer fails: it previews the edits,
