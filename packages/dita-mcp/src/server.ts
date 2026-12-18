@@ -326,13 +326,13 @@ export function createServer(options: ServerOptions): McpServer {
     server.registerTool(
       'rename_apply',
       {
-        title: 'Apply a confirmed file rename',
+        title: 'Apply a confirmed file or folder rename',
         description:
-          'Rebuild the single-file rename plan on the server and compare its SHA-256 digest with the digest returned by rename_preview. If any source text, rename target or computed edit changed, refuse without writing. Requires starting the server with --allow-write. Folder renames are not supported by this tool yet.',
+          'Rebuild the rename plan of one file or folder on the server and compare its SHA-256 digest with the digest returned by rename_preview. If any source text, anything in a renamed folder, the rename target or a computed edit changed, refuse without writing. A folder holding a symbolic link, or a target that exists, is not confirmed. Requires starting the server with --allow-write.',
         inputSchema: {
-          from: z.string().min(1).describe('The existing file, relative to the project root.'),
-          to: z.string().min(1).describe('The new file path, relative to the project root.'),
-          planDigest: z.string().regex(/^[a-f0-9]{64}$/).describe('The planDigest returned by rename_preview for this exact single-file rename.'),
+          from: z.string().min(1).describe('The existing file or folder, relative to the project root.'),
+          to: z.string().min(1).describe('The new path, relative to the project root; it must not exist yet.'),
+          planDigest: z.string().regex(/^[a-f0-9]{64}$/).describe('The planDigest returned by rename_preview for this exact rename.'),
           root: rootArg,
           maps: mapsArg,
           ditaval: ditavalArg,

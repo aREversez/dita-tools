@@ -1,6 +1,6 @@
 import * as assert from 'node:assert';
 import { join } from 'node:path';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { exclusive } from '../src/exclusive';
 import { renameApply, renamePreview } from '../src/rename';
@@ -127,6 +127,101 @@ describe('the opt-in rename apply operation', () => {
     } finally {
       copy.cleanup();
     }
+  });
+
+  describe('a folder', () => {
+    const TOPIC = '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE topic PUBLIC "-//OASIS//DTD DITA Topic//EN" "topic.dtd">\n';
+    const withChapter = (): ReturnType<typeof copyProject> => {
+      const copy = copyProject();
+      mkdirSync(join(copy.dir, 'chap', 'img'), { recursive: true });
+      writeFileSync(join(copy.dir, 'chap', 'one.dita'), `${TOPIC}<topic id="one"><title>One</title><body><p><xref href="two.dita"/><xref href="../intro.dita"/></p></body></topic>\n`);
+      writeFileSync(join(copy.dir, 'chap', 'two.dita'), `${TOPIC}<topic id="two"><title>Two</title><body><p><xref href="../intro.dita"/></p></body></topic>\n`);
+      writeFileSync(join(copy.dir, 'chap', 'img', 'x.bin'), Buffer.from([0, 1, 2]));
+      const map = join(copy.dir, 'guide.ditamap');
+      writeFileSync(map, readFileSync(map, 'utf8').replace('</map>', '  <topicref href="chap/one.dita"/>\n</map>'));
+      return copy;
+    };
+
+    it('previews with a digest, and applies: the folder moves whole and the references follow it', async () => {
+      const copy = withChapter();
+      try {
+        const preview = await renamePreview({ renames: [{ from: 'chap', to: 'part/chap' }] }, copy.config, copy.dir);
+        assert.match(preview.planDigest ?? '', /^[a-f0-9]{64}$/);
+        // two.dita is in the folder but in no map: its reference out of the folder is rewritten all the same
+        assert.ok(preview.edits.items.some((e) => e.after !== undefined && e.file.endsWith('two.dita') && e.newText === '../../intro.dita'));
+        const result = await renameApply({ from: 'chap', to: 'part/chap', planDigest: preview.planDigest! }, copy.config, copy.dir);
+        assert.strictEqual(result.moved, true);
+        assert.ok(!existsSync(join(copy.dir, 'chap')));
+        assert.ok(existsSync(join(copy.dir, 'part', 'chap', 'img', 'x.bin')));
+        assert.ok(readFileSync(join(copy.dir, 'guide.ditamap'), 'utf8').includes('part/chap/one.dita'));
+        const one = readFileSync(join(copy.dir, 'part', 'chap', 'one.dita'), 'utf8');
+        assert.ok(one.includes('href="two.dita"') && one.includes('href="../../intro.dita"'));
+        assert.ok(readFileSync(join(copy.dir, 'part', 'chap', 'two.dita'), 'utf8').includes('href="../../intro.dita"'));
+      } finally {
+        copy.cleanup();
+      }
+    });
+
+    it('refuses the apply when a file was added to the folder after the preview, moving nothing', async () => {
+      const copy = withChapter();
+      try {
+        const preview = await renamePreview({ renames: [{ from: 'chap', to: 'part/chap' }] }, copy.config, copy.dir);
+        writeFileSync(join(copy.dir, 'chap', 'late.txt'), 'added after the preview');
+        await assert.rejects(renameApply({ from: 'chap', to: 'part/chap', planDigest: preview.planDigest! }, copy.config, copy.dir), /changed since the preview/);
+        assert.ok(existsSync(join(copy.dir, 'chap', 'late.txt')) && !existsSync(join(copy.dir, 'part')));
+      } finally {
+        copy.cleanup();
+      }
+    });
+
+    it('refuses the apply when a file in the folder that no edit touches was changed after the preview', async () => {
+      const copy = withChapter();
+      try {
+        const preview = await renamePreview({ renames: [{ from: 'chap', to: 'part/chap' }] }, copy.config, copy.dir);
+        writeFileSync(join(copy.dir, 'chap', 'img', 'x.bin'), Buffer.from([9, 9, 9]));
+        await assert.rejects(renameApply({ from: 'chap', to: 'part/chap', planDigest: preview.planDigest! }, copy.config, copy.dir), /changed since the preview/);
+        assert.ok(existsSync(join(copy.dir, 'chap')));
+      } finally {
+        copy.cleanup();
+      }
+    });
+
+    it('gives no digest for a folder that holds a symbolic link, and refuses to apply it', async () => {
+      const copy = withChapter();
+      try {
+        try {
+          symlinkSync(join(copy.dir, 'intro.dita'), join(copy.dir, 'chap', 'link.dita'), 'file');
+        } catch {
+          return; // links are not available here
+        }
+        const preview = await renamePreview({ renames: [{ from: 'chap', to: 'part/chap' }] }, copy.config, copy.dir);
+        assert.strictEqual(preview.planDigest, undefined);
+        assert.ok(preview.warnings.some((w) => /link\.dita in the folder is a symbolic link/.test(w)));
+        await assert.rejects(renameApply({ from: 'chap', to: 'part/chap', planDigest: 'a'.repeat(64) }, copy.config, copy.dir), /symbolic link|changed since/);
+        assert.ok(existsSync(join(copy.dir, 'chap')));
+      } finally {
+        copy.cleanup();
+      }
+    });
+
+    it('does not confirm a target that exists, or a folder moved into itself, and says so in the preview', async () => {
+      const copy = withChapter();
+      try {
+        mkdirSync(join(copy.dir, 'taken'));
+        const exists = await renamePreview({ renames: [{ from: 'chap', to: 'taken' }] }, copy.config, copy.dir);
+        assert.strictEqual(exists.planDigest, undefined);
+        assert.ok(exists.warnings.some((w) => /taken already exists/.test(w)));
+        await assert.rejects(renameApply({ from: 'chap', to: 'taken', planDigest: 'a'.repeat(64) }, copy.config, copy.dir), /already exists/);
+
+        const inside = await renamePreview({ renames: [{ from: 'chap', to: 'chap/sub/chap' }] }, copy.config, copy.dir);
+        assert.strictEqual(inside.planDigest, undefined);
+        assert.ok(inside.warnings.some((w) => /cannot move into itself/.test(w)));
+        await assert.rejects(renameApply({ from: 'chap', to: 'chap/sub/chap', planDigest: 'a'.repeat(64) }, copy.config, copy.dir), /cannot move into itself/);
+        assert.ok(existsSync(join(copy.dir, 'chap', 'one.dita')));
+      } finally {
+        copy.cleanup();
+      }
+    });
   });
 
   it('refuses a stale preview without moving the file or rewriting references', async () => {

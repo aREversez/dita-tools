@@ -12,19 +12,19 @@ has while editing documentation:
 - `key_lookup` -- what does this key mean in this map, and where is it used?
 - `list_keys` -- which keys does this map define?
 - `rename_preview` -- what would a rename change, and exactly where?
-- `rename_apply` (opt-in) -- apply a single-file rename only when its preview digest is still current.
+- `rename_apply` (opt-in) -- apply the rename of one file or folder only when its preview digest is still current.
 - `links_preview` -- how could the references to missing files be repaired, and which need a person to decide?
 - `links_apply` (opt-in) -- write that repair only when its preview digest is still current.
 
 By default, every tool is **read-only**. The server opens files and crawls maps but does not write, move or delete
 anything. `rename_preview` returns the text edits a rename would make; by default, applying them is the client's job.
 
-An explicitly enabled write path is available for a **single-file rename** and for the **repair of broken links**.
+An explicitly enabled write path is available for a **rename of one file or folder** and for the **repair of broken links**.
 Start the server with `--allow-write` to expose `rename_apply` and `links_apply`; without that flag the tools are not registered.
-First call `rename_preview` with exactly one existing file rename and retain its `planDigest`. Then call `rename_apply` with the same `from`, `to` and digest.
+First call `rename_preview` with exactly one rename of an existing file or folder and retain its `planDigest`. Then call `rename_apply` with the same `from`, `to` and digest.
 The server crawls and computes the plan again, compares the digest of the complete plan and source snapshots, and
 refuses if anything changed. It then uses `dita-refactor`'s root confinement, stale-file checks and rollback-aware
-writer. Folder renames and multi-file rename requests are not accepted by `rename_apply` yet.
+writer. A request with several renames is not accepted by `rename_apply`. For a folder the digest covers every entry in it, so a file added, removed or changed after the preview is refused; a folder that holds a symbolic link, or a target that already exists, gets no `planDigest`.
 
 `links_apply` works the same way: call `links_preview`, keep its `planDigest`, and call `links_apply` with that digest and
 the same `acceptCase`. The server plans the repair again from the files as they are now and writes it only when the
@@ -196,7 +196,7 @@ exact name; `prefix` keeps keys, or qualified names, that start with it.
 
 Uses core's `computeRefEdits` on every file of the project, so the edits follow DITA resolution rather than a
 text search: hrefs, keyrefs, conrefs and key definitions. Answers `{ root, renames, filesScanned, filesAffected,
-edits, warnings }`; for one existing file rename it also returns `planDigest`, a SHA-256 digest of the complete plan and source snapshots. Each edit has the `file` that holds it, `line`, `column`, `start`, `end`, the `oldText` and
+edits, warnings }`; for one rename of an existing file or folder it also returns `planDigest`, a SHA-256 digest of the complete plan and of what moves. Each edit has the `file` that holds it, `line`, `column`, `start`, `end`, the `oldText` and
 the `newText`, and `after`, the new path of a file that is itself renamed. Column and offsets count UTF-16 code
 units, as an editor does. A file that is already missing is not read; a broken reference is a finding of
 `check`, not a warning here.
@@ -233,13 +233,14 @@ nothing, when there is nothing to repair any more.
 { "from": "docs/usage.dita", "to": "docs/using.dita", "planDigest": "<digest from rename_preview>" }
 ```
 
-Re-crawls the project, recomputes the complete single-file plan and refuses if its digest no longer matches. It then
-applies the edits and move through `dita-refactor`'s root checks, stale-file checks and rollback. It currently accepts
-one existing file, not folders or batches.
+Re-crawls the project, recomputes the complete plan and refuses if its digest no longer matches. It then
+applies the edits and move through `dita-refactor`'s root checks, stale-file checks and rollback. It accepts
+one existing file or folder, not batches. A folder moves with everything in it, and the references inside its files are
+rewritten for their new place; the target must not exist.
 
 ## What it does not do
 
-- Without `--allow-write`, it never writes. With that flag, only the digest-confirmed `rename_apply` (one file) and `links_apply` can write.
+- Without `--allow-write`, it never writes. With that flag, only the digest-confirmed `rename_apply` (one file or folder) and `links_apply` can write.
 - It does not validate against a DTD or RELAX NG. Core checks references and consistency, not schema validity,
   so keep DITA-OT or a validator in the build.
 - Each call crawls the project again. That keeps an answer current and the server stateless; a very large

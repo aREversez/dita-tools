@@ -6,6 +6,12 @@ All notable changes to `dita-mcp`.
 
 ### Added
 
+- `rename_apply` accepts a folder. The `planDigest` of `rename_preview` then covers every entry of the folder (the
+  hash of each file, and each subfolder), so a file added, removed or changed after the preview is refused. The files
+  a folder carries along are read for references of their own, relative to where they are, in the preview and in the
+  apply. A folder that holds a symbolic link, or has more than 20000 entries, gets no `planDigest` and the warning says
+  why; a target that already exists, or a folder moved into itself, is a warning with no digest in the preview and a
+  refusal in the apply.
 - `links_preview`, a read-only tool: the repair of references to missing files that `dita-fix links` would write, with
   what is left for a person to decide and the edits. With `--allow-write`, `links_apply` writes it, and only when its
   complete plan, and the text of every file it changes, still match the `planDigest` of the preview; the edits are
