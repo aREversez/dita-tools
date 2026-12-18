@@ -91,7 +91,7 @@ try {
   if (talk.status !== 0) console.log(talk.stderr);
   else {
     const said = JSON.parse(talk.stdout.trim());
-    check(JSON.stringify(said.tools) === JSON.stringify(['check', 'key_lookup', 'list_keys', 'map_outline', 'refs_of', 'rename_preview', 'unreferenced', 'where_used']), `it offers its eight tools (${said.tools.join(', ')})`);
+    check(JSON.stringify(said.tools) === JSON.stringify(['check', 'key_lookup', 'links_preview', 'list_keys', 'map_outline', 'refs_of', 'rename_preview', 'unreferenced', 'where_used']), `it offers its nine read-only tools, and no tool that writes (${said.tools.join(', ')})`);
     check(said.categories.includes('missing-reference'), 'the check finds the broken reference of the sample project');
   }
 
