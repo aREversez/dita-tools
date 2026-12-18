@@ -1,5 +1,6 @@
 import * as assert from 'node:assert';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import fs, { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync, type PathOrFileDescriptor } from 'node:fs';
+import { mock } from 'node:test';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { exclusive } from '../src/exclusive';
@@ -17,6 +18,35 @@ const brokenProject = (): { dir: string; config: ReturnType<typeof loadConfig>; 
   return { dir, config: loadConfig(join(dir, 'dita-check.json')), cleanup: () => rmSync(parent, { recursive: true, force: true }) };
 };
 
+/** Every folder and file of a tree with the content of the files, to compare a tree with itself later. */
+const snapshot = (dir: string, at = ''): Record<string, string> => {
+  const out: Record<string, string> = {};
+  for (const entry of readdirSync(join(dir, at), { withFileTypes: true })) {
+    const rel = at ? `${at}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) Object.assign(out, { [`${rel}/`]: '' }, snapshot(dir, rel));
+    else out[rel] = readFileSync(join(dir, rel)).toString('hex');
+  }
+  return out;
+};
+
+/**
+ * Makes the `nth` write of a changed file fail with "disk full". A write that puts a file back as it was (the
+ * rollback) is let through, so the failure is the one write and not the repair of it. No file mode is involved,
+ * which Windows does not honour.
+ */
+const failOnWrite = (nth: number): void => {
+  const real = fs.writeFileSync;
+  const originals = new Map<string, string>();
+  let changed = 0;
+  mock.method(fs, 'writeFileSync', (path: PathOrFileDescriptor, ...rest: unknown[]) => {
+    if (typeof path === 'string' && typeof rest[0] === 'string') {
+      if (!originals.has(path) && existsSync(path)) originals.set(path, readFileSync(path, 'utf8'));
+      if (originals.has(path) && originals.get(path) !== rest[0] && ++changed === nth) throw new Error('disk full');
+    }
+    return (real as (...a: unknown[]) => void)(path, ...rest);
+  });
+};
+
 describe('the links tools', () => {
   it('preview the repair of a reference to a file that moved, and write nothing', async () => {
     const p = brokenProject();
@@ -28,6 +58,21 @@ describe('the links tools', () => {
       assert.match(preview.planDigest ?? '', /^[a-f0-9]{64}$/);
       assert.strictEqual(readFileSync(join(p.dir, 'guide.ditamap'), 'utf8'), before);
     } finally {
+      p.cleanup();
+    }
+  });
+
+  it('put the files already written back when a later write fails, and leave the tree as it was', async () => {
+    const p = brokenProject();
+    try {
+      const preview = await linksPreview({}, p.config, p.dir);
+      const before = snapshot(p.dir);
+      failOnWrite(preview.filesAffected);
+      await assert.rejects(linksApply({ planDigest: preview.planDigest! }, p.config, p.dir), /disk full/);
+      mock.restoreAll();
+      assert.deepStrictEqual(snapshot(p.dir), before);
+    } finally {
+      mock.restoreAll();
       p.cleanup();
     }
   });

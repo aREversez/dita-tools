@@ -1,6 +1,7 @@
 import * as assert from 'node:assert';
 import { join } from 'node:path';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import fs, { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync, type PathOrFileDescriptor } from 'node:fs';
+import { mock } from 'node:test';
 import { tmpdir } from 'node:os';
 import { exclusive } from '../src/exclusive';
 import { renameApply, renamePreview } from '../src/rename';
@@ -11,6 +12,35 @@ const textOf = (path: string): string => readFileSync(join(projectDir, path), 'u
 const locate = (text: string, offset: number): { line: number; column: number } => {
   const before = text.slice(0, offset);
   return { line: before.split('\n').length, column: offset - before.lastIndexOf('\n') };
+};
+
+/** Every folder and file of a tree with the content of the files, to compare a tree with itself later. */
+const snapshot = (dir: string, at = ''): Record<string, string> => {
+  const out: Record<string, string> = {};
+  for (const entry of readdirSync(join(dir, at), { withFileTypes: true })) {
+    const rel = at ? `${at}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) Object.assign(out, { [`${rel}/`]: '' }, snapshot(dir, rel));
+    else out[rel] = readFileSync(join(dir, rel)).toString('hex');
+  }
+  return out;
+};
+
+/**
+ * Makes the `nth` write of a changed file fail with "disk full". A write that puts a file back as it was (the
+ * rollback) is let through, so the failure is the one write and not the repair of it. No file mode is involved,
+ * which Windows does not honour.
+ */
+const failOnWrite = (nth: number): void => {
+  const real = fs.writeFileSync;
+  const originals = new Map<string, string>();
+  let changed = 0;
+  mock.method(fs, 'writeFileSync', (path: PathOrFileDescriptor, ...rest: unknown[]) => {
+    if (typeof path === 'string' && typeof rest[0] === 'string') {
+      if (!originals.has(path) && existsSync(path)) originals.set(path, readFileSync(path, 'utf8'));
+      if (originals.has(path) && originals.get(path) !== rest[0] && ++changed === nth) throw new Error('disk full');
+    }
+    return (real as (...a: unknown[]) => void)(path, ...rest);
+  });
 };
 
 describe('the rename preview tool', () => {
@@ -245,6 +275,49 @@ describe('the opt-in rename apply operation', () => {
       }
     });
   });
+
+  describe('an apply that fails while it writes', () => {
+    afterEach(() => mock.restoreAll());
+
+    it('leaves the tree as it was, the folders it made included', async () => {
+      const copy = copyProject();
+      try {
+        const preview = await renamePreview({ renames: [{ from: 'usage.dita', to: 'new/deep/using.dita' }] }, copy.config, copy.dir);
+        assert.ok(preview.planDigest);
+        const before = snapshot(copy.dir);
+        failOnWrite(1);
+        await assert.rejects(
+          renameApply({ from: 'usage.dita', to: 'new/deep/using.dita', planDigest: preview.planDigest! }, copy.config, copy.dir),
+          /disk full/,
+        );
+        mock.restoreAll();
+        assert.deepStrictEqual(snapshot(copy.dir), before);
+        assert.ok(!existsSync(join(copy.dir, 'new')));
+      } finally {
+        copy.cleanup();
+      }
+    });
+
+    it('leaves the tree as it was when the move itself is refused', async () => {
+      const copy = copyProject();
+      try {
+        const preview = await renamePreview({ renames: [{ from: 'usage.dita', to: 'new/deep/using.dita' }] }, copy.config, copy.dir);
+        const before = snapshot(copy.dir);
+        mock.method(fs, 'renameSync', () => {
+          throw new Error('EPERM');
+        });
+        await assert.rejects(
+          renameApply({ from: 'usage.dita', to: 'new/deep/using.dita', planDigest: preview.planDigest! }, copy.config, copy.dir),
+          /EPERM/,
+        );
+        mock.restoreAll();
+        assert.deepStrictEqual(snapshot(copy.dir), before);
+      } finally {
+        copy.cleanup();
+      }
+    });
+  });
+
 
   it('refuses a stale preview without moving the file or rewriting references', async () => {
     const copy = copyProject();
