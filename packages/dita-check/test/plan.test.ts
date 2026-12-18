@@ -1,4 +1,5 @@
 import * as assert from 'node:assert';
+import { resolve } from 'node:path';
 import { parseArgs, UsageError } from '../src/args';
 import type { Config } from '../src/config';
 import { plan } from '../src/plan';
@@ -77,5 +78,47 @@ describe('plan', () => {
     const withOrphans = plan(parseArgs([]), { ...config, orphans: { ignore: ['/r/templates'] } });
     assert.deepStrictEqual(withOrphans.orphans, { ignore: ['/r/templates'] });
     assert.ok(!('orphans' in plan(parseArgs([]), config)));
+  });
+});
+
+// A map named on the command line that the config lists too is the same map: it keeps the DITAVAL of the config.
+// The paths are made absolute for the host, since the config file holds absolute paths and a relative one is made
+// absolute from where the run is.
+describe('plan, a map named on the command line that the config lists', () => {
+  const at = (p: string): string => resolve('/r', p);
+  const listed: Config = { ...config, maps: [{ map: at('a.ditamap') }, { map: at('b.ditamap'), ditaval: at('b.ditaval') }] };
+  const entries = (argv: string[], caseSensitive?: boolean): unknown => plan(parseArgs(argv), listed, at('.'), caseSensitive).entries;
+
+  it('keeps the DITAVAL the config gives it', () => {
+    assert.deepStrictEqual(entries(['b.ditamap']), [{ map: 'b.ditamap', ditaval: at('b.ditaval') }]);
+  });
+
+  it('has none for a map the config lists without one, and for one it does not list', () => {
+    assert.deepStrictEqual(entries(['a.ditamap']), [{ map: 'a.ditamap', ditaval: undefined }]);
+    assert.deepStrictEqual(entries(['x.ditamap']), [{ map: 'x.ditamap', ditaval: undefined }]);
+  });
+
+  it('lets --ditaval of the command line win over the config\'s', () => {
+    assert.deepStrictEqual(entries(['b.ditamap', '--ditaval', 'mine.ditaval']), [{ map: 'b.ditamap', ditaval: 'mine.ditaval' }]);
+  });
+
+  it('keeps it for each of several maps, so a run is the same as the config\'s for them', () => {
+    assert.deepStrictEqual(entries(['a.ditamap', 'b.ditamap']), [
+      { map: 'a.ditamap', ditaval: undefined },
+      { map: 'b.ditamap', ditaval: at('b.ditaval') },
+    ]);
+  });
+
+  it('matches a spelling with a dot segment or another folder part, whatever the case rule', () => {
+    assert.deepStrictEqual(entries(['./sub/../b.ditamap']), [{ map: './sub/../b.ditamap', ditaval: at('b.ditaval') }]);
+  });
+
+  it('matches a spelling that differs in case when the file system ignores case, and not when it tells them apart', () => {
+    assert.deepStrictEqual(entries(['B.ditamap'], false), [{ map: 'B.ditamap', ditaval: at('b.ditaval') }]);
+    assert.deepStrictEqual(entries(['B.ditamap'], true), [{ map: 'B.ditamap', ditaval: undefined }]);
+  });
+
+  it('has nothing to keep without a config', () => {
+    assert.deepStrictEqual(plan(parseArgs(['b.ditamap']), undefined, at('.')).entries, [{ map: 'b.ditamap', ditaval: undefined }]);
   });
 });

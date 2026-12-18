@@ -1,3 +1,6 @@
+import { nodePlatform } from '@dita-viewer/core/node';
+import { samePath } from 'dita-project';
+import { resolve } from 'node:path';
 import type { Args } from './args';
 import { UsageError } from './args';
 import type { ChecksOverride, MapEntry } from './check';
@@ -21,10 +24,23 @@ export interface Plan {
  * What to run, from the command line and the config file. The command line wins over the config file, and the
  * config file over the defaults. Maps named on the command line replace the config's list as a whole: merging
  * two lists would run maps nobody asked for in this run.
+ *
+ * A map named on the command line that the config lists too keeps the DITAVAL the config gives it, unless the command
+ * line gives one: naming the map is not asking for it unfiltered. Otherwise `dita-check a.ditamap` would report what
+ * the run of the config leaves out, a baseline made by that run would not fit it, and `dita-fix` and `dita-text`,
+ * which keep the DITAVAL, would be about different content than the check. The map is matched as the file system
+ * matches it (`caseSensitive`), with `cwd` as the folder a relative path is from.
  */
-export function plan(args: Args, config: Config | undefined): Plan {
+export function plan(args: Args, config: Config | undefined, cwd: string = process.cwd(), caseSensitive: boolean = nodePlatform.path.caseSensitive): Plan {
+  const configured = config?.maps ?? [];
   const entries: MapEntry[] | undefined =
-    args.maps.length > 0 ? args.maps.map((map) => ({ map, ditaval: args.ditaval })) : config?.maps;
+    args.maps.length > 0
+      ? args.maps.map((map): MapEntry => {
+          if (args.ditaval !== undefined) return { map, ditaval: args.ditaval };
+          const abs = resolve(cwd, map);
+          return { map, ditaval: configured.find((c) => samePath(c.map, abs, caseSensitive))?.ditaval };
+        })
+      : config?.maps;
   if (entries === undefined) throw new UsageError('no map given: name one on the command line, or list "maps" in a dita-check.json');
   const baseline = args.baseline ?? config?.baseline;
   if (args.updateBaseline && baseline === undefined) {

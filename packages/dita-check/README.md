@@ -93,7 +93,10 @@ The file is read strictly. A key or a check name it does not know, an empty `map
 with 2 and names the file and the key, because a typo would otherwise leave a check on that you meant to turn off.
 
 The command line wins over the file, and the file over the defaults: `--fail-on`, `--root` and `--config` override
-what the file says, and maps on the command line **replace** the file's list (they are not added to it).
+what the file says, and maps on the command line **replace** the file's list (they are not added to it). A map named
+on the command line that the file lists too keeps the `ditaval` the file gives it, so that `dita-check admin.ditamap`
+checks what the run of the file checks for that map (the summary says "filtered by DITAVAL"); `--ditaval` gives it
+another one. `dita-fix` and `dita-text` do the same.
 
 ## Topics no map reaches
 

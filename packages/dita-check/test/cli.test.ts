@@ -157,6 +157,15 @@ describe('dita-check', () => {
       assert.match(r.stdout, /^a\.dita:5: warning: Link target is not referenced in any map: shared\.dita \[unreferenced-link\]$/m);
     });
 
+    it('gives a map named on the command line the DITAVAL the config gives it, so that the run is the config\'s for it', () => {
+      const named = run(`${multi}/b.ditamap`, '--config', `${multi}/per-map-ditaval.json`);
+      assert.strictEqual(named.code, 0);
+      assert.match(named.stdout, /^checked: .*starting from 1 map, filtered by DITAVAL$/m);
+      // the map the config lists without one is not filtered, and a map it does not list is not either
+      assert.doesNotMatch(run(`${multi}/a.ditamap`, '--config', `${multi}/per-map-ditaval.json`).stdout, /filtered by DITAVAL/);
+      assert.doesNotMatch(run(`${multi}/b.ditamap`, '--root', multi).stdout, /filtered by DITAVAL/);
+    });
+
     it('takes failOn from the config, and lets the command line override it', () => {
       const dir = fixture('warning-only');
       assert.strictEqual(runIn(dir).code, 1);
