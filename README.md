@@ -10,7 +10,7 @@ They run on Node 20 or later and need no editor.
 | [`dita-fix`](packages/dita-fix) | Repairs a project: points broken references at the file that exists, and renames or moves a file or folder with every reference to it. Shows what it would change unless told to `--write`. | 0.1.1 |
 | [`dita-project`](packages/dita-project) | A library, not a command: what the four tools above share to load a project (the root, the read boundary, DITAVAL, paths, file-name case). | 0.1.0 |
 | [`dita-refactor`](packages/dita-refactor) | A library, not a command: what `dita-fix` and `dita-mcp` share to change a project (the plan of a link repair or a rename, and the write of that plan inside the root, whole or not at all). | 0.1.0 |
-| [`dita-text`](packages/dita-text) | Prints the text of a DITA project as JSON Lines, one record per block of text with its file, line, element and language: reused content once where it is written, keys filled in, code blocks left out. The feed for terminology checks, translation-memory reports and corpora. | 0.1.0 (not yet released) |
+| [`dita-text`](packages/dita-text) | Prints the text of a DITA project as JSON Lines, one record per block of text with its file, line, element and language: reused content once where it is written, keys filled in, code blocks left out. The feed for terminology checks, translation-memory reports and corpora. | 0.1.0 |
 
 This repository holds one package per tool. Each package is built, tested and published on its own; the four tools depend on `dita-project`, so it is published first; `dita-fix` and `dita-mcp` also depend on `dita-refactor`, which is published after `dita-project` and before them.
 
