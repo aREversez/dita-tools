@@ -15,7 +15,7 @@ describe('the README', () => {
 
   it('says that writes are opt-in and require a fresh preview digest', () => {
     assert.match(text, /read-only/i);
-    assert.match(text, /without that flag the tool is not registered/i);
+    assert.match(text, /without that flag the tools are not registered/i);
     assert.match(text, /time-of-check\/time-of-use/i);
   });
 

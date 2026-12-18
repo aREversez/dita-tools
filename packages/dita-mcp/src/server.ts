@@ -12,6 +12,7 @@ import { checkProject } from './check';
 import type { Config } from './config';
 import { samePath, spellingOnDisk } from 'dita-project';
 import { keyLookup, listKeys } from './keys';
+import { linksApply, linksPreview } from './links';
 import { mapOutline } from './mapOutline';
 import { DEFAULT_LIMIT, MAX_LIMIT } from './paging';
 import { refsOf } from './refsOf';
@@ -22,7 +23,7 @@ import { whereUsed } from './whereUsed';
 import type { ScopeArgs } from './project';
 import { foldersOfRoots, NO_ROOTS_CAPABILITY, placeInBases, rootsFailed } from './workspace';
 
-export const TOOL_NAMES = ['check', 'where_used', 'refs_of', 'unreferenced', 'map_outline', 'key_lookup', 'list_keys', 'rename_preview'] as const;
+export const TOOL_NAMES = ['check', 'where_used', 'refs_of', 'unreferenced', 'map_outline', 'key_lookup', 'list_keys', 'rename_preview', 'links_preview'] as const;
 
 export interface ServerOptions {
   /** Where the server was started; a path in a call that is not absolute is read from here. */
@@ -302,6 +303,25 @@ export function createServer(options: ServerOptions): McpServer {
     (args) => call(async () => renamePreview({ ...(await scopeOf(args)), renames: args.renames, offset: args.offset, limit: args.limit }, options.config, options.cwd)),
   );
 
+  server.registerTool(
+    'links_preview',
+    {
+      title: 'Preview the repair of broken links',
+      description:
+        'Preview how references to files that are not there could be repaired: each is pointed at the file of that name that exists, when there is exactly one (or one that differs in case only, with acceptCase). What exists in several places, or nowhere, is listed with its candidates and never guessed at. Returns the repairs, what is left for a person, and the edits with file, line and column. Nothing is written. offset and limit page each list. Read-only.',
+      inputSchema: {
+        acceptCase: z.boolean().optional().describe('Also repair a reference whose file differs from it in the case of its name only.'),
+        root: rootArg,
+        maps: mapsArg,
+        ditaval: ditavalArg,
+        offset: offsetArg,
+        limit: limitArg,
+      },
+      annotations: readOnly,
+    },
+    (args) => call(async () => linksPreview({ ...(await scopeOf(args)), acceptCase: args.acceptCase, offset: args.offset, limit: args.limit }, options.config, options.cwd)),
+  );
+
   if (options.allowWrite) {
     server.registerTool(
       'rename_apply',
@@ -323,6 +343,24 @@ export function createServer(options: ServerOptions): McpServer {
         call(async () =>
           applyRename({ ...(await scopeOf(args)), from: args.from, to: args.to, planDigest: args.planDigest }, options.config, options.cwd),
         ),
+    );
+
+    server.registerTool(
+      'links_apply',
+      {
+        title: 'Apply a confirmed repair of broken links',
+        description:
+          'Plan the repair of broken links again on the server and compare the SHA-256 digest of the complete plan, and of the text of every file it changes, with the digest returned by links_preview. If any file or any edit differs, refuse without writing. Use the same acceptCase as the preview. Requires starting the server with --allow-write.',
+        inputSchema: {
+          planDigest: z.string().regex(/^[a-f0-9]{64}$/).describe('The planDigest returned by links_preview.'),
+          acceptCase: z.boolean().optional().describe('As it was in the preview.'),
+          root: rootArg,
+          maps: mapsArg,
+          ditaval: ditavalArg,
+        },
+        annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+      },
+      (args) => call(async () => linksApply({ ...(await scopeOf(args)), acceptCase: args.acceptCase, planDigest: args.planDigest }, options.config, options.cwd)),
     );
   }
 

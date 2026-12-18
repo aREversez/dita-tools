@@ -35,7 +35,7 @@ describe('the server over stdio', () => {
     return { isError: answer.isError === true, body: answer.isError === true ? text : JSON.parse(text) };
   };
 
-  it('offers its eight tools, every one of them read-only', async () => {
+  it('offers its nine tools, every one of them read-only', async () => {
     const { tools } = await client.listTools();
     assert.deepStrictEqual(tools.map((t) => t.name).sort(), [...TOOL_NAMES].sort());
     for (const tool of tools) {
@@ -211,6 +211,25 @@ describe('the map the server was started with', () => {
 
       const named = await call(client, 'key_lookup', { key: 'usage-topic', map: 'keys.ditamap' });
       assert.strictEqual((named.body as { map: string }).map, 'keys.ditamap');
+    } finally {
+      await client.close();
+    }
+  });
+});
+
+describe('the server started with --allow-write', () => {
+  it('offers rename_apply and links_apply besides the read-only tools, each marked as destructive', async () => {
+    const transport = new StdioClientTransport({ command: process.execPath, args: [cli, '--allow-write'], cwd: projectDir });
+    const client = new Client({ name: 'dita-mcp-test', version: '0.0.0' });
+    await client.connect(transport);
+    try {
+      const { tools } = await client.listTools();
+      assert.deepStrictEqual(tools.map((t) => t.name).sort(), [...TOOL_NAMES, 'links_apply', 'rename_apply'].sort());
+      for (const tool of tools) {
+        const writes = tool.name.endsWith('_apply');
+        assert.strictEqual(tool.annotations?.readOnlyHint, !writes, tool.name);
+        if (writes) assert.strictEqual(tool.annotations?.destructiveHint, true, tool.name);
+      }
     } finally {
       await client.close();
     }

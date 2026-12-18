@@ -6,6 +6,10 @@ All notable changes to `dita-mcp`.
 
 ### Added
 
+- `links_preview`, a read-only tool: the repair of references to missing files that `dita-fix links` would write, with
+  what is left for a person to decide and the edits. With `--allow-write`, `links_apply` writes it, and only when its
+  complete plan, and the text of every file it changes, still match the `planDigest` of the preview; the edits are
+  always the server's own.
 - An opt-in `--allow-write` mode exposes `rename_apply` for a single file. It re-plans on the server and requires the SHA-256 `planDigest` from `rename_preview` to match before applying through `dita-refactor`.
 - The README says under "What it does not do" that one project is analysed per process at a time, because the read
   roots of core are process-wide.

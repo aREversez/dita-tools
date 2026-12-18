@@ -17,7 +17,7 @@ const USAGE = `usage: dita-mcp [--root <dir>] [--map <file>]... [--config <file>
 
 An MCP server over stdio for a DITA project, with ${TOOL_NAMES.length} read-only tools:
 ${TOOL_NAMES.join(', ')}.
-When started with --allow-write, it also exposes rename_apply.
+When started with --allow-write, it also exposes rename_apply and links_apply.
 
 options:
   --root <dir>     what may be read; a tool call can narrow it, never widen it;
@@ -27,7 +27,7 @@ options:
                    may be given more than once
   --config <file>  read this config file; default: dita-check.json in the folder the
                    server runs in, if there is one
-  --allow-write    expose rename_apply; it rechecks the preview digest before writing
+  --allow-write    expose rename_apply and links_apply; each rechecks the preview digest before writing
   -h, --help       print this text
   -v, --version    print the version
 
