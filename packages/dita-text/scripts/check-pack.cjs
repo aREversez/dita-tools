@@ -87,6 +87,11 @@ try {
   const out = run(['--map', 'guide.ditamap', '--out', 'feed.jsonl']);
   check(out.status === 0 && out.stdout === '' && readFileSync(join(project, 'feed.jsonl'), 'utf8') === feed.stdout, '--out writes the same feed to a file');
 
+  // The library entry: exactly the promised names, and loading it neither prints nor starts the command.
+  const entry = spawnSync(process.execPath, ['-e', "const a = require('dita-text'); console.log(JSON.stringify(Object.keys(a).sort().map((k) => k + ':' + typeof a[k])))"], { cwd: project, encoding: 'utf8' });
+  check(entry.status === 0 && entry.stdout.trim() === JSON.stringify(['buildFeed:function', 'resolveScope:function']) && entry.stderr === '', 'the installed package exports buildFeed and resolveScope, and loading it prints nothing');
+  if (entry.status !== 0) console.log(entry.stderr);
+
   const deep = spawnSync(process.execPath, ['-e', "require('dita-text/dist/feed')"], { cwd: project, encoding: 'utf8' });
   check(deep.status !== 0 && /ERR_PACKAGE_PATH_NOT_EXPORTED/.test(deep.stderr), 'a module inside the package cannot be imported');
 

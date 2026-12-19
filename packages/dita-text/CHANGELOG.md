@@ -2,6 +2,16 @@
 
 All notable changes to `dita-text`.
 
+## Unreleased
+
+### Added
+
+- A library entry: `import { buildFeed, resolveScope } from 'dita-text'`, with the types of a record and of a scope. It
+  is what the command is built on, so a tool that needs the feed of a project (a bilingual corpus is the first) no
+  longer has to run the command and read its output. Nothing else in the package is importable, and importing the
+  entry does not start the command. `buildFeed` sets process-wide read roots while it runs, so it is one call at a
+  time; the README says so.
+
 ## 0.2.0 - 2026-12-19
 
 ### Fixed

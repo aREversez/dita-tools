@@ -80,6 +80,27 @@ What a consumer may rely on:
 - A line with `format` and no `file` is a format record. A consumer that sees a `version` higher than it knows should
   stop and say so rather than read on.
 
+## As a library
+
+The command is built on two functions, and a program may use them directly:
+
+```ts
+import { buildFeed, resolveScope } from 'dita-text';
+
+const scope = resolveScope({ root: 'en', maps: ['en/guide.ditamap'] }, undefined, process.cwd());
+const feed = await buildFeed(scope, { lang: 'en-US' });
+feed.records; // the records of the feed, without the format record
+feed.skipped; // topics that could not be read: the feed is incomplete when this is not empty
+```
+
+- **What is API:** `buildFeed`, `resolveScope`, and the types `Feed`, `FeedOptions`, `FeedRecord`, `Scope`, `ScopeArgs`
+  and `MapEntry`. Nothing else in the package can be imported (a deep import fails), and nothing here starts the
+  command. A record is the feed's record, so its frozen fields (see "Feed format") are frozen here too.
+- `resolveScope(args, config, cwd)` takes the config as `undefined` or as the result of a config reader of your own;
+  this package does not export its reader of `dita-check.json`.
+- **One call at a time.** `buildFeed` sets the read roots of `@dita-viewer/core`, which are process-wide, for as long
+  as it runs. Two calls at once, for two scopes, would read each other's roots; await one before starting the next.
+
 ## Exit code
 
 `0` no topic failed, `1` a topic that a map reaches could not be read or parsed, so the feed is incomplete (it holds
