@@ -2,6 +2,25 @@
 
 All notable changes to `dita-fix`.
 
+## 0.3.0 - 2026-12-19
+
+### Fixed
+
+- A map named with `--map` that `dita-check.json` lists too keeps the DITAVAL the config gives it, whatever the
+  capitalization it is spelled with on a file system that ignores case (Windows, macOS). It was matched by the text
+  of its path, so `--map Guide.ditamap` for a config that lists `guide.ditamap` was another map, and the repair was
+  made without the DITAVAL: about different content than the check. It is matched with `samePath` of `dita-project`.
+- `links` no longer repairs a name found once when a folder of the project could not be read (a permission error, say):
+  a file of that name in that folder was never seen, so the name may not be the only one. It lists the name, and
+  does not apply a name that differs in case only with `--accept-case` either. A warning names the folders and the
+  error codes.
+- `rename` of a folder warns when a folder inside it could not be read: the relative references of the files there are
+  not rewritten, and move with the folder as they are.
+
+### Changed
+
+- `dita-refactor` 0.2.0, which the two changes above come from.
+
 ## 0.2.0 - 2026-12-18
 
 ### Fixed
