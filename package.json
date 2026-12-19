@@ -2,7 +2,7 @@
   "name": "dita-tools",
   "version": "0.0.0",
   "private": true,
-  "description": "Command line tools for DITA projects, built on @dita-viewer/core.",
+  "description": "A developer toolkit for working with DITA projects, built on @dita-viewer/core.",
   "license": "MIT",
   "workspaces": [
     "packages/*"
