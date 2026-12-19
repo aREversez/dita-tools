@@ -29,6 +29,16 @@ The script rewrites the pin in each `packages/*/package.json` (only the version 
 
 `npm run build` runs `tsc -b` at the root. The order in which the packages are compiled is the `references` of each `tsconfig.json` (the four tools reference `dita-project`, and `dita-fix` and `dita-mcp` `dita-refactor`, which are composite projects), so a package builds what it needs first, whether it is built from the root or alone with `npm run build` inside its folder, and a package that did not change is skipped. When a package starts to depend on another one of the workspace, add the reference too; `scripts/build-graph.test.cjs` fails if the two differ.
 
+## Testing the tools against each other
+
+Each package tests itself. `scripts/integration.test.cjs`, part of `npm test`, runs the built `dita-check`, `dita-text`, `dita-fix` and `dita-mcp` on one project and holds them to each other, which no package can do alone:
+
+- a map that `dita-check.json` gives a DITAVAL is filtered by all four whether it is left to the config or named on the command line (relative, with a dot segment, absolute), and a DITAVAL given with the call wins;
+- two maps with different DITAVALs are two publications: the one that sees content a DITAVAL leaves out does not hand it to the other;
+- a repair of broken links, a rename of a file and a rename of a folder (with a file in it that no map reaches) written by `dita-fix` and by `dita-mcp --allow-write` leave the same project, byte for byte.
+
+It reads what each tool says it saw, not how it says it, so a change of wording does not fail it. It needs the packages built, as `npm run verify` has them.
+
 ## Performance check
 
 `npm run perf` makes a project from a fixed seed in a temporary folder (about 3000 topics in 50 maps, with keys, conrefs, cross references and a few broken ones; `scripts/perf/generate.cjs`), runs `dita-check`, `dita-text` and a dry run of `dita-fix links` on it, and checks what they report against what the generator wrote: files read, findings by category, text records, repairs and references left. The project is never committed. The packages must be built first (`npm run build`).
