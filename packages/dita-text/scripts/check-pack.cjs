@@ -89,7 +89,7 @@ try {
 
   // The library entry: exactly the promised names, and loading it neither prints nor starts the command.
   const entry = spawnSync(process.execPath, ['-e', "const a = require('dita-text'); console.log(JSON.stringify(Object.keys(a).sort().map((k) => k + ':' + typeof a[k])))"], { cwd: project, encoding: 'utf8' });
-  check(entry.status === 0 && entry.stdout.trim() === JSON.stringify(['buildFeed:function', 'resolveScope:function']) && entry.stderr === '', 'the installed package exports buildFeed and resolveScope, and loading it prints nothing');
+  check(entry.status === 0 && entry.stdout.trim() === JSON.stringify(['buildBlocks:function', 'buildFeed:function', 'resolveScope:function']) && entry.stderr === '', 'the installed package exports buildBlocks, buildFeed and resolveScope, and loading it prints nothing');
   if (entry.status !== 0) console.log(entry.stderr);
 
   const deep = spawnSync(process.execPath, ['-e', "require('dita-text/dist/feed')"], { cwd: project, encoding: 'utf8' });

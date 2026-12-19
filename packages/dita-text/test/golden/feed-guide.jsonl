@@ -1,0 +1,20 @@
+{"format":"dita-text","version":1}
+{"file":"topics/intro.dita","line":4,"element":"title","lang":"en-US","text":"About Acme Solver","keys":["product"]}
+{"file":"topics/intro.dita","line":5,"element":"shortdesc","lang":"en-US","text":"Install and run the solver."}
+{"file":"topics/intro.dita","line":7,"element":"p","lang":"en-US","text":"Open Acme Solver now.","keys":["product"]}
+{"file":"topics/intro.dita","line":12,"element":"title","lang":"en-US","text":"Requirements"}
+{"file":"topics/intro.dita","line":13,"element":"p","lang":"en-US","text":"Windows 11 or later."}
+{"file":"topics/intro.dita","line":14,"element":"entry","lang":"en-US","text":"Memory"}
+{"file":"topics/intro.dita","line":14,"element":"entry","lang":"en-US","text":"8 GB"}
+{"file":"topics/saving.dita","line":4,"element":"title","lang":"en-US","text":"Saving documents"}
+{"file":"topics/saving.dita","line":6,"element":"context","lang":"en-US","text":"Work is kept in a file."}
+{"file":"topics/saving.dita","line":7,"element":"cmd","lang":"en-US","text":"Select File, then Save As."}
+{"file":"topics/saving.dita","line":7,"element":"info","lang":"en-US","text":"Choose a folder."}
+{"file":"topics/saving.dita","line":9,"element":"title","lang":"en-US","text":"Synchronizing"}
+{"file":"topics/saving.dita","line":10,"element":"p","lang":"zh-CN","text":"自动同步功能支持多设备。"}
+{"file":"topics/saving.dita","line":12,"element":"p","lang":"en-US","text":"Hidden index."}
+{"file":"topics/saving.dita","line":13,"element":"foo","lang":"en-US","text":"Special"}
+{"file":"topics/shared.dita","line":4,"element":"title","lang":"en-US","text":"Shared"}
+{"file":"topics/shared.dita","line":6,"element":"p","id":"warn","lang":"en-US","text":"Do not remove the mesh."}
+{"file":"topics/shared.dita","line":7,"element":"li","lang":"en-US","text":"Check the mesh."}
+{"file":"topics/shared.dita","line":7,"element":"li","lang":"en-US","text":"Run solve."}

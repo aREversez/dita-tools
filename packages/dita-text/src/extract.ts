@@ -15,6 +15,10 @@
 //   - Content brought in by a conref (`reusedAt`) is left out: it is reported once, in the topic where it is
 //     written. So a conref to a topic that no map reaches reports its text nowhere.
 //   - Elements the DITAVAL excludes are left out with everything below them.
+//
+// That is what the feed means and what the defaults do. The search mode (`reused: 'include'`, `code: 'include'`, see
+// `ExtractOptions`) answers a different question, "what does a reader of this topic see", so it reports reused content
+// where it appears, and code blocks; it is chosen by the caller and never by a default.
 
 import type { DitavalFilter, ResolvedNode } from '@dita-viewer/core';
 
@@ -39,6 +43,26 @@ export interface ExtractOptions {
   defaultLang: string | null;
   /** The DITAVAL of the run; undefined when there is none. */
   filter?: DitavalFilter;
+  /**
+   * `skip` (the default): content a conref brought in is left out, to be reported where it is written.
+   * `include`: it is reported where it appears. `file` and `line` of such a block are the topic that reuses it and the
+   * line of the element that does; the block says where the text is written in `reuse` of its context.
+   */
+  reused?: 'skip' | 'include';
+  /** `skip` (the default): code blocks are left out. `include`: each is a block of `kind: 'code'`, with its line breaks. */
+  code?: 'skip' | 'include';
+}
+
+/** What `context` is told about a block. */
+export interface BlockContext {
+  node: ResolvedNode;
+  /** The elements above the block, outermost first; the first is the topic that was resolved. */
+  ancestors: readonly ResolvedNode[];
+  kind: 'prose' | 'code';
+  /** Where the block's text is written, when it is not where the block appears (`reused: 'include'` only). */
+  reuse?: { file: string; line: number };
+  /** The text of any element, under the same rules as the blocks: keys filled in, the DITAVAL applied, code left as `code` says. */
+  textOf: (node: ResolvedNode) => string;
 }
 
 /** Base types that hold running text, or can hold some beside the elements below them. */
@@ -76,12 +100,11 @@ const BLOCKS: ReadonlySet<string> = new Set([
 /** Class tokens (from `@class`) that make a block of an element whose base type is not one. */
 const BLOCK_TOKENS: ReadonlySet<string> = new Set(['task/cmd']);
 
-/** Base types whose whole subtree is not prose. */
+/** Base types of code: left out by default, blocks of their own when the code is asked for. */
+const CODE: ReadonlySet<string> = new Set(['topic/pre', 'topic/codeblock', 'topic/screen', 'topic/msgblock']);
+
+/** Base types whose whole subtree is not prose, and not code either. */
 const SKIPPED: ReadonlySet<string> = new Set([
-  'topic/pre',
-  'topic/codeblock',
-  'topic/screen',
-  'topic/msgblock',
   'topic/draft-comment',
   'topic/required-cleanup',
   'topic/prolog',
@@ -99,77 +122,140 @@ const isBlock = (node: ResolvedNode): boolean =>
   // Without a written @class the base type comes from the tag, and `cmd` has none that says "text".
   (node.classTokens === undefined && node.tagName === 'cmd');
 
-const isSkipped = (node: ResolvedNode): boolean => node.baseType !== undefined && SKIPPED.has(node.baseType);
+const isCode = (node: ResolvedNode): boolean => node.baseType !== undefined && CODE.has(node.baseType);
 
 const normalize = (text: string): string => text.replace(/\s+/g, ' ').trim();
 
-/** The blocks of `root`, in document order. */
-export function extractBlocks(root: ResolvedNode, options: ExtractOptions): TextBlock[] {
+/** Code keeps its line breaks and indentation; what goes is the space at the end of a line and the blank lines around it. */
+const normalizeCode = (text: string): string =>
+  text
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .map((line) => line.replace(/[ \t]+$/, ''))
+    .join('\n')
+    .replace(/^\n+|\n+$/g, '');
+
+/**
+ * The blocks of `root`, in document order. With `context`, each block also carries what the callback returns for it,
+ * after the fields of a `TextBlock`; the feed does not use it.
+ */
+export function extractBlocks(root: ResolvedNode, options: ExtractOptions): TextBlock[];
+export function extractBlocks<E extends object>(root: ResolvedNode, options: ExtractOptions & { context: (c: BlockContext) => E }): (TextBlock & E)[];
+export function extractBlocks(root: ResolvedNode, options: ExtractOptions & { context?: (c: BlockContext) => object }): TextBlock[] {
   const out: TextBlock[] = [];
-  const { filter } = options;
+  const { filter, context } = options;
+  const withReused = options.reused === 'include';
+  const withCode = options.code === 'include';
 
   const langOf = (node: ResolvedNode, inherited: string | null): string | null => {
     const written = node.attributes?.['xml:lang'];
     // An empty xml:lang says "no language", which is what the element inherits otherwise too.
     return written === undefined || written === '' ? inherited : written;
   };
+  const skipped = (node: ResolvedNode): boolean =>
+    node.baseType !== undefined && (SKIPPED.has(node.baseType) || (!withCode && CODE.has(node.baseType)));
   const left = (node: ResolvedNode): boolean =>
     node.type !== 'element' ||
-    node.reusedAt !== undefined ||
-    isSkipped(node) ||
+    (node.reusedAt !== undefined && !withReused) ||
+    skipped(node) ||
     (filter !== undefined && node.attributes !== undefined && filter.excludes(node.attributes));
+  const blockish = (node: ResolvedNode): boolean => isBlock(node) || (withCode && isCode(node));
+
+  // The elements above the one being read, outermost first. Only `context` looks at it.
+  const path: ResolvedNode[] = [];
+
+  /** The text below `node`, as a block would read it. Used for titles. */
+  function textOf(node: ResolvedNode): string {
+    const parts: string[] = [];
+    const walk = (parent: ResolvedNode): void => {
+      for (const child of parent.children) {
+        if (child.type === 'text') {
+          if (child.reusedAt === undefined || withReused) parts.push(child.text ?? '');
+        } else if (!left(child)) {
+          const spaced = blockish(child);
+          if (spaced) parts.push(' ');
+          walk(child);
+          if (spaced) parts.push(' ');
+        }
+      }
+    };
+    walk(node);
+    return normalize(parts.join(''));
+  }
 
   /** Outside a block: look for the blocks below. Text that no block holds is not reported. */
   function scan(parent: ResolvedNode, lang: string | null): void {
     for (const child of parent.children) {
       if (left(child)) continue;
-      if (isBlock(child)) block(child, lang);
-      else scan(child, langOf(child, lang));
+      if (blockish(child)) block(child, lang);
+      else {
+        path.push(child);
+        scan(child, langOf(child, lang));
+        path.pop();
+      }
     }
   }
 
   function block(node: ResolvedNode, inherited: string | null): void {
     const lang = langOf(node, inherited);
+    const code = withCode && isCode(node);
     // The record goes before the blocks inside it, which are found while its text is read.
     const slot = out.length;
     out.push(undefined as unknown as TextBlock);
     const parts: string[] = [];
     const keys: string[] = [];
+    // The first piece of reused text this block holds directly: where `reuse` points when the block itself is not reused.
+    let firstReused: ResolvedNode | undefined;
 
+    path.push(node);
     const inline = (parent: ResolvedNode, here: string | null): void => {
       for (const child of parent.children) {
         if (child.type === 'text') {
-          if (child.reusedAt !== undefined) continue;
+          if (child.reusedAt !== undefined) {
+            if (!withReused) continue;
+            firstReused ??= child;
+          }
           parts.push(child.text ?? '');
           if (child.fromKey !== undefined && !keys.includes(child.fromKey)) keys.push(child.fromKey);
         } else if (!left(child)) {
-          if (isBlock(child)) {
+          // Nothing is a block inside code: a code block's own elements (`b`, `ph`, `varname`) are part of its text.
+          if (!code && blockish(child)) {
             // A space on each side: the words of two blocks must not run together.
             parts.push(' ');
             block(child, here);
             parts.push(' ');
-          } else inline(child, langOf(child, here));
+          } else {
+            path.push(child);
+            inline(child, langOf(child, here));
+            path.pop();
+          }
         }
       }
     };
     inline(node, lang);
+    path.pop();
 
-    const text = normalize(parts.join(''));
+    const text = code ? normalizeCode(parts.join('')) : normalize(parts.join(''));
     if (text === '') {
       out.splice(slot, 1);
       return;
     }
     const id = node.attributes?.id;
+    // Reused content appears where the element that brought it is; its own file and line are where it is written.
+    const appears = withReused && node.reusedAt !== undefined;
+    const written = appears ? node : firstReused;
+    const reuse = written === undefined ? undefined : { file: written.file, line: written.sourceRange.startLine + 1 };
     // Field order is the order of the output.
-    out[slot] = {
-      file: node.file,
-      line: node.sourceRange.startLine + 1,
+    const record: TextBlock = {
+      file: appears ? root.file : node.file,
+      line: (appears ? (node.reusedAt as NonNullable<typeof node.reusedAt>) : node.sourceRange).startLine + 1,
       element: node.tagName ?? '',
       ...(id === undefined || id === '' ? {} : { id }),
       lang,
       text,
       ...(keys.length === 0 ? {} : { keys }),
     };
+    out[slot] = context === undefined ? record : { ...record, ...context({ node, ancestors: path.slice(), kind: code ? 'code' : 'prose', ...(reuse === undefined ? {} : { reuse }), textOf }) };
   }
 
   scan({ ...root, children: [root] }, options.defaultLang);

@@ -4,12 +4,13 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as api from '../src/index';
 import { buildFeed } from '../src/feed';
+import { buildBlocks } from '../src/search';
 import { resolveScope } from '../src/scope';
 import { map, project, scopeOf, topic } from './helpers';
 
 // What a program may import from `dita-text`. Adding a name here is a decision about what the package promises to
 // keep; removing one is a breaking change. The command itself is not part of it.
-const API = ['buildFeed', 'resolveScope'];
+const API = ['buildBlocks', 'buildFeed', 'resolveScope'];
 
 describe('the library entry of dita-text', () => {
   it('exports what the README names and nothing else', () => {
@@ -19,6 +20,10 @@ describe('the library entry of dita-text', () => {
   it('is the same functions the command uses, not copies of them', () => {
     assert.strictEqual(api.buildFeed, buildFeed);
     assert.strictEqual(api.resolveScope, resolveScope);
+  });
+
+  it('has buildBlocks too, which the command does not use', () => {
+    assert.strictEqual(api.buildBlocks, buildBlocks);
   });
 
   it('reads a project the way the command does', async () => {

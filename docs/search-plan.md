@@ -85,7 +85,9 @@ What is new in a `SearchBlock` (the feed's fields stay as they are; `file` and `
   is. `reuse` is where it is written (the node's own file and range) and is absent for text written in place.
 - `kind`: `prose` or `code`. `element`: the tag as written.
 - `topic`: the topic's `@id` and the text of its `title`; for a nested topic, the nearest one. `section`: the titles of
-  the enclosing `section`/`example`/nested topics, outermost first; empty at the top of the body.
+  the enclosing `section`/`example`/nested topics, outermost first; empty at the top of the body. (Built in step 1:
+  the nearest topic is `topic` and is not repeated in `section`, so for a block in a nested topic `section` starts with
+  the outer topics' titles; an element without a `title`, such as `context`, adds nothing.)
 - `group`: the nearest enclosing table, simple table, list, steps or definition list (`kind`, and `line` as its identity),
   so that a chunker never cuts one in the middle and a hit in a table cell can say it is a cell.
 - `map`: the root map (relative to the root) whose crawl reached the topic. A topic that two maps publish is read once
@@ -304,7 +306,7 @@ the reader is, and `textHash` lets it embed a repeated sentence once.
 
 ## Status
 
-- [ ] 1. `dita-text` search mode
+- [x] 1. `dita-text` search mode (on `dev` after `5776928`; `buildBlocks`, golden test of the feed in `packages/dita-text/test/golden/`)
 - [ ] 2. spike: map nesting and real-project numbers
 - [ ] 3. tokenizer (pure)
 - [ ] 4. index, ranking, query (pure)

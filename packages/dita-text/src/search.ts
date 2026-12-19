@@ -1,0 +1,152 @@
+// The text of a project as a reader of the published topics meets it, for search: every block with where it appears,
+// where it is written when that is somewhere else, and what it sits in (topic, sections, table or list).
+//
+// It is not the feed. The feed says each text once, where it is written, and leaves code out (see the README); search
+// needs the opposite, so this is a second export that shares the crawl, the keys and the DITAVAL of the feed
+// (`readTopics`) and the walker of `extractBlocks`, and does not touch what the feed reports.
+
+import { reportPath } from 'dita-project';
+import type { ResolvedNode } from '@dita-viewer/core';
+import { extractBlocks, type BlockContext } from './extract';
+import { readTopics, type Feed } from './feed';
+import { byCode } from './order';
+import type { Scope } from './scope';
+
+/** What a block sits in, nearest first: a table, a simple table, a list, the steps of a task, a definition list. */
+export type GroupKind = 'table' | 'simpletable' | 'list' | 'steps' | 'dl';
+
+/**
+ * A block of text for search. `file` and `line` are where the block appears: for reused text, the topic that reuses it
+ * and the line of the element that does. Paths are relative to the root and written with "/".
+ */
+export interface SearchBlock {
+  file: string;
+  line: number;
+  /** The tag as written. */
+  element: string;
+  id?: string;
+  lang: string | null;
+  /** `code` for a code block, whose line breaks stay in `text`; `prose` for the rest. */
+  kind: 'prose' | 'code';
+  text: string;
+  keys?: string[];
+  /** The nearest topic the block is in (a nested topic when it is in one). */
+  topic: { id?: string; title: string };
+  /** Titles of what encloses the block below the file's root, outermost first: outer topics, then sections and examples. Empty at the top of a body. */
+  section: string[];
+  /** The nearest table, list, steps or definition list; `line` is its identity, counted as `line` is. */
+  group?: { kind: GroupKind; line: number };
+  /** Where the text is written, when that is not where it appears. Absent for text written in place. */
+  reuse?: { file: string; line: number };
+  /** The root map of the run whose crawl reached the topic. A topic two maps publish is read once per map. */
+  map: string;
+}
+
+export interface BlocksOptions {
+  /** The language of text that no `@xml:lang` of the topic or its map covers. */
+  lang?: string;
+}
+
+/** The parts of a `Feed` that do not depend on what is made of the text, with the blocks. */
+export interface Blocks extends Pick<Feed, 'topics' | 'skipped' | 'unresolved' | 'notes'> {
+  blocks: SearchBlock[];
+}
+
+const hasToken = (node: ResolvedNode, token: string): boolean => node.classTokens?.includes(token) ?? false;
+
+/** The same reading of `@class` as the extractor's: written tokens when there are any, else the tag. */
+function groupKind(node: ResolvedNode): GroupKind | undefined {
+  if (hasToken(node, 'task/steps') || hasToken(node, 'task/steps-unordered')) return 'steps';
+  if (node.classTokens === undefined && (node.tagName === 'steps' || node.tagName === 'steps-unordered')) return 'steps';
+  switch (node.baseType) {
+    case 'topic/table':
+      return 'table';
+    case 'topic/simpletable':
+      return 'simpletable';
+    case 'topic/ul':
+    case 'topic/ol':
+    case 'topic/sl':
+      return 'list';
+    case 'topic/dl':
+      return 'dl';
+    default:
+      return undefined;
+  }
+}
+
+/** The line a group is at, as the line of a block is: the element that reuses it, when it was brought in. */
+const lineOf = (node: ResolvedNode): number => (node.reusedAt ?? node.sourceRange).startLine + 1;
+
+export async function buildBlocks(scope: Scope, options: BlocksOptions = {}): Promise<Blocks> {
+  const blocks: SearchBlock[] = [];
+  const rel = (path: string): string => reportPath(scope.root, path);
+
+  const report = await readTopics(scope, options.lang ?? null, ({ map, root, language, filter }) => {
+    const mapPath = rel(map);
+    const titles = new Map<ResolvedNode, string>();
+    const titleOf = (node: ResolvedNode, c: BlockContext): string => {
+      let title = titles.get(node);
+      if (title === undefined) {
+        const t = node.children.find((child) => child.type === 'element' && child.baseType === 'topic/title');
+        title = t === undefined ? '' : c.textOf(t);
+        titles.set(node, title);
+      }
+      return title;
+    };
+
+    const found = extractBlocks(root, {
+      defaultLang: language,
+      filter,
+      reused: 'include',
+      code: 'include',
+      context: (c: BlockContext) => {
+        let nearest = -1;
+        c.ancestors.forEach((a, i) => {
+          if (a.baseType === 'topic/topic') nearest = i;
+        });
+        const topicNode = c.ancestors[nearest];
+        const section: string[] = [];
+        c.ancestors.forEach((a, i) => {
+          if (i === nearest) return;
+          if (a.baseType !== 'topic/topic' && a.baseType !== 'topic/section' && a.baseType !== 'topic/example') return;
+          const title = titleOf(a, c);
+          if (title !== '') section.push(title);
+        });
+        let group: SearchBlock['group'];
+        for (let i = c.ancestors.length - 1; i >= 0 && group === undefined; i--) {
+          const kind = groupKind(c.ancestors[i]);
+          if (kind !== undefined) group = { kind, line: lineOf(c.ancestors[i]) };
+        }
+        const topicId = topicNode?.attributes?.id;
+        return {
+          kind: c.kind,
+          topic: { ...(topicId === undefined || topicId === '' ? {} : { id: topicId }), title: topicNode === undefined ? '' : titleOf(topicNode, c) },
+          section,
+          ...(group === undefined ? {} : { group }),
+          ...(c.reuse === undefined ? {} : { reuse: { file: rel(c.reuse.file), line: c.reuse.line } }),
+        };
+      },
+    });
+    for (const b of found) {
+      // Field order is the order of the output.
+      blocks.push({
+        file: rel(b.file),
+        line: b.line,
+        element: b.element,
+        ...(b.id === undefined ? {} : { id: b.id }),
+        lang: b.lang,
+        kind: b.kind,
+        text: b.text,
+        ...(b.keys === undefined ? {} : { keys: b.keys }),
+        topic: b.topic,
+        section: b.section,
+        ...(b.group === undefined ? {} : { group: b.group }),
+        ...(b.reuse === undefined ? {} : { reuse: b.reuse }),
+        map: mapPath,
+      });
+    }
+  });
+  // Maps were read one after the other; order by path, and the stable sort keeps a file's text in the order it appears.
+  blocks.sort((a, b) => byCode(a.file, b.file));
+  return { blocks, ...report };
+}

@@ -11,6 +11,10 @@ All notable changes to `dita-text`.
   longer has to run the command and read its output. Nothing else in the package is importable, and importing the
   entry does not start the command. `buildFeed` sets process-wide read roots while it runs, so it is one call at a
   time; the README says so.
+- `buildBlocks`, a second export for search: the same project as the feed, but content a conref brought in is reported
+  where it appears (with `reuse`, where it is written), code blocks are included (`kind: "code"`), and each block says
+  its topic, its sections, the table or list it is in, and the map that reached it. The feed is not changed: its bytes
+  for a fixture project are held by a golden test.
 
 ## 0.2.0 - 2026-12-19
 

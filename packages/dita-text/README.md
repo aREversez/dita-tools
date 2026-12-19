@@ -82,7 +82,8 @@ What a consumer may rely on:
 
 ## As a library
 
-The command is built on two functions, and a program may use them directly:
+The command is built on two functions, and a program may use them directly (`buildBlocks`, below, is a third, which the
+command does not use):
 
 ```ts
 import { buildFeed, resolveScope } from 'dita-text';
@@ -93,13 +94,35 @@ feed.records; // the records of the feed, without the format record
 feed.skipped; // topics that could not be read: the feed is incomplete when this is not empty
 ```
 
-- **What is API:** `buildFeed`, `resolveScope`, and the types `Feed`, `FeedOptions`, `FeedRecord`, `Scope`, `ScopeArgs`
-  and `MapEntry`. Nothing else in the package can be imported (a deep import fails), and nothing here starts the
+- **What is API:** `buildFeed`, `buildBlocks`, `resolveScope`, and the types `Feed`, `FeedOptions`, `FeedRecord`,
+  `Blocks`, `BlocksOptions`, `SearchBlock`, `GroupKind`, `Scope`, `ScopeArgs` and `MapEntry`. Nothing else in the package can be imported (a deep import fails), and nothing here starts the
   command. A record is the feed's record, so its frozen fields (see "Feed format") are frozen here too.
 - `resolveScope(args, config, cwd)` takes the config as `undefined` or as the result of a config reader of your own;
   this package does not export its reader of `dita-check.json`.
-- **One call at a time.** `buildFeed` sets the read roots of `@dita-viewer/core`, which are process-wide, for as long
-  as it runs. Two calls at once, for two scopes, would read each other's roots; await one before starting the next.
+- **One call at a time.** `buildFeed` and `buildBlocks` set the read roots of `@dita-viewer/core`, which are process-wide,
+  for as long as they run. Two calls at once, for two scopes, would read each other's roots; await one before starting
+  the next.
+
+### Blocks for search (`buildBlocks`)
+
+The feed says each text once, where it is written, and leaves code out. That is right for a term check and a translation
+memory and wrong for search, which has to find a sentence in the topic where the reader sees it. `buildBlocks(scope,
+{ lang })` reads the same project (same maps, keys, DITAVAL and read boundary) and returns `{ blocks, topics, skipped,
+unresolved, notes }`, with the other rules of "What a block is" unchanged, and three differences:
+
+- Content a conref brought in is reported **where it appears**: `file` and `line` are the topic that reuses it and the
+  line of the element that does, and `reuse` (`{ file, line }`) is where the text is written. `reuse` is absent for text
+  written in place. For a block that holds reused text beside its own, `reuse` is where the first reused piece is written.
+- Code blocks (`codeblock`, `pre`, `screen`, `msgblock`) are blocks of `kind: "code"`, with their line breaks and
+  indentation; the rest are `kind: "prose"`.
+- Each block says what it sits in: `topic` (`id` and `title` of the nearest topic), `section` (the titles of what
+  encloses it below the file's root topic, outermost first: outer topics, then sections and examples; empty at the top
+  of a body), `group` (the nearest table, simple table, list, steps or definition list: `kind` and the `line` it is at,
+  which is the same for every block of that group), and `map` (the root map whose crawl reached the topic).
+
+A topic that two maps publish is read once per map, with that map's keys and DITAVAL, and its blocks are **not** folded:
+each says its `map`. The blocks are in the order of the paths. This is not the feed's format and is not frozen: it is
+the input of `dita-search`, which comes with it.
 
 ## Exit code
 
