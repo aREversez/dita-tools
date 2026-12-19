@@ -169,5 +169,6 @@ XLSX is **not** written by this tool: it would be its first runtime dependency b
 - [x] 2. pairing (pure)
 - [x] 3. command, pairs feed, report
 - [x] 4. package wiring and integration test
-- [ ] 5. `laelaps` reader and `biconvert`
+- [x] 5. `laelaps` reader and `biconvert` (`laelaps` `71c962f`: `readers/dita_pairs.py`, `.jsonl` dispatch in `biconvert`;
+  its fixture is the output of this command, and it is reproduced byte for byte from `dev` here)
 - [ ] 6. acceptance on a real project

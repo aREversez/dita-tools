@@ -52,6 +52,11 @@ swapped: `{"format":"dita-pairs","version":1,"src":"en-US","tgt":"zh-CN"}`. Each
 - **May grow:** `id`, `keys`, `flags`, anything added later. A reader ignores what it does not know.
 - The extension `.jsonl` is also the text feed's. Tell them apart by the `format` of the first line, never by the name.
 
+**Reading it.** [`laelaps`](https://github.com/aREversez/laelaps) reads this feed as a bilingual source:
+`biconvert pairs.jsonl -o corpus` aligns the sentences inside each pair (never across two) and writes TMX / SDLTM / CSV.
+The languages come from the first line, so `--src` and `--tgt` may be left out, and sides given the wrong way round are
+an error. Nothing in `laelaps` parses DITA, and nothing here calls Python: the feed is the whole interface.
+
 ### The report
 
 A CSV with a byte order mark (a spreadsheet opens it as UTF-8) and one row per block that was not paired:
