@@ -168,13 +168,14 @@ Small on purpose:
 ```
 { "file": "topics/saving.dita", "line": 14, "element": "p", "kind": "prose", "score": 7.31,
   "topic": "Saving documents", "section": ["Procedure"],
-  "snippet": "Select File, then **Save As** to save the document.",
-  "matches": [{ "start": 23, "end": 30 }],
+  "snippet": "Select File, then Save As to save the document.",
+  "matches": [{ "start": 18, "end": 25 }],
   "maps": ["guide.ditamap"], "reuse": null }
 ```
 
-`matches` are offsets into `text`, not markup; the snippet is a window of about 160 characters around the first match,
-cut at a word boundary. A client may mark it up. Text output is `file:line: snippet`, which an editor makes clickable.
+`matches` are offsets into `snippet` (a hit does not carry the whole `text`), not markup; the snippet is plain text, a
+window of about 160 characters around the first match, cut between words, marked with `…` where it is cut, white space
+made one space. A client may mark it up. Text output is `file:line: snippet`, which an editor makes clickable.
 
 ## 7. The interfaces
 
@@ -312,7 +313,7 @@ the reader is, and `textHash` lets it embed a repeated sentence once.
 - [x] 1. `dita-text` search mode (on `dev` after `5776928`; `buildBlocks`, golden test of the feed in `packages/dita-text/test/golden/`)
 - [~] 2. spike: map nesting (answered above: not from the crawl, from the parsed map) and real-project numbers (yours, with step 9: not run)
 - [x] 3. tokenizer (pure): `packages/dita-search/src/tokenize.ts`; `tokenize` gives offsets into the original text as well as the terms
-- [ ] 4. index, ranking, query (pure)
+- [x] 4. index, ranking, query (pure): `packages/dita-search/src` (`SearchIndex`, `QueryError`); the input is `IndexBlock`, which a `SearchBlock` satisfies, so there is no dependency on `dita-text` yet; the saved index holds the documents, not the terms
 - [ ] 5. command
 - [ ] 6. package wiring and integration test
 - [ ] 7. `dita-mcp` `search` tool
