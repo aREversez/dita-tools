@@ -6,14 +6,17 @@
 // stayed green, because each one was right by its own rule.
 //
 // So this runs the built tools on one project and holds them to each other, through the door a user meets each by:
-// the command for dita-check, dita-text and dita-fix, a server over stdio for dita-mcp. It reads what each says it
+// the command for dita-check, dita-text, dita-fix and dita-corpus, a server over stdio for dita-mcp. It reads what each says it
 // saw, not how it says it: whether the content that a DITAVAL leaves out was looked at. It runs after the build,
 // as `npm run verify` does, like config-contract.test.cjs.
 //
 //   1. one map with a DITAVAL in the config, named five ways (not at all, relative, with a dot segment, absolute,
 //      and with a DITAVAL of its own): the four tools must agree, and agree with what the config says;
 //   2. two maps with different DITAVALs: a map that sees the content does not give it away to one that does not;
-//   3. one repair and one rename, applied with dita-fix and with dita-mcp: the same project, byte for byte.
+//   3. one repair and one rename, applied with dita-fix and with dita-mcp: the same project, byte for byte;
+//   4. dita-corpus against dita-text: every block that dita-text prints for a side is either in a pair or in the
+//      count of what was not paired, a DITAVAL given for one side is applied to that side only, and the pairs are what
+//      the library makes of the two feeds.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -271,4 +274,65 @@ test('a folder renamed by dita-fix and by dita-mcp is the same project, with the
   assert.ok(after['part/chap/unlisted.dita'].includes('../../intro.dita'), 'so was one in a file that no map reaches');
   assert.ok(after['intro.dita'].includes('part/chap/a.dita') && after['guide.ditamap'].includes('part/chap/a.dita'));
   assert.deepEqual(tree(byServer), after);
+});
+
+// ---- 4. dita-corpus against dita-text ---------------------------------------------------------------------------
+
+test('dita-corpus pairs what dita-text prints for each side: nothing is lost, a DITAVAL belongs to its side, and the pairs are the library\'s', () => {
+  const MAP2 = (lang, ...refs) =>
+    `<?xml version="1.0" encoding="UTF-8"?>\n<map class="- map/map " xml:lang="${lang}"><title class="- topic/title ">Guide</title>\n${refs.join('\n')}\n</map>\n`;
+  const PAGE = (lang, title, ...paras) =>
+    `<?xml version="1.0" encoding="UTF-8"?>\n<topic class="- topic/topic " id="a" xml:lang="${lang}"><title class="- topic/title ">${title}</title><body class="- topic/body ">\n${paras.join('\n')}\n</body></topic>\n`;
+  const P = (text, attrs = '') => `<p class="- topic/p "${attrs}>${text}</p>`;
+  const dir = project({
+    'en/guide.ditamap': MAP2('en-US', REF('a.dita')),
+    'en/a.dita': PAGE('en-US', 'Install', P('Public.', ' id="pub"'), P('Admin secret.', ' audience="admin"')),
+    'en/admin.ditaval': EXCLUDE_ADMIN,
+    'zh/guide.ditamap': MAP2('zh-CN', REF('a.dita')),
+    'zh/a.dita': PAGE('zh-CN', '安装', P('公开。', ' id="pub"'), P('管理员机密。', ' audience="admin"')),
+    'zh/admin.ditaval': EXCLUDE_ADMIN,
+  });
+
+  const feedOf = (side, lang, ditaval) => {
+    const r = run('dita-text', ['--map', `${side}/guide.ditamap`, '--root', side, '--lang', lang, ...(ditaval ? ['--ditaval', `${side}/admin.ditaval`] : [])], dir);
+    assert.equal(r.status, 0, r.stderr);
+    return r.stdout
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line))
+      .slice(1);
+  };
+  const SIDES = ['--src-map', 'en/guide.ditamap', '--src-root', 'en', '--src-lang', 'en-US', '--tgt-map', 'zh/guide.ditamap', '--tgt-root', 'zh', '--tgt-lang', 'zh-CN'];
+  const summary = (stderr) => {
+    const m = /^(\d+) pairs? \((\d+) by id, (\d+) by position\); (\d+) blocks? not paired \((\d+) source, (\d+) target\)/m.exec(stderr);
+    assert.ok(m, `no summary in: ${stderr}`);
+    return { pairs: Number(m[1]), srcLeft: Number(m[5]), tgtLeft: Number(m[6]) };
+  };
+
+  // A DITAVAL for the source side only: the English admin paragraph is left out, the Chinese one is not.
+  const one = run('dita-corpus', [...SIDES, '--src-ditaval', 'en/admin.ditaval'], dir);
+  assert.equal(one.status, 0, one.stderr);
+  const [srcFeed, tgtFeed] = [feedOf('en', 'en-US', true), feedOf('zh', 'zh-CN', false)];
+  assert.equal(srcFeed.length, 2, 'dita-text leaves the admin paragraph out of the English side');
+  assert.equal(tgtFeed.length, 3, 'and keeps it on the Chinese side, which has no DITAVAL');
+  const { pairs, srcLeft, tgtLeft } = summary(one.stderr);
+  assert.equal(pairs + srcLeft, srcFeed.length, 'every block of the source feed is paired or counted as not paired');
+  assert.equal(pairs + tgtLeft, tgtFeed.length, 'so is every block of the target feed');
+  assert.equal(tgtLeft, 1, 'the Chinese admin paragraph has nothing to be paired with');
+
+  // The pairs of the command are the pairs of the library over those two feeds.
+  const { pairCorpus } = require(path.join(root, 'packages', 'dita-corpus', 'dist', 'index.js'));
+  const made = pairCorpus(srcFeed, tgtFeed, { srcLang: 'en-US', tgtLang: 'zh-CN' }).pairs.map((p) => `${p.by} ${p.src.file}:${p.src.line}:${p.src.element} ${p.tgt.file}:${p.tgt.line}:${p.tgt.element}`);
+  const printed = one.stdout
+    .split('\n')
+    .filter(Boolean)
+    .slice(1)
+    .map((line) => JSON.parse(line))
+    .map((p) => `${p.by} ${p.src.file}:${p.src.line}:${p.src.element} ${p.tgt.file}:${p.tgt.line}:${p.tgt.element}`);
+  assert.deepEqual(printed, made);
+
+  // A DITAVAL for each side: both admin paragraphs are left out, and nothing is left over.
+  const both = run('dita-corpus', [...SIDES, '--src-ditaval', 'en/admin.ditaval', '--tgt-ditaval', 'zh/admin.ditaval'], dir);
+  assert.equal(both.status, 0, both.stderr);
+  assert.deepEqual(summary(both.stderr), { pairs: 2, srcLeft: 0, tgtLeft: 0 });
 });

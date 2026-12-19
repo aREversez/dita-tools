@@ -168,6 +168,6 @@ XLSX is **not** written by this tool: it would be its first runtime dependency b
 - [x] 1. `dita-text` library entry
 - [x] 2. pairing (pure)
 - [x] 3. command, pairs feed, report
-- [ ] 4. package wiring and integration test
+- [x] 4. package wiring and integration test
 - [ ] 5. `laelaps` reader and `biconvert`
 - [ ] 6. acceptance on a real project

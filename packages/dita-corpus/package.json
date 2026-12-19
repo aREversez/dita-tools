@@ -24,6 +24,13 @@
   "author": "aREversez",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
   "bin": {
     "dita-corpus": "./dist/cli.js"
   },
@@ -38,9 +45,14 @@
   },
   "scripts": {
     "build": "tsc -b tsconfig.json",
-    "test": "npm run build && tsc -p tsconfig.test.json && mocha --config .mocharc.json"
+    "test": "npm run build && tsc -p tsconfig.test.json && mocha --config .mocharc.json",
+    "prepublishOnly": "npm run build",
+    "check:pack": "node scripts/check-pack.cjs"
   },
   "dependencies": {
     "dita-text": "0.2.0"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

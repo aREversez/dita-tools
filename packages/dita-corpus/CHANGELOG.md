@@ -13,5 +13,8 @@ All notable changes to `dita-corpus`.
   pairs feed (`dita-pairs`, version 1) to `--out` or standard output and, with `--report`, a CSV of what was not
   paired. Roots, languages and maps are needed for each side; there is no config file. Exit codes 0, 1 (a topic could
   not be read), 2, and 3 with `--fail-on-unmatched`.
-- Not released: the package is private until its release wiring is done, and it depends on the library entry of
+- A library entry that exports `pairBlocks`, `pairCorpus` and `pairFiles` and nothing else (a deep import fails), a
+  release workflow, `RELEASING.md` and a pack check that installs the tarball into an empty project and pairs two
+  small language versions there.
+- Not released: the package is private until its release, and it depends on the library entry of
   `dita-text`, which is unreleased as well.
