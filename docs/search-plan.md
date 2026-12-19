@@ -124,9 +124,12 @@ are **not tested**; they are not promised.
 ### 5.3 Position in the book (not in v1)
 
 Core's crawl is flat, so a hit says the topic, the section and the **map that reached it**, not the chain of
-`topichead`s above the topic. A breadcrumb may be derivable from the line ranges of the `topicref`s (a child's range lies
-inside its parent's); whether the crawl's entries carry end lines is **not verified**. Step 2 is a spike that answers it;
-if it does, the breadcrumb is a later field, and if not it stays out. Nothing in v1 depends on it.
+`topichead`s above the topic. Checked in step 2: the crawl's entries (`Reference`, `MapEntry`) carry a start line only,
+no end line, so the nesting cannot be derived from them. It can be derived from the map itself: `parseDita` of a map
+gives each `topicref` with its `sourceRange` (start and end line) and its children, so `topichead > topicref > topicref`
+is a tree there (a `navtitle` or a `topichead`'s title names each level). A breadcrumb would therefore be built by reading
+the maps in `dita-text` (and following `mapref` into the maps they name), which is more than a field added to what exists.
+It stays out of v1; nothing in v1 depends on it.
 
 ## 6. The index and the query
 
@@ -307,7 +310,7 @@ the reader is, and `textHash` lets it embed a repeated sentence once.
 ## Status
 
 - [x] 1. `dita-text` search mode (on `dev` after `5776928`; `buildBlocks`, golden test of the feed in `packages/dita-text/test/golden/`)
-- [ ] 2. spike: map nesting and real-project numbers
+- [~] 2. spike: map nesting (answered above: not from the crawl, from the parsed map) and real-project numbers (yours, with step 9: not run)
 - [ ] 3. tokenizer (pure)
 - [ ] 4. index, ranking, query (pure)
 - [ ] 5. command
