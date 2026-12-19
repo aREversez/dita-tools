@@ -14,7 +14,9 @@ const GOLDEN = join(__dirname, '..', '..', 'test', 'golden');
 function golden(name: string, actual: string): void {
   const path = join(GOLDEN, name);
   if (process.env.UPDATE_GOLDEN === '1') writeFileSync(path, actual);
-  assert.strictEqual(actual, readFileSync(path, 'utf8'), `${name}: the feed changed`);
+  // A checkout that converts line endings (git on Windows) turns the file's "\n" into "\r\n"; the feed's are "\n".
+  // `.gitattributes` asks for "\n", and this makes the test hold if a checkout ignores it.
+  assert.strictEqual(actual, readFileSync(path, 'utf8').replace(/\r\n/g, '\n'), `${name}: the feed changed`);
 }
 
 describe('the feed of the fixture project', () => {
