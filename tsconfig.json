@@ -6,6 +6,7 @@
     { "path": "packages/dita-check" },
     { "path": "packages/dita-fix" },
     { "path": "packages/dita-mcp" },
-    { "path": "packages/dita-text" }
+    { "path": "packages/dita-text" },
+    { "path": "packages/dita-corpus" }
   ]
 }
