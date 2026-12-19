@@ -50,7 +50,7 @@
     "check:pack": "node scripts/check-pack.cjs"
   },
   "dependencies": {
-    "dita-text": "0.2.0"
+    "dita-text": "0.3.0"
   },
   "publishConfig": {
     "access": "public"
