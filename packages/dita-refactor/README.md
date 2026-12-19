@@ -17,7 +17,7 @@ all of them.
 | `loadProject(scope, tools, extra?)` | The files that can hold a reference, read once: those the crawl opened, plus any the caller adds. |
 | `planEdits(texts, renames)`, `applyEdits(text, edits)`, `describeEdits(root, plans)` | The edits core proposes for a set of renames, per file and with the text they were computed from; an edit applied to a text; the edits as lines a person reads. |
 | `writePlan(root, files, move?)` | Writes the plan, and makes the move last. Nothing is written when a path is outside `root`, a file changed since it was read, or an edit does not fit. A failure half-way puts the written files back and removes the folders this write made. |
-| `walkFiles`, `sameEntry`, `OUTPUT_FOLDERS`, `MAX_INDEXED_FILES`, `conditionalRefs`, `REFERENCE_EXTENSIONS` | The helpers the plans use. |
+| `walkFiles`, `sameEntry`, `unreadableNames`, `unreadableCodes`, `OUTPUT_FOLDERS`, `MAX_INDEXED_FILES`, `conditionalRefs`, `REFERENCE_EXTENSIONS` | The helpers the plans use. |
 
 The plans are data, and `writePlan` only writes a plan: it never makes one. A caller that shows a plan to a person
 or to an agent and then applies it applies the plan it made, not one it was handed.

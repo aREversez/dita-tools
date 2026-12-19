@@ -2,6 +2,33 @@
 
 All notable changes to `dita-refactor`.
 
+## 0.2.0 - 2026-12-19
+
+### Fixed
+
+- A folder that could not be read (a permission error, say) was passed over by `walkFiles` without a word, and both
+  plans that use it answered as if the folder were empty. `planLinks` indexes the names of the project's files with
+  it, so a name found once was repaired although a file of that name in the folder that could not be read was never
+  seen; so was a name that differs in case only, with `acceptCase`. `planRename` of a folder reads the files that move
+  with it, and the files in a subfolder that could not be read kept relative references that are wrong once the
+  folder has moved, with no warning.
+
+### Changed
+
+- `walkFiles` returns `unreadable` as well: the folders it could not list, each with its error code. `complete` is
+  still only about the file cap, so a caller that needs the whole list checks both. It takes the function that
+  lists a folder as an optional fourth argument.
+- `planLinks`, when a folder could not be read, lists a name found once instead of repairing it, and does not apply a
+  name that differs in case only, even with `acceptCase`. A warning names the folders (three at most) and the error
+  codes.
+- `planRename` of a folder warns that the relative references of the files in a folder inside it that could not be
+  read are not updated, and move with the folder as they are.
+
+### Added
+
+- `unreadableNames` and `unreadableCodes`, which write the folders and the codes of such a warning, and the types
+  `UnreadableFolder` and `ListFolder`.
+
 ## 0.1.0 - 2026-12-18
 
 First version. It holds the plan and the write that `dita-fix` carried, so that `dita-mcp` can use them instead of a

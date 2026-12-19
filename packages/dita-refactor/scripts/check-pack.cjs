@@ -63,6 +63,7 @@ try {
   const names = [
     'planLinks', 'planRename', 'loadProject', 'REFERENCE_EXTENSIONS', 'applyEdits', 'describeEdits', 'planEdits',
     'writePlan', 'MAX_INDEXED_FILES', 'OUTPUT_FOLDERS', 'sameEntry', 'walkFiles', 'conditionalRefs', 'isCaseOnlyRename',
+    'unreadableNames', 'unreadableCodes',
   ];
   const exported = use(`const m = require('dita-refactor'); console.log(JSON.stringify(Object.keys(m).sort()))`);
   check(exported.status === 0 && exported.stdout.trim() === JSON.stringify([...names].sort()), 'it exports what the tools import, and nothing else');
