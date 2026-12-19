@@ -311,7 +311,7 @@ the reader is, and `textHash` lets it embed a repeated sentence once.
 
 - [x] 1. `dita-text` search mode (on `dev` after `5776928`; `buildBlocks`, golden test of the feed in `packages/dita-text/test/golden/`)
 - [~] 2. spike: map nesting (answered above: not from the crawl, from the parsed map) and real-project numbers (yours, with step 9: not run)
-- [ ] 3. tokenizer (pure)
+- [x] 3. tokenizer (pure): `packages/dita-search/src/tokenize.ts`; `tokenize` gives offsets into the original text as well as the terms
 - [ ] 4. index, ranking, query (pure)
 - [ ] 5. command
 - [ ] 6. package wiring and integration test
