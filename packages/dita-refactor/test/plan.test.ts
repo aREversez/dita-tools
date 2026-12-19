@@ -150,5 +150,16 @@ describe('a folder of the project that the file system will not list', function 
       );
       assert.ok(plan.edits.some((e) => e.file === 'chap/a.dita'), 'the readable files are still planned');
     });
+
+    it('warns when the folder holds more files than are read, and not when the limit is not reached', async () => {
+      const dir = project({ ...files(), 'chap/c.dita': topic('c') });
+      const limited = await planRename(scopeOf(dir), tools, 'chap', 'part/chap', dir, 2);
+      assert.deepStrictEqual(
+        limited.warnings.filter((w) => /holds more than/.test(w)),
+        ['chap holds more than the 2 files that were read; the relative references of the others are not updated, and move with the folder as they are'],
+      );
+      const roomy = await planRename(scopeOf(dir), tools, 'chap', 'part/chap', dir, 3);
+      assert.deepStrictEqual(roomy.warnings.filter((w) => /holds more than/.test(w)), []);
+    });
   });
 });

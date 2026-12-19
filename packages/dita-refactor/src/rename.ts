@@ -12,7 +12,7 @@ import { existsSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { isPathInside } from '@dita-viewer/core';
 import { describeEdits, planEdits, type EditLine, type FilePlan, type Rename } from './edits';
-import { isCaseOnlyRename, unreadableCodes, unreadableNames, walkFiles } from './files';
+import { MAX_INDEXED_FILES, isCaseOnlyRename, unreadableCodes, unreadableNames, walkFiles } from './files';
 import { reportPath } from 'dita-project';
 import { loadProject, type RefactorScope, type RefactorTools } from './project';
 
@@ -48,6 +48,8 @@ export async function planRename<Scope extends RefactorScope>(
   fromArg: string,
   toArg: string,
   cwd: string,
+  /** How many files of a folder are read; a parameter so that the limit can be tested without making that many files. */
+  cap: number = MAX_INDEXED_FILES,
 ): Promise<RenamePlan> {
   const oldPath = resolve(cwd, fromArg);
   const newPath = resolve(cwd, toArg);
@@ -71,7 +73,7 @@ export async function planRename<Scope extends RefactorScope>(
   if (!statSync(anchor).isDirectory()) throw new Error(`${toArg}: the folders above it cannot be created: ${rel(anchor)} is a file`);
 
   // The files that move with the rename hold references of their own that are relative to where they are.
-  const listing = isFolder ? walkFiles(oldPath) : undefined;
+  const listing = isFolder ? walkFiles(oldPath, cap) : undefined;
   const moving = listing === undefined ? [oldPath] : listing.paths;
   const unreadable = listing?.unreadable ?? [];
   const filtered = scope.entries.some((e) => e.ditaval !== undefined);
@@ -94,6 +96,9 @@ export async function planRename<Scope extends RefactorScope>(
         ? [
             `${unreadable.length} ${unreadable.length === 1 ? 'folder' : 'folders'} in ${rel(oldPath)} could not be read (${unreadableCodes(unreadable)}): ${unreadableNames(unreadable, rel)}; the relative references of the files in ${unreadable.length === 1 ? 'it' : 'them'} are not updated, and move with the folder as they are`,
           ]
+        : []),
+      ...(listing !== undefined && !listing.complete
+        ? [`${rel(oldPath)} holds more than the ${listing.paths.length} files that were read; the relative references of the others are not updated, and move with the folder as they are`]
         : []),
       ...(filtered ? ['the DITAVAL was not applied: a rename changes the source of every build, so references in content it leaves out are rewritten too'] : []),
       ...configWarnings(scope, oldPath, rel),

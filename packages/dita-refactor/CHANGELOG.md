@@ -2,6 +2,14 @@
 
 All notable changes to `dita-refactor`.
 
+## Unreleased
+
+### Fixed
+
+- `planRename` of a folder with more files than the limit (100,000) read only the first ones and said nothing, so
+  the relative references of the others were not updated. It now warns, as it does for a folder it could not read.
+  `planRename` takes the limit as an optional sixth argument, so that the warning can be tested.
+
 ## 0.2.0 - 2026-12-19
 
 ### Fixed
