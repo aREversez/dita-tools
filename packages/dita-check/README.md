@@ -209,9 +209,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: aREversez/dita-tools/packages/dita-check@dita-check-0.6.0
+      - uses: aREversez/dita-tools/packages/dita-check@dita-check-0.7.0
         with:
-          version: 0.6.0
+          version: 0.7.0
           maps: |
             docs/guide.ditamap
             docs/admin.ditamap
@@ -221,7 +221,7 @@ jobs:
 The action is used by a tag of this repository, `dita-check-<version>`, which is also the tag that publishes that
 version to npm. Inputs: `maps` (one per line; leave it out to take them from the config file), `config`, `root`, `ditaval`, `baseline`,
 `fail-on`, `working-directory` and `version`. They are passed to the command as arguments, never as script text.
-Without the action, `npx dita-check@0.6.0 docs/guide.ditamap --format github` does the same.
+Without the action, `npx dita-check@0.7.0 docs/guide.ditamap --format github` does the same.
 
 ### GitLab
 
@@ -229,7 +229,7 @@ Without the action, `npx dita-check@0.6.0 docs/guide.ditamap --format github` do
 dita-check:
   image: node:22
   script:
-    - npx dita-check@0.6.0 docs/guide.ditamap --format gitlab --output gl-code-quality-report.json
+    - npx dita-check@0.7.0 docs/guide.ditamap --format gitlab --output gl-code-quality-report.json
   artifacts:
     when: always
     reports:
