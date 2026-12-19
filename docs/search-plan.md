@@ -188,8 +188,8 @@ dita-search index --map guide.ditamap --out search-index.json
 dita-search chunks --map guide.ditamap --out chunks.jsonl
 ```
 
-- Scope (`--map` repeatable, `--root`, `--ditaval`, the config file) is resolved by `dita-text`'s own rules, so the read
-  boundary and the config are the same. The config reader joins the contract test of `scripts/config-contract.test.cjs`
+- Scope (`--map` repeatable, `--root`, `--ditaval`, the config file) is resolved by `dita-text`'s own rules (`resolveScope`),
+  so the read boundary is the same. `dita-text` does not export a config reader, so `dita-search` carries a copy, which joins the contract test of `scripts/config-contract.test.cjs`
   (a fifth reader held to the same contract).
 - Exit codes as `dita-text`: `0` done; `1` a topic could not be read (the index is incomplete, and the result says so);
   `2` the command failed. A query with no hit is `0`, not an error.
@@ -314,7 +314,7 @@ the reader is, and `textHash` lets it embed a repeated sentence once.
 - [~] 2. spike: map nesting (answered above: not from the crawl, from the parsed map) and real-project numbers (yours, with step 9: not run)
 - [x] 3. tokenizer (pure): `packages/dita-search/src/tokenize.ts`; `tokenize` gives offsets into the original text as well as the terms
 - [x] 4. index, ranking, query (pure): `packages/dita-search/src` (`SearchIndex`, `QueryError`); the input is `IndexBlock`, which a `SearchBlock` satisfies, so there is no dependency on `dita-text` yet; the saved index holds the documents, not the terms
-- [ ] 5. command
+- [x] 5. command: `dita-search query` and `index` (`--index` to query a saved file), `buildSearchIndex` in the library; the config reader is a copy of `dita-text`'s (it does not export its own) held by the contract test; `--lang` both filters and names the language of text that has none; `dita-text` pinned at 0.3.0
 - [ ] 6. package wiring and integration test
 - [ ] 7. `dita-mcp` `search` tool
 - [ ] 8. chunk feed
