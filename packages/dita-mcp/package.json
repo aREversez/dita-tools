@@ -1,6 +1,6 @@
 {
   "name": "dita-mcp",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "An MCP server for inspecting and maintaining DITA projects, with read-only project checks, reference and key analysis, and rename and link-repair previews, plus opt-in, digest-confirmed writes for file and folder renames and broken-link repairs.",
   "keywords": [
     "dita",

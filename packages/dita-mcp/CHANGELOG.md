@@ -2,6 +2,18 @@
 
 All notable changes to `dita-mcp`.
 
+## 0.3.0 - 2026-12-19
+
+### Changed
+
+- `dita-refactor` 0.2.0. When a folder of the project could not be read (a permission error, say), `links_preview` and
+  `links_apply` list a name found once instead of repairing it, and do not apply a name that differs in case only
+  either; a warning names the folders and the error codes. `rename_preview` warns that the relative references of the
+  files in a folder inside a renamed folder that could not be read are not updated.
+- `rename_preview` of a folder that holds a folder that cannot be read gives no `planDigest`, as before, and says why in
+  the words of its other refusals ("img in the folder cannot be read (EACCES), so a digest of what moves cannot be
+  made") and not with the raw error and an absolute path. `rename_apply` refuses it the same way.
+
 ## 0.2.0 - 2026-12-18
 
 ### Added
