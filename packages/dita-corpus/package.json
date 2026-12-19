@@ -24,6 +24,9 @@
   "author": "aREversez",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "bin": {
+    "dita-corpus": "./dist/cli.js"
+  },
   "files": [
     "dist",
     "CHANGELOG.md",
@@ -36,5 +39,8 @@
   "scripts": {
     "build": "tsc -b tsconfig.json",
     "test": "npm run build && tsc -p tsconfig.test.json && mocha --config .mocharc.json"
+  },
+  "dependencies": {
+    "dita-text": "0.2.0"
   }
 }

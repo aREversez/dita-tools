@@ -116,11 +116,25 @@ describe('pairing the blocks of one file', () => {
     assert.deepStrictEqual(left(result), ['src run-differs: p1', 'tgt run-differs: p2']);
   });
 
-  it('refuses a file in which two blocks start on the same line with the same element, since the copies cannot be told apart', () => {
-    const result = pairBlocks([b(f, 'p', 'one', { line: 4 }), b(f, 'p', 'one, in another key space', { line: 4 })], [b(f, 'p', 'un', { line: 4 })]);
+  it('refuses a file in which a text was read twice, in two key spaces, since the copies cannot be told apart', () => {
+    const result = pairBlocks(
+      [b(f, 'p', 'Acme is here', { line: 4, keys: ['product'] }), b(f, 'p', 'Zed is here', { line: 4, keys: ['product'] })],
+      [b(f, 'p', 'Acme 在这里', { line: 4, keys: ['product'] })],
+    );
     assert.deepStrictEqual(result.pairs, []);
-    assert.deepStrictEqual(left(result), ['src ambiguous-file: one', 'src ambiguous-file: one, in another key space', 'tgt ambiguous-file: un']);
-    assert.match(result.unmatched[0].detail, /line 4/);
+    assert.deepStrictEqual(left(result), ['src ambiguous-file: Acme is here', 'src ambiguous-file: Zed is here', 'tgt ambiguous-file: Acme 在这里']);
+    assert.match(result.unmatched[0].detail, /p at line 4 is there twice on the source side and its text comes from a key/);
+  });
+
+  it('does not take blocks that share a line for copies: the cells of a row are paired in order', () => {
+    const row = (...cells: string[]): PairBlock[] => cells.map((text) => b(f, 'entry', text, { line: 9 }));
+    const result = pairBlocks(row('Name', 'Meaning'), row('名称', '含义'));
+    assert.deepStrictEqual(texts(result), ['position: Name | 名称', 'position: Meaning | 含义']);
+  });
+
+  it('does not take two blocks with different ids on one line for copies, even when keys are in them', () => {
+    const result = pairBlocks([b(f, 'p', 'A1', { line: 2, id: 'a', keys: ['k'] }), b(f, 'p', 'B1', { line: 2, id: 'b', keys: ['k'] })], [b(f, 'p', 'A2', { line: 2, id: 'a' }), b(f, 'p', 'B2', { line: 2, id: 'b' })]);
+    assert.deepStrictEqual(texts(result), ['id: A1 | A2', 'id: B1 | B2']);
   });
 
   it('leaves out a block whose language is another one than its side, and lists it', () => {

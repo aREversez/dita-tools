@@ -42,7 +42,7 @@ export interface Pair<B extends PairBlock = PairBlock> {
 export type UnmatchedCode =
   /** Its file is on one side only. */
   | 'file-only'
-  /** Its file has blocks that cannot be told apart (the same element starting on the same line twice). */
+  /** Its file has a text that was read twice, in two key spaces, so that its copies cannot be told apart. */
   | 'ambiguous-file'
   /** Its `xml:lang` is another language than its side's. */
   | 'language'
@@ -176,20 +176,25 @@ export function pairBlocks<B extends PairBlock>(src: readonly B[], tgt: readonly
   };
   const slots = (blocks: readonly B[]): Slot<B>[] => blocks.map((block, index) => ({ block, index }));
 
-  // Blocks that cannot be told apart: the same element starting on the same line twice. That is a text read in two key
-  // spaces (the feed keeps both when they differ), or XML written on one line; either way which copy belongs with which
-  // is a guess, so the file is not paired.
+  // Blocks that cannot be told apart: the same element, with the same id, starting on the same line twice, one of them
+  // with text that a key supplied. The feed keeps two copies of a block only when their texts differ, and the same
+  // element reads differently only when a key means another thing in each copy: a topic that two maps publish with
+  // different key definitions. Which copy on this side belongs with which on the other is a guess, so the file is not
+  // paired. Blocks that merely share a line (the cells of a row) are not copies and are paired in order as any others.
   for (const side of ['src', 'tgt'] as const) {
-    const seen = new Set<string>();
+    const groups = new Map<string, B[]>();
     for (const block of side === 'src' ? src : tgt) {
-      const key = `${block.line}\u0000${block.element}`;
-      if (seen.has(key)) {
-        const detail = `two ${block.element} blocks start on line ${block.line} on the ${sideName(side)} side (a text read in two key spaces, or XML written on one line), so the copies cannot be told apart`;
-        for (const s of slots(src)) leave('src', s, 'ambiguous-file', detail);
-        for (const s of slots(tgt)) leave('tgt', s, 'ambiguous-file', detail);
-        return finish();
-      }
-      seen.add(key);
+      const key = `${block.line}\u0000${block.element}\u0000${block.id ?? ''}`;
+      const group = groups.get(key);
+      if (group === undefined) groups.set(key, [block]);
+      else group.push(block);
+    }
+    for (const group of groups.values()) {
+      if (group.length < 2 || !group.some((block) => block.keys !== undefined && block.keys.length > 0)) continue;
+      const detail = `${group[0].element} at line ${group[0].line} is there twice on the ${sideName(side)} side and its text comes from a key: a text read in two key spaces, so the copies cannot be told apart`;
+      for (const s of slots(src)) leave('src', s, 'ambiguous-file', detail);
+      for (const s of slots(tgt)) leave('tgt', s, 'ambiguous-file', detail);
+      return finish();
     }
   }
 

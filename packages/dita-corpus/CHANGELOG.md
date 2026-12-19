@@ -8,4 +8,10 @@ All notable changes to `dita-corpus`.
 
 - The pairing of the blocks of two language versions of a project (`pairCorpus`, `pairBlocks`, `pairFiles`): files by
   path; inside a file, blocks by `@id`, then runs between anchors by position when both sides have the same elements in
-  the same order; everything else is listed with its reason. Not released: the command and the pairs feed follow.
+  the same order; everything else is listed with its reason.
+- The command `dita-corpus`: reads the two sides with `dita-text` (one after the other), pairs them, and writes the
+  pairs feed (`dita-pairs`, version 1) to `--out` or standard output and, with `--report`, a CSV of what was not
+  paired. Roots, languages and maps are needed for each side; there is no config file. Exit codes 0, 1 (a topic could
+  not be read), 2, and 3 with `--fail-on-unmatched`.
+- Not released: the package is private until its release wiring is done, and it depends on the library entry of
+  `dita-text`, which is unreleased as well.

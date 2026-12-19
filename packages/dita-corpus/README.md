@@ -2,11 +2,61 @@
 
 Pairs the text of two language versions of a DITA project, for a bilingual corpus (translation memory).
 
-> **Not released yet.** This is the pairing, as pure functions. The command, the pairs feed and the unmatched report
-> follow (see `docs/bilingual-corpus-plan.md` at the root of the repository); the package stays `private` until then.
+```
+dita-corpus --src-map en/guide.ditamap --src-root en --src-lang en-US \
+            --tgt-map zh/guide.ditamap --tgt-root zh --tgt-lang zh-CN \
+            --out pairs.jsonl --report unmatched.csv
+```
+
+> **Not released yet.** The package stays `private` until the release wiring is done (see
+> `docs/bilingual-corpus-plan.md` at the root of the repository). It depends on the library entry of
+> [`dita-text`](../dita-text), which is not published either: the dependency is pinned to the version of the
+> workspace, and the release order is `dita-text` first, then the pin here.
 
 A wrong pair in a translation memory costs more than a missing one, so the pairing pairs only where there is evidence,
 and lists everything else with the reason.
+
+## The command
+
+Each side is read as `dita-text` reads it (conrefs and keys filled in, DITAVAL applied), one side after the other, then
+the blocks are paired as the next section says.
+
+| Option (per side: `--src-…`, `--tgt-…`) | |
+| --- | --- |
+| `--src-map <file>` | A map to start from; may be given more than once. Needed. |
+| `--src-root <dir>` | What may be read, and what the side's paths are relative to. Needed: files are paired by those paths, so the repository for one side and a language folder for the other would pair nothing. There is no default for that reason. |
+| `--src-lang <code>` | The language of the side, such as `en-US`. Needed; the two must be different languages. |
+| `--src-ditaval <file>` | A DITAVAL for this side's maps only. |
+
+Other options: `--out <file>` (the pairs; default standard output), `--report <file>` (what was not paired, as CSV),
+`--fail-on-unmatched`, `-h`, `-v`. There is no config file in this version.
+
+**Exit code:** `0` done (text that is not paired is a report, not a failure), `1` a topic of either side could not be
+read, so the corpus is incomplete, `2` the tool failed or was misused, `3` text is not paired and `--fail-on-unmatched`
+was given. `1` wins over `3`. Warnings and a one-line summary go to standard error, what concerns a side prefixed with
+`source:` or `target:`. The command writes only `--out` and `--report`.
+
+### The pairs feed
+
+JSON Lines. The first line is the format record, which names the two languages so that the sides cannot be read
+swapped: `{"format":"dita-pairs","version":1,"src":"en-US","tgt":"zh-CN"}`. Each line after it is a pair:
+
+```
+{"src":{"file":"topics/a.dita","line":3,"element":"p","id":"intro","text":"...","keys":["product"]},
+ "tgt":{"file":"topics/a.dita","line":3,"element":"p","id":"intro","text":"..."},
+ "by":"id","flags":[]}
+```
+
+- **Frozen:** `src.file`, `src.line`, `src.element`, `src.text`, the same for `tgt`, and `by` (`"id"` or `"position"`;
+  a consumer may trust a `position` pair less).
+- **May grow:** `id`, `keys`, `flags`, anything added later. A reader ignores what it does not know.
+- The extension `.jsonl` is also the text feed's. Tell them apart by the `format` of the first line, never by the name.
+
+### The report
+
+A CSV with a byte order mark (a spreadsheet opens it as UTF-8) and one row per block that was not paired:
+`side,file,line,element,code,reason,text`. The text is cut at 200 characters, and a `file` or `text` that begins with
+`=`, `+`, `-`, `@` or a tab gets a quote in front, so that a spreadsheet does not take it for a formula.
 
 ## How blocks are paired
 
@@ -28,13 +78,15 @@ Also decided here:
 
 - **Language.** With `srcLang` / `tgtLang`, a block whose `xml:lang` is another language than its side's (compared
   without the region) is left out and listed, `language`. A block that says no language is kept.
-- **Ambiguous files.** If two blocks of a file start on the same line with the same element, on either side, the whole
-  file is listed, `ambiguous-file`: that is a text read in two key spaces (the feed keeps both when they differ) or
-  XML written on one line, and which copy belongs with which is a guess.
+- **A text read twice.** The feed keeps two copies of a block only when their texts differ, and the same element
+  reads differently only when a key means another thing in each copy: a topic that two maps publish with different key
+  definitions. If a side has the same element with the same id at the same line twice, and the text of one comes from a
+  key, the whole file is listed, `ambiguous-file`: which copy belongs with which on the other side is a guess. Blocks
+  that merely share a line, such as the cells of a table row, are not copies and are paired in order like any others.
 - **Flags.** A pair whose texts differ in length by more than ten times, when the longer has 20 characters or more,
   carries `length-ratio`. It is still a pair; deciding what to drop is the QA's job, not the pairing's.
 
-## API
+## API (the pairing, for a program that has the records already)
 
 ```ts
 import { pairCorpus, pairBlocks, pairFiles } from 'dita-corpus';

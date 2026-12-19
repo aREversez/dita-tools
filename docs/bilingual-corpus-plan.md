@@ -52,9 +52,12 @@ QA already has a length-ratio check, and deciding in two places is how they drif
 
 ### 3.3 Edge cases, decided now
 
-- **A file read in two key spaces** (two maps publish it, and a key means another word in each) has the same
-  `(line, element)` twice in the feed. v1 refuses to pair such a file and lists it, since there is no way to tell which
-  copy belongs with which.
+- **A text read in two key spaces** (two maps publish a topic with different key definitions) leaves two copies of
+  an element in the feed: same line, same element, same id, and a text that differs because of a key. When a side has
+  that, the whole file is refused and listed (`ambiguous-file`), since there is no way to tell which copy belongs with
+  which. *Changed in step 3:* the first rule was "the same element on the same line twice", which also refused every
+  file with a table row (`<row><entry>…</entry><entry>…</entry></row>` on one line) and every minified topic; blocks
+  that merely share a line are now ordinary blocks, paired in order.
 - **Reuse.** `dita-text` reports reused content once, where it is written. If English reuses a sentence by `conref` and
   the Chinese writes it out in place (or the other way round), one side has a block the other has not: it is
   unmatched and says so. It is not a defect of the tool, but it is the most likely cause of unmatched blocks on a real
@@ -74,7 +77,9 @@ dita-corpus --src-map en/guide.ditamap --tgt-map zh/guide.ditamap \
 ```
 
 - Per side: `--src-map` (repeatable), `--src-root`, `--src-ditaval`, `--src-lang`; the same four for `--tgt-`.
-  Each side is resolved by `dita-text`'s own scope rules, so the read boundary is the same.
+  Each side is resolved by `dita-text`'s own scope rules, so the read boundary is the same. *Changed in step 3:* maps,
+  roots and languages are all needed. There is no default root: with the repository as the default for both sides,
+  `en/topics/a.dita` and `zh/topics/a.dita` would be two files and nothing would pair.
 - **No config file in v1.** `dita-check.json` describes one project and is read strictly by four tools under
   `scripts/config-contract.test.cjs`; a second project would need a new key in all four. Revisit once the command
   line is known to be what people write.
@@ -160,9 +165,9 @@ XLSX is **not** written by this tool: it would be its first runtime dependency b
 
 ## Status
 
-- [ ] 1. `dita-text` library entry
-- [ ] 2. pairing (pure)
-- [ ] 3. command, pairs feed, report
+- [x] 1. `dita-text` library entry
+- [x] 2. pairing (pure)
+- [x] 3. command, pairs feed, report
 - [ ] 4. package wiring and integration test
 - [ ] 5. `laelaps` reader and `biconvert`
 - [ ] 6. acceptance on a real project
