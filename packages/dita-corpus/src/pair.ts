@@ -34,7 +34,7 @@ export interface Pair<B extends PairBlock = PairBlock> {
   src: B;
   tgt: B;
   by: PairBy;
-  /** What a reviewer should look at: `length-ratio`. Empty when there is nothing. */
+  /** What a reviewer should look at: `length-ratio`, `numbers-differ`, `keys-differ`. Empty when there is nothing. */
   flags: string[];
 }
 
@@ -81,6 +81,28 @@ export interface PairResult<B extends PairBlock = PairBlock> {
 
 /** By character code: localeCompare follows the language of the machine, which orders Chinese names differently. */
 const byCode = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+/** The numbers of a text, as written in digits (full-width ones too), each as often as it occurs, in order. A number is
+ * digits with `.` or `,` between groups, so `3.5` is one number and `1,000,000` is read as `1000000`. */
+function numbersOf(text: string): string[] {
+  const found = text.normalize('NFKC').match(/\d+(?:[.,]\d+)*/g) ?? [];
+  return found.map((n) => (/^\d{1,3}(?:,\d{3})+$/.test(n) ? n.replace(/,/g, '') : n)).sort(byCode);
+}
+
+/** The same numbers on both sides. A translation may write a number out in words, and then this says no: it is a flag
+ * for a reviewer, not a reason to drop the pair. */
+function sameNumbers(a: string, b: string): boolean {
+  const x = numbersOf(a);
+  const y = numbersOf(b);
+  return x.length === y.length && x.every((n, i) => n === y[i]);
+}
+
+/** The same keys on both sides, in any order; a side that names none is the same as one with an empty list. */
+function sameKeys(a: readonly string[] | undefined, b: readonly string[] | undefined): boolean {
+  const x = [...new Set(a ?? [])].sort(byCode);
+  const y = [...new Set(b ?? [])].sort(byCode);
+  return x.length === y.length && x.every((k, i) => k === y[i]);
+}
 
 const DEFAULT_RATIO: LengthRatio = { min: 0.1, max: 10 };
 /** A text shorter than this is never flagged for its length: "OK" and "确定，没有问题的" are both fine. */
@@ -230,9 +252,14 @@ export function pairBlocks<B extends PairBlock>(src: readonly B[], tgt: readonly
 
   const ratio = options.lengthRatio === undefined ? DEFAULT_RATIO : options.lengthRatio;
   const flagsOf = (a: B, b: B): string[] => {
-    if (ratio === false || Math.max(a.text.length, b.text.length) < FLAG_FROM_LENGTH) return [];
-    const r = b.text.length / Math.max(a.text.length, 1);
-    return r < ratio.min || r > ratio.max ? ['length-ratio'] : [];
+    const flags: string[] = [];
+    if (ratio !== false && Math.max(a.text.length, b.text.length) >= FLAG_FROM_LENGTH) {
+      const r = b.text.length / Math.max(a.text.length, 1);
+      if (r < ratio.min || r > ratio.max) flags.push('length-ratio');
+    }
+    if (!sameNumbers(a.text, b.text)) flags.push('numbers-differ');
+    if (!sameKeys(a.keys, b.keys)) flags.push('keys-differ');
+    return flags;
   };
   const pair = (a: Slot<B>, b: Slot<B>, by: PairBy): void => {
     pairs.push({ srcIndex: a.index, pair: { src: a.block, tgt: b.block, by, flags: flagsOf(a.block, b.block) } });

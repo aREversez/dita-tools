@@ -160,6 +160,64 @@ describe('pairing the blocks of one file', () => {
     assert.deepStrictEqual(result.pairs.map((p) => p.flags), [[]]);
   });
 
+  describe('flagging a pair that may be the wrong one', () => {
+    const flags = (src: PairBlock[], tgt: PairBlock[]): string[][] => pairBlocks(src, tgt).pairs.map((p) => p.flags);
+
+    it('flags a pair whose numbers differ, and keeps it', () => {
+      const result = pairBlocks([b(f, 'p', 'Set the limit to 64 threads.')], [b(f, 'p', '将上限设置为 32 个线程。')]);
+      assert.deepStrictEqual(result.pairs.map((p) => p.flags), [['numbers-differ']]);
+      assert.strictEqual(result.pairs.length, 1);
+    });
+
+    it('does not flag the same numbers in another order, or a text with none', () => {
+      assert.deepStrictEqual(flags([b(f, 'p', 'From 2 to 10 seconds.'), b(f, 'p', 'No digits here')], [b(f, 'p', '耗时 10 到 2 秒。'), b(f, 'p', '这里没有数字')]), [[], []]);
+    });
+
+    it('counts a number as often as it is written: "2 and 2" is not "2"', () => {
+      assert.deepStrictEqual(flags([b(f, 'p', 'Use 2 or 2.')], [b(f, 'p', '使用 2。')]), [['numbers-differ']]);
+    });
+
+    it('reads full-width digits and thousands separators as the same number', () => {
+      assert.deepStrictEqual(flags([b(f, 'p', 'Up to 1,000,000 variables and 3.5 GB.')], [b(f, 'p', '最多 １００００００ 个变量和 3.5 GB。')]), [[]]);
+      assert.deepStrictEqual(flags([b(f, 'p', 'Up to 1,000,000 variables.')], [b(f, 'p', '最多 1000000 个变量。')]), [[]]);
+    });
+
+    it('does not take a version, a range or a decimal apart: 3.5 is not 3 and 5', () => {
+      assert.deepStrictEqual(flags([b(f, 'p', 'Needs 3.5 GB.')], [b(f, 'p', '需要 3 和 5 GB。')]), [['numbers-differ']]);
+    });
+
+    it('flags a pair that uses other keys, whatever the order of the keys, and keeps both flags apart', () => {
+      assert.deepStrictEqual(flags([b(f, 'p', 'A B', { keys: ['product'] })], [b(f, 'p', '甲乙')]), [['keys-differ']]);
+      assert.deepStrictEqual(flags([b(f, 'p', 'A B', { keys: ['unit', 'product'] })], [b(f, 'p', '甲乙', { keys: ['product', 'unit'] })]), [[]]);
+      assert.deepStrictEqual(flags([b(f, 'p', 'A 1', { keys: ['unit'] })], [b(f, 'p', '甲 2', { keys: ['product'] })]), [['numbers-differ', 'keys-differ']]);
+    });
+
+    it('does not flag blocks that name no keys on either side', () => {
+      assert.deepStrictEqual(flags([b(f, 'p', 'A', { keys: [] })], [b(f, 'p', '甲')]), [[]]);
+    });
+
+    it('flags pairs made by id too, since the number and the key do not care how the pair was made', () => {
+      const result = pairBlocks([b(f, 'p', 'Limit: 64', { id: 'lim' })], [b(f, 'p', '上限：32', { id: 'lim' })]);
+      assert.deepStrictEqual(result.pairs.map((p) => `${p.by} ${p.flags.join()}`), ['id numbers-differ']);
+    });
+
+    it('catches two paragraphs that the translation put in the other order, when they carry different numbers', () => {
+      const result = pairBlocks(
+        [b(f, 'p', 'Wait up to 30 seconds.'), b(f, 'p', 'Then retry 3 times.'), b(f, 'p', 'Last paragraph, no digits')],
+        [b(f, 'p', '然后重试 3 次。'), b(f, 'p', '最多等待 30 秒。'), b(f, 'p', '最后一段，没有数字')],
+      );
+      assert.deepStrictEqual(result.pairs.map((p) => p.flags), [['numbers-differ'], ['numbers-differ'], []]);
+    });
+
+    it('does NOT catch two paragraphs in the other order that carry no numbers or keys: the known limit of pairing by position', () => {
+      const result = pairBlocks(
+        [b(f, 'p', 'First check the objective.'), b(f, 'p', 'Then look at the time limit.')],
+        [b(f, 'p', '然后查看时间限制。'), b(f, 'p', '首先检查目标函数。')],
+      );
+      assert.deepStrictEqual(result.pairs.map((p) => p.flags), [[], []]);
+    });
+  });
+
   it('hands back the very blocks it was given', () => {
     const s = b(f, 'p', 's');
     const t = b(f, 'p', 't');

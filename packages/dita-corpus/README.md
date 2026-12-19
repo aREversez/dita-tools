@@ -89,7 +89,14 @@ Also decided here:
   key, the whole file is listed, `ambiguous-file`: which copy belongs with which on the other side is a guess. Blocks
   that merely share a line, such as the cells of a table row, are not copies and are paired in order like any others.
 - **Flags.** A pair whose texts differ in length by more than ten times, when the longer has 20 characters or more,
-  carries `length-ratio`. It is still a pair; deciding what to drop is the QA's job, not the pairing's.
+  carries `length-ratio`. One whose texts do not have the same numbers (digits, each as often as it occurs; `1,000` and
+  `1000` and full-width digits are the same) carries `numbers-differ`, and one that names other keys on the two sides
+  carries `keys-differ`. A pair can carry several, and it is still a pair; deciding what to drop is the QA's job, not
+  the pairing's.
+- **What the flags cannot see.** Pairing by position trusts that both sides keep their blocks in the same order. If a
+  translation swaps two paragraphs of the same element and they differ in nothing but words, the two pairs are wrong and
+  nothing flags them: only an `@id` on the blocks (or the numbers or keys in them) can tell. So spot-check the
+  `by: "position"` pairs of a file with several paragraphs in a row and no ids.
 
 ## API (the pairing, for a program that has the records already)
 

@@ -49,6 +49,10 @@ one. With anchors, a difference is contained between two anchors; without any, t
 
 A length ratio far outside the language pair's usual is flagged on the pair (`flags`), not used to reject it: laelaps'
 QA already has a length-ratio check, and deciding in two places is how they drift apart.
+*Changed after the first run on a synthetic project:* two more flags, `numbers-differ` and `keys-differ`, for a pair whose
+texts do not have the same numbers or name the same keys. A translation that put two paragraphs of the same element in
+another order is paired wrongly by position, and the pair's numbers and keys are the only evidence the feed has; two
+paragraphs with neither are still paired wrongly and not flagged (a test records this as the known limit).
 
 ### 3.3 Edge cases, decided now
 
