@@ -2,6 +2,16 @@
 
 All notable changes to `dita-text`.
 
+## 0.2.0 - 2026-12-19
+
+### Fixed
+
+- A map named with `--map` that `dita-check.json` lists too keeps the DITAVAL the config gives it, whatever the
+  capitalization it is spelled with on a file system that ignores case (Windows, macOS). It was matched by the text
+  of its path, so `--map Guide.ditamap` for a config that lists `guide.ditamap` was another map, and the feed was made
+  without the DITAVAL: it carried the text that the check leaves out. The map is matched as `dita-mcp` and
+  `dita-fix` match it, with `samePath` of `dita-project`.
+
 ## 0.1.0 - 2026-12-18
 
 ### Added
