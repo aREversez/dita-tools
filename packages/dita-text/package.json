@@ -51,7 +51,7 @@
   },
   "dependencies": {
     "@dita-viewer/core": "1.5.0",
-    "dita-project": "0.1.0"
+    "dita-project": "0.1.1"
   },
   "publishConfig": {
     "access": "public"

@@ -2,7 +2,7 @@
 
 All notable changes to `dita-project`.
 
-## Unreleased
+## 0.1.1 - 2026-12-21
 
 Fixed: `fitRoot` no longer loops forever on Windows when a file the maps name is on another drive or share and exists:
 the climb to a folder that holds it now stops at the top of the drive and leaves the root as it was.
