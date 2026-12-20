@@ -98,11 +98,22 @@ try {
   check(written.status === 0 && written.stdout === '', 'index writes the file and prints nothing');
   check(JSON.stringify(hits(['query', 'installer', '--index', 'search-index.json']).lines) === JSON.stringify(installer.lines), 'a saved index gives the hits the project gives');
 
+  // The chunk feed: the format record, then the chunks; the conref is read where it appears; the same bytes twice.
+  const chunked = run(['chunks', '--map', 'guide.ditamap']);
+  const feed = chunked.stdout.split('\n').filter(Boolean).map((l) => JSON.parse(l));
+  check(chunked.status === 0 && feed.length > 1 && feed[0].format === 'dita-chunks' && feed[0].version === 1, 'chunks prints the format record and then the chunks');
+  check(feed.slice(1).some((c) => c.file === 'topics/cn.dita' && c.text.includes('Back up your files')), 'a chunk holds the text a conref brings in, in the topic that reuses it');
+  check(feed.slice(1).some((c) => c.kind === 'code' || c.text.includes('setup --silent')), 'and the code block');
+  check(feed.slice(1).every((c) => /^c-[0-9a-f]+$/.test(c.id) && c.maps.length === 1 && c.maps[0] === 'guide.ditamap'), 'each chunk has an id and the map that publishes it');
+  check(run(['chunks', '--map', 'guide.ditamap']).stdout === chunked.stdout, 'and the same bytes the next time');
+  const chunksFile = run(['chunks', '--map', 'guide.ditamap', '--out', 'chunks.jsonl']);
+  check(chunksFile.status === 0 && chunksFile.stdout === '' && readFileSync(join(project, 'chunks.jsonl'), 'utf8') === chunked.stdout, 'chunks --out writes that file and prints nothing');
+
   // The library entry: exactly the promised names, and loading it neither prints nor starts the command.
   const entry = spawnSync(process.execPath, ['-e', "const a = require('dita-search'); console.log(JSON.stringify(Object.keys(a).sort().map((k) => k + ':' + typeof a[k])))"], { cwd: project, encoding: 'utf8' });
   check(
-    entry.status === 0 && entry.stdout.trim() === JSON.stringify(['INDEX_FORMAT:string', 'INDEX_VERSION:number', 'QueryError:function', 'SearchIndex:function', 'buildSearchIndex:function']) && entry.stderr === '',
-    'the installed package exports buildSearchIndex, SearchIndex, QueryError and the format constants, and loading it prints nothing',
+    entry.status === 0 && entry.stdout.trim() === JSON.stringify(['CHUNKS_FORMAT:string', 'CHUNKS_VERSION:number', 'DEFAULT_MAX_CHARS:number', 'INDEX_FORMAT:string', 'INDEX_VERSION:number', 'QueryError:function', 'SearchIndex:function', 'buildChunks:function', 'buildSearchIndex:function', 'chunksOf:function', 'serializeChunks:function']) && entry.stderr === '',
+    'the installed package exports exactly the names the README promises (the index, the chunker, the format constants and the query error), and loading it prints nothing',
   );
   if (entry.status !== 0) console.log(entry.stderr);
 
