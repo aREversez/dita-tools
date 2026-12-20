@@ -2,6 +2,21 @@
 
 All notable changes to `dita-fix`.
 
+## 0.3.1 - 2026-12-21
+
+### Fixed
+
+- On Windows, a file the maps name on another drive or share no longer sends the search for a wider root into a loop
+  that never ends. The root stays as it was, and the file is left out and named in the warning.
+- A missing file under a root that is reached through a symbolic link (macOS: `/tmp`, `/var`) is a missing file, and
+  no longer one "outside the read root": the warning about a guessed root does not name it.
+- A rename of a folder with more files than the limit warns instead of leaving the references of the others unchanged,
+  as `dita-refactor` 0.2.1 does.
+
+### Changed
+
+- `dita-project` 0.1.1 and `dita-refactor` 0.2.1, which the changes above come from.
+
 ## 0.3.0 - 2026-12-19
 
 ### Fixed
