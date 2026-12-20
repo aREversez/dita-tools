@@ -1,8 +1,8 @@
 import * as assert from 'node:assert';
-import { chmodSync } from 'node:fs';
+import { chmodSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { planLinks, planRename, writePlan } from '../src';
-import { map, project, read, scopeOf, tools, topic } from './helpers';
+import { link, map, project, read, scopeOf, tools, topic } from './helpers';
 
 describe('the plan of a repair, with the crawl of a tool', () => {
   const files = (): Record<string, string> => ({
@@ -66,6 +66,25 @@ describe('the plan of a rename, with the crawl of a tool', () => {
 });
 
 // The real thing, where the host allows it: a process that runs as root, and Windows, read a folder with no permissions.
+describe('a rename to a place that leaves the root through a symbolic link', function () {
+  it('is refused by the plan, in the words of the problem, and not only by the write', async function () {
+    const dir = project({ 'guide.ditamap': map('a.dita'), 'a.dita': topic('a') });
+    const outside = project({});
+    if (!link(outside, join(dir, 'out'))) this.skip(); // a link needs a privilege on Windows
+    await assert.rejects(planRename(scopeOf(dir), tools, 'a.dita', 'out/b.dita', dir), /out\/b\.dita leads out of the root .* through a symbolic link/);
+    // the same for a folder
+    await assert.rejects(planRename(scopeOf(dir), tools, 'a.dita', 'out/deep/er/b.dita', dir), /leads out of the root/);
+    assert.ok(existsSync(join(dir, 'a.dita')));
+  });
+
+  it('is still planned when the link stays inside the root', async function () {
+    const dir = project({ 'guide.ditamap': map('a.dita'), 'a.dita': topic('a'), 'real/keep.txt': 'x' });
+    if (!link(join(dir, 'real'), join(dir, 'alias'))) this.skip();
+    const plan = await planRename(scopeOf(dir), tools, 'a.dita', 'alias/b.dita', dir);
+    assert.strictEqual(plan.to, 'alias/b.dita');
+  });
+});
+
 describe('a folder of the project that the file system will not list', function () {
   before(function () {
     if (process.platform === 'win32' || (process.getuid !== undefined && process.getuid() === 0)) this.skip();

@@ -15,6 +15,7 @@ import { describeEdits, planEdits, type EditLine, type FilePlan, type Rename } f
 import { MAX_INDEXED_FILES, isCaseOnlyRename, unreadableCodes, unreadableNames, walkFiles } from './files';
 import { reportPath } from 'dita-project';
 import { loadProject, type RefactorScope, type RefactorTools } from './project';
+import { landsInside } from './apply';
 
 export interface RenamePlan {
   /** Absolute. */
@@ -58,6 +59,9 @@ export async function planRename<Scope extends RefactorScope>(
   for (const [given, path] of [[fromArg, oldPath], [toArg, newPath]] as const) {
     if (!isPathInside(scope.root, path)) throw new Error(`${given} is outside the root ${scope.root}`);
     if (path === scope.root) throw new Error(`${given} is the root itself`);
+    // The write refuses a path that leaves the root through a symbolic link, so the dry run must too, or it promises a
+    // rename that --write then refuses.
+    if (!landsInside(scope.root, path)) throw new Error(`${given} leads out of the root ${scope.root} through a symbolic link`);
   }
   if (oldPath === newPath) throw new Error(`${fromArg} is renamed to itself: nothing to change`);
   if (!existsSync(oldPath)) throw new Error(`${fromArg}: no such file or folder`);

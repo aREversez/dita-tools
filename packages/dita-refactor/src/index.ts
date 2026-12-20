@@ -6,6 +6,6 @@ export { planLinks, type LinkFix, type LinkLeft, type LinksOptions, type LinksPl
 export { planRename, type RenamePlan } from './rename';
 export { loadProject, REFERENCE_EXTENSIONS, type LoadedProject, type ProjectCrawl, type RefactorScope, type RefactorTools } from './project';
 export { applyEdits, describeEdits, planEdits, type EditLine, type FilePlan, type Rename, type SourceText, type TextEdit } from './edits';
-export { writePlan, type Written } from './apply';
+export { landsInside, writePlan, type Written } from './apply';
 export { MAX_INDEXED_FILES, OUTPUT_FOLDERS, isCaseOnlyRename, sameEntry, unreadableCodes, unreadableNames, walkFiles, type FileList, type ListFolder, type UnreadableFolder } from './files';
 export { conditionalRefs, type ConditionalRefs } from './conditional';

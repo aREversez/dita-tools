@@ -82,6 +82,21 @@ function landing(path: string): string {
   }
 }
 
+/**
+ * Whether a write to `path` lands strictly below `root`, once every link on the way is followed: the question `confine`
+ * asks before a write, for a caller that wants the answer before it plans one. A path that cannot be resolved is not
+ * vouched for.
+ */
+export function landsInside(root: string, path: string): boolean {
+  try {
+    const where = landing(root);
+    const at = landing(path);
+    return at !== where && isPathInside(where, at);
+  } catch {
+    return false;
+  }
+}
+
 /** Throws, naming the path, unless every path of the plan is below `root`. Nothing is read or written here. */
 function confine(root: string, files: readonly FilePlan[], move: Rename | undefined): void {
   const paths = files.flatMap((f) => (f.after === undefined ? [f.path] : [f.path, f.after]));

@@ -62,7 +62,7 @@ try {
 
   const names = [
     'planLinks', 'planRename', 'loadProject', 'REFERENCE_EXTENSIONS', 'applyEdits', 'describeEdits', 'planEdits',
-    'writePlan', 'MAX_INDEXED_FILES', 'OUTPUT_FOLDERS', 'sameEntry', 'walkFiles', 'conditionalRefs', 'isCaseOnlyRename',
+    'writePlan', 'landsInside', 'MAX_INDEXED_FILES', 'OUTPUT_FOLDERS', 'sameEntry', 'walkFiles', 'conditionalRefs', 'isCaseOnlyRename',
     'unreadableNames', 'unreadableCodes',
   ];
   const exported = use(`const m = require('dita-refactor'); console.log(JSON.stringify(Object.keys(m).sort()))`);

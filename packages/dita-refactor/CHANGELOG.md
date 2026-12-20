@@ -4,8 +4,16 @@ All notable changes to `dita-refactor`.
 
 ## 0.2.1 - 2026-12-21
 
+### Added
+
+- `landsInside(root, path)`: whether a write to `path` lands strictly below `root` once every symbolic link on the way is
+  followed, the question `writePlan` asks before a write, for a caller that wants the answer before it plans one.
+
 ### Fixed
 
+- `planRename` told a dry run that a rename to a place below a symbolic link that leads out of the root would be made,
+  and `--write` then refused it. The plan now refuses it, with the reason ("leads out of the root through a symbolic
+  link"), so the dry run and the write agree.
 - A file that is not UTF-8 (a GBK or UTF-16 topic) was read with U+FFFD in place of its bytes, and a rename or a link
   repair that had to edit it wrote that text back: the Chinese text of the file was replaced by replacement characters,
   outside the edit. `loadProject` now leaves such a file out and says so in a warning (it is neither searched nor

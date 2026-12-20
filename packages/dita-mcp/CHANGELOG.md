@@ -13,6 +13,15 @@ All notable changes to `dita-mcp`.
   modification time, and the answer says when it was built. The server now offers ten read-only tools.
 - Not released: `dita-search` is private until its first release, which has to come first (see `RELEASING.md`).
 
+### Fixed
+
+- `rename_preview` of a rename to a place below a symbolic link that leads out of the root gave a `planDigest` for a
+  rename that `rename_apply` could only refuse. It now says so in a warning and gives no digest, and `rename_apply`
+  refuses before it writes anything. (Needs `dita-refactor` with `landsInside`.)
+- `rename_apply` and `links_apply` write through `dita-refactor`, which no longer rewrites a file that is not UTF-8
+  (a GBK or UTF-16 topic): the file keeps its bytes and the preview warns that it was not searched.
+
+
 ## 0.3.0 - 2026-12-19
 
 ### Changed

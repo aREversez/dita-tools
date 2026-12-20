@@ -1,6 +1,6 @@
 import * as assert from 'node:assert';
 import { join } from 'node:path';
-import fs, { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync, type PathOrFileDescriptor } from 'node:fs';
+import fs, { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync, type PathOrFileDescriptor } from 'node:fs';
 import { mock } from 'node:test';
 import { tmpdir } from 'node:os';
 import { exclusive } from '../src/exclusive';
@@ -121,6 +121,32 @@ describe('the opt-in rename apply operation', () => {
         /outside the project root/,
       );
       assert.ok(existsSync(join(outside, 'x.dita')));
+    } finally {
+      copy.cleanup();
+      rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
+  it('previews a destination below a link out of the root without a digest, and apply refuses it before it writes', async () => {
+    const copy = copyProject();
+    const outside = mkdtempSync(join(tmpdir(), 'dita-mcp-outside-'));
+    try {
+      const before = snapshot(copy.dir);
+      try {
+        symlinkSync(outside, join(copy.dir, 'linked'), 'dir');
+      } catch {
+        return; // links are not available here
+      }
+      const preview = await renamePreview({ renames: [{ from: 'usage.dita', to: 'linked/usage.dita' }] }, copy.config, copy.dir);
+      assert.strictEqual(preview.planDigest, undefined, 'a rename that cannot be applied is not given a digest to confirm');
+      assert.ok(preview.warnings.some((w) => /no planDigest.*linked\/usage\.dita leads out of the root through a symbolic link/.test(w)), preview.warnings.join('; '));
+      await assert.rejects(
+        renameApply({ from: 'usage.dita', to: 'linked/usage.dita', planDigest: 'a'.repeat(64) }, copy.config, copy.dir),
+        /linked\/usage\.dita leads out of the root through a symbolic link/,
+      );
+      unlinkSync(join(copy.dir, 'linked')); // the link only: the snapshot is of the project's own files
+      assert.deepStrictEqual(snapshot(copy.dir), before);
+      assert.deepStrictEqual(readdirSync(outside), []);
     } finally {
       copy.cleanup();
       rmSync(outside, { recursive: true, force: true });

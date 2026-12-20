@@ -8,7 +8,7 @@
 import { isPathInside, offsetToLineCol } from '@dita-viewer/core';
 import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
-import { isCaseOnlyRename, loadProject, planEdits, walkFiles, writePlan, type FilePlan, type RefactorTools } from 'dita-refactor';
+import { isCaseOnlyRename, landsInside, loadProject, planEdits, walkFiles, writePlan, type FilePlan, type RefactorTools } from 'dita-refactor';
 import type { Config } from './config';
 import { crawlProject } from './crawl';
 import { byCode } from './order';
@@ -118,6 +118,8 @@ function digestPlan(root: string, renames: Array<{ oldPath: string; newPath: str
     if (realSource === realRoot || !isPathInside(realRoot, realSource)) {
       throw new Error(`${rename.oldPath} resolves outside the project root`);
     }
+    // A name below a link that leads out of the root is inside by how it is written; the write follows the link and refuses.
+    if (!landsInside(root, rename.newPath)) throw new Error(`${reportPath(root, rename.newPath)} leads out of the root through a symbolic link`);
     if (isFolder(rename.oldPath)) return { ...rename, entries: folderEntries(realSource) };
     return { ...rename, source: readFileSync(realSource, 'utf8') };
   });
