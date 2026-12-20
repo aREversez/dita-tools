@@ -7,6 +7,7 @@ English and Chinese. Every hit is a block of text with the file and the line whe
 dita-search query "installer" --map guide.ditamap
 dita-search index --map guide.ditamap --out search-index.json
 dita-search query installer --index search-index.json
+dita-search chunks --map guide.ditamap --out chunks.jsonl
 ```
 
 > **Not released yet.** The package stays `private` until its first release (see `RELEASING.md`). The plan is
@@ -21,6 +22,7 @@ searched too, ranked lower.
 ```
 dita-search query <words> [options]
 dita-search index --out <file> [options]
+dita-search chunks [options]
 ```
 
 Where to look, as for `dita-text`:
@@ -47,11 +49,64 @@ Where to look, as for `dita-text`:
 A hit is printed as `file:line: snippet`, so an editor can open it. A hit whose text a conref brought in ends with
 `(written at file:line)`. The count goes to standard error.
 
-`index` writes the index to `--out`. That is the only file either command writes.
+`index` writes the index to `--out`. `chunks` writes the chunk feed (below) to standard output, or to `--out`, and takes
+`--max-chars <n>` (default 1200). Those two files are all the command ever writes.
 
 **Exit code:** `0` done (a query that finds nothing is done), `1` a topic a map reaches could not be read, so its text
-is not in the index (the hits, or the file, are still written, and the run says the index is incomplete), `2` the tool
-failed or was misused.
+is not in the index or the chunks (the hits, or the file, are still written, and the run says so), `2` the tool failed or
+was misused.
+
+## The chunk feed
+
+`dita-search chunks` cuts the text of a project into pieces for a retrieval system (embeddings, a vector store, an
+answer engine) and writes them as JSON Lines. Nothing here embeds anything: the models stay outside this repository, and
+the seam is this file, as it is for `dita-text` and `dita-corpus`. The first line is the format record:
+
+```
+{"format":"dita-chunks","version":1}
+```
+
+then one object per chunk:
+
+```
+{"id":"c-4f2a…","textHash":"9b1c…","file":"topics/install.dita","line":12,"endLine":19,
+ "topic":{"id":"install","title":"Installing the application"},"section":["System requirements"],
+ "kind":"section","text":"System requirements\nThe application requires Windows 11 or later.\nAt least 8 GB …",
+ "maps":["guide.ditamap"],"lang":"en-US","prev":"c-1d03…","next":"c-8e77…"}
+```
+
+**Frozen from the first release:** `id`, `textHash`, `file`, `line`, `topic`, `section`, `text`, `maps`. **May grow:**
+`endLine`, `kind`, `lang`, `prev`, `next`, and anything added later; a reader ignores what it does not know.
+
+| Field | |
+| --- | --- |
+| `id` | `c-` and 16 hex digits: a hash of the file, the section and the text. It does not change when the lines above shift, and it changes when the text does. The same words twice in one section get different ids. |
+| `textHash` | 16 hex digits: a hash of the text alone, so a consumer can skip an embedding it already has for the same words in another place. |
+| `file`, `line`, `endLine` | Where the chunk appears: the file, the line of its first block and the line of its last block. Text that a conref brings in is at the topic that reuses it. |
+| `topic` | The nearest topic: its `id` (when it has one) and its title. |
+| `section` | The titles of what encloses the chunk below the root of the file: outer topics, then the section or example. Empty at the top of a body. |
+| `kind` | `topic` (the title and the short description), `section` (a section, an example, or the body of a topic without one, or a part of one), or, for a piece longer than the limit that is not cut: `group`, `code` or `block` (a paragraph). |
+| `text` | The blocks of the chunk, each as `dita-text` reads it, joined by a line feed. A section's title is the first line of its first chunk. Code keeps its line breaks. |
+| `maps` | The root maps that publish it. A topic that two maps publish is one chunk when they read the same text, and two when a DITAVAL made them differ. |
+| `lang` | The first language the blocks name, or `null`. |
+| `prev`, `next` | The neighbours in the same topic, left out at the ends of the chain. A nested topic is its own chain. |
+
+The rules, in this order:
+
+1. The title and the short description of a topic are one chunk.
+2. Each section (or example, or the body of a topic that has none) is one chunk.
+3. A chunk longer than `--max-chars` (default **1200 characters**, counted as characters and not as bytes or UTF-16
+   units; a model counts tokens, which this tool does not know) is split **at block boundaries**, never inside a block.
+4. A table, a list, steps, a definition list and a code block are never split. One longer than the limit is its own chunk
+   and is not cut, and its `kind` says so.
+5. There is no overlap in the text: a sentence is in one chunk. `prev` and `next` let a consumer add as much of a
+   neighbour as it wants.
+
+Reused text is in each chunk it is reused in, in the section it is in there: a system answers from where the reader is.
+
+Limits: the nesting of a list that holds a table is not known (a block says only its nearest group), so such a list may be
+cut around the table; two adjacent sections with the same title are one chunk; for a chunk that two maps share, `prev`
+and `next` are those of the first map.
 
 ## The query
 
@@ -73,10 +128,12 @@ same project gives the same order every time.
 
 ```ts
 import { resolveScope } from 'dita-text';
-import { buildSearchIndex, SearchIndex } from 'dita-search';
+import { buildChunks, buildSearchIndex, serializeChunks, SearchIndex } from 'dita-search';
 
 const { index, skipped } = await buildSearchIndex(scope, { lang: 'en-US' });
 const { total, hits } = index.query('save as', { kind: 'prose', limit: 10 });
+const { chunks } = await buildChunks(scope, { maxChars: 800 });   // the objects of the chunk feed
+fs.writeFileSync('chunks.jsonl', serializeChunks(chunks));
 fs.writeFileSync('search-index.json', JSON.stringify(index));
 const again = SearchIndex.fromJSON(JSON.parse(fs.readFileSync('search-index.json', 'utf8')));
 ```

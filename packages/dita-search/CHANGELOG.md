@@ -16,4 +16,8 @@ All notable changes to `dita-search`.
   1 (a topic could not be read, so the index is incomplete, and the run says so) and 2.
 - A release workflow, `RELEASING.md` and a pack check that installs the tarball into an empty project and searches a
   small one there.
+- The chunk feed (`dita-chunks`, version 1): `dita-search chunks [--out <file>] [--max-chars <n>]` writes the text of a
+  project as chunks for a retrieval system, as JSON Lines. A topic's title and short description, then each section, cut
+  at block boundaries when longer than 1,200 characters, and never inside a block, a table or a code block; stable ids,
+  a hash of the text alone, and `prev`/`next` per topic. Library: `chunksOf`, `buildChunks`, `serializeChunks`.
 - Not released: the package is private until its release.

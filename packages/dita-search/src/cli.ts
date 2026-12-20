@@ -1,20 +1,23 @@
 #!/usr/bin/env node
 // dita-search query <words> [--map <file>]... [options]
 // dita-search index --out <file> [--map <file>]...
+// dita-search chunks [--out <file>] [--max-chars <n>] [--map <file>]...
 //
 // `query` reads a DITA project with dita-text (or loads a saved index) and prints the blocks of text that match, best
-// first. `index` saves the index of a project to a file, for `query --index`. Warnings go to standard error.
+// first. `index` saves the index of a project to a file, for `query --index`. `chunks` writes the chunk feed
+// (`dita-chunks`), for a retrieval system. Warnings go to standard error.
 //
-// Exit code: 0 done (a query that finds nothing is done), 1 a topic a map reaches could not be read, so the index
-// lacks its text (the hits or the file are still written), 2 the tool failed or was misused.
+// Exit code: 0 done (a query that finds nothing is done), 1 a topic a map reaches could not be read, so the index or
+// the chunks lack its text (the hits or the file are still written), 2 the tool failed or was misused.
 //
-// Writes only the file it is told to write: `index --out`.
+// Writes only the file it is told to write: `index --out`, `chunks --out`.
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { resolveScope } from 'dita-text';
 import { parseArgs, UsageError, type Args } from './args';
-import { buildSearchIndex } from './build';
+import { buildChunks, buildSearchIndex } from './build';
+import { serializeChunks } from './chunks';
 import { ConfigError, findConfig, loadConfig } from './config';
 import { SearchIndex, type Hit } from './searchIndex';
 
@@ -24,6 +27,7 @@ const EXIT_FAILURE = 2;
 
 const USAGE = `usage: dita-search query <words> [options]
        dita-search index --out <file> [options]
+       dita-search chunks [options]
 
 Keyword search over the text of a DITA project as a reader meets it: conrefs and
 keys filled in, DITAVAL applied, in English and Chinese. Hits come best first.
@@ -33,6 +37,9 @@ query "words"     the blocks that have all the words; "a phrase" in quotes (the 
                   each other; a * at the end of a word means
                   words that start with it. There is no OR and no NOT.
 index             write the index of the project to --out, to query it later
+chunks            write the text of the project cut into chunks for a retrieval
+                  system (the dita-chunks feed): one JSON object a line, after a
+                  format record, to standard output or to --out
 
 where to look (as for dita-text):
   --map <file>      a map to start from, relative to the current folder; may be
@@ -57,6 +64,12 @@ query options:
 index options:
   --out <file>      the file to write
 
+chunks options:
+  --out <file>      the file to write; default: standard output
+  --max-chars <n>   the most characters a chunk holds when it can be split, at
+                    the boundary of a block; default 1200. A table, a code
+                    block or a paragraph longer than this is one chunk.
+
   -h, --help        print this text
   -v, --version     print the version
 
@@ -64,7 +77,7 @@ A hit is printed as file:line: snippet. The line is where the text appears; text
 a conref brings in is at the topic that reuses it, with where it is written.
 
 exit code: 0 done (nothing found is done), 1 a topic could not be read (the
-index lacks its text), 2 the tool failed`;
+index or the chunks lack its text), 2 the tool failed`;
 
 function version(): string {
   const pkg: unknown = JSON.parse(readFileSync(join(__dirname, '..', 'package.json'), 'utf8'));
@@ -72,6 +85,13 @@ function version(): string {
 }
 
 const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** What to read, from the options and the config file. */
+function scopeOf(args: Args, cwd: string): ReturnType<typeof resolveScope> {
+  const configFile = args.config !== undefined ? resolve(cwd, args.config) : findConfig(cwd);
+  if (args.config !== undefined && configFile !== undefined && !existsSync(configFile)) throw new ConfigError(`${args.config}: no such file`);
+  return resolveScope({ root: args.root, maps: args.maps, ditaval: args.ditaval }, configFile === undefined ? undefined : loadConfig(configFile), cwd);
+}
 
 /** The index, from a saved file or from the project; and whether it lacks text. */
 async function load(args: Args, cwd: string): Promise<{ index: SearchIndex; incomplete: boolean }> {
@@ -90,13 +110,7 @@ async function load(args: Args, cwd: string): Promise<{ index: SearchIndex; inco
       throw new Error(`${args.index}: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
-  const configFile = args.config !== undefined ? resolve(cwd, args.config) : findConfig(cwd);
-  if (args.config !== undefined && configFile !== undefined && !existsSync(configFile)) throw new ConfigError(`${args.config}: no such file`);
-  const scope = resolveScope(
-    { root: args.root, maps: args.maps, ditaval: args.ditaval },
-    configFile === undefined ? undefined : loadConfig(configFile),
-    cwd,
-  );
+  const scope = scopeOf(args, cwd);
   const built = await buildSearchIndex(scope, { lang: args.lang });
   for (const line of built.skipped) console.error(`error: ${line}`);
   for (const line of built.unresolved) console.error(`warning: ${line}`);
@@ -118,6 +132,20 @@ async function main(argv: string[]): Promise<number> {
     return EXIT_DONE;
   }
   const cwd = process.cwd();
+
+  if (args.command === 'chunks') {
+    const built = await buildChunks(scopeOf(args, cwd), { maxChars: args.maxChars });
+    for (const line of built.skipped) console.error(`error: ${line}`);
+    for (const line of built.unresolved) console.error(`warning: ${line}`);
+    for (const line of built.notes) console.error(`warning: ${line}`);
+    const incomplete = built.skipped.length > 0;
+    if (incomplete) console.error(`warning: the chunks are incomplete: ${plural(built.skipped.length, 'topic')} not read, so their text is not in them`);
+    const feed = serializeChunks(built.chunks);
+    if (args.out !== undefined) writeFileSync(resolve(cwd, args.out), feed);
+    else process.stdout.write(feed);
+    console.error(plural(built.chunks.length, 'chunk'));
+    return incomplete ? EXIT_INCOMPLETE : EXIT_DONE;
+  }
 
   if (args.command === 'index') {
     const { index, incomplete } = await load(args, cwd);

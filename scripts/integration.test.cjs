@@ -384,3 +384,39 @@ test('dita-search finds what dita-text reads: the command and the library agree,
   assert.equal(saved.status, 0, saved.stderr);
   assert.equal(run('dita-search', ['query', 'installer', '--index', 'i.json'], dir).stdout, run('dita-search', ['query', 'installer', '--map', 'guide.ditamap', '--ditaval', 'admin.ditaval'], dir).stdout);
 });
+
+test('dita-search cuts what dita-text reads into chunks: the command and the library agree, a DITAVAL keeps text out, and every paragraph of the feed is in exactly one chunk', async () => {
+  const PAGE = (...paras) =>
+    `<?xml version="1.0" encoding="UTF-8"?>\n<topic class="- topic/topic " id="a" xml:lang="en-US"><title class="- topic/title ">Install</title><shortdesc class="- topic/shortdesc ">How to install.</shortdesc><body class="- topic/body ">\n${paras.join('\n')}\n</body></topic>\n`;
+  const P = (text, attrs = '') => `<p class="- topic/p "${attrs}>${text}</p>`;
+  const dir = project({
+    'guide.ditamap': MAP(REF('a.dita')),
+    'a.dita': PAGE(P('Public installer notes.'), P('Admin secret installer notes.', ' audience="admin"'), P('Last paragraph.')),
+    'admin.ditaval': EXCLUDE_ADMIN,
+  });
+  const lines = (stdout) => stdout.split('\n').filter(Boolean).map((l) => JSON.parse(l));
+
+  const plain = run('dita-search', ['chunks', '--map', 'guide.ditamap'], dir);
+  assert.equal(plain.status, 0, plain.stderr);
+  assert.deepEqual(lines(plain.stdout)[0], { format: 'dita-chunks', version: 1 });
+  assert.match(plain.stdout, /secret/);
+  const filtered = run('dita-search', ['chunks', '--map', 'guide.ditamap', '--ditaval', 'admin.ditaval'], dir);
+  assert.equal(filtered.status, 0, filtered.stderr);
+  assert.doesNotMatch(filtered.stdout, /secret/);
+
+  // Every paragraph that dita-text's feed has is in exactly one chunk.
+  const feed = run('dita-text', ['--map', 'guide.ditamap', '--ditaval', 'admin.ditaval'], dir);
+  assert.equal(feed.status, 0, feed.stderr);
+  const chunks = lines(filtered.stdout).slice(1);
+  for (const { text } of lines(feed.stdout).slice(1)) {
+    assert.equal(chunks.filter((c) => c.text.split('\n').includes(text)).length, 1, `"${text}" is not in exactly one chunk`);
+  }
+
+  // The command and the library give the same bytes.
+  const { resolveScope } = require(path.join(root, 'packages', 'dita-text', 'dist', 'index.js'));
+  const { buildChunks, serializeChunks } = require(path.join(root, 'packages', 'dita-search', 'dist', 'index.js'));
+  const scope = resolveScope({ maps: [path.join(dir, 'guide.ditamap')], ditaval: path.join(dir, 'admin.ditaval'), root: dir }, undefined, dir);
+  const built = await buildChunks(scope);
+  assert.deepEqual(built.skipped, []);
+  assert.equal(serializeChunks(built.chunks), filtered.stdout);
+});

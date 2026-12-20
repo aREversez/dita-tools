@@ -1,9 +1,9 @@
 // What the command line says: the command, the words to look for, how the index is made (the maps) or where it is
-// read from, and how the hits are filtered and shown.
+// read from, how the hits are filtered and shown, and what the chunk feed is cut by.
 
 export class UsageError extends Error {}
 
-export type Command = 'query' | 'index';
+export type Command = 'query' | 'index' | 'chunks';
 
 export interface Args {
   command?: Command;
@@ -16,8 +16,10 @@ export interface Args {
   config?: string;
   /** A saved index to query instead of reading the project. */
   index?: string;
-  /** `index`: the file to write the index to. */
+  /** `index`: the file to write the index to. `chunks`: the file to write the feed to, instead of standard output. */
   out?: string;
+  /** `chunks`: the most characters a chunk holds when it can be split. */
+  maxChars?: number;
   lang?: string;
   in?: string;
   kind?: 'prose' | 'code';
@@ -29,10 +31,11 @@ export interface Args {
   version: boolean;
 }
 
-const VALUE_OPTIONS = new Set(['--root', '--map', '--ditaval', '--config', '--index', '--out', '--lang', '--in', '--kind', '--element', '--limit', '--offset']);
-/** What only `query` or only `index` takes. */
+const VALUE_OPTIONS = new Set(['--root', '--map', '--ditaval', '--config', '--index', '--out', '--lang', '--in', '--kind', '--element', '--limit', '--offset', '--max-chars']);
+/** What only `query`, only `index` or `chunks`, or only `chunks` takes. */
 const ONLY_QUERY = ['--index', '--lang', '--in', '--kind', '--element', '--limit', '--offset', '--json'];
-const ONLY_INDEX = ['--out'];
+const ONLY_FILE = ['--out'];
+const ONLY_CHUNKS = ['--max-chars'];
 const SCOPE = ['--map', '--root', '--ditaval', '--config'];
 
 const count = (option: string, value: string, min: number): number => {
@@ -75,6 +78,7 @@ export function parseArgs(argv: readonly string[]): Args {
       else if (a === '--in') args.in = value;
       else if (a === '--limit') args.limit = count(a, value, 0);
       else if (a === '--offset') args.offset = count(a, value, 0);
+      else if (a === '--max-chars') args.maxChars = count(a, value, 1);
       else if (a === '--kind') {
         if (value !== 'prose' && value !== 'code') throw new UsageError('--kind is prose or code');
         args.kind = value;
@@ -88,16 +92,17 @@ export function parseArgs(argv: readonly string[]): Args {
   if (args.help || args.version) return args;
 
   const [command, ...rest] = words;
-  if (command === undefined) throw new UsageError('say what to do: query or index');
-  if (command !== 'query' && command !== 'index') throw new UsageError(`unknown command "${command}": query or index`);
+  if (command === undefined) throw new UsageError('say what to do: query, index or chunks');
+  if (command !== 'query' && command !== 'index' && command !== 'chunks') throw new UsageError(`unknown command "${command}": query, index or chunks`);
   args.command = command;
   if (command === 'query') {
     // The words are one query: `dita-search query save as` is the two words, both needed; a phrase needs quotes the shell passes on.
     if (rest.length === 0) throw new UsageError('query needs the words to look for');
     args.query = rest.join(' ');
-  } else if (rest.length > 0) throw new UsageError(`unexpected argument "${rest[0]}"; index takes only options`);
+  } else if (rest.length > 0) throw new UsageError(`unexpected argument "${rest[0]}"; ${command} takes only options`);
 
-  for (const o of command === 'query' ? ONLY_INDEX : ONLY_QUERY) if (seen.has(o)) throw new UsageError(`${o} is not an option of ${command}`);
+  const notFor = command === 'query' ? [...ONLY_FILE, ...ONLY_CHUNKS] : command === 'index' ? [...ONLY_QUERY, ...ONLY_CHUNKS] : ONLY_QUERY;
+  for (const o of notFor) if (seen.has(o)) throw new UsageError(`${o} is not an option of ${command}`);
   if (command === 'index' && args.out === undefined) throw new UsageError('index needs --out <file>');
   if (args.index !== undefined) {
     const named = SCOPE.find((o) => seen.has(o));

@@ -104,6 +104,85 @@ describe('dita-search', () => {
     assert.strictEqual(run(dir, 'query', 'installer', '--index', 'i.json').code, 0, 'a file is a file: the warning belongs to the run that made it');
   });
 
+  describe('chunks', () => {
+    type Line = { id: string; file: string; kind: string; text: string; section: string[]; maps: string[]; lang: string | null; prev?: string; next?: string; topic: { title: string } };
+    const feed = (out: string): { record: unknown; chunks: Line[] } => {
+      const lines = out.trimEnd().split('\n').map((l) => JSON.parse(l) as unknown);
+      return { record: lines[0], chunks: lines.slice(1) as Line[] };
+    };
+
+    it('prints the format record and a chunk a line, and counts them to standard error', () => {
+      const r = run(guide(), 'chunks', '--map', 'guide.ditamap');
+      assert.strictEqual(r.code, 0, r.err);
+      const { record, chunks } = feed(r.out);
+      assert.deepStrictEqual(record, { format: 'dita-chunks', version: 1 });
+      assert.deepStrictEqual(chunks.map((c) => [c.file, c.kind, c.topic.title]), [
+        ['topics/cn.dita', 'topic', '安装产品'],
+        ['topics/cn.dita', 'section', '安装产品'],
+        ['topics/install.dita', 'topic', 'Install the product'],
+        ['topics/install.dita', 'section', 'Install the product'],
+      ]);
+      assert.match(r.err, /^4 chunks$/m);
+    });
+
+    it('puts the reused paragraph where it appears, keeps the code block whole, and names the language', () => {
+      const { chunks } = feed(run(guide(), 'chunks', '--map', 'guide.ditamap').out);
+      assert.strictEqual(chunks[1].text, 'Back up your files before you install.\n运行安装程序，然后重新启动。');
+      assert.strictEqual(chunks[3].text, 'Back up your files before you install.\nRun the installer, then restart.\nsetup --silent');
+      assert.deepStrictEqual([chunks[1].lang, chunks[3].lang, chunks[3].maps], ['zh-CN', 'en-US', ['guide.ditamap']]);
+    });
+
+    it('chains the chunks of a topic with prev and next', () => {
+      const { chunks } = feed(run(guide(), 'chunks', '--map', 'guide.ditamap').out);
+      assert.deepStrictEqual([chunks[2].prev, chunks[2].next, chunks[3].prev, chunks[3].next], [undefined, chunks[3].id, chunks[2].id, undefined]);
+    });
+
+    it('splits with --max-chars, and not inside a block', () => {
+      const dir = guide();
+      const small = feed(run(dir, 'chunks', '--map', 'guide.ditamap', '--max-chars', '40').out).chunks;
+      assert.ok(small.length > 4);
+      assert.ok(small.some((c) => c.text === 'setup --silent'));
+    });
+
+    it('gives the same bytes twice, and writes to --out instead of standard output', () => {
+      const dir = guide();
+      const a = run(dir, 'chunks', '--map', 'guide.ditamap');
+      assert.strictEqual(run(dir, 'chunks', '--map', 'guide.ditamap').out, a.out);
+      const before = tree(dir);
+      const w = run(dir, 'chunks', '--map', 'guide.ditamap', '--out', 'chunks.jsonl');
+      assert.deepStrictEqual([w.code, w.out], [0, '']);
+      assert.strictEqual(read(dir, 'chunks.jsonl'), a.out);
+      assert.deepStrictEqual(tree(dir), [...before, 'chunks.jsonl'].sort());
+    });
+
+    it('writes nothing without --out', () => {
+      const dir = guide();
+      const before = tree(dir);
+      run(dir, 'chunks', '--map', 'guide.ditamap');
+      assert.deepStrictEqual(tree(dir), before);
+    });
+
+    it('exits with 1 when a topic could not be read, and still writes the chunks it has', () => {
+      const r = run(guide(BROKEN), 'chunks', '--map', 'guide.ditamap');
+      assert.strictEqual(r.code, 1);
+      assert.match(r.err, /^warning: the chunks are incomplete: 1 topic not read/m);
+      assert.deepStrictEqual(feed(r.out).chunks.map((c) => c.file), ['topics/install.dita', 'topics/install.dita']);
+    });
+
+    it('applies a DITAVAL', () => {
+      const dir = guide({
+        'topics/install.dita': topic('install', 'Install the product', '<p>Run the installer.</p><p audience="admin">Admin only secret.</p>'),
+        'user.ditaval': '<val><prop att="audience" val="admin" action="exclude"/></val>',
+      });
+      assert.match(run(dir, 'chunks', '--map', 'guide.ditamap').out, /secret/);
+      assert.doesNotMatch(run(dir, 'chunks', '--map', 'guide.ditamap', '--ditaval', 'user.ditaval').out, /secret/);
+    });
+
+    it('is in the usage text', () => {
+      assert.match(run(guide(), '--help').out, /dita-search chunks/);
+    });
+  });
+
   it('exits with 2 and says why when it cannot do what it was asked', () => {
     const dir = guide({ 'typo.json': '{"mapps":[]}' });
     const fails = (re: RegExp, ...args: string[]): void => {

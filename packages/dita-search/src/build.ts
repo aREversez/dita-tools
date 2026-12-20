@@ -2,6 +2,7 @@
 
 import { buildBlocks, type Blocks, type BlocksOptions } from 'dita-text';
 import type { Scope } from 'dita-text';
+import { chunksOf, type Chunk, type ChunkOptions } from './chunks';
 import { SearchIndex } from './searchIndex';
 
 /** What `buildBlocks` reports besides the blocks, with the index made of them. */
@@ -16,4 +17,19 @@ export interface Built extends Pick<Blocks, 'topics' | 'skipped' | 'unresolved' 
 export async function buildSearchIndex(scope: Scope, options: BlocksOptions = {}): Promise<Built> {
   const { blocks, ...report } = await buildBlocks(scope, options);
   return { index: SearchIndex.build(blocks), ...report };
+}
+
+/** What `buildChunks` reports besides the chunks: the same as `Built`. */
+export interface BuiltChunks extends Pick<Blocks, 'topics' | 'skipped' | 'unresolved' | 'notes'> {
+  chunks: Chunk[];
+}
+
+/**
+ * Reads the project `scope` names and cuts its text into chunks (`chunksOf`). `skipped` lists the topics a map reaches
+ * that could not be read: the chunks lack their text, so they are incomplete when the list is not empty.
+ */
+export async function buildChunks(scope: Scope, options: BlocksOptions & ChunkOptions = {}): Promise<BuiltChunks> {
+  const { maxChars, ...blocksOptions } = options;
+  const { blocks, ...report } = await buildBlocks(scope, blocksOptions);
+  return { chunks: chunksOf(blocks, { maxChars }), ...report };
 }
