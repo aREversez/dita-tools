@@ -2,6 +2,17 @@
 
 All notable changes to `dita-text`.
 
+## 0.3.1 - 2026-12-21
+
+### Fixed
+
+- A missing file under a root that is reached through a symbolic link (macOS: `/tmp`, `/var`) is a missing file, as it
+  is anywhere else, and not one "outside the read root". The feed is otherwise the same.
+
+### Changed
+
+- `dita-project` 0.1.1, which the change above comes from.
+
 ## 0.3.0 - 2026-12-20
 
 ### Added

@@ -54,6 +54,6 @@
   },
   "dependencies": {
     "@dita-viewer/core": "1.5.0",
-    "dita-text": "0.3.0"
+    "dita-text": "0.3.1"
   }
 }
