@@ -10,6 +10,18 @@ never in a patch release. A project that keeps a baseline should read that entry
 
 Until 1.0.0 a minor release may also change the command line or the config file; the entry says so under "Changed".
 
+## 0.7.1 - 2026-12-21
+
+### Fixed
+
+- A missing file under a root that is reached through a symbolic link (macOS: `/tmp`, `/var`) is a missing file, as it
+  is anywhere else, and not one "outside the read root". A broken reference there was read as one that left the
+  root. What is reported is otherwise the same: no check, message or exit code changes.
+
+### Changed
+
+- `dita-project` 0.1.1, which the change above comes from.
+
 ## 0.7.0 - 2026-12-19
 
 ### Output
