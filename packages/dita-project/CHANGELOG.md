@@ -2,6 +2,14 @@
 
 All notable changes to `dita-project`.
 
+## Unreleased
+
+### Added
+
+- `decodedWithoutLoss(text, file)`: whether text read from a file as UTF-8 is what the file holds. A file that is not UTF-8
+  (GBK, Latin-1, UTF-16) is read with U+FFFD in its place; `dita-refactor` and `dita-text` use this to leave such a file
+  alone instead of writing the replacement characters back or feeding them on as text.
+
 ## 0.1.1 - 2026-12-21
 
 Fixed: `fitRoot` no longer loops forever on Windows when a file the maps name is on another drive or share and exists:
