@@ -20,6 +20,7 @@ other about what a project contains. They are built on
 | [`dita-mcp`](packages/dita-mcp) | An MCP server that answers an AI agent's questions about a DITA project: what is broken, what uses a file, what a key means, what a rename would change. | [![npm](https://img.shields.io/npm/v/dita-mcp)](https://www.npmjs.com/package/dita-mcp) |
 | [`dita-text`](packages/dita-text) | Prints the text of a DITA project as JSON Lines, one record per block of text with its file, line, element and language: reused content once where it is written, keys filled in, code blocks left out. The feed for terminology checks, translation-memory reports and corpora. | [![npm](https://img.shields.io/npm/v/dita-text)](https://www.npmjs.com/package/dita-text) |
 | [`dita-corpus`](packages/dita-corpus) | Pairs the text of two language versions of a project, for a translation memory: files by path, blocks by id where both sides have the same one, by position where both have the same elements in the same order, and everything else listed with its reason. Writes the pairs as JSON Lines and the rest as a CSV report. | Not released yet |
+| [`dita-search`](packages/dita-search) | Keyword search over the text of a project as a reader meets it: conrefs and keys filled in, DITAVAL applied, English and Chinese words. Every hit is a block with its file and line, and says where reused text is written. Queries a project directly or a saved index. | Not released yet |
 
 ## Libraries
 
@@ -47,7 +48,7 @@ configuration. Each package's README has the full options.
 ```
 dita-project   <-  dita-check, dita-text, dita-fix, dita-mcp      (load a project)
 dita-refactor  <-  dita-fix, dita-mcp                             (change a project)
-dita-text      <-  dita-corpus                                    (the text of each side)
+dita-text      <-  dita-corpus, dita-search                       (the text of a project)
 ```
 
 Reading and changing a project each live in one place, so a repair written by `dita-fix` and the same repair written
@@ -77,12 +78,13 @@ The script rewrites the pin in each `packages/*/package.json` (only the version 
 
 ### Testing the tools against each other
 
-Each package tests itself. `scripts/integration.test.cjs`, part of `npm test`, runs the built `dita-check`, `dita-text`, `dita-fix`, `dita-mcp` and `dita-corpus` on one project and holds them to each other, which no package can do alone:
+Each package tests itself. `scripts/integration.test.cjs`, part of `npm test`, runs the built `dita-check`, `dita-text`, `dita-fix`, `dita-mcp`, `dita-corpus` and `dita-search` on one project and holds them to each other, which no package can do alone:
 
 - a map that `dita-check.json` gives a DITAVAL is filtered by all four whether it is left to the config or named on the command line (relative, with a dot segment, absolute), and a DITAVAL given with the call wins;
 - two maps with different DITAVALs are two publications: the one that sees content a DITAVAL leaves out does not hand it to the other;
 - a repair of broken links, a rename of a file and a rename of a folder (with a file in it that no map reaches) written by `dita-fix` and by `dita-mcp --allow-write` leave the same project, byte for byte;
-- every block that `dita-text` prints for a side is either in a pair of `dita-corpus` or counted as not paired, a DITAVAL given for one side is applied to that side only, and the pairs the command prints are the pairs its library makes of the two feeds.
+- every block that `dita-text` prints for a side is either in a pair of `dita-corpus` or counted as not paired, a DITAVAL given for one side is applied to that side only, and the pairs the command prints are the pairs its library makes of the two feeds;
+- the hits that `dita-search` prints are the hits its library finds in the blocks that `dita-text` reads, a DITAVAL leaves text out of the index, and a saved index answers as the project does.
 
 It reads what each tool says it saw, not how it says it, so a change of wording does not fail it. It needs the packages built, as `npm run verify` has them.
 

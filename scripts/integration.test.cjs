@@ -6,7 +6,7 @@
 // stayed green, because each one was right by its own rule.
 //
 // So this runs the built tools on one project and holds them to each other, through the door a user meets each by:
-// the command for dita-check, dita-text, dita-fix and dita-corpus, a server over stdio for dita-mcp. It reads what each says it
+// the command for dita-check, dita-text, dita-fix, dita-corpus and dita-search, a server over stdio for dita-mcp. It reads what each says it
 // saw, not how it says it: whether the content that a DITAVAL leaves out was looked at. It runs after the build,
 // as `npm run verify` does, like config-contract.test.cjs.
 //
@@ -16,7 +16,9 @@
 //   3. one repair and one rename, applied with dita-fix and with dita-mcp: the same project, byte for byte;
 //   4. dita-corpus against dita-text: every block that dita-text prints for a side is either in a pair or in the
 //      count of what was not paired, a DITAVAL given for one side is applied to that side only, and the pairs are what
-//      the library makes of the two feeds.
+//      the library makes of the two feeds;
+//   5. dita-search against dita-text: the command and the library find the same hits, a DITAVAL leaves text out of the
+//      index, and a saved index answers as the project does.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -335,4 +337,50 @@ test('dita-corpus pairs what dita-text prints for each side: nothing is lost, a 
   const both = run('dita-corpus', [...SIDES, '--src-ditaval', 'en/admin.ditaval', '--tgt-ditaval', 'zh/admin.ditaval'], dir);
   assert.equal(both.status, 0, both.stderr);
   assert.deepEqual(summary(both.stderr), { pairs: 2, srcLeft: 0, tgtLeft: 0 });
+});
+
+// ---- 5. dita-search against dita-text ---------------------------------------------------------------------------
+
+test('dita-search finds what dita-text reads: the command and the library agree, a DITAVAL keeps text out, and a saved index answers as the project does', async () => {
+  const PAGE = (...paras) =>
+    `<?xml version="1.0" encoding="UTF-8"?>\n<topic class="- topic/topic " id="a" xml:lang="en-US"><title class="- topic/title ">Install</title><body class="- topic/body ">\n${paras.join('\n')}\n</body></topic>\n`;
+  const P = (text, attrs = '') => `<p class="- topic/p "${attrs}>${text}</p>`;
+  const dir = project({
+    'guide.ditamap': MAP(REF('a.dita')),
+    'a.dita': PAGE(P('Public installer notes.'), P('Admin secret installer notes.', ' audience="admin"')),
+    'admin.ditaval': EXCLUDE_ADMIN,
+  });
+  const hitsOf = (stdout) => stdout.split('\n').filter(Boolean);
+
+  // Without a DITAVAL both paragraphs are found; with one, the excluded paragraph is not in the index at all.
+  const plain = run('dita-search', ['query', 'installer', '--map', 'guide.ditamap', '--json'], dir);
+  assert.equal(plain.status, 0, plain.stderr);
+  assert.equal(JSON.parse(plain.stdout).total, 2);
+  const filtered = run('dita-search', ['query', 'installer', '--map', 'guide.ditamap', '--ditaval', 'admin.ditaval', '--json'], dir);
+  assert.equal(filtered.status, 0, filtered.stderr);
+  assert.deepEqual(JSON.parse(filtered.stdout).hits.map((h) => h.snippet), ['Public installer notes.']);
+  assert.equal(hitsOf(run('dita-search', ['query', 'secret', '--map', 'guide.ditamap', '--ditaval', 'admin.ditaval'], dir).stdout).length, 0);
+
+  // The blocks of dita-text's feed are the text the index holds: every paragraph the feed prints is found by a word of it.
+  const feed = run('dita-text', ['--map', 'guide.ditamap', '--ditaval', 'admin.ditaval'], dir);
+  assert.equal(feed.status, 0, feed.stderr);
+  const texts = hitsOf(feed.stdout).slice(1).map((l) => JSON.parse(l).text);
+  for (const text of texts) {
+    const word = text.split(/\W+/).filter(Boolean)[0];
+    const found = JSON.parse(run('dita-search', ['query', word, '--map', 'guide.ditamap', '--ditaval', 'admin.ditaval', '--json', '--limit', '100'], dir).stdout);
+    assert.ok(found.hits.some((h) => h.snippet.includes(text) || text.includes(h.snippet.replace(/…/g, ''))), `"${text}" is not found by "${word}"`);
+  }
+
+  // The command and the library give the same hits.
+  const { resolveScope } = require(path.join(root, 'packages', 'dita-text', 'dist', 'index.js'));
+  const { buildSearchIndex } = require(path.join(root, 'packages', 'dita-search', 'dist', 'index.js'));
+  const scope = resolveScope({ maps: [path.join(dir, 'guide.ditamap')], ditaval: path.join(dir, 'admin.ditaval'), root: dir }, undefined, dir);
+  const { index, skipped } = await buildSearchIndex(scope);
+  assert.deepEqual(skipped, []);
+  assert.deepEqual(index.query('installer'), JSON.parse(filtered.stdout));
+
+  // A saved index answers as the project does.
+  const saved = run('dita-search', ['index', '--map', 'guide.ditamap', '--ditaval', 'admin.ditaval', '--out', 'i.json'], dir);
+  assert.equal(saved.status, 0, saved.stderr);
+  assert.equal(run('dita-search', ['query', 'installer', '--index', 'i.json'], dir).stdout, run('dita-search', ['query', 'installer', '--map', 'guide.ditamap', '--ditaval', 'admin.ditaval'], dir).stdout);
 });

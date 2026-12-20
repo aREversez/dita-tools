@@ -315,7 +315,7 @@ the reader is, and `textHash` lets it embed a repeated sentence once.
 - [x] 3. tokenizer (pure): `packages/dita-search/src/tokenize.ts`; `tokenize` gives offsets into the original text as well as the terms
 - [x] 4. index, ranking, query (pure): `packages/dita-search/src` (`SearchIndex`, `QueryError`); the input is `IndexBlock`, which a `SearchBlock` satisfies, so there is no dependency on `dita-text` yet; the saved index holds the documents, not the terms
 - [x] 5. command: `dita-search query` and `index` (`--index` to query a saved file), `buildSearchIndex` in the library; the config reader is a copy of `dita-text`'s (it does not export its own) held by the contract test; `--lang` both filters and names the language of text that has none; `dita-text` pinned at 0.3.0
-- [ ] 6. package wiring and integration test
+- [x] 6. package wiring and integration test: release workflow and tag/pack rules and their tests, `check:pack` (installs from the registry; passed), README, CHANGELOG, `RELEASING.md`, root README row, section 5 of `scripts/integration.test.cjs`; the package stays private
 - [ ] 7. `dita-mcp` `search` tool
 - [ ] 8. chunk feed
 - [ ] 9. acceptance on a real project
