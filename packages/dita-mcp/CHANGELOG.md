@@ -2,6 +2,17 @@
 
 All notable changes to `dita-mcp`.
 
+## Unreleased
+
+### Added
+
+- `search`: keyword search over the text of the project as a reader meets it (conrefs and keys filled in, the DITAVAL
+  applied, English and Chinese words), with `dita-search`. Each hit is a block with its file, line, topic, sections, a
+  snippet and, for text a conref brought in, where it is written. The index is built on the first call and kept; it is
+  built again when a `.dita`, `.xml`, `.ditamap`, `.bookmap` or `.ditaval` file under the root has changed in size or
+  modification time, and the answer says when it was built. The server now offers ten read-only tools.
+- Not released: `dita-search` is private until its first release, which has to come first (see `RELEASING.md`).
+
 ## 0.3.0 - 2026-12-19
 
 ### Changed

@@ -17,13 +17,14 @@ import { mapOutline } from './mapOutline';
 import { DEFAULT_LIMIT, MAX_LIMIT } from './paging';
 import { refsOf } from './refsOf';
 import { renameApply as applyRename, renamePreview } from './rename';
+import { search, SearchIndexes } from './search';
 import { findUnreferenced } from './unreferenced';
 import { fitRoot } from './fitRoot';
 import { whereUsed } from './whereUsed';
 import type { ScopeArgs } from './project';
 import { foldersOfRoots, NO_ROOTS_CAPABILITY, placeInBases, rootsFailed } from './workspace';
 
-export const TOOL_NAMES = ['check', 'where_used', 'refs_of', 'unreferenced', 'map_outline', 'key_lookup', 'list_keys', 'rename_preview', 'links_preview'] as const;
+export const TOOL_NAMES = ['check', 'where_used', 'refs_of', 'unreferenced', 'map_outline', 'key_lookup', 'list_keys', 'rename_preview', 'links_preview', 'search'] as const;
 
 export interface ServerOptions {
   /** Where the server was started; a path in a call that is not absolute is read from here. */
@@ -81,6 +82,8 @@ export function createServer(options: ServerOptions): McpServer {
 
   // A call may narrow what is read but not widen it past what the server was started with (see ceiling.ts).
   const ceiling = readCeiling(options);
+  /** What `search` has indexed. It lives as long as the server: the one tool that does not read the project again on every call. */
+  const indexes = new SearchIndexes();
 
   /** The workspace folders the client has told the server about; `why` says so when it has not, or could not. */
   const workspaceFolders = async (): Promise<{ folders: string[]; why?: string }> => {
@@ -320,6 +323,31 @@ export function createServer(options: ServerOptions): McpServer {
       annotations: readOnly,
     },
     (args) => call(async () => linksPreview({ ...(await scopeOf(args)), acceptCase: args.acceptCase, offset: args.offset, limit: args.limit }, options.config, options.cwd)),
+  );
+
+  server.registerTool(
+    'search',
+    {
+      title: 'Search the text of the project',
+      description:
+        'Keyword search over the text a reader of the published topics meets: conrefs and keys filled in, the DITAVAL applied, English and Chinese words, code blocks included at a lower rank. Words must all be in the block; "quoted words" must be next to each other; a word ending in * is a prefix. No OR and no NOT. Each hit is one block of text with file, line, element, kind, topic title, section titles, a snippet with the offsets of the words that matched, the maps that publish it and, for text a conref brought in, where it is written (reuse). The index is built on the first call and built again when a file of the project has changed; builtAt says when. Read-only.',
+      inputSchema: {
+        query: z.string().min(1).describe('The words to look for, as one string. Quote a phrase: "save as". A trailing * makes a prefix.'),
+        in: z.string().min(1).optional().describe('Only files whose path starts with this, relative to the root (a folder, say: "topics/admin/").'),
+        kind: z.enum(['prose', 'code']).optional().describe('Only prose, or only code blocks. Default: both.'),
+        lang: z.string().min(1).optional().describe('Only text in this language: "en" matches "en-US". Text that names no language is taken to be in it.'),
+        root: rootArg,
+        maps: mapsArg,
+        ditaval: ditavalArg,
+        offset: offsetArg,
+        limit: limitArg,
+      },
+      annotations: readOnly,
+    },
+    (args) =>
+      call(async () =>
+        search({ ...(await scopeOf(args)), query: args.query, in: args.in, kind: args.kind, lang: args.lang, offset: args.offset, limit: args.limit }, options.config, options.cwd, indexes),
+      ),
   );
 
   if (options.allowWrite) {

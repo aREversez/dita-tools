@@ -47,6 +47,7 @@
     "@modelcontextprotocol/sdk": "1.32.2",
     "dita-project": "0.1.0",
     "dita-refactor": "0.2.0",
+    "dita-search": "0.0.0",
     "zod": "4.6.7"
   },
   "publishConfig": {

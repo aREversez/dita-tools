@@ -316,6 +316,6 @@ the reader is, and `textHash` lets it embed a repeated sentence once.
 - [x] 4. index, ranking, query (pure): `packages/dita-search/src` (`SearchIndex`, `QueryError`); the input is `IndexBlock`, which a `SearchBlock` satisfies, so there is no dependency on `dita-text` yet; the saved index holds the documents, not the terms
 - [x] 5. command: `dita-search query` and `index` (`--index` to query a saved file), `buildSearchIndex` in the library; the config reader is a copy of `dita-text`'s (it does not export its own) held by the contract test; `--lang` both filters and names the language of text that has none; `dita-text` pinned at 0.3.0
 - [x] 6. package wiring and integration test: release workflow and tag/pack rules and their tests, `check:pack` (installs from the registry; passed), README, CHANGELOG, `RELEASING.md`, root README row, section 5 of `scripts/integration.test.cjs`; the package stays private
-- [ ] 7. `dita-mcp` `search` tool
+- [x] 7. `dita-mcp` `search` tool: `packages/dita-mcp/src/search.ts` (`SearchIndexes` keeps an index per project, DITAVAL and language, at most four; the signature is the size and modification time of every `.dita`, `.xml`, `.ditamap`, `.bookmap`, `.ditaval` under the root, and a project too big for `walkFiles` is never trusted); builds under the server's lock; `dita-mcp` depends on `dita-search` at `0.0.0`, so it cannot be released until `dita-search` is (RELEASING.md); `check:pack` of `dita-mcp` lists ten tools and was not run (it needs `dita-search` on npm)
 - [ ] 8. chunk feed
 - [ ] 9. acceptance on a real project

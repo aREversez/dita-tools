@@ -17,7 +17,7 @@ other about what a project contains. They are built on
 | --- | --- | --- |
 | [`dita-check`](packages/dita-check) | Fails a build when a DITA map has broken references, undefined keys or duplicate IDs. | [![npm](https://img.shields.io/npm/v/dita-check)](https://www.npmjs.com/package/dita-check) |
 | [`dita-fix`](packages/dita-fix) | Repairs a project: points broken references at the file that exists, and renames or moves a file or folder with every reference to it. Shows what it would change unless told to `--write`. | [![npm](https://img.shields.io/npm/v/dita-fix)](https://www.npmjs.com/package/dita-fix) |
-| [`dita-mcp`](packages/dita-mcp) | An MCP server that answers an AI agent's questions about a DITA project: what is broken, what uses a file, what a key means, what a rename would change. | [![npm](https://img.shields.io/npm/v/dita-mcp)](https://www.npmjs.com/package/dita-mcp) |
+| [`dita-mcp`](packages/dita-mcp) | An MCP server that answers an AI agent's questions about a DITA project: what is broken, what uses a file, what a key means, what a rename would change, and where a phrase is said. | [![npm](https://img.shields.io/npm/v/dita-mcp)](https://www.npmjs.com/package/dita-mcp) |
 | [`dita-text`](packages/dita-text) | Prints the text of a DITA project as JSON Lines, one record per block of text with its file, line, element and language: reused content once where it is written, keys filled in, code blocks left out. The feed for terminology checks, translation-memory reports and corpora. | [![npm](https://img.shields.io/npm/v/dita-text)](https://www.npmjs.com/package/dita-text) |
 | [`dita-corpus`](packages/dita-corpus) | Pairs the text of two language versions of a project, for a translation memory: files by path, blocks by id where both sides have the same one, by position where both have the same elements in the same order, and everything else listed with its reason. Writes the pairs as JSON Lines and the rest as a CSV report. | Not released yet |
 | [`dita-search`](packages/dita-search) | Keyword search over the text of a project as a reader meets it: conrefs and keys filled in, DITAVAL applied, English and Chinese words. Every hit is a block with its file and line, and says where reused text is written. Queries a project directly or a saved index. | Not released yet |
@@ -49,6 +49,7 @@ configuration. Each package's README has the full options.
 dita-project   <-  dita-check, dita-text, dita-fix, dita-mcp      (load a project)
 dita-refactor  <-  dita-fix, dita-mcp                             (change a project)
 dita-text      <-  dita-corpus, dita-search                       (the text of a project)
+dita-search    <-  dita-mcp                                       (search in an agent's session)
 ```
 
 Reading and changing a project each live in one place, so a repair written by `dita-fix` and the same repair written
