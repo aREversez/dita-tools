@@ -2,13 +2,21 @@
 
 All notable changes to `dita-refactor`.
 
-## Unreleased
+## 0.2.1 - 2026-12-21
 
 ### Fixed
 
 - `planRename` of a folder with more files than the limit (100,000) read only the first ones and said nothing, so
   the relative references of the others were not updated. It now warns, as it does for a folder it could not read.
   `planRename` takes the limit as an optional sixth argument, so that the warning can be tested.
+- On Windows, a file the maps name on another drive or share no longer sends the search for a wider root into a loop
+  that never ends. The root stays as it was, and the file is left out and named in the warning.
+- A missing file under a root that is reached through a symbolic link (macOS: `/tmp`, `/var`) is a missing file, and
+  no longer one "outside the read root": the warning about a guessed root does not name it.
+
+### Changed
+
+- `dita-project` 0.1.1, which the last two fixes above come from.
 
 ## 0.2.0 - 2026-12-19
 
