@@ -117,8 +117,13 @@ and `next` are those of the first map.
 - There is no OR, no NOT, no fuzzy matching and no regular expression.
 
 Words are cut the same way in the index and in the query: letters are lower-cased and made NFKC (a fullwidth word is
-found by the ASCII word), and Chinese is cut into words by `Intl.Segmenter`, so a query word of two characters is found
-in a sentence.
+found by the ASCII word), and a Han character is a word of its own, so Chinese is searched by the character. A
+dictionary cuts by context (`工作区` is one word in one sentence and `工作`, `区` in the next), and a query that is cut
+another way than the text would not find it. A bare query word of Chinese is read as the words a dictionary cuts it into,
+and each must be in the block, in any order and apart: `工作区权限` finds `工作区访问权限`, and `同步失败` finds a block that
+has `同步` and `失败` anywhere in it, ranked below one that has them together. Put them in quotes to have the characters
+next to each other: `"同步失败"` is that string and no other. A single character is a word (`区` finds every block with
+it).
 
 Hits are ranked by BM25 over blocks. A topic title counts three times, a section title and a short description twice,
 code 0.7, and the words of the query next to each other add a bonus. Equal scores are ordered by file and line, so the
@@ -153,4 +158,6 @@ that asks.
 - The index is built in memory on each run, or loaded whole from the saved file; there is no store behind it. The plan
   adds one only if a real project takes over 10 s to build or over 1 GB.
 - `C++` and `C#` are tokenized as `c`.
+- Chinese has no word weights: a character counts as a term, so a rare character and a common one weigh as they are
+  rare and common in the project, and a Chinese block is longer, in terms, than an English one of as many words.
 - A hit says its topic and its sections, not its place in the map: there is no breadcrumb yet.

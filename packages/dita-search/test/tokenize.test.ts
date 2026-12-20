@@ -44,21 +44,28 @@ describe('the tokenizer', () => {
   describe('Chinese', () => {
     const sentence = '自动同步功能支持多设备';
 
-    it('cuts a sentence into words, so that a two-character word is a token of its own', () => {
-      const list = terms(sentence);
-      assert.ok(list.includes('同步'), list.join(' | '));
-      assert.ok(list.includes('设备'), list.join(' | '));
-      assert.strictEqual(list.join(''), sentence, 'nothing is lost');
+    it('makes each Han character a token, so that a word is found whatever way a dictionary cuts the text around it', () => {
+      assert.deepStrictEqual(terms(sentence), [...sentence]);
+      // ICU cuts `工作区` as one word here and as `工作`, `区` there; as characters it is the same in both.
+      assert.deepStrictEqual(terms('工作区访问权限'), [...'工作区访问权限']);
+      assert.deepStrictEqual(terms('工作区权限').slice(0, 3), terms('工作区访问权限').slice(0, 3));
     });
 
-    it('tokenizes a query word the way the sentence it is in was tokenized', () => {
-      assert.deepStrictEqual(terms('自动同步'), ['自动', '同步']);
-      assert.deepStrictEqual(terms('自动同步'), terms(sentence).slice(0, 2));
-      assert.deepStrictEqual(terms('覆盖'), ['覆盖']);
+    it('keeps what is not Han as the word it is, next to Han characters', () => {
+      assert.deepStrictEqual(terms('支持 Windows 11 和 macOS'), ['支', '持', 'windows', '11', '和', 'macos']);
+      assert.deepStrictEqual(terms('错误代码ERR_3107表示'), ['错', '误', '代', '码', 'err_3107', '表', '示']);
+    });
+
+    it('says which Han characters are of one word of the segmenter, and which tokens are Han', () => {
+      const list = tokenize('自动同步 ok');
+      assert.deepStrictEqual(list.map((t) => t.han), [true, true, true, true, false]);
+      assert.strictEqual(list[0].word, list[1].word);
+      assert.notStrictEqual(list[1].word, list[2].word);
+      assert.notStrictEqual(list[3].word, list[4].word);
     });
 
     it('is the same in a text of other languages: no language is detected or given', () => {
-      assert.deepStrictEqual(terms('支持 Windows 11 和 macOS'), ['支持', 'windows', '11', '和', 'macos']);
+      assert.deepStrictEqual(terms('Windows 11 和 macOS'), ['windows', '11', '和', 'macos']);
     });
   });
 
@@ -66,7 +73,7 @@ describe('the tokenizer', () => {
     it('gives offsets into the text that was given, so that the word can be cut out of it', () => {
       const text = 'Save  As: 自动同步';
       for (const t of tokenize(text)) assert.strictEqual(text.slice(t.start, t.end).normalize('NFKC').toLowerCase(), t.term);
-      assert.deepStrictEqual(tokenize(text).map((t) => [t.start, t.end]), [[0, 4], [6, 8], [10, 12], [12, 14]]);
+      assert.deepStrictEqual(tokenize(text).map((t) => [t.start, t.end]), [[0, 4], [6, 8], [10, 11], [11, 12], [12, 13], [13, 14]]);
     });
 
     it('covers the characters a normalized word came from, though they are not the same count', () => {
@@ -75,10 +82,10 @@ describe('the tokenizer', () => {
       assert.deepStrictEqual(list.map((t) => [t.term, text.slice(t.start, t.end)]), [['a', 'a'], ['file', 'ﬁle'], ['abc', 'ＡＢＣ']]);
     });
 
-    it('counts in UTF-16 units, as a string index does, for a character outside the basic plane', () => {
+    it('counts in UTF-16 units, as a string index does, for a character outside the basic plane, which is one token', () => {
       const text = '𠀀字 word';
       const list = tokenize(text);
-      assert.strictEqual(text.slice(list[list.length - 1].start, list[list.length - 1].end), 'word');
+      assert.deepStrictEqual(list.map((t) => text.slice(t.start, t.end)), ['𠀀', '字', 'word']);
     });
   });
 });

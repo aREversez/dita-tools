@@ -6,6 +6,7 @@ All notable changes to `dita-search`.
 
 ### Fixed
 
+- Chinese: the query `工作区权限` did not find `工作区访问权限`, because ICU cuts `工作区` as one word in one sentence and as `工作`, `区` in another. Han characters are now tokens of their own, and a bare word of Chinese in a query is each of the words ICU cuts it into, all of which must be in the block, in any order. Quoted, the characters must be next to each other. The saved index holds blocks and not terms, so an index saved before opens as it was. Found with the acceptance fixture.
 - `chunks`: two sibling sections with the same title were one chunk, because a block says the titles it sits under and not which section that is. The title block of a section that comes again in the run of that section now begins a new chunk. Found with the acceptance fixture (`Advanced diagnostics`, twice).
 
 ### Added

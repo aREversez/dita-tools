@@ -23,6 +23,18 @@ describe('the query language', () => {
     assert.deepStrictEqual(parseQuery('file_name.dita'), [{ terms: ['file_name.dita'], prefix: false }]);
   });
 
+  it('reads each Han word of a bare word as an item of characters next to each other, and a quoted one as a single item', () => {
+    const chars = (text: string, prefix = false) => ({ terms: [...text], prefix });
+    assert.deepStrictEqual(parseQuery('工作区权限'), [chars('工作'), chars('区'), chars('权限')]);
+    assert.deepStrictEqual(parseQuery('"工作区权限"'), [chars('工作区权限')]);
+    assert.deepStrictEqual(parseQuery('同步 失败'), [chars('同步'), chars('失败')]);
+  });
+
+  it('keeps what is not Han in a bare word as one item, apart from the Han words around it', () => {
+    assert.deepStrictEqual(parseQuery('ERR-3107表示'), [{ terms: ['err', '3107'], prefix: false }, { terms: ['表', '示'], prefix: false }]);
+    assert.deepStrictEqual(parseQuery('同步*'), [{ terms: ['同', '步'], prefix: true }]);
+  });
+
   it('drops what has no word in it, and refuses a query that is all of that', () => {
     assert.deepStrictEqual(parseQuery('save ... as'), [{ terms: ['save'], prefix: false }, { terms: ['as'], prefix: false }]);
     for (const q of ['', '   ', '"" *', '-- ..']) assert.throws(() => parseQuery(q), QueryError);

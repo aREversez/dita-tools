@@ -40,6 +40,47 @@ describe('the search index', () => {
       assert.deepStrictEqual(found(index, '设备'), ['a.dita:5']);
     });
 
+    describe('Chinese, searched by the character', () => {
+      const zh = SearchIndex.build([
+        block('如果同步持续失败，请先确认账户是否具有工作区访问权限。', { line: 1 }),
+        block('失败后重新同步。', { line: 2 }),
+        block('账户权限和剩余存储空间。', { line: 3 }),
+      ]);
+      const lines = (q: string): string[] => zh.query(q).hits.map((h) => `${h.line}`).sort();
+
+      it('finds words that a dictionary cuts one way in the query and another in the text: 工作区权限 is in 工作区访问权限', () => {
+        assert.deepStrictEqual(lines('工作区权限'), ['1']);
+        assert.deepStrictEqual(lines('工作区'), ['1']);
+        assert.deepStrictEqual(lines('权限'), ['1', '3']);
+      });
+
+      it('needs every word of a bare query, in any order and apart', () => {
+        assert.deepStrictEqual(lines('同步失败'), ['1', '2']);
+        assert.deepStrictEqual(lines('失败同步'), ['1', '2']);
+        assert.deepStrictEqual(lines('同步 权限'), ['1']);
+      });
+
+      it('needs the characters of a quoted word next to each other, in order', () => {
+        assert.deepStrictEqual(lines('"同步失败"'), []);
+        assert.deepStrictEqual(lines('"同步持续失败"'), ['1']);
+        assert.deepStrictEqual(lines('"工作区权限"'), []);
+        assert.deepStrictEqual(lines('"工作区访问权限"'), ['1']);
+      });
+
+      it('ranks the block that has the words together above one that has them apart', () => {
+        const ranked = SearchIndex.build([
+          block('同步 and then 失败 far apart.', { line: 1 }),
+          block('同步失败 together.', { line: 2 }),
+        ]);
+        assert.deepStrictEqual(ranked.query('同步失败').hits.map((h) => h.line), [2, 1]);
+      });
+
+      it('shows what matched as the characters in the snippet', () => {
+        const [hit] = zh.query('工作区权限').hits;
+        assert.deepStrictEqual(hit.matches.map((m) => hit.snippet.slice(m.start, m.end)), ['工作', '区', '权限']);
+      });
+    });
+
     it('ignores case, and a fullwidth word is found by the ASCII one', () => {
       const idx = SearchIndex.build([block('Model ＡＢＣ１２３ ready.')]);
       assert.strictEqual(idx.query('abc123').total, 1);
