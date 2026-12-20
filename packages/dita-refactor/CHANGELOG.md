@@ -6,6 +6,11 @@ All notable changes to `dita-refactor`.
 
 ### Fixed
 
+- A file that is not UTF-8 (a GBK or UTF-16 topic) was read with U+FFFD in place of its bytes, and a rename or a link
+  repair that had to edit it wrote that text back: the Chinese text of the file was replaced by replacement characters,
+  outside the edit. `loadProject` now leaves such a file out and says so in a warning (it is neither searched nor
+  rewritten, so the references in it are not updated), and `writePlan` refuses to rewrite one, before anything is
+  written. A file that is only moved keeps its bytes. Needs `dita-project` with `decodedWithoutLoss`.
 - `planRename` of a folder with more files than the limit (100,000) read only the first ones and said nothing, so
   the relative references of the others were not updated. It now warns, as it does for a folder it could not read.
   `planRename` takes the limit as an optional sixth argument, so that the warning can be tested.
