@@ -105,7 +105,7 @@ The rules, in this order:
 Reused text is in each chunk it is reused in, in the section it is in there: a system answers from where the reader is.
 
 Limits: the nesting of a list that holds a table is not known (a block says only its nearest group), so such a list may be
-cut around the table; two adjacent sections with the same title are one chunk; for a chunk that two maps share, `prev`
+cut around the table; two adjacent sections with the same title are told apart by the second title block, so a figure title that repeats its section's title splits the section; for a chunk that two maps share, `prev`
 and `next` are those of the first map.
 
 ## The query

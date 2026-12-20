@@ -62,6 +62,19 @@ describe('chunksOf', () => {
       assert.deepStrictEqual(chunks.map((c) => c.topic.id), ['n1', 'n1', 'n2', 'n2']);
     });
 
+    it('makes two chunks of two sibling sections that have the same title, which a section path alone cannot tell apart', () => {
+      const chunks = chunksOf([...head(), ...sec('Advanced diagnostics', 'Collect the log.'), ...sec('Advanced diagnostics', 'Check the clock.')]);
+      assert.deepStrictEqual(texts(chunks).slice(1), ['Advanced diagnostics\nCollect the log.', 'Advanced diagnostics\nCheck the clock.']);
+      assert.strictEqual(new Set(chunks.map((c) => c.id)).size, 3);
+      assert.strictEqual(chunks[2].prev, chunks[1].id);
+    });
+
+    it('does not split a section at a table whose title is the section title, or at the title of a section that follows another', () => {
+      const table = [b('Settings', { element: 'title', section: ['Settings'], group: { kind: 'table', line: 20 }, line: 20 }), b('A', { element: 'entry', section: ['Settings'], group: { kind: 'table', line: 20 }, line: 20 })];
+      assert.deepStrictEqual(texts(chunksOf([...head(), ...sec('Settings', 'Intro.'), ...table])).slice(1), ['Settings\nIntro.\nSettings\nA']);
+      assert.deepStrictEqual(texts(chunksOf([...head(), ...sec('One', 'a.'), ...sec('Two', 'b.')])).slice(1), ['One\na.', 'Two\nb.']);
+    });
+
     it('does not mix the blocks of two files or two maps', () => {
       const chunks = chunksOf([b('A.', { file: 'a.dita' }), b('B.', { file: 'b.dita' }), b('A.', { file: 'a.dita', map: 'other.ditamap' })]);
       assert.deepStrictEqual(chunks.map((c) => [c.file, c.text, c.maps]), [['a.dita', 'A.', ['guide.ditamap', 'other.ditamap']], ['b.dita', 'B.', ['guide.ditamap']]]);

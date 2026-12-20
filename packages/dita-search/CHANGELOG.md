@@ -4,6 +4,10 @@ All notable changes to `dita-search`.
 
 ## Unreleased
 
+### Fixed
+
+- `chunks`: two sibling sections with the same title were one chunk, because a block says the titles it sits under and not which section that is. The title block of a section that comes again in the run of that section now begins a new chunk. Found with the acceptance fixture (`Advanced diagnostics`, twice).
+
 ### Added
 
 - The index over the blocks of text of a project (`SearchIndex`): one document per block, BM25 ranking with boosts for

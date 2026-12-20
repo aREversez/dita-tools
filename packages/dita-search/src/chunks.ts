@@ -97,7 +97,12 @@ function units(run: readonly ChunkBlock[]): { blocks: ChunkBlock[]; opensTopic: 
   for (const b of run) {
     const t = topicKeyOf(b);
     const s = JSON.stringify(b.section);
-    if (t !== topicKey || s !== sectionKey) out.push({ blocks: [], opensTopic: t !== topicKey });
+    // A block says the titles it sits under and not which section that is, so two sibling sections with one title look
+    // alike. The title of a section is the one block that says its own title as the last of its path, as the first block
+    // of the section: when it comes again in a run of one section, a second section has begun. (A table has a title of
+    // its own, and is in a group; a title of a figure that repeats the section's is not told apart, and splits it.)
+    const again = t === topicKey && s === sectionKey && b.element === 'title' && b.group === undefined && b.section.length > 0 && b.text === b.section[b.section.length - 1];
+    if (t !== topicKey || s !== sectionKey || again) out.push({ blocks: [], opensTopic: t !== topicKey });
     out[out.length - 1].blocks.push(b);
     topicKey = t;
     sectionKey = s;
