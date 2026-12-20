@@ -35,4 +35,33 @@ describe('buildSearchIndex', () => {
     assert.match(skipped[0], /cn\.dita/);
     assert.strictEqual(index.query('installer').hits.length, 1);
   });
+  describe('keys', () => {
+    const MAP_HEAD = '<?xml version="1.0" encoding="UTF-8"?>\n';
+    const keyMap = (name: string) =>
+      `${MAP_HEAD}<map><title>G</title><keydef keys="product-name"><topicmeta><keywords><keyword>${name}</keyword></keywords></topicmeta></keydef>` +
+      '<keydef keys="support" href="https://example.com/support" scope="external"><topicmeta><linktext>Northstar support portal</linktext></topicmeta></keydef>' +
+      '<topicref href="k.dita"/></map>\n';
+    const keyed = () =>
+      project({
+        'user.ditamap': keyMap('Northstar Workspace'),
+        'admin.ditamap': keyMap('Northstar Workspace Admin'),
+        'k.dita': topic('k', 'Licensing', '<p>Sign in to <keyword keyref="product-name"/> with your key.</p><p>Ask the <xref keyref="support"/>.</p>'),
+      });
+
+    it('finds the text a key fills in, where the topic uses it', async () => {
+      const dir = keyed();
+      const { index } = await buildSearchIndex(scopeOf(dir, 'user.ditamap'));
+      const hits = index.query('"northstar workspace"').hits;
+      assert.deepStrictEqual(hits.map((h) => [h.file, h.line]), [['k.dita', 3]]);
+      assert.strictEqual(index.query('support portal').hits.length, 1);
+    });
+
+    it('gives each map the value its own key has', async () => {
+      const dir = keyed();
+      const user = (await buildSearchIndex(scopeOf(dir, 'user.ditamap'))).index;
+      const admin = (await buildSearchIndex(scopeOf(dir, 'admin.ditamap'))).index;
+      assert.strictEqual(user.query('"workspace admin"').hits.length, 0);
+      assert.strictEqual(admin.query('"workspace admin"').hits.length, 1);
+    });
+  });
 });
