@@ -1,4 +1,5 @@
 import * as assert from 'node:assert';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildFeed, formatFeed } from '../src/feed';
 import { resolveScope } from '../src/scope';
@@ -94,6 +95,26 @@ describe('the feed of a project', () => {
     assert.strictEqual(feed.skipped.length, 1);
     assert.match(feed.skipped[0], /^bad\.dita: /);
     assert.ok(feed.records.some((r) => r.file === 'good.dita'));
+  });
+
+  it('does not read a topic that is not UTF-8: its text would be replacement characters, and the feed would look complete', async () => {
+    const dir = project({ 'guide.ditamap': map('legacy.dita', 'wide.dita', 'good.dita'), 'good.dita': topic('good', 'Fine') });
+    // 测试标题 in GBK, and a UTF-16 topic with its byte order mark.
+    writeFileSync(join(dir, 'legacy.dita'), Buffer.concat([Buffer.from('<topic id="l"><title>'), Buffer.from([0xb2, 0xe2, 0xca, 0xd4]), Buffer.from('</title></topic>\n')]));
+    writeFileSync(join(dir, 'wide.dita'), Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from('<topic id="w"><title>wide</title></topic>\n', 'utf16le')]));
+    const feed = await buildFeed(scopeOf(dir));
+    assert.deepStrictEqual(feed.skipped.map((s) => s.split(':')[0]), ['legacy.dita', 'wide.dita']);
+    assert.match(feed.skipped[0], /is not valid UTF-8/);
+    assert.ok(feed.records.every((r) => !r.text.includes('\uFFFD')), 'no record holds a replacement character');
+    assert.deepStrictEqual([...new Set(feed.records.map((r) => r.file))], ['good.dita']);
+    assert.strictEqual(feed.topics, 1);
+  });
+
+  it('reads a topic that holds U+FFFD written as UTF-8', async () => {
+    const dir = project({ 'guide.ditamap': map('a.dita'), 'a.dita': topic('a', 'a \uFFFD b') });
+    const feed = await buildFeed(scopeOf(dir));
+    assert.deepStrictEqual(feed.skipped, []);
+    assert.ok(feed.records.some((r) => r.text === 'a \uFFFD b'));
   });
 
   it('does not report a topic the map names and the project does not have; that is for dita-check', async () => {

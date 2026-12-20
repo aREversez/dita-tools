@@ -2,6 +2,16 @@
 
 All notable changes to `dita-text`.
 
+## Unreleased
+
+### Fixed
+
+- A topic that is not UTF-8 (a GBK or UTF-16 file) was read with U+FFFD in place of its bytes, and the feed, the search
+  blocks and everything built on them (`dita-search`, `dita-corpus`) held those characters as if they were the words,
+  with exit code 0 and no warning. Such a topic is now not read: it is listed in `skipped` and `dita-text` exits 1, as
+  it does for a topic that cannot be parsed, and the other topics are read as before. A topic that holds U+FFFD
+  written as UTF-8 is read. Needs `dita-project` with `decodedWithoutLoss`.
+
 ## 0.3.1 - 2026-12-21
 
 ### Fixed

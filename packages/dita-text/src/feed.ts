@@ -10,7 +10,7 @@ import { buildKeyMapFromMap, parseDita, preprocessEntities, resolveTopicXml, set
 import { crawlProject } from './crawl';
 import { extractBlocks, type TextBlock } from './extract';
 import { byCode } from './order';
-import { reportPath } from 'dita-project';
+import { decodedWithoutLoss, reportPath } from 'dita-project';
 import { rootNote } from './rootNote';
 import type { Scope } from './scope';
 
@@ -112,6 +112,12 @@ export async function readTopics(scope: Scope, lang: string | null, visit: (topi
           xml = withoutBom(await host.readFile(topic));
         } catch (err) {
           skipped.push(`${rel}: cannot be read (${err instanceof Error ? err.message : String(err)})`);
+          continue;
+        }
+        // A topic that is not UTF-8 (GBK, UTF-16) reads as U+FFFD in place of its text; a feed made of that would
+        // hold the replacement characters as if they were the words, and look complete.
+        if (!decodedWithoutLoss(xml, topic)) {
+          skipped.push(`${rel}: is not valid UTF-8 (a GBK or UTF-16 file, perhaps), so its text is not read`);
           continue;
         }
 

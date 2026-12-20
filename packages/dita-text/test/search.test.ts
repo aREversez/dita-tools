@@ -1,4 +1,5 @@
 import * as assert from 'node:assert';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildFeed } from '../src/feed';
 import { buildBlocks, type SearchBlock } from '../src/search';
@@ -142,5 +143,18 @@ describe('the search blocks of a project', () => {
   it('gives each block the fields in a fixed order, and leaves out what it does not have', async () => {
     const [first] = await blocksOf({ 'guide.ditamap': `${MAP_HEAD}<map><title>G</title><topicref href="a.dita"/></map>\n`, 'a.dita': t('<p>x</p>', 'a') });
     assert.deepStrictEqual(Object.keys(first), ['file', 'line', 'element', 'lang', 'kind', 'text', 'topic', 'section', 'map']);
+  });
+});
+
+describe('the search blocks of a topic that is not UTF-8', () => {
+  it('are left out and reported as not read, the same as the feed: no block holds a replacement character', async () => {
+    const dir = project({ 'guide.ditamap': map('legacy.dita', 'a.dita'), 'a.dita': t('<p>Hello</p>', 'a') });
+    writeFileSync(join(dir, 'legacy.dita'), Buffer.concat([Buffer.from('<topic id="l"><title>'), Buffer.from([0xb2, 0xe2, 0xca, 0xd4]), Buffer.from('</title></topic>\n')]));
+    const scope = resolveScope({ root: dir, maps: [join(dir, 'guide.ditamap')] }, undefined, dir);
+    const built = await buildBlocks(scope);
+    assert.strictEqual(built.skipped.length, 1);
+    assert.match(built.skipped[0], /^legacy\.dita: is not valid UTF-8/);
+    assert.ok(built.blocks.every((b) => !b.text.includes('\uFFFD')));
+    assert.ok(built.blocks.every((b) => b.file === 'a.dita'));
   });
 });
