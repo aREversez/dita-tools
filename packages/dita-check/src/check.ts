@@ -19,6 +19,7 @@ import { nodePlatform } from '@dita-viewer/core/node';
 import { asOnDisk, enforceRoots, exactCase, findRoot, readCrawlFilter, reportPath } from 'dita-project';
 import type { Severity } from './exitCodes';
 import { byCode } from './order';
+import { conkeyrefIssues, longdescrefIssues, normPath, publicationDuplicateFilter } from './extra';
 import { findOrphans, ORPHAN_CATEGORY, ORPHAN_SCAN_CATEGORY, type OrphanOptions } from './orphans';
 
 /** What a finding is about: a category of core's checks, or one that dita-check adds. */
@@ -124,8 +125,9 @@ export interface MapEntry {
 /**
  * Check several maps in one run, with one root.
  *
- * Maps that use the same DITAVAL file, or none, are crawled together, as one publication: a topic that one map
- * links to and another lists is then not reported as "not referenced in any map". Maps that use different
+ * Maps that use the same DITAVAL file, or none, are crawled together: a topic that one map links to and another
+ * lists is then not reported as "not referenced in any map". Duplicate ids and keys are still judged per publication,
+ * by the maps one root map reaches together, so two maps that are separate publications do not report them. Maps that use different
  * DITAVAL files cannot share a crawl (a DITAVAL changes what the crawl keeps), so each file gets a run of its
  * own and those maps do not see each other. A finding that several runs report is returned once.
  *
@@ -188,7 +190,18 @@ export async function checkMaps(
     const read = new Set<string>();
     const crawls: Array<Awaited<ReturnType<typeof crawlMaps>>> = [];
     for (const run of runs.values()) {
-      const crawl = await crawlMaps([...run.maps.keys()], boundary.host, { filter: run.ditaval === undefined ? undefined : filters.get(run.ditaval) });
+      // The text of the few files that name a longdescref, kept while the crawl reads them, so that checking those
+      // references does not open every file of the project a second time.
+      const longdescTexts = new Map<string, string>();
+      const reader = {
+        ...boundary.host,
+        readFile: async (path: string): Promise<string> => {
+          const text = await boundary.host.readFile(path);
+          if (/longdescref/i.test(text)) longdescTexts.set(normPath(path, boundary.host.path.caseSensitive), text);
+          return text;
+        },
+      };
+      const crawl = await crawlMaps([...run.maps.keys()], reader, { filter: run.ditaval === undefined ? undefined : filters.get(run.ditaval) });
       crawls.push(crawl);
       for (const f of crawl.fileRoots) read.add(f.file);
       // A topic passes every check on its own, so a wrong path in a build job would stay green. A file that
@@ -199,8 +212,17 @@ export async function checkMaps(
           throw new Error(`${given}: not a DITA map (its root element is <${top.tag}>)`);
         }
       }
-      const issues = await runChecks(crawl, completenessOptions(options.checks, run.ditaval === undefined ? [] : [run.ditaval]), { host: boundary.host });
-      for (const i of issues) {
+      const filter = run.ditaval === undefined ? undefined : filters.get(run.ditaval);
+      const runOptions = completenessOptions(options.checks, run.ditaval === undefined ? [] : [run.ditaval]);
+      const issues = await runChecks(crawl, runOptions, { host: boundary.host });
+      // What core leaves out: the element address of a conkeyref, @longdescref targets, and every duplicate whose
+      // two sides do not meet in one publication of this run.
+      const extra = [
+        ...conkeyrefIssues(crawl, boundary.host.path.caseSensitive),
+        ...(runOptions.checkNonDita === false ? [] : await longdescrefIssues(crawl, boundary.host, filter, longdescTexts)),
+      ];
+      const kept = publicationDuplicateFilter(crawl, boundary.host.path.caseSensitive)([...issues, ...extra]);
+      for (const i of kept) {
         const f: Finding = { file: reportPath(root, i.file), line: i.line, severity: i.severity, category: i.category, message: i.message };
         found.set(JSON.stringify([f.file, f.line, f.severity, f.category, f.message]), f);
       }

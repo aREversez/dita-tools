@@ -12,6 +12,21 @@ Until 1.0.0 a minor release may also change the command line or the config file;
 
 ## Unreleased
 
+### Output
+
+- A `conkeyref` that names a key and an element id the key target does not hold (`conkeyref="lib/step"` or
+  `conkeyref="lib/topic/step"`) is now reported as an `invalid-id-reference` error at the line of the reference. Before,
+  only the file the key names was checked, so a path that was not there passed `dita-check` and was reported only by
+  `dita-text` as filled in nothing.
+- A `@longdescref` or `<longdescref href>` that names a file which is not there is now a `missing-resource` error, as
+  `dita-fix links` already counted it as a broken reference. One that points into the topic itself is not reported.
+- `duplicate-id` and `duplicate-key` are now judged per publication: when several root maps are checked in one run, a
+  topic id or key that two maps define separately (an English and a Chinese map, say) is reported only when one root
+  map reaches both. Before, any two maps of one run were treated as one publication and reported them.
+
+For a project that keeps a baseline: these change what is reported, so run `dita-check --update-baseline` once after
+upgrading.
+
 ### Fixed
 
 - A `dita-check.json` or a baseline file that starts with a byte order mark (PowerShell 5's `Out-File -Encoding utf8`

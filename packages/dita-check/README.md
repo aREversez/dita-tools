@@ -29,8 +29,10 @@ note: 1 finding is a broken file reference that dita-fix links may be able to re
 
 Everything the completeness check of the VS Code DITA Viewer does by default (broken `href`, `conref` and
 `xref`, undefined keys, missing images, links to topics no map reaches, table layout and so on), plus
-**duplicate topic ids** and **duplicate keys**, which a build wants and the defaults leave off. The category of
-each finding is in square brackets.
+**duplicate topic ids** and **duplicate keys**, which a build wants and the defaults leave off. Two things core
+leaves out are checked too: a `conkeyref` whose key resolves to a file but whose element id (`key/id` or
+`key/topic/id`) is not in it is an `invalid-id-reference` error, and a `@longdescref` or `<longdescref href>` whose
+file is not there is a `missing-resource` error. The category of each finding is in square brackets.
 
 Any of these checks can be switched on or off in the [config file](#the-config-file). It checks references and consistency. It does **not** validate against a schema or a DTD: keep DITA-OT or a
 RELAX NG validator in the build for that.
@@ -46,10 +48,13 @@ not checked: schema validity; topics no map reaches (set "orphans" in dita-check
 
 ## Several maps
 
-`dita-check a.ditamap b.ditamap` checks both in one run, as one publication: a topic that `a` links to and only `b`
-lists is not reported as "not referenced in any map". Maps that use different DITAVAL files cannot share a run (a
-DITAVAL changes what is kept), so each DITAVAL file gets a run of its own and those maps do not see each other. A
-finding that two runs report is printed once.
+`dita-check a.ditamap b.ditamap` checks both in one run, in one crawl: a topic that `a` links to and only `b`
+lists is not reported as "not referenced in any map". **Duplicate ids and keys are judged per publication**, though:
+a topic id or key that `a` and `b` define separately is reported only when one root map reaches both, so an English
+and a Chinese map of the same project can be checked together without false `duplicate-id` and `duplicate-key`
+findings. Maps that use different DITAVAL files cannot share a crawl (a DITAVAL changes what is kept), so each
+DITAVAL file gets a run of its own and those maps do not see each other. A finding that two runs report is printed
+once.
 
 The maps must be in the same repository, or you must name the root with `--root`. A path that is not a DITA map
 makes the whole run exit 2 and names the entry, so one wrong path among several cannot give a green build.
