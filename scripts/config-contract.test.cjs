@@ -110,6 +110,11 @@ const CASES = [
   ['orphans.ignore that is not a list of paths', { orphans: { ignore: [''] } }, false],
 ];
 
+test('all five accept a file that starts with a byte order mark', () => {
+  const got = Object.fromEntries(TOOLS.map((tool) => [tool, verdict(tool, `\uFEFF${JSON.stringify({ maps: ['a.ditamap'] })}`)]));
+  for (const tool of TOOLS) assert.equal(got[tool], true, `${tool} refused: ${got[tool]}`);
+});
+
 for (const [name, config, valid] of CASES) {
   test(`all five ${valid ? 'accept' : 'refuse'} ${name}`, () => {
     const got = Object.fromEntries(TOOLS.map((tool) => [tool, verdict(tool, config)]));

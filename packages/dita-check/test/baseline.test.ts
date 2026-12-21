@@ -132,3 +132,10 @@ describe('loadBaseline', () => {
     assert.throws(() => loadBaseline(join(tmp, 'absent.json')), (e: unknown) => e instanceof BaselineError && /absent\.json/.test(e.message));
   });
 });
+
+describe('parseBaseline of a file that starts with a byte order mark', () => {
+  it('reads it: the mark is not part of the JSON', () => {
+    const text = serializeBaseline(createBaseline([]));
+    assert.deepStrictEqual(parseBaseline(`\uFEFF${text}`, 'b.json'), parseBaseline(text, 'b.json'));
+  });
+});

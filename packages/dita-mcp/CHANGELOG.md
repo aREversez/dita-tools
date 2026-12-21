@@ -15,12 +15,14 @@ All notable changes to `dita-mcp`.
 
 ### Fixed
 
+- A `dita-check.json` that starts with a byte order mark (PowerShell 5's `Out-File -Encoding utf8` and older editors
+  write one) was refused with "Unexpected token" and a character that cannot be seen. The mark is now ignored, in the
+  config of every tool.
 - `rename_preview` of a rename to a place below a symbolic link that leads out of the root gave a `planDigest` for a
   rename that `rename_apply` could only refuse. It now says so in a warning and gives no digest, and `rename_apply`
   refuses before it writes anything. (Needs `dita-refactor` with `landsInside`.)
 - `rename_apply` and `links_apply` write through `dita-refactor`, which no longer rewrites a file that is not UTF-8
   (a GBK or UTF-16 topic): the file keeps its bytes and the preview warns that it was not searched.
-
 
 ## 0.3.0 - 2026-12-19
 

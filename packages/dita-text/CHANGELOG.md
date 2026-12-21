@@ -6,6 +6,9 @@ All notable changes to `dita-text`.
 
 ### Fixed
 
+- A `dita-check.json` that starts with a byte order mark (PowerShell 5's `Out-File -Encoding utf8` and older editors
+  write one) was refused with "Unexpected token" and a character that cannot be seen. The mark is now ignored, in the
+  config of every tool.
 - A topic that is not UTF-8 (a GBK or UTF-16 file) was read with U+FFFD in place of its bytes, and the feed, the search
   blocks and everything built on them (`dita-search`, `dita-corpus`) held those characters as if they were the words,
   with exit code 0 and no warning. Such a topic is now not read: it is listed in `skipped` and `dita-text` exits 1, as

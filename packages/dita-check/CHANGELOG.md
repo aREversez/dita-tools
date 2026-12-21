@@ -10,6 +10,14 @@ never in a patch release. A project that keeps a baseline should read that entry
 
 Until 1.0.0 a minor release may also change the command line or the config file; the entry says so under "Changed".
 
+## Unreleased
+
+### Fixed
+
+- A `dita-check.json` or a baseline file that starts with a byte order mark (PowerShell 5's `Out-File -Encoding utf8`
+  and older editors write one) was refused with "Unexpected token" and a character that cannot be seen. The mark is now
+  ignored, in the config of every tool.
+
 ## 0.7.1 - 2026-12-21
 
 ### Fixed
