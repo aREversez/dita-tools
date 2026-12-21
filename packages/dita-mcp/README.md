@@ -103,8 +103,10 @@ replaces it.
 ### `check`
 
 Runs the completeness checks of core on the project's maps and every map and topic they reach: broken
-references, undefined keys, duplicate ids and keys, unreferenced links and the rest. The `checks` of
-`dita-check.json` switch them, so the answer matches what CI sees.
+references, undefined keys, duplicate ids and keys, unreferenced links and the rest. It also reports the two things
+`dita-check` adds to core, a `conkeyref` whose element id the key target does not hold and a `longdescref` whose file
+is not there, and judges duplicate ids and keys per publication (two maps that no root map reaches together do not
+report the same id or key). The `checks` of `dita-check.json` switch them, so the answer matches what CI sees.
 
 ```json
 { "maps": ["docs/guide.ditamap"], "root": "/path/to/docs", "limit": 50, "offset": 0 }
@@ -223,7 +225,9 @@ text search: hrefs, keyrefs, conrefs and key definitions. Answers `{ root, renam
 edits, warnings }`; for one rename of an existing file or folder it also returns `planDigest`, a SHA-256 digest of the complete plan and of what moves. Each edit has the `file` that holds it, `line`, `column`, `start`, `end`, the `oldText` and
 the `newText`, and `after`, the new path of a file that is itself renamed. Column and offsets count UTF-16 code
 units, as an editor does. A file that is already missing is not read; a broken reference is a finding of
-`check`, not a warning here.
+`check`, not a warning here. `warnings` also names the files under the root that the maps of the run did not reach
+and that hold references the rename would change: they are not rewritten, and naming the maps that reach them rewrites
+them.
 
 
 

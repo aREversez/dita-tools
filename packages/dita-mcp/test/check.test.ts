@@ -1,5 +1,7 @@
 import * as assert from 'node:assert';
-import { join } from 'node:path';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import type { IssueCategory } from '@dita-viewer/core';
 import { checkMaps, checkProject } from '../src/check';
 import type { Config } from '../src/config';
@@ -85,5 +87,56 @@ describe('the check tool', () => {
       assert.deepStrictEqual(result.findings.items, []);
       assert.strictEqual(result.findings.total, 0);
     });
+  });
+});
+
+describe('the checks dita-check adds to core', () => {
+  const HEAD_MAP = '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE map PUBLIC "-//OASIS//DTD DITA Map//EN" "map.dtd">\n';
+  const HEAD_TOPIC = '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE topic PUBLIC "-//OASIS//DTD DITA Topic//EN" "topic.dtd">\n';
+  const map = (...body: string[]): string => `${HEAD_MAP}<map><title>Guide</title>\n${body.join('\n')}\n</map>\n`;
+  const topic = (id: string, body = ''): string => `${HEAD_TOPIC}<topic id="${id}"><title>${id}</title><body>${body}</body></topic>\n`;
+  const created: string[] = [];
+  const project = (files: Record<string, string>): string => {
+    const dir = mkdtempSync(join(tmpdir(), 'dita-mcp-check-'));
+    created.push(dir);
+    for (const [path, text] of Object.entries(files)) {
+      const full = join(dir, path);
+      mkdirSync(dirname(full), { recursive: true });
+      writeFileSync(full, text);
+    }
+    return dir;
+  };
+  after(() => {
+    for (const dir of created) rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('reports a conkeyref path and a longdescref that are not there, as the command line does', async () => {
+    const dir = project({
+      'guide.ditamap': map('<keydef keys="k" href="lib.dita"/>', '<topicref href="a.dita"/>', '<topicref href="lib.dita"/>'),
+      'lib.dita': topic('lib', '<p id="present">present</p>'),
+      'a.dita': topic('a', '<p conkeyref="k/present">ok</p><p conkeyref="k/missing">fallback</p><p><image href="pic.png" longdescref="missing.png"/></p>'),
+      'pic.png': '',
+    });
+    const result = await checkMaps([{ map: join(dir, 'guide.ditamap') }], { root: dir });
+    const messages = result.findings.map((f) => `${f.category}: ${f.message}`);
+    assert.ok(messages.includes('invalid-id-reference: Referenced ID path "lib/missing" not found'), messages.join(' | '));
+    assert.ok(messages.includes('missing-resource: Referenced resource not found: missing.png'), messages.join(' | '));
+    assert.ok(!messages.some((m) => m.includes('present')), messages.join(' | '));
+  });
+
+  it('does not report the same topic id or key in two maps that never share a publication', async () => {
+    const dir = project({
+      'maps/en.ditamap': map('<keydef keys="product" href="../topics/en/overview.dita"/>', '<topicref href="../topics/en/overview.dita"/>'),
+      'maps/zh.ditamap': map('<keydef keys="product" href="../topics/zh/overview.dita"/>', '<topicref href="../topics/zh/overview.dita"/>'),
+      'topics/en/overview.dita': topic('overview'),
+      'topics/zh/overview.dita': topic('overview'),
+    });
+    const both = await checkMaps([{ map: join(dir, 'maps', 'en.ditamap') }, { map: join(dir, 'maps', 'zh.ditamap') }], { root: dir });
+    const duplicates = (r: typeof both): string[] => r.findings.filter((f) => f.category === 'duplicate-id' || f.category === 'duplicate-key').map((f) => `${f.file} ${f.category}`);
+    assert.deepStrictEqual(duplicates(both), []);
+
+    writeFileSync(join(dir, 'maps', 'all.ditamap'), map('<topicref href="../topics/en/overview.dita"/>', '<topicref href="../topics/zh/overview.dita"/>'));
+    const one = await checkMaps([{ map: join(dir, 'maps', 'all.ditamap') }], { root: dir });
+    assert.ok(duplicates(one).some((d) => /duplicate-id$/.test(d)), duplicates(one).join(' | '));
   });
 });

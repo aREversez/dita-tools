@@ -15,6 +15,13 @@ All notable changes to `dita-mcp`.
 
 ### Fixed
 
+- `check` now applies the same additions as `dita-check`: a `conkeyref` whose element id the key target does not hold
+  is reported as `invalid-id-reference`, a missing `@longdescref` / `<longdescref href>` file as `missing-resource`,
+  and `duplicate-id` / `duplicate-key` only when one root map reaches both entries, so two maps of one run that are
+  separate publications no longer report the same id or key.
+- `rename_preview` now warns which files the maps of the run did not reach that hold references the rename would
+  change (they are not rewritten), as `dita-fix rename` does, and when the search was cut short or could not read a
+  file as UTF-8. Needs `dita-refactor` with `unscannedRenameWarnings`.
 - A `dita-check.json` that starts with a byte order mark (PowerShell 5's `Out-File -Encoding utf8` and older editors
   write one) was refused with "Unexpected token" and a character that cannot be seen. The mark is now ignored, in the
   config of every tool.

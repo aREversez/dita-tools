@@ -91,6 +91,28 @@ describe('the rename preview tool', () => {
     const outside = fixture('outside-root', 'secret.dita');
     await assert.rejects(renamePreview({ renames: [{ from: 'usage.dita', to: outside }] }, projectConfig(), projectDir), /outside the root/);
   });
+
+  it('warns about a map outside the run that holds references the rename would change, and does not rewrite it', async () => {
+    const parent = mkdtempSync(join(tmpdir(), 'dita-mcp-rename-'));
+    const dir = join(parent, 'project');
+    cpSync(projectDir, dir, { recursive: true });
+    try {
+      writeFileSync(
+        join(dir, 'book.ditamap'),
+        '<?xml version="1.0" encoding="UTF-8"?>\n<map class="- map/map " xml:lang="en"><title class="- topic/title ">Book</title><topicref class="- map/topicref " href="usage.dita"/></map>\n',
+      );
+      const config = loadConfig(join(dir, 'dita-check.json'));
+      const result = await renamePreview({ renames: [{ from: 'usage.dita', to: 'using.dita' }] }, config, dir);
+      assert.ok(
+        result.warnings.some((w) => /1 file not reached by the maps of this run holds a reference the rename would change, not rewritten: book\.ditamap \(1\)/.test(w)),
+        result.warnings.join(' | '),
+      );
+      assert.deepStrictEqual([...new Set(result.edits.items.map((e) => e.file))], ['guide.ditamap', 'keys.ditamap']);
+      assert.ok(readFileSync(join(dir, 'book.ditamap'), 'utf8').includes('href="usage.dita"'));
+    } finally {
+      rmSync(parent, { recursive: true, force: true });
+    }
+  });
 });
 
 

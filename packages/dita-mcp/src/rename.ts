@@ -8,7 +8,7 @@
 import { isPathInside, offsetToLineCol } from '@dita-viewer/core';
 import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
-import { isCaseOnlyRename, landsInside, loadProject, planEdits, walkFiles, writePlan, type FilePlan, type RefactorTools } from 'dita-refactor';
+import { isCaseOnlyRename, landsInside, loadProject, planEdits, unscannedRenameWarnings, walkFiles, writePlan, type FilePlan, type RefactorTools } from 'dita-refactor';
 import type { Config } from './config';
 import { crawlProject } from './crawl';
 import { byCode } from './order';
@@ -163,6 +163,7 @@ export async function renamePreview(args: RenameArgs, config: Config | undefined
   // hold a reference. A file nothing in the project reads is not part of what a rename here has to keep valid.
   const project = await loadProject(scope, tools, renames.flatMap((r) => carried(r.oldPath)));
   warnings.push(...project.warnings);
+  warnings.push(...unscannedRenameWarnings(scope.root, project.texts, renames));
 
   const edits: RenameEdit[] = [];
   const files = planEdits(project.texts, renames);
