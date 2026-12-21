@@ -73,4 +73,15 @@ describe('a rename and the files the run did not read', () => {
     assert.deepStrictEqual(found.undecodable, []);
     assert.deepStrictEqual(found.unreadable, []);
   });
+
+  it('leaves out what lies inside a renamed folder, which the plan reads or warns about itself', async () => {
+    const dir = project({
+      'guide.ditamap': map('topics/a.dita'),
+      'topics/a.dita': topic('a', '<xref href="../topics/b.dita"/>'),
+      'topics/b.dita': topic('b'),
+    });
+    const texts = new Map([[join(dir, 'guide.ditamap'), { text: read(dir, 'guide.ditamap'), bom: false }]]);
+    const found = findUnscannedReferences(dir, texts, [{ oldPath: join(dir, 'topics'), newPath: join(dir, 'content') }]);
+    assert.deepStrictEqual(found.files, []);
+  });
 });

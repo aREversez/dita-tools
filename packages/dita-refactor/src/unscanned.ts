@@ -8,7 +8,7 @@
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { computeRefEdits, type FileInput } from '@dita-viewer/core';
+import { computeRefEdits, isPathInside, type FileInput } from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
 import { decodedWithoutLoss, reportPath } from 'dita-project';
 import type { Rename, SourceText } from './edits';
@@ -33,17 +33,20 @@ export interface UnscannedReferences {
 /**
  * Finds the files under `root` that the run did not read (`scanned`) and that hold references which `renames` would
  * rewrite. Only DITA files (`REFERENCE_EXTENSIONS`) are read; output folders are skipped, as in the link repair.
+ * What lies inside a renamed folder is left out: the plan already reads those files or warns about them.
  */
 export function findUnscannedReferences(root: string, scanned: ReadonlyMap<string, SourceText>, renames: readonly Rename[]): UnscannedReferences {
   if (renames.length === 0) return { files: [], undecodable: [], unreadable: [], complete: true, walked: 0 };
   const known = new Set([...scanned.keys()].map((p) => resolve(p)));
+  const moved = renames.map((r) => resolve(r.oldPath));
+  const inMoved = (path: string): boolean => moved.some((folder) => isPathInside(folder, path));
   const listing = walkFiles(root, MAX_INDEXED_FILES, OUTPUT_FOLDERS);
   const inputs: FileInput[] = [];
   const undecodable: string[] = [];
   const byPath = new Map<string, string>();
   for (const path of listing.paths) {
     const abs = resolve(path);
-    if (known.has(abs)) continue;
+    if (known.has(abs) || inMoved(abs)) continue;
     if (!REFERENCE_EXTENSIONS.has(nodePlatform.path.extname(path).toLowerCase())) continue;
     let text: string;
     try {
@@ -69,7 +72,10 @@ export function findUnscannedReferences(root: string, scanned: ReadonlyMap<strin
   return {
     files,
     undecodable: undecodable.map((p) => reportPath(root, p)).sort(byCode),
-    unreadable: listing.unreadable.map((u) => ({ folder: reportPath(root, u.folder), code: u.code })).sort((a, b) => byCode(a.folder, b.folder)),
+    unreadable: listing.unreadable
+      .filter((u) => !inMoved(u.folder))
+      .map((u) => ({ folder: reportPath(root, u.folder), code: u.code }))
+      .sort((a, b) => byCode(a.folder, b.folder)),
     complete: listing.complete,
     walked: listing.paths.length,
   };
