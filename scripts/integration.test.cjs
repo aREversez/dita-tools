@@ -280,6 +280,49 @@ test('a folder renamed by dita-fix and by dita-mcp is the same project, with the
 
 // ---- 4. dita-corpus against dita-text ---------------------------------------------------------------------------
 
+test('a topic that is not UTF-8 keeps its bytes under dita-fix and dita-mcp, and dita-text does not pass it on as text', async () => {
+  const files = () => ({
+    'guide.ditamap': MAP(REF('intro.dita'), REF('usage.dita'), REF('legacy.dita')),
+    'intro.dita': TOPIC('intro', XREF('usage.dita')),
+    'usage.dita': TOPIC('usage'),
+    'dita-check.json': JSON.stringify({ root: '.', maps: ['guide.ditamap'] }),
+  });
+  // 测试标题 in GBK, and a reference to the file that is renamed below.
+  const legacy = Buffer.concat([
+    Buffer.from('<?xml version="1.0" encoding="GBK"?>\n<topic class="- topic/topic " id="legacy"><title class="- topic/title ">'),
+    Buffer.from([0xb2, 0xe2, 0xca, 0xd4, 0xb1, 0xea, 0xcc, 0xe2]),
+    Buffer.from(`</title><body class="- topic/body "><p class="- topic/p ">${XREF('usage.dita')}</p></body></topic>\n`),
+  ]);
+  const withLegacy = () => {
+    const dir = project(files());
+    fs.writeFileSync(path.join(dir, 'legacy.dita'), legacy);
+    return dir;
+  };
+  const byCommand = withLegacy();
+  const byServer = withLegacy();
+
+  const feed = run('dita-text', ['--map', 'guide.ditamap'], byCommand);
+  assert.equal(feed.status, 1, 'the feed is incomplete, and says so with its exit code');
+  assert.match(feed.stderr, /^error: legacy\.dita: is not valid UTF-8/m);
+  assert.ok(!feed.stdout.includes('\uFFFD'), 'no replacement character in the feed');
+
+  const r = run('dita-fix', ['rename', 'usage.dita', 'using.dita', '--write'], byCommand);
+  assert.equal(r.status, 0, `${r.stdout}${r.stderr}`);
+  assert.match(r.stdout, /legacy\.dita: is not valid UTF-8/, 'the plan says what it left alone');
+  await withServer(byServer, ['--allow-write'], async (call) => {
+    const preview = await call('rename_preview', { renames: [{ from: 'usage.dita', to: 'using.dita' }] });
+    assert.ok(preview.warnings.some((w) => /^legacy\.dita: is not valid UTF-8/.test(w)), JSON.stringify(preview.warnings));
+    await call('rename_apply', { from: 'usage.dita', to: 'using.dita', planDigest: preview.planDigest });
+  });
+
+  for (const dir of [byCommand, byServer]) {
+    assert.deepEqual(fs.readFileSync(path.join(dir, 'legacy.dita')), legacy, 'the GBK file is as it was, byte for byte');
+    assert.ok(fs.readFileSync(path.join(dir, 'intro.dita'), 'utf8').includes('href="using.dita"'), 'the readable files were rewritten');
+  }
+  const bytes = (dir) => Object.fromEntries(fs.readdirSync(dir).map((f) => [f, fs.readFileSync(path.join(dir, f)).toString('hex')]));
+  assert.deepEqual(bytes(byServer), bytes(byCommand));
+});
+
 test('dita-corpus pairs what dita-text prints for each side: nothing is lost, a DITAVAL belongs to its side, and the pairs are the library\'s', () => {
   const MAP2 = (lang, ...refs) =>
     `<?xml version="1.0" encoding="UTF-8"?>\n<map class="- map/map " xml:lang="${lang}"><title class="- topic/title ">Guide</title>\n${refs.join('\n')}\n</map>\n`;
