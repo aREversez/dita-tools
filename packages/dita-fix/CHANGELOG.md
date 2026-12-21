@@ -6,6 +6,11 @@ All notable changes to `dita-fix`.
 
 ### Fixed
 
+- `dita-fix rename` now warns which files under the root that the maps of the run did not reach (a second root map, a
+  translation, a bookmap of the same topics) hold references the rename would change, with the number each holds. Those
+  files are not rewritten, and the warning tells the reader to name the maps that reach them. The search covers every
+  DITA file under the root and also warns when it was cut short or could not read a file as UTF-8. Needs
+  `dita-refactor` with `unscannedRenameWarnings`.
 - A `dita-check.json` that starts with a byte order mark (PowerShell 5's `Out-File -Encoding utf8` and older editors
   write one) was refused with "Unexpected token" and a character that cannot be seen. The mark is now ignored, in the
   config of every tool.

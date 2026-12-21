@@ -93,6 +93,21 @@ describe('renaming a folder', () => {
     assert.ok(read(dir, 'docs/topics/orphan.dita').includes('href="../../other.dita"'));
   });
 
+  it('warns about a map the run did not reach that holds references the rename would change, and changes nothing in it', async () => {
+    const dir = project({
+      'guide.ditamap': map('topics/a.dita'),
+      'book.ditamap': map('topics/a.dita'),
+      'topics/a.dita': topic('a'),
+    });
+    const plan = await rename(dir, 'topics/a.dita', 'topics/alpha.dita');
+    assert.deepStrictEqual(plan.warnings, [
+      '1 file not reached by the maps of this run holds a reference the rename would change, not rewritten: book.ditamap (1); name the maps that reach it to rewrite those references',
+    ]);
+    assert.deepStrictEqual(plan.edits.map((e) => e.file), ['guide.ditamap']);
+    writePlan(plan.root, plan.files, plan.rename);
+    assert.ok(read(dir, 'book.ditamap').includes('href="topics/a.dita"'), 'the map outside the run keeps the old path');
+  });
+
   it('a name that differs in case only, where the file system ignores case', async () => {
     const dir = project({ 'guide.ditamap': map('topics/a.dita'), 'topics/a.dita': topic('a') });
     const plan = await rename(dir, 'topics', 'Topics');

@@ -16,6 +16,7 @@ import { MAX_INDEXED_FILES, isCaseOnlyRename, unreadableCodes, unreadableNames, 
 import { reportPath } from 'dita-project';
 import { loadProject, type RefactorScope, type RefactorTools } from './project';
 import { landsInside } from './apply';
+import { unscannedRenameWarnings } from './unscanned';
 
 export interface RenamePlan {
   /** Absolute. */
@@ -105,6 +106,7 @@ export async function planRename<Scope extends RefactorScope>(
         ? [`${rel(oldPath)} holds more than the ${listing.paths.length} files that were read; the relative references of the others are not updated, and move with the folder as they are`]
         : []),
       ...(filtered ? ['the DITAVAL was not applied: a rename changes the source of every build, so references in content it leaves out are rewritten too'] : []),
+      ...unscannedRenameWarnings(scope.root, project.texts, [rename]),
       ...configWarnings(scope, oldPath, rel),
       ...(project.texts.size === 0 ? ['no file of the project was found to hold references'] : []),
     ],

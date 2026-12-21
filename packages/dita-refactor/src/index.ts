@@ -9,3 +9,4 @@ export { applyEdits, describeEdits, planEdits, type EditLine, type FilePlan, typ
 export { landsInside, writePlan, type Written } from './apply';
 export { MAX_INDEXED_FILES, OUTPUT_FOLDERS, isCaseOnlyRename, sameEntry, unreadableCodes, unreadableNames, walkFiles, type FileList, type ListFolder, type UnreadableFolder } from './files';
 export { conditionalRefs, type ConditionalRefs } from './conditional';
+export { findUnscannedReferences, unscannedRenameWarnings, type UnscannedReferences } from './unscanned';

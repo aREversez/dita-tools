@@ -11,6 +11,13 @@ All notable changes to `dita-refactor`.
 
 ### Fixed
 
+- `planRename` now looks for references to the renamed path in the files under the root that the run did not read (a
+  second root map, a translation, a bookmap of the same topics), and warns about each with the number of references
+  when the rename would change them. Those files are still not rewritten (the run was not asked about them), but the
+  warning names them, so a project with more than one root map is not left with silently broken references. The plan
+  also warns when the search was cut short by more files than the limit (100,000) or by a folder it could not read, or
+  when an unread file is not UTF-8. `findUnscannedReferences` and `unscannedRenameWarnings` are exported for a caller
+  that wants what was found.
 - `planRename` told a dry run that a rename to a place below a symbolic link that leads out of the root would be made,
   and `--write` then refused it. The plan now refuses it, with the reason ("leads out of the root through a symbolic
   link"), so the dry run and the write agree.

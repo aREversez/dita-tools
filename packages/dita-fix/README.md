@@ -65,9 +65,13 @@ reference in content that one DITAVAL leaves out is rewritten too, and a warning
 `dita-check.json` is not rewritten. When it names the renamed file or folder (as a map, a `ditaval`, the `baseline`
 or an `orphans.ignore` path), a warning says which key, and you edit it.
 
-References are looked for in every file the maps reach, and in every file of a renamed folder. **A file that no map
-reaches, outside the renamed folder, is not searched**, so a reference there to the renamed file will break; set
-`"orphans"` in `dita-check.json` and run `dita-check` first to see whether the project has such files.
+References are rewritten in every file the maps reach, and in every file of a renamed folder. **A file that the maps
+of the run do not reach, outside the renamed folder, is not rewritten**: a reference there to the renamed file would
+break. The plan looks for such files under the root (a second root map, a translation, a bookmap of the same topics)
+and names each one that holds a reference the rename would change, with how many, in a warning; name the maps that
+reach it to have them rewritten. A file it could not search (not UTF-8, or a folder it could not read, or more files
+than the 100,000 it looks at) is named in a warning too. Set `"orphans"` in `dita-check.json` and run `dita-check`
+first to see whether the project has topics no map reaches.
 
 ## What gets written
 
