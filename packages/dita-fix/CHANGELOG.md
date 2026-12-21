@@ -10,6 +10,14 @@ All notable changes to `dita-fix`.
   write one) was refused with "Unexpected token" and a character that cannot be seen. The mark is now ignored, in the
   config of every tool.
 
+### Changed
+
+- `dita-fix links` and `dita-fix rename` no longer rewrite a file that is not UTF-8 (a GBK or UTF-16 topic): it keeps its
+  bytes and the plan says it was not searched, where the Chinese text of such a file used to be replaced by U+FFFD
+  outside the edit. A dry run of `rename` refuses a destination below a symbolic link that leads out of the root, as
+  `--write` always did. Both come from `dita-refactor` (its next release) and need `dita-project` with
+  `decodedWithoutLoss`.
+
 ## 0.3.1 - 2026-12-21
 
 ### Fixed

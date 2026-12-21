@@ -2,7 +2,7 @@
 
 All notable changes to `dita-refactor`.
 
-## 0.2.1 - 2026-12-21
+## Unreleased
 
 ### Added
 
@@ -19,6 +19,11 @@ All notable changes to `dita-refactor`.
   outside the edit. `loadProject` now leaves such a file out and says so in a warning (it is neither searched nor
   rewritten, so the references in it are not updated), and `writePlan` refuses to rewrite one, before anything is
   written. A file that is only moved keeps its bytes. Needs `dita-project` with `decodedWithoutLoss`.
+
+## 0.2.1 - 2026-12-21
+
+### Fixed
+
 - `planRename` of a folder with more files than the limit (100,000) read only the first ones and said nothing, so
   the relative references of the others were not updated. It now warns, as it does for a folder it could not read.
   `planRename` takes the limit as an optional sixth argument, so that the warning can be tested.
