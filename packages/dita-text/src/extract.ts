@@ -183,6 +183,9 @@ export function extractBlocks(root: ResolvedNode, options: ExtractOptions & { co
     return normalize(parts.join(''));
   }
 
+  /** Base type of a menu cascade, whose levels a reader sees separated ("File > Save As"), not run together. */
+  const isMenucascade = (node: ResolvedNode): boolean => node.baseType === 'topic/menucascade' || (node.baseType === undefined && node.tagName === 'menucascade');
+
   /** Outside a block: look for the blocks below. Text that no block holds is not reported. */
   function scan(parent: ResolvedNode, lang: string | null): void {
     for (const child of parent.children) {
@@ -207,6 +210,24 @@ export function extractBlocks(root: ResolvedNode, options: ExtractOptions & { co
     // The first piece of reused text this block holds directly: where `reuse` points when the block itself is not reused.
     let firstReused: ResolvedNode | undefined;
 
+    // One level of a menu cascade, flattened like any inline content but kept as a piece of its own.
+    const menuPiece = (piece: ResolvedNode): string => {
+      if (piece.type === 'text') {
+        if (piece.reusedAt !== undefined) {
+          if (!withReused) return '';
+          firstReused ??= piece;
+        }
+        if (piece.fromKey !== undefined && !keys.includes(piece.fromKey)) keys.push(piece.fromKey);
+        return piece.text ?? '';
+      }
+      if (left(piece)) return '';
+      const text: string[] = [];
+      path.push(piece);
+      for (const child of piece.children) text.push(menuPiece(child));
+      path.pop();
+      return text.join('');
+    };
+
     path.push(node);
     const inline = (parent: ResolvedNode, here: string | null): void => {
       for (const child of parent.children) {
@@ -224,6 +245,11 @@ export function extractBlocks(root: ResolvedNode, options: ExtractOptions & { co
             parts.push(' ');
             block(child, here);
             parts.push(' ');
+          } else if (!code && isMenucascade(child)) {
+            path.push(child);
+            const pieces = child.children.map(menuPiece).map(normalize).filter((piece) => piece !== '');
+            path.pop();
+            parts.push(pieces.join(' > '));
           } else {
             path.push(child);
             inline(child, langOf(child, here));

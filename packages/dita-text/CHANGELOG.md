@@ -6,6 +6,8 @@ All notable changes to `dita-text`.
 
 ### Fixed
 
+- A `menucascade` (a menu path such as 设置 > 系统 > 恢复出厂) was written as its items run together, with no space or
+  separator (`设置系统恢复出厂`). Its items are now joined with ` > `, in the feed, the search blocks and the corpus.
 - A `dita-check.json` that starts with a byte order mark (PowerShell 5's `Out-File -Encoding utf8` and older editors
   write one) was refused with "Unexpected token" and a character that cannot be seen. The mark is now ignored, in the
   config of every tool.

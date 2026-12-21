@@ -27,6 +27,19 @@ describe('the blocks of a topic', () => {
     assert.deepStrictEqual(texts(list).slice(1), ['p: Press OK, then close the x window.']);
   });
 
+  it('joins the items of a menucascade with " > ", so the steps of a menu path stay apart', () => {
+    const list = blocks('<topic id="t"><title>T</title><body><p>Path: <menucascade><uicontrol>File</uicontrol><uicontrol>Save As</uicontrol></menucascade>.</p></body></topic>');
+    assert.deepStrictEqual(texts(list).slice(1), ['p: Path: File > Save As.']);
+
+    const chinese = blocks('<topic id="t"><title>设置系统恢复出厂</title><body><p>路径：<menucascade><uicontrol>设置</uicontrol><uicontrol>系统</uicontrol><uicontrol>恢复出厂</uicontrol></menucascade>，按提示操作。</p></body></topic>');
+    assert.deepStrictEqual(texts(chinese).slice(1), ['p: 路径：设置 > 系统 > 恢复出厂，按提示操作。']);
+  });
+
+  it('leaves nothing of a menucascade whose items hold no text, and no stray separator', () => {
+    const list = blocks('<topic id="t"><title>T</title><body><p>Choose <menucascade><uicontrol>Run</uicontrol><uicontrol/></menucascade>.</p><p><menucascade><uicontrol/></menucascade>end</p></body></topic>');
+    assert.deepStrictEqual(texts(list).slice(1), ['p: Choose Run.', 'p: end']);
+  });
+
   it('keeps the text of a block apart from the blocks inside it, which are records of their own', () => {
     const list = blocks('<topic id="t"><title>T</title><body><ul><li>direct <p>nested</p> tail</li></ul></body></topic>');
     assert.deepStrictEqual(texts(list).slice(1), ['li: direct tail', 'p: nested']);
