@@ -6,6 +6,9 @@ All notable changes to `dita-search`.
 
 ### Fixed
 
+- A hit in a block with several keys pointed `reuse` at the first key's definition, whichever word matched. It now
+  points at the definition of the key that supplied a matched word, and a new field, `keys`, lists every key of the
+  block with its definition. Rebuild a saved index to get both: an older one opens and answers as before.
 - Under a DITAVAL, a key no longer takes its text from a definition the DITAVAL excludes (from `dita-text`).
 - A `dita-check.json` that starts with a byte order mark (PowerShell 5's `Out-File -Encoding utf8` and older editors
   write one) was refused with "Unexpected token" and a character that cannot be seen. The mark is now ignored, in the

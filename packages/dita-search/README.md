@@ -14,7 +14,7 @@ dita-search chunks --map guide.ditamap --out chunks.jsonl
 > `docs/search-plan.md` at the root of the repository.
 
 The text comes from [`dita-text`](../dita-text) (its search export, `buildBlocks`): what a reader sees, so a paragraph
-that a conref brings into a topic is found in that topic, with `reuse` saying where it is written (for text a key supplies, where the key is defined). Code blocks are
+that a conref brings into a topic is found in that topic, with `reuse` saying where it is written (for text a key supplies, where the key that matched is defined). Code blocks are
 searched too, ranked lower.
 
 ## The command
@@ -147,7 +147,7 @@ const again = SearchIndex.fromJSON(JSON.parse(fs.readFileSync('search-index.json
 topics that could not be read; when it is not empty the index lacks their text.
 
 Hits carry `file`, `line`, `element`, `kind`, `score`, `topic`, `section`, `snippet`, `matches` (offsets into the
-snippet), `maps` and `reuse`. `SearchIndex.build(blocks)` takes the blocks of `dita-text`'s `buildBlocks` too.
+snippet), `maps`, `reuse` and `keys` (each key that supplied text of the block: `key`, `file`, `line`). `SearchIndex.build(blocks)` takes the blocks of `dita-text`'s `buildBlocks` too.
 
 The saved index holds the blocks, not the terms, and has a format record, `{"format":"dita-search-index","version":1}`.
 The terms are made when it is loaded, so a file saved by one version of Node is searched with the words of the version

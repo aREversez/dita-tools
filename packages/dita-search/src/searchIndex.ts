@@ -26,7 +26,18 @@ export interface IndexBlock {
   section: string[];
   /** Where the text is written, when that is not where it appears. */
   reuse?: { file: string; line: number };
+  /** Where the words of each key are in `text`, and where the key is defined. */
+  keyed?: readonly KeyedSpan[];
   map: string;
+}
+
+/** The words a key supplied: offsets into the text, end excluded, and the place of the key's definition. */
+export interface KeyedSpan {
+  key: string;
+  start: number;
+  end: number;
+  file: string;
+  line: number;
 }
 
 interface Doc {
@@ -40,6 +51,8 @@ interface Doc {
   section: string[];
   maps: string[];
   reuse: { file: string; line: number } | null;
+  /** Only on a document with text a key supplied; an index saved before has none. */
+  keyed?: KeyedSpan[];
 }
 
 export const INDEX_FORMAT = 'dita-search-index';
@@ -81,7 +94,13 @@ export interface Hit {
   /** Where the words that matched are in `snippet`, as offsets, end excluded. */
   matches: Span[];
   maps: string[];
+  /**
+   * Where the text is written, when that is not where it appears. For text keys supplied: the definition of the key of
+   * the first matched word a key supplied, else of the first key in the block.
+   */
   reuse: { file: string; line: number } | null;
+  /** Every key that supplied text of the block, once each, in the order of the text, with where it is defined. */
+  keys: { key: string; file: string; line: number }[];
 }
 
 export interface QueryResult {
@@ -93,6 +112,27 @@ export interface QueryResult {
 const DEFAULT_LIMIT = 20;
 const slashes = (path: string): string => path.replace(/\\/g, '/').replace(/^\.\//, '');
 const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+/**
+ * Where to send the reader of a hit. A conref says where the sentence is written and stays. A `reuse` that is the
+ * definition of one of the block's keys is there for the keys, and then the key that matched says more than the first.
+ */
+function reuseOf(doc: Doc, spans: readonly Span[]): Doc['reuse'] {
+  const keyed = doc.keyed ?? [];
+  const reuse = doc.reuse;
+  if (reuse === null || !keyed.some((k) => k.file === reuse.file && k.line === reuse.line)) return reuse;
+  for (const span of spans) {
+    const k = keyed.find((k) => span.start < k.end && k.start < span.end);
+    if (k !== undefined) return { file: k.file, line: k.line };
+  }
+  return reuse;
+}
+
+function keysOf(doc: Doc): Hit['keys'] {
+  const seen = new Map<string, Hit['keys'][number]>();
+  for (const { key, file, line } of doc.keyed ?? []) if (!seen.has(key)) seen.set(key, { key, file, line });
+  return [...seen.values()];
+}
 
 export class SearchIndex {
   /** The terms of each document, in order. Made again whenever an index is built or loaded. */
@@ -146,6 +186,7 @@ export class SearchIndex {
         section: [...b.section],
         maps: [b.map],
         reuse: b.reuse === undefined ? null : { file: b.reuse.file, line: b.reuse.line },
+        ...(b.keyed === undefined ? {} : { keyed: b.keyed.map((k) => ({ ...k })) }),
       });
     }
     // The same blocks give the same index, whatever order they came in.
@@ -166,11 +207,16 @@ export class SearchIndex {
     if (!Array.isArray(file.docs)) throw new Error(`${INDEX_FORMAT}: no documents`);
     const strings = (v: unknown): v is string[] => Array.isArray(v) && v.every((s) => typeof s === 'string');
     const at = (v: unknown): boolean => v === null || (typeof v === 'object' && typeof (v as { file?: unknown }).file === 'string' && typeof (v as { line?: unknown }).line === 'number');
+    const span = (v: unknown): boolean => {
+      const k = v as Partial<KeyedSpan> | null;
+      return typeof k === 'object' && k !== null && typeof k.key === 'string' && typeof k.file === 'string' && typeof k.line === 'number' && typeof k.start === 'number' && typeof k.end === 'number';
+    };
     file.docs.forEach((d: Doc, i: number) => {
       const ok =
         typeof d === 'object' && d !== null && typeof d.file === 'string' && typeof d.line === 'number' && typeof d.element === 'string' &&
         (d.kind === 'prose' || d.kind === 'code') && (d.lang === null || typeof d.lang === 'string') && typeof d.text === 'string' &&
-        typeof d.topic === 'string' && strings(d.section) && strings(d.maps) && at(d.reuse);
+        typeof d.topic === 'string' && strings(d.section) && strings(d.maps) && at(d.reuse) &&
+        (d.keyed === undefined || (Array.isArray(d.keyed) && d.keyed.every(span)));
       if (!ok) throw new Error(`${INDEX_FORMAT}: document ${i} is not what an index holds`);
     });
     return new SearchIndex(file.docs);
@@ -320,7 +366,8 @@ export class SearchIndex {
         snippet: snippet.text,
         matches: snippet.matches,
         maps: doc.maps,
-        reuse: doc.reuse,
+        reuse: reuseOf(doc, spans),
+        keys: keysOf(doc),
       };
     });
     return { total: scored.length, hits };

@@ -11,6 +11,7 @@ All notable changes to `dita-mcp`.
   snippet and, for text a conref brought in, where it is written. The index is built on the first call and kept; it is
   built again when a `.dita`, `.xml`, `.ditamap`, `.bookmap` or `.ditaval` file under the root has changed in size or
   modification time, and the answer says when it was built. The server now offers ten read-only tools.
+- A `search` hit with text keys supplied lists them in `keys`, and its `reuse` is the definition of the one that matched.
 - Not released: `dita-search` is private until its first release, which has to come first (see `RELEASING.md`).
 
 ### Fixed

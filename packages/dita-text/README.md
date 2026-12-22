@@ -117,8 +117,10 @@ unresolved, notes }`, with the other rules of "What a block is" unchanged, and t
 - Content a conref brought in is reported **where it appears**: `file` and `line` are the topic that reuses it and the
   line of the element that does, and `reuse` (`{ file, line }`) is where the text is written. `reuse` is absent for text
   written in place. For a block that holds reused text beside its own, `reuse` is where the first reused piece is written.
+- `keyed` lists, for text keys supplied, the `key`, its `start` and `end` in `text` and the `file` and `line` of its
+  definition.
 - A block that holds text a key supplied, and no conref'd text, has as `reuse` the map and line of the definition of
-  its first key.
+  its first key. A search over the blocks can pick the key of the word it matched from `keyed`.
 - A file the maps reach only to reuse from it (by `conref`, `conkeyref` or a resource-only reference, which a `keydef`
   is unless it says `processing-role="normal"`) is not a topic a reader gets, so it has no blocks of its own: its text is
   met in the topics that reuse it, and text in it that nothing reuses is not found. The feed still reports it.

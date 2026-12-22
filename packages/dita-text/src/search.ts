@@ -38,6 +38,8 @@ export interface SearchBlock {
   group?: { kind: GroupKind; line: number };
   /** Where the text is written, when that is not where it appears: the conref's source, else the definition of the first key. Absent for text written in place. */
   reuse?: { file: string; line: number };
+  /** Where the words of each key are in `text` (offsets, end excluded) and where that key is defined. Absent without keys. */
+  keyed?: { key: string; start: number; end: number; file: string; line: number }[];
   /** The root map of the run whose crawl reached the topic. A topic two maps publish is read once per map. */
   map: string;
 }
@@ -120,6 +122,10 @@ export async function buildBlocks(scope: Scope, options: BlocksOptions = {}): Pr
           const kind = groupKind(c.ancestors[i]);
           if (kind !== undefined) group = { kind, line: lineOf(c.ancestors[i]) };
         }
+        const keyed = c.keySpans.flatMap((span) => {
+          const at = keyAt?.(span.key);
+          return at === undefined ? [] : [{ ...span, file: rel(at.file), line: at.line }];
+        });
         const topicId = topicNode?.attributes?.id;
         return {
           kind: c.kind,
@@ -127,6 +133,7 @@ export async function buildBlocks(scope: Scope, options: BlocksOptions = {}): Pr
           section,
           ...(group === undefined ? {} : { group }),
           ...(c.reuse === undefined ? {} : { reuse: { file: rel(c.reuse.file), line: c.reuse.line } }),
+          ...(keyed.length === 0 ? {} : { keyed }),
         };
       },
     });
@@ -145,6 +152,7 @@ export async function buildBlocks(scope: Scope, options: BlocksOptions = {}): Pr
         section: b.section,
         ...(b.group === undefined ? {} : { group: b.group }),
         ...(b.reuse === undefined ? {} : { reuse: b.reuse }),
+        ...(b.keyed === undefined ? {} : { keyed: b.keyed }),
         map: mapPath,
       });
     }

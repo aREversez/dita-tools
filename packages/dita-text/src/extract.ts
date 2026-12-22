@@ -56,6 +56,13 @@ export interface ExtractOptions {
   keyAt?: (keyref: string) => { file: string; line: number } | undefined;
 }
 
+/** Where in the text of a block the words of one key are: offsets, end excluded. */
+export interface KeySpan {
+  key: string;
+  start: number;
+  end: number;
+}
+
 /** What `context` is told about a block. */
 export interface BlockContext {
   node: ResolvedNode;
@@ -66,6 +73,8 @@ export interface BlockContext {
   reuse?: { file: string; line: number };
   /** The text of any element, under the same rules as the blocks: keys filled in, the DITAVAL applied, code left as `code` says. */
   textOf: (node: ResolvedNode) => string;
+  /** Where the text keys supplied is in the block's text, in order. */
+  keySpans: KeySpan[];
 }
 
 /** Base types that hold running text, or can hold some beside the elements below them. */
@@ -137,6 +146,46 @@ const isBlock = (node: ResolvedNode): boolean =>
 const isCode = (node: ResolvedNode): boolean => node.baseType !== undefined && CODE.has(node.baseType);
 
 const normalize = (text: string): string => text.replace(/\s+/g, ' ').trim();
+
+/** A piece of a block's text as it is gathered, with the key that supplied it. */
+interface Part {
+  text: string;
+  key?: string;
+}
+
+const joined = (parts: readonly Part[]): string => parts.map((p) => p.text).join('');
+
+/** The parts without the white space before the first word and after the last. */
+function trimmed(parts: readonly Part[]): Part[] {
+  const out = parts.map((p) => ({ ...p }));
+  for (const p of out) {
+    p.text = p.text.trimStart();
+    if (p.text !== '') break;
+  }
+  for (let i = out.length - 1; i >= 0; i--) {
+    out[i].text = out[i].text.trimEnd();
+    if (out[i].text !== '') break;
+  }
+  return out;
+}
+
+/**
+ * Where the words of each key are in the tidied text. The tidying only takes away white space, so the text up to and
+ * including a character that is none, tidied, ends where that character is in the whole.
+ */
+function keySpansOf(parts: readonly Part[], raw: string, tidy: (text: string) => string): KeySpan[] {
+  const spans: KeySpan[] = [];
+  let at = 0;
+  for (const part of parts) {
+    const from = at;
+    at += part.text.length;
+    if (part.key === undefined || part.text.trim() === '') continue;
+    const first = from + part.text.length - part.text.trimStart().length;
+    const last = from + part.text.trimEnd().length;
+    spans.push({ key: part.key, start: tidy(raw.slice(0, first + 1)).length - 1, end: tidy(raw.slice(0, last)).length });
+  }
+  return spans;
+}
 
 /** Code keeps its line breaks and indentation; what goes is the space at the end of a line and the blank lines around it. */
 const normalizeCode = (text: string): string =>
@@ -218,27 +267,26 @@ export function extractBlocks(root: ResolvedNode, options: ExtractOptions & { co
     // The record goes before the blocks inside it, which are found while its text is read.
     const slot = out.length;
     out.push(undefined as unknown as TextBlock);
-    const parts: string[] = [];
+    const parts: Part[] = [];
     const keys: string[] = [];
     // The first piece of reused text this block holds directly: where `reuse` points when the block itself is not reused.
     let firstReused: ResolvedNode | undefined;
 
     // One level of a menu cascade, flattened like any inline content but kept as a piece of its own.
-    const menuPiece = (piece: ResolvedNode): string => {
+    const menuPiece = (piece: ResolvedNode): Part[] => {
       if (piece.type === 'text') {
         if (piece.reusedAt !== undefined) {
-          if (!withReused) return '';
+          if (!withReused) return [];
           firstReused ??= piece;
         }
         if (piece.fromKey !== undefined && !keys.includes(piece.fromKey)) keys.push(piece.fromKey);
-        return piece.text ?? '';
+        return [{ text: piece.text ?? '', key: piece.fromKey }];
       }
-      if (left(piece)) return '';
-      const text: string[] = [];
+      if (left(piece)) return [];
       path.push(piece);
-      for (const child of piece.children) text.push(menuPiece(child));
+      const found = piece.children.flatMap(menuPiece);
       path.pop();
-      return text.join('');
+      return found;
     };
 
     path.push(node);
@@ -249,27 +297,30 @@ export function extractBlocks(root: ResolvedNode, options: ExtractOptions & { co
             if (!withReused) continue;
             firstReused ??= child;
           }
-          parts.push(child.text ?? '');
+          parts.push({ text: child.text ?? '', key: child.fromKey });
           if (child.fromKey !== undefined && !keys.includes(child.fromKey)) keys.push(child.fromKey);
         } else if (!left(child)) {
           // Nothing is a block inside code: a code block's own elements (`b`, `ph`, `varname`) are part of its text.
           if (!code && blockish(child)) {
             // A space on each side: the words of two blocks must not run together.
-            parts.push(' ');
+            parts.push({ text: ' ' });
             block(child, here);
-            parts.push(' ');
+            parts.push({ text: ' ' });
           } else if (!code && isMenucascade(child)) {
             path.push(child);
-            const pieces = child.children.map(menuPiece).map(normalize).filter((piece) => piece !== '');
+            const pieces = child.children.map(menuPiece).filter((piece) => normalize(joined(piece)) !== '');
             path.pop();
-            parts.push(pieces.join(' > '));
+            pieces.forEach((piece, i) => {
+              if (i > 0) parts.push({ text: ' > ' });
+              parts.push(...trimmed(piece));
+            });
           } else {
             // The areas of an image map are apart on the picture, however the source is laid out.
-            if (isArea(child)) parts.push(' ');
+            if (isArea(child)) parts.push({ text: ' ' });
             path.push(child);
             inline(child, langOf(child, here));
             path.pop();
-            if (isArea(child)) parts.push(' ');
+            if (isArea(child)) parts.push({ text: ' ' });
           }
         }
       }
@@ -277,7 +328,9 @@ export function extractBlocks(root: ResolvedNode, options: ExtractOptions & { co
     inline(node, lang);
     path.pop();
 
-    const text = code ? normalizeCode(parts.join('')) : normalize(parts.join(''));
+    const tidy = code ? normalizeCode : normalize;
+    const raw = joined(parts);
+    const text = tidy(raw);
     if (text === '') {
       out.splice(slot, 1);
       return;
@@ -304,7 +357,7 @@ export function extractBlocks(root: ResolvedNode, options: ExtractOptions & { co
       text,
       ...(keys.length === 0 ? {} : { keys }),
     };
-    out[slot] = context === undefined ? record : { ...record, ...context({ node, ancestors: path.slice(), kind: code ? 'code' : 'prose', ...(reuse === undefined ? {} : { reuse }), textOf }) };
+    out[slot] = context === undefined ? record : { ...record, ...context({ node, ancestors: path.slice(), kind: code ? 'code' : 'prose', keySpans: context === undefined ? [] : keySpansOf(parts, raw, tidy), ...(reuse === undefined ? {} : { reuse }), textOf }) };
   }
 
   scan({ ...root, children: [root] }, options.defaultLang);

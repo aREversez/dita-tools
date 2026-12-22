@@ -144,6 +144,33 @@ describe('the search index', () => {
       assert.deepStrictEqual(index.query('about', { map: 'b.ditamap' }).hits.map((h) => h.snippet), ['About Bolt Solver']);
     });
 
+    it('names the key that matched, of the several in a block, and lists them all', () => {
+      const text = 'Install V2026R1 in Program Files.';
+      const keyed = [
+        { key: 'parent', start: 19, end: 32, file: 'keys.ditamap', line: 85 },
+        { key: 'version', start: 8, end: 15, file: 'keys.ditamap', line: 57 },
+      ].sort((a, b) => a.start - b.start);
+      // As `dita-text` hands it over: `reuse` is the definition of the block's first key.
+      const index = SearchIndex.build([block(text, { keyed, reuse: { file: 'keys.ditamap', line: 57 } })]);
+      const at = (q: string): number | undefined => index.query(q).hits[0].reuse?.line;
+      assert.strictEqual(at('files'), 85);
+      assert.strictEqual(at('V2026R1'), 57);
+      assert.strictEqual(at('install'), 57, 'a word no key supplied leaves it at the first key');
+      assert.strictEqual(at('install files'), 85);
+      assert.deepStrictEqual(index.query('install').hits[0].keys, [
+        { key: 'version', file: 'keys.ditamap', line: 57 },
+        { key: 'parent', file: 'keys.ditamap', line: 85 },
+      ]);
+      const loaded = SearchIndex.fromJSON(JSON.parse(JSON.stringify(index)));
+      assert.deepStrictEqual(loaded.query('files').hits, index.query('files').hits);
+    });
+
+    it('keeps the place of a conref, whichever key matched', () => {
+      const keyed = [{ key: 'k', start: 0, end: 4, file: 'keys.ditamap', line: 2 }];
+      const index = SearchIndex.build([block('Mesh here.', { keyed, reuse: { file: 'shared.dita', line: 6 } })]);
+      assert.deepStrictEqual(index.query('mesh').hits[0].reuse, { file: 'shared.dita', line: 6 });
+    });
+
     it('says where reused text is written, and null for text written in place', () => {
       const index = SearchIndex.build([block('Do not remove the mesh.', { file: 'a.dita', line: 8, reuse: { file: 'shared.dita', line: 6 } }), block('Do not remove the mesh.', { file: 'shared.dita', line: 6 })]);
       assert.deepStrictEqual(index.query('mesh').hits.map((h) => [h.file, h.reuse]), [['a.dita', { file: 'shared.dita', line: 6 }], ['shared.dita', null]]);

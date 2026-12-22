@@ -128,6 +128,25 @@ describe('the search blocks of a project', () => {
       assert.strictEqual(run?.reuse?.line, run?.text.includes('XProduct') ? 4 : 5);
     });
 
+    it('says where each key is in the text, in a menu path and in code too', async () => {
+      const keydef = (name: string, word: string): string => `<keydef keys="${name}"><topicmeta><keywords><keyword>${word}</keyword></keywords></topicmeta></keydef>`;
+      const blocks = await blocksOf({
+        'guide.ditamap': `${MAP_HEAD}<map><title>G</title>\n${keydef('path', 'C:/Acme Solver')}\n${keydef('ver', 'V2026R1')}\n<topicref href="a.dita"/></map>\n`,
+        'a.dita': t(
+          '<p>  Open\n   <ph keyref="path"/> of <ph keyref="ver"/>.</p>\n' +
+            '<p><menucascade><uicontrol> <ph keyref="ver"/> </uicontrol><uicontrol>About</uicontrol></menucascade></p>\n' +
+            '<codeblock>\n\nrun  \n  <ph keyref="ver"/> now</codeblock>',
+          'a',
+        ),
+      });
+      const found = blocks.filter((b) => b.keyed !== undefined).map((b) => [b.text, b.keyed?.map((k) => [k.key, b.text.slice(k.start, k.end), k.line])]);
+      assert.deepStrictEqual(found, [
+        ['Open C:/Acme Solver of V2026R1.', [['path', 'C:/Acme Solver', 4], ['ver', 'V2026R1', 5]]],
+        ['V2026R1 > About', [['ver', 'V2026R1', 5]]],
+        ['run\n  V2026R1 now', [['ver', 'V2026R1', 5]]],
+      ]);
+    });
+
     it('adds nothing to the feed', async () => {
       const feed = await buildFeed(scopeOf(project(files)));
       assert.ok(feed.records.every((r) => !('reuse' in r)));

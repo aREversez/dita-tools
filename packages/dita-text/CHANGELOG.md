@@ -6,6 +6,8 @@ All notable changes to `dita-text`.
 
 ### Fixed
 
+- `buildBlocks` said where only the first key of a block is defined. A block with text keys supplied now also has
+  `keyed`: each key, where its text is in the block, and where it is defined. The feed is unchanged.
 - Under a DITAVAL, a key still took its text from a definition the DITAVAL excludes, when that one came first in the
   map. The excluded definition now defines no key, in the feed, the search blocks and the corpus, and the next one
   counts. A key with no definition left fills in nothing and is warned about where the text is kept; a reference

@@ -207,7 +207,8 @@ Answers `{ root, maps, builtAt, rebuilt, blocks, hits, notRead, warnings }`. `hi
 `line`, `element`, `kind`, `score`, `topic` (its title), `section` (the titles it sits under), a `snippet` with `matches`
 (offsets into the snippet), `maps` (the root maps that publish it) and `reuse`, which says where the text is written when
 a conref brought it in: the hit is at the topic that reuses it, the `reuse` is the writer's place. For a hit with text a
-key supplied, `reuse` is the key's definition.
+key supplied, `reuse` is the definition of the key that supplied a matched word (of the block's first key when the match
+is in other text), and `keys` lists every key of the block with where each is defined.
 
 The index is built on the first call and kept. Before each call the size and the modification time of every `.dita`,
 `.xml`, `.ditamap`, `.bookmap` and `.ditaval` file under the root are compared with what they were, and a difference
