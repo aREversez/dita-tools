@@ -51,11 +51,14 @@ recall at 5 of 0.92 and mean reciprocal rank of 0.795.
 
 | # | Item | Why | Done when |
 | --- | --- | --- | --- |
-| X2 | Writes that survive an interruption | A failed write is rolled back, but each file is overwritten in place: a killed process can leave a cut file, or some files changed and others not. The root README says "whole or not at all". | Two guarantees, stated apart. Per file: replaced atomically (temporary file, then rename), with a test, so no file is left cut. Across files: not all-or-nothing; a killed process can leave part of the plan applied unless a recovery mechanism is built, which this item does not include. The README claims no more. |
 | X3 | `dita-mcp` root boundary | With `--root`, or a `root` in `dita-check.json`, no call can leave it. With neither there is no boundary: the folder the server starts in does not limit anything, so a call can name a map anywhere the user can read, and with `--allow-write` it can change that project too. The README mentions the reading only. | The intended boundary is decided and documented. Options: keep it and say so for writes; require a root for `--allow-write` only; enforce a startup folder or require `--root` for everything. The last two can stop absolute paths outside a workspace from working, which is supported today. |
 | X4 | Leverage on a real TM | The `laelaps` reader takes the feed; `tmtool leverage` and `quote` have not been run on a real TM with it. | One real run, with its result recorded. |
 | X5 | Performance of search and corpus | `npm run perf` covers `dita-check`, `dita-text` and `dita-fix links` only. | It also reports index build, query and pairing times. No tighter time limit in CI. |
 | X6 | Troubleshooting | Root detection, DITAVAL, unresolved keys, legacy encodings, incomplete scans and stale indexes are explained in separate READMEs. | A reader with one of these messages finds the next step. Add to the READMEs; no new document unless they cannot hold it. |
+
+X2 is closed: `writePlan` replaces each file through a temporary sibling and a rename, with a test, so a failed or
+killed write leaves no file cut; a failure puts the earlier files back. Across files it is not all or nothing, and the
+READMEs now state both guarantees apart.
 
 Files that are not UTF-8 are skipped with a warning, never transcoded. Reading them is added only if a real
 project needs it.

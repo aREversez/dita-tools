@@ -81,8 +81,10 @@ describe('writing a plan', () => {
     const dir = project(files());
     const move = { oldPath: join(dir, 'usage.dita'), newPath: join(dir, 'a', 'b', 'usage.dita') };
     const plan = planEdits(new Map([[join(dir, 'intro.dita'), { text: read(dir, 'intro.dita'), bom: false }]]), [move]);
-    mock.method(fs, 'renameSync', () => {
-      throw new Error('EPERM');
+    const realRename = fs.renameSync;
+    mock.method(fs, 'renameSync', (from: fs.PathLike, to: fs.PathLike) => {
+      if (String(to) === move.newPath) throw new Error('EPERM');
+      return realRename(from, to);
     });
     try {
       assert.throws(() => writePlan(dir, plan, move), /cannot be moved \(EPERM\); the files written before it were put back/);
@@ -119,7 +121,38 @@ describe('writing a plan', () => {
     assert.strictEqual(fs.readFileSync(second, 'utf8'), secondRaw);
   });
 
-  it('restores a file when its own write fails after truncating it', () => {
+  it('replaces a file through a sibling temporary file and a rename, and leaves no sibling', () => {
+    const dir = project(files());
+    const intro = join(dir, 'intro.dita');
+    const original = fs.readFileSync(intro, 'utf8');
+    const plan: FilePlan[] = [
+      { path: intro, source: { text: original, bom: false }, edits: [{ start: 0, end: 0, newText: '<!-- planned -->' }] },
+    ];
+    const realRename = fs.renameSync;
+    let temporary = '';
+    let targetBeforeRename = '';
+    mock.method(fs, 'renameSync', (from: fs.PathLike, to: fs.PathLike) => {
+      if (String(to) === intro) {
+        temporary = String(from);
+        targetBeforeRename = fs.readFileSync(intro, 'utf8');
+        assert.strictEqual(dirname(temporary), dir, 'the replacement sits beside the target');
+        assert.ok(fs.readFileSync(temporary, 'utf8').startsWith('<!-- planned -->'), 'the replacement is complete before the rename');
+      }
+      return realRename(from, to);
+    });
+    try {
+      writePlan(dir, plan);
+    } finally {
+      mock.restoreAll();
+    }
+    assert.notStrictEqual(temporary, '', 'the new text was written to a sibling and renamed over the target');
+    assert.notStrictEqual(temporary, intro);
+    assert.strictEqual(targetBeforeRename, original, 'the target still held its old text until the rename');
+    assert.ok(fs.readFileSync(intro, 'utf8').startsWith('<!-- planned -->'));
+    assert.deepStrictEqual(fs.readdirSync(dir).sort(), ['guide.ditamap', 'intro.dita', 'usage.dita'], 'no sibling is left behind');
+  });
+
+  it('leaves the target whole and removes the sibling when writing the replacement fails', () => {
     const dir = project(files());
     const intro = join(dir, 'intro.dita');
     const original = fs.readFileSync(intro, 'utf8');
@@ -127,21 +160,21 @@ describe('writing a plan', () => {
       { path: intro, source: { text: original, bom: false }, edits: [{ start: 0, end: 0, newText: '<!-- planned -->' }] },
     ];
     const realWrite = fs.writeFileSync.bind(fs);
-    let writes = 0;
+    let attempted = '';
     mock.method(fs, 'writeFileSync', ((...args: Parameters<typeof fs.writeFileSync>) => {
-      writes++;
-      if (writes === 1) {
-        realWrite(args[0] as fs.PathOrFileDescriptor, '');
-        throw new Error('EIO after truncate');
-      }
-      return realWrite(...args);
+      attempted = String(args[0]);
+      realWrite(args[0] as fs.PathOrFileDescriptor, 'cut');
+      throw new Error('EIO');
     }) as typeof fs.writeFileSync);
     try {
-      assert.throws(() => writePlan(dir, plan), /cannot be written \(EIO after truncate\); the files written before it were put back/);
+      assert.throws(() => writePlan(dir, plan), /cannot be written \(EIO\); no file was changed$/);
     } finally {
       mock.restoreAll();
     }
-    assert.strictEqual(fs.readFileSync(intro, 'utf8'), original);
+    assert.notStrictEqual(attempted, intro, 'the target was not written in place');
+    assert.strictEqual(dirname(attempted), dir);
+    assert.strictEqual(fs.readFileSync(intro, 'utf8'), original, 'the target was never cut');
+    assert.deepStrictEqual(fs.readdirSync(dir).sort(), ['guide.ditamap', 'intro.dita', 'usage.dita'], 'the cut sibling is gone');
   });
 
   it('does not overwrite a file changed by another process during rollback', () => {
@@ -152,12 +185,15 @@ describe('writing a plan', () => {
       { path: intro, source: { text: original, bom: false }, edits: [{ start: 0, end: 0, newText: '<!-- planned -->' }] },
     ];
     const foreign = 'written by another process';
-    mock.method(fs, 'renameSync', () => {
+    const move = { oldPath: join(dir, 'usage.dita'), newPath: join(dir, 'using.dita') };
+    const realRename = fs.renameSync;
+    mock.method(fs, 'renameSync', (from: fs.PathLike, to: fs.PathLike) => {
+      if (String(to) !== move.newPath) return realRename(from, to);
       writeFileSync(intro, foreign);
       throw new Error('EPERM');
     });
     try {
-      assert.throws(() => writePlan(dir, plan, { oldPath: join(dir, 'usage.dita'), newPath: join(dir, 'using.dita') }),
+      assert.throws(() => writePlan(dir, plan, move),
         /cannot be moved \(EPERM\); these could not be put back: .*intro\.dita/);
     } finally {
       mock.restoreAll();
@@ -192,7 +228,9 @@ describe('writing a plan', () => {
     const dir = project(files());
     const move = { oldPath: join(dir, 'usage.dita'), newPath: join(dir, 'a', 'b', 'usage.dita') };
     const plan = planEdits(new Map([[join(dir, 'intro.dita'), { text: read(dir, 'intro.dita'), bom: false }]]), [move]);
-    mock.method(fs, 'renameSync', () => {
+    const realRename = fs.renameSync;
+    mock.method(fs, 'renameSync', (from: fs.PathLike, to: fs.PathLike) => {
+      if (String(to) !== move.newPath) return realRename(from, to);
       fs.rmSync(join(dir, 'a', 'b'), { recursive: true });
       throw new Error('EPERM');
     });
@@ -208,7 +246,9 @@ describe('writing a plan', () => {
     const dir = project(files());
     const move = { oldPath: join(dir, 'usage.dita'), newPath: join(dir, 'a', 'usage.dita') };
     const plan = planEdits(new Map([[join(dir, 'intro.dita'), { text: read(dir, 'intro.dita'), bom: false }]]), [move]);
-    mock.method(fs, 'renameSync', () => {
+    const realRename = fs.renameSync;
+    mock.method(fs, 'renameSync', (from: fs.PathLike, to: fs.PathLike) => {
+      if (String(to) !== move.newPath) return realRename(from, to);
       writeFileSync(join(dir, 'a', 'theirs.txt'), 'not ours');
       throw new Error('EPERM');
     });

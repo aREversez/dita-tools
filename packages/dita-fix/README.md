@@ -80,12 +80,12 @@ first to see whether the project has topics no map reaches.
 - A file that changed between reading and writing is refused, and then none is written.
 - A path outside the root is refused, and then none is written: nothing is written below another folder, even if a
   plan names it, whether by `../`, by an absolute path or through a symbolic link.
-- The files are written one by one. If a write fails half-way (a full disk, a locked file), or the final move is
-  refused, the files already written are put back from the text they had, and the error says so. A file the refused
-  write left as it was is left alone, and the error says no file was changed when there is nothing to put back. If
-  one of them cannot be put back, or was changed by someone else after it was written and is left as it is, the error
-  names it. Run it in a repository all the same, and review the result
-  with your version control before you commit.
+- Each file is replaced atomically, through a temporary sibling and a rename, so a failed write leaves no file cut.
+  The files are replaced one by one. If a write fails half-way (a full disk, a locked file), or the final move is
+  refused, the files already written are put back from the text they had, and the error says so. A process killed
+  between two files can leave part of the plan applied, with no recovery mechanism. If one of them cannot be put
+  back, or was changed by someone else after it was written and is left as it is, the error names it. Run it in a
+  repository all the same, and review the result with your version control before you commit.
 
 ## The project
 
