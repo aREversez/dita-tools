@@ -6,6 +6,7 @@ All notable changes to `dita-search`.
 
 ### Fixed
 
+- Under a DITAVAL, a key no longer takes its text from a definition the DITAVAL excludes (from `dita-text`).
 - A `dita-check.json` that starts with a byte order mark (PowerShell 5's `Out-File -Encoding utf8` and older editors
   write one) was refused with "Unexpected token" and a character that cannot be seen. The mark is now ignored, in the
   config of every tool.

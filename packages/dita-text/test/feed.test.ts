@@ -55,6 +55,21 @@ describe('the feed of a project', () => {
     assert.strictEqual(feed.topics, 1);
   });
 
+  it('takes the text of a key from a definition the DITAVAL keeps', async () => {
+    const keydef = (name: string, word: string, product: string): string =>
+      `<keydef keys="${name}" product="${product}"><topicmeta><keywords><keyword>${word}</keyword></keywords></topicmeta></keydef>`;
+    const dir = project({
+      'guide.ditamap': `${MAP_HEAD}<map><title>G</title>${keydef('product', 'Xeno', 'x')}${keydef('product', 'Yarn', 'y')}${keydef('only', 'Xtra', 'x')}<topicref href="a.dita"/></map>\n`,
+      'a.dita': t('<p>Open <ph keyref="product"/>.</p>\n<p product="x">Excluded <ph keyref="only"/><ph conref="gone.dita#g/h"/>.</p>\n<p>Kept <ph keyref="only"/>.</p>', 'a'),
+      'y.ditaval': '<val><prop att="product" val="x" action="exclude"/></val>\n',
+    });
+    const scope = resolveScope({ root: dir, maps: [join(dir, 'guide.ditamap')], ditaval: join(dir, 'y.ditaval') }, undefined, dir);
+    const feed = await buildFeed(scope);
+    assert.deepStrictEqual(feed.records.filter((r) => r.element === 'p').map((r) => r.text), ['Open Yarn.', 'Kept .']);
+    // The kept paragraph lacks a word and says so; what is inside the excluded one is not missing text.
+    assert.deepStrictEqual(feed.unresolved, ['a.dita:5: keyref "only" filled in nothing (undefinedKey)']);
+  });
+
   it('leaves out what the DITAVAL of the run excludes, and the topics it keeps out of the map', async () => {
     const dir = project({
       'guide.ditamap': `${MAP_HEAD}<map><title>G</title><topicref href="a.dita"/><topicref href="admin.dita" audience="admin"/></map>\n`,

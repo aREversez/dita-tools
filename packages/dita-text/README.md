@@ -67,6 +67,7 @@ the topic files' paths and then of the text in each file.
 When the run has a DITAVAL (`--ditaval`, or a `ditaval` on a map in `dita-check.json`), an element it excludes is
 left out with everything below it, and so is a topic that only excluded topicrefs reach. A map without a DITAVAL is
 read whole. Each map is read on its own, so maps with different DITAVAL files can be in one run.
+A key definition it excludes defines no key, so the text comes from the next definition of the name.
 
 ## Feed format
 

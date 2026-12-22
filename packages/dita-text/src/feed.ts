@@ -51,6 +51,30 @@ function mapLang(text: string): string | null {
   }
 }
 
+const refKey = (file: string, line: number, kind: string, value: string): string => JSON.stringify([file, line, kind, value]);
+
+/**
+ * The references written only inside elements the DITAVAL excludes. Their text is in nothing that is made of the
+ * topic, so one that filled in nothing is not missing text: a key that only the excluded product defines is the
+ * ordinary case. A reference that a kept element writes too, on the same line, is not in the set.
+ */
+function excludedRefs(root: ResolvedNode, filter: DitavalFilter): Set<string> {
+  const excluded = new Set<string>();
+  const kept = new Set<string>();
+  const walk = (node: ResolvedNode, inExcluded: boolean): void => {
+    if (node.type !== 'element') return;
+    const out = inExcluded || filter.excludes(node.attributes ?? {});
+    for (const kind of ['conref', 'conkeyref', 'keyref']) {
+      const value = node.attributes?.[kind];
+      if (value !== undefined) (out ? excluded : kept).add(refKey(node.file, node.sourceRange.startLine + 1, kind, value));
+    }
+    for (const child of node.children) walk(child, out);
+  };
+  walk(root, false);
+  for (const key of kept) excluded.delete(key);
+  return excluded;
+}
+
 /** One resolved topic of one map of the run, as `readTopics` hands it over. */
 export interface ReadTopic {
   /** The map of the run whose crawl reached the topic: absolute. */
@@ -88,11 +112,9 @@ export async function readTopics(scope: Scope, lang: string | null, visit: (topi
 
     let keyAt: ReadTopic['keyAt'];
     if (keySources) {
-      // The key map of core takes no DITAVAL, so the definition that supplied a text is looked up among all of them.
-      const all = filter === undefined ? crawl : (await crawlProject({ ...scope, entries: [{ map: entry.map }] })).crawl;
       const sources = new Map<string, { file: string; line: number }>();
       // In document order, and the first definition of a name wins, as in the key map.
-      for (const def of all.keyDefs) {
+      for (const def of crawl.keyDefs) {
         for (const name of def.qualified) {
           if (!sources.has(name)) sources.set(name, { file: def.file, line: def.line });
         }
@@ -112,7 +134,7 @@ export async function readTopics(scope: Scope, lang: string | null, visit: (topi
     try {
       let keyMap: Map<string, string>;
       try {
-        keyMap = buildKeyMapFromMap(entry.map);
+        keyMap = buildKeyMapFromMap(entry.map, { filter });
       } catch (err) {
         skipped.push(`${reportPath(scope.root, entry.map)}: its keys cannot be read (${err instanceof Error ? err.message : String(err)}), so no topic of it is read`);
         continue;
@@ -147,7 +169,9 @@ export async function readTopics(scope: Scope, lang: string | null, visit: (topi
           continue;
         }
         topicFiles.add(topic);
+        const hidden = filter === undefined ? undefined : excludedRefs(resolved.root, filter);
         for (const ref of resolved.unresolved) {
+          if (hidden?.has(refKey(ref.file, ref.line, ref.kind, ref.value))) continue;
           unresolved.add(`${reportPath(scope.root, ref.file)}:${ref.line}: ${ref.kind} "${ref.value}" filled in nothing (${ref.reason})`);
         }
         visit({ map: entry.map, file: topic, root: resolved.root, language, filter, published: published.has(topic), keyAt });

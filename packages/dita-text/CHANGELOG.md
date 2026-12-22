@@ -6,6 +6,10 @@ All notable changes to `dita-text`.
 
 ### Fixed
 
+- Under a DITAVAL, a key still took its text from a definition the DITAVAL excludes, when that one came first in the
+  map. The excluded definition now defines no key, in the feed, the search blocks and the corpus, and the next one
+  counts. A key with no definition left fills in nothing and is warned about where the text is kept; a reference
+  inside excluded content is no longer warned about.
 - `buildBlocks` gave a file that is only reused from (a conref or resource-only target) blocks of its own, listed under
   maps that do not publish it, so `dita-search` found the same text twice. Such a file now has no blocks of its own;
   its text is found in the topics that reuse it. The feed is unchanged.

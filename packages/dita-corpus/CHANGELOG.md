@@ -21,3 +21,7 @@ All notable changes to `dita-corpus`.
   swap of blocks with no number or key in them is still not seen (see the README).
 - Not released: the package is private until its release, and it depends on the library entry of
   `dita-text`, which is unreleased as well.
+
+### Fixed
+
+- Under a DITAVAL, a key no longer takes its text from a definition the DITAVAL excludes (from `dita-text`).
