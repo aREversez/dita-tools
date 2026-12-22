@@ -2,7 +2,7 @@
 
 All notable changes to `dita-mcp`.
 
-## Unreleased
+## 0.5.0 - 2026-12-22
 
 ### Added
 
@@ -11,6 +11,14 @@ All notable changes to `dita-mcp`.
   without opening the map. It is on the definition in effect only. A definition also has `keyref` when it redirects
   to another key.
 - `map_outline`: an entry has `keys`, the keys the element defines.
+
+### Changed
+
+- `dita-refactor` 0.4.0: `rename_apply` and `links_apply` replace each file through a temporary sibling and a rename,
+  so a failed or interrupted write leaves no file cut. A symbolic link is followed to its target while the link stays
+  a link, a file the process cannot write is refused before anything is written, and a long file name near the file
+  system limit can be written. Across files it is still not all or nothing: a process killed between two files can
+  leave part of the plan applied.
 
 ## 0.4.0 - 2026-12-22
 
