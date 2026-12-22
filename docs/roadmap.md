@@ -35,7 +35,7 @@ which installs the packed package from the registry's dependencies. There is no 
 
 | # | Item | Why | Done when |
 | --- | --- | --- | --- |
-| N3 | Finish search acceptance | The rank of the wanted topic for about 20 known phrases, index time and size, and chunk sizes are not recorded ([runbook](acceptance-runbook.md), step 6). | The numbers are written down, with recall at 5 and mean reciprocal rank as the baseline for later ranking changes. |
+| N3 | Finish search acceptance | The rank of the wanted topic for about 20 known phrases, index time and size, and chunk sizes are not recorded ([runbook](acceptance-runbook.md), step 6; `scripts/search-accept.cjs` measures them). | The numbers are written down, with recall at 5 and mean reciprocal rank as the baseline for later ranking changes. |
 | N4 | Search findings of the first acceptance | Ranking; matches of segmented AND queries; chunks that are too long. | Each is reproduced on a fixture, then fixed or closed with the reason. |
 | N5 | Corpus findings of the first acceptance | Numbers written as words; asymmetry between filtered sides in id pairs; a similarity warning (whether it belongs here or in a downstream check is to be settled first). | Each is reproduced on a fixture, then fixed or closed with the reason. |
 | N6 | Stale documentation | The root README says "the four tools depend on `dita-project`" and its diagram omits that `dita-refactor` does. The status sections of the two plans and the runbook's note on `laelaps` QA predate the releases. | They describe what is released. |

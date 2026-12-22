@@ -95,40 +95,24 @@ status.
 
 ## 6. Search and chunks (search plan, step 9)
 
-Index the project once and note the time and the size of the index:
+Write about **20 phrases you know the answer to** (English and Chinese words, an error code, an attribute name, a UI
+label) in a UTF-8 file: one to a line, the query, a tab, the file of the topic you want, relative to the root. Separate
+several files that would each answer with `|`. Then run
 
 ```
-time node packages/dita-search/dist/cli.js index --map en/guide.ditamap --out index.json
-ls -l index.json
+node scripts/search-accept.cjs --phrases phrases.tsv --map en/guide.ditamap --out report.md
 ```
 
-Then take about **20 phrases you know the answer to**: English and Chinese words, an error code, an attribute name, a UI
-label. For each, run
+The report has the rank of the wanted topic for each phrase, recall at 5 and mean reciprocal rank, the time and size of
+the index, and the chunk sizes. It holds your phrases and file names, so keep both files out of this repository.
 
-```
-node packages/dita-search/dist/cli.js query "a phrase" --index index.json
-```
+Then do the part a script cannot: open the hits listed under "Reused text to check by hand", and check that the first
+place is where the *reader* sees the text and `reuse` is where the *writer* wrote it.
 
-and write down **the rank of the topic you wanted** (1 = first hit; "not found" if it is absent). The number that matters
-is that rank, not how many hits a query returns. Then read ten hits of reused text (a conref or a key) and check that
-`file:line` opens the place where the *reader* sees the text and `reuse` names the place where the *writer* wrote it.
-
-Finally the chunks, judged against the model's input limit from step 0:
-
-```
-node packages/dita-search/dist/cli.js chunks --map en/guide.ditamap --out chunks.jsonl
-python - <<'EOF'
-import json, statistics
-c = [json.loads(l) for l in open('chunks.jsonl', encoding='utf-8')][1:]
-n = sorted(len(x['text']) for x in c)
-print(len(n), 'chunks; chars: median', statistics.median(n), 'p90', n[int(.9*len(n))], 'max', n[-1])
-print({k: sum(x['kind'] == k for x in c) for k in sorted({x['kind'] for x in c})})
-EOF
-```
-
-`kind: "group"`, `"code"` and `"block"` are chunks longer than the limit that were not cut. If many chunks are near or
-over what the model takes (roughly, a token is 3 to 4 characters of English and about 1 to 2 of Chinese; check your
-model's own figure), lower `--max-chars`. The default 1,200 is the plan's number, not a measurement.
+Judge the chunk sizes against the model's input limit from step 0. `kind: "group"`, `"code"` and `"block"` are chunks
+longer than the limit that were not cut. If many chunks are near or over what the model takes (roughly, a token is 3 to 4
+characters of English and about 1 to 2 of Chinese; check your model's own figure), run again with a lower
+`--max-chars`. The default 1,200 is the plan's number, not a measurement.
 
 ## What to bring back
 
@@ -137,6 +121,4 @@ A few numbers and examples are enough to decide what to change next:
 1. share of text left unpaired, and the main reasons (step 2)
 2. position pairs checked / wrong (step 3)
 3. real swaps / flagged by the verifier / false alarms, and the thresholds you settled on (step 4)
-4. the rank of the wanted topic for each of the 20 phrases, and whether `file:line` and `reuse` pointed to the right places (step 6)
-5. time to index and size of the index (step 6)
-6. chunk size median / p90 / max, and how many exceed the model's input limit (step 6)
+4. `report.md`, and whether the reused places were right (step 6)
