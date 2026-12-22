@@ -1,8 +1,10 @@
 import * as assert from 'node:assert';
+import { mock } from 'node:test';
 import { existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { sameEntry, writePlan } from '../src';
+import * as fileNames from '../src/files';
 
 describe('case-only renames on a case-insensitive file system', () => {
   it('changes the spelling of a file without treating the destination as a collision', function () {
@@ -32,6 +34,24 @@ describe('case-only renames on a case-insensitive file system', () => {
       assert.deepStrictEqual(readdirSync(dir), ['Topics']);
       assert.deepStrictEqual(readdirSync(to), ['one.dita']);
     } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('a case-only rename of a name near the file system limit', () => {
+  it('moves through a sibling whose name is shortened', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'dita-refactor-case-'));
+    // Where case matters, no rename is "case only", so the answer is forced to take the path through the sibling.
+    mock.method(fileNames, 'isCaseOnlyRename', () => true);
+    try {
+      const from = join(dir, `${'题'.repeat(70)}a.dita`);
+      const to = join(dir, `${'题'.repeat(70)}A.dita`);
+      writeFileSync(from, '<topic/>');
+      writePlan(dir, [], { oldPath: from, newPath: to });
+      assert.deepStrictEqual(readdirSync(dir), [`${'题'.repeat(70)}A.dita`]);
+    } finally {
+      mock.restoreAll();
       rmSync(dir, { recursive: true, force: true });
     }
   });

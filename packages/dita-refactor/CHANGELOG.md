@@ -2,6 +2,14 @@
 
 All notable changes to `dita-refactor`.
 
+## Unreleased
+
+### Fixed
+
+- A rename that only changes the case of a long name could fail with `ENAMETOOLONG` where the file system ignores
+  case, because its temporary sibling carried the whole name. The name is now shortened, as it is when a file is
+  replaced.
+
 ## 0.4.0 - 2026-12-22
 
 ### Fixed
@@ -11,7 +19,7 @@ All notable changes to `dita-refactor`.
   the same folder and renamed over its target, and the mode of the file is kept; a failed write removes its
   temporary file and leaves the target whole. Rollback replaces the earlier files the same way. A symbolic link is
   followed and its target replaced while the link stays a link; a file the process cannot write is refused before
-  that file is replaced, as a direct write would be; and the temporary sibling's name is shortened so a long file name
+  any file is written, as a direct write would be; and the temporary sibling's name is shortened so a long file name
   near the file system's limit can still be written. Across files it is still not all or nothing: a process killed
   between two files can leave part of the plan applied, and the READMEs say so instead of "whole or not at all".
 

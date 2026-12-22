@@ -14,13 +14,12 @@
 // leaves the root through a symbolic link, is refused whole. The check is not protection against a concurrent
 // process replacing a checked directory with a symbolic link between the check and the write.
 
-import { randomUUID } from 'node:crypto';
 import { accessSync, chmodSync, constants, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { isPathInside } from '@dita-viewer/core';
 import { decodedWithoutLoss } from 'dita-project';
 import { applyEdits, type FilePlan, type Rename } from './edits';
-import { moveEntry } from './moveEntry';
+import { moveEntry, temporarySibling } from './moveEntry';
 import { isCaseOnlyRename } from './files';
 
 const BOM = '﻿';
@@ -71,11 +70,7 @@ function removeMade(made: readonly string[]): string | undefined {
 function replaceAtomically(link: string, content: string): void {
   const path = realpathSync(link);
   accessSync(path, constants.W_OK);
-  let temporary: string;
-  do {
-    const stem = Array.from(basename(path)).slice(0, 40).join('');
-    temporary = join(dirname(path), `.${stem}.dita-refactor-${randomUUID()}`);
-  } while (existsSync(temporary));
+  const temporary = temporarySibling(path);
   const mode = statSync(path).mode & 0o7777;
   try {
     writeFileSync(temporary, content, { flag: 'wx', mode });
