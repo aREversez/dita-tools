@@ -10,6 +10,10 @@ All notable changes to `dita-project`.
   (GBK, Latin-1, UTF-16) is read with U+FFFD in its place; `dita-refactor` and `dita-text` use this to leave such a file
   alone instead of writing the replacement characters back or feeding them on as text.
 
+### Changed
+
+- `@dita-viewer/core` 1.6.0.
+
 ## 0.1.1 - 2026-12-21
 
 Fixed: `fitRoot` no longer loops forever on Windows when a file the maps name is on another drive or share and exists:

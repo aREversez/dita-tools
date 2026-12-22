@@ -43,7 +43,7 @@
     "check:pack": "node scripts/check-pack.cjs"
   },
   "dependencies": {
-    "@dita-viewer/core": "1.5.0",
+    "@dita-viewer/core": "1.6.0",
     "dita-project": "0.1.1"
   },
   "publishConfig": {

@@ -17,6 +17,7 @@ All notable changes to `dita-fix`.
 
 ### Changed
 
+- `@dita-viewer/core` 1.6.0.
 - `dita-fix links` and `dita-fix rename` no longer rewrite a file that is not UTF-8 (a GBK or UTF-16 topic): it keeps its
   bytes and the plan says it was not searched, where the Chinese text of such a file used to be replaced by U+FFFD
   outside the edit. A dry run of `rename` refuses a destination below a symbolic link that leads out of the root, as

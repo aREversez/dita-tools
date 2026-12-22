@@ -27,6 +27,10 @@ All notable changes to `dita-refactor`.
   rewritten, so the references in it are not updated), and `writePlan` refuses to rewrite one, before anything is
   written. A file that is only moved keeps its bytes. Needs `dita-project` with `decodedWithoutLoss`.
 
+### Changed
+
+- `@dita-viewer/core` 1.6.0.
+
 ## 0.2.1 - 2026-12-21
 
 ### Fixed

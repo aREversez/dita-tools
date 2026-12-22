@@ -53,7 +53,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@dita-viewer/core": "1.5.0",
+    "@dita-viewer/core": "1.6.0",
     "dita-text": "0.3.1"
   }
 }

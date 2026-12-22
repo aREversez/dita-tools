@@ -33,6 +33,10 @@ upgrading.
   and older editors write one) was refused with "Unexpected token" and a character that cannot be seen. The mark is now
   ignored, in the config of every tool.
 
+### Changed
+
+- `@dita-viewer/core` 1.6.0. What is reported is the same.
+
 ## 0.7.1 - 2026-12-21
 
 ### Fixed

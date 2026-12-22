@@ -29,3 +29,7 @@ All notable changes to `dita-search`.
   at block boundaries when longer than 1,200 characters, and never inside a block, a table or a code block; stable ids,
   a hash of the text alone, and `prev`/`next` per topic. Library: `chunksOf`, `buildChunks`, `serializeChunks`.
 - Not released: the package is private until its release.
+
+### Changed
+
+- `@dita-viewer/core` 1.6.0.

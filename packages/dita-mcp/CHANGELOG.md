@@ -31,6 +31,10 @@ All notable changes to `dita-mcp`.
 - `rename_apply` and `links_apply` write through `dita-refactor`, which no longer rewrites a file that is not UTF-8
   (a GBK or UTF-16 topic): the file keeps its bytes and the preview warns that it was not searched.
 
+### Changed
+
+- `@dita-viewer/core` 1.6.0.
+
 ## 0.3.0 - 2026-12-19
 
 ### Changed

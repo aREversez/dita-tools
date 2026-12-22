@@ -24,6 +24,10 @@ All notable changes to `dita-text`.
   it does for a topic that cannot be parsed, and the other topics are read as before. A topic that holds U+FFFD
   written as UTF-8 is read. Needs `dita-project` with `decodedWithoutLoss`.
 
+### Changed
+
+- `@dita-viewer/core` 1.6.0, for the DITAVAL filter of its key map.
+
 ## 0.3.1 - 2026-12-21
 
 ### Fixed
