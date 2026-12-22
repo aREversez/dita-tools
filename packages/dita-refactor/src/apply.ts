@@ -15,7 +15,7 @@
 // process replacing a checked directory with a symbolic link between the check and the write.
 
 import { randomUUID } from 'node:crypto';
-import { chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { accessSync, chmodSync, constants, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { isPathInside } from '@dita-viewer/core';
 import { decodedWithoutLoss } from 'dita-project';
@@ -61,14 +61,20 @@ function removeMade(made: readonly string[]): string | undefined {
 }
 
 /**
- * Replaces the file at `path` with `content` by writing a unique sibling and renaming it over the target, so a
- * failure at any point leaves the target whole, with the text it had. The sibling is in the same folder, so the
- * rename stays on one file system and is atomic. A failure removes the sibling. The file mode of the target is kept.
+ * Replaces the file at `link` with `content` by writing a unique sibling and renaming it over the target, so a
+ * failure at any point leaves the target whole, with the text it had. A symbolic link is followed to its real target,
+ * so the target is replaced and the link stays a link. The sibling is in the same folder as the target, so the rename
+ * stays on one file system and is atomic. A file the process cannot write is refused before anything is written, as a
+ * direct write would be. The sibling's name is shortened to stay below the file system's name limit. A failure removes
+ * the sibling. The file mode of the target is kept.
  */
-function replaceAtomically(path: string, content: string): void {
+function replaceAtomically(link: string, content: string): void {
+  const path = realpathSync(link);
+  accessSync(path, constants.W_OK);
   let temporary: string;
   do {
-    temporary = join(dirname(path), `.${basename(path)}.dita-refactor-${randomUUID()}`);
+    const stem = Array.from(basename(path)).slice(0, 40).join('');
+    temporary = join(dirname(path), `.${stem}.dita-refactor-${randomUUID()}`);
   } while (existsSync(temporary));
   const mode = statSync(path).mode & 0o7777;
   try {

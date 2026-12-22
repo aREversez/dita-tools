@@ -10,7 +10,8 @@
 //   3. The blocks of a run that no id paired are paired in order (`by: 'position'`) only when both sides have the same
 //      number of them, the same elements and the same ids (none or one on both sides) in the same order. A run that
 //      differs is listed whole: one extra paragraph must not shift every pair after it by one, and with anchors it
-//      cannot reach past them. Ids must match so that a side filtered differently cannot pair its blocks with others.
+//      cannot reach past them. Ids must match so that a side filtered differently cannot pair a block that has an id
+//      with another block.
 //   4. Nothing else. No match on the text, none on its length.
 //
 // The input of each side is in document order per file, as the feed has it; files may come in any order.

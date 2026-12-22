@@ -40,8 +40,8 @@ Both sides' records of the file are in document order. Pairing runs in three ste
 1. **Anchors by `id`.** Two blocks with the same `@id` and the same `element` are a pair (`by: "id"`). An `id` that
    occurs more than once in a file on either side is not an anchor.
 2. **Runs between anchors, by position.** The blocks between two neighbouring anchors (or the file's ends) are
-   paired in order **only if both sides have the same number of blocks and the same sequence of `element` names**
-   (`by: "position"`). Otherwise the whole run is unmatched.
+   paired in order **only if both sides have the same number of blocks, the same sequence of `element` names and the
+   same `id`s (both none or the same `id`)** (`by: "position"`). Otherwise the whole run is unmatched.
 3. **Nothing else.** No fuzzy matching on text, no length-based pairing, no "closest" guess.
 
 The rule in step 2 is the one that matters: one extra paragraph on one side must not shift every pair after it by

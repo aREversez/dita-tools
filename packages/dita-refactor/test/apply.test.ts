@@ -152,6 +152,56 @@ describe('writing a plan', () => {
     assert.deepStrictEqual(fs.readdirSync(dir).sort(), ['guide.ditamap', 'intro.dita', 'usage.dita'], 'no sibling is left behind');
   });
 
+  it('writes through a symbolic link to its target and keeps the link', function () {
+    const dir = project({
+      'guide.ditamap': map('shared/intro.dita', 'usage.dita'),
+      'shared/intro.dita': topic('intro', '<xref href="usage.dita"/>'),
+      'usage.dita': topic('usage'),
+    });
+    const linkPath = join(dir, 'intro.dita');
+    try {
+      fs.symlinkSync('shared/intro.dita', linkPath, 'file');
+    } catch {
+      return this.skip();
+    }
+    const target = join(dir, 'shared', 'intro.dita');
+    const plan = planEdits(new Map([[linkPath, { text: fs.readFileSync(target, 'utf8'), bom: false }]]), [
+      { oldPath: join(dir, 'usage.dita'), newPath: join(dir, 'using.dita') },
+    ]);
+    writePlan(dir, plan, { oldPath: join(dir, 'usage.dita'), newPath: join(dir, 'using.dita') });
+    assert.ok(fs.lstatSync(linkPath).isSymbolicLink(), 'the link stays a link');
+    assert.ok(fs.readFileSync(target, 'utf8').includes('href="using.dita"'), 'the real target is updated');
+  });
+
+  it('refuses a file the process cannot write, before changing anything', function () {
+    if (process.platform === 'win32' || (typeof process.getuid === 'function' && process.getuid() === 0)) return this.skip();
+    const dir = project(files());
+    const intro = join(dir, 'intro.dita');
+    const original = fs.readFileSync(intro, 'utf8');
+    const plan: FilePlan[] = [
+      { path: intro, source: { text: original, bom: false }, edits: [{ start: 0, end: 0, newText: '<!-- planned -->' }] },
+    ];
+    fs.chmodSync(intro, 0o444);
+    try {
+      assert.throws(() => writePlan(dir, plan), /cannot be written \(EACCES/);
+    } finally {
+      fs.chmodSync(intro, 0o644);
+    }
+    assert.strictEqual(fs.readFileSync(intro, 'utf8'), original);
+    assert.deepStrictEqual(fs.readdirSync(dir).sort(), ['guide.ditamap', 'intro.dita', 'usage.dita']);
+  });
+
+  it('writes a file whose name is near the file system limit', function () {
+    if (process.platform === 'win32') return this.skip();
+    const dir = project(files());
+    const path = join(dir, `${'题'.repeat(70)}.dita`);
+    const original = topic('long');
+    writeFileSync(path, original);
+    writePlan(dir, [{ path, source: { text: original, bom: false }, edits: [{ start: 0, end: 0, newText: '<!-- ok -->' }] }]);
+    assert.ok(fs.readFileSync(path, 'utf8').startsWith('<!-- ok -->'));
+    assert.ok(!fs.readdirSync(dir).some((name) => name.includes('.dita-refactor-')), 'no sibling is left behind');
+  });
+
   it('leaves the target whole and removes the sibling when writing the replacement fails', () => {
     const dir = project(files());
     const intro = join(dir, 'intro.dita');

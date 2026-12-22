@@ -24,19 +24,46 @@ function workspacePackages(rootDir = root) {
     .sort((a, b) => (a.manifest.name < b.manifest.name ? -1 : a.manifest.name > b.manifest.name ? 1 : 0));
 }
 
+const DEPENDENCY_FIELDS = ['dependencies', 'optionalDependencies', 'peerDependencies'];
+
 /** The other workspace packages this one depends on, directly or through another workspace package. */
 function workspaceDependencyClosure(name, byName) {
   const found = new Set();
   const visit = (current) => {
     const manifest = byName.get(current).manifest;
-    for (const dependency of Object.keys(manifest.dependencies ?? {})) {
-      if (dependency === name || found.has(dependency) || !byName.has(dependency)) continue;
-      found.add(dependency);
-      visit(dependency);
+    for (const field of DEPENDENCY_FIELDS) {
+      for (const dependency of Object.keys(manifest[field] ?? {})) {
+        if (dependency === name || found.has(dependency) || !byName.has(dependency)) continue;
+        found.add(dependency);
+        visit(dependency);
+      }
     }
   };
   visit(name);
   return [...found].sort();
+}
+
+/**
+ * Fails when a workspace package pins another workspace package at a version that is not what the workspace has.
+ * npm would then install the pinned copy from the registry beside the workspace tarball, and the check would pass
+ * while testing the published code instead of this workspace. Does not carry a version range: the manifests pin one.
+ */
+function checkWorkspacePins(byName) {
+  const wrong = [];
+  for (const pkg of byName.values()) {
+    for (const field of DEPENDENCY_FIELDS) {
+      for (const [dependency, pin] of Object.entries(pkg.manifest[field] ?? {})) {
+        const workspace = byName.get(dependency);
+        if (workspace === undefined || dependency === pkg.manifest.name) continue;
+        if (pin !== workspace.manifest.version) {
+          wrong.push(`${pkg.manifest.name} pins ${dependency} at ${pin}, but the workspace has ${workspace.manifest.version}`);
+        }
+      }
+    }
+  }
+  if (wrong.length > 0) {
+    throw new Error(`cannot pack the workspace together while a workspace pin differs from the workspace version:\n  ${wrong.join('\n  ')}`);
+  }
 }
 
 // `npm run` exports every npm config as an npm_config_* variable, and a nested npm reads those as flags; a
@@ -54,6 +81,12 @@ const npm = (args, cwd) =>
 function main() {
   const packages = workspacePackages();
   const byName = new Map(packages.map((pkg) => [pkg.manifest.name, pkg]));
+  try {
+    checkWorkspacePins(byName);
+  } catch (err) {
+    console.error(err instanceof Error ? err.message : String(err));
+    process.exit(1);
+  }
   const work = mkdtempSync(join(tmpdir(), 'dita-workspace-packs-'));
   const failed = [];
   try {
@@ -86,4 +119,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { workspaceDependencyClosure, workspacePackages };
+module.exports = { checkWorkspacePins, workspaceDependencyClosure, workspacePackages };

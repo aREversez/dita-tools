@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { parse } = require('yaml');
-const { workspaceDependencyClosure, workspacePackages } = require('./check-pack.cjs');
+const { checkWorkspacePins, workspaceDependencyClosure, workspacePackages } = require('./check-pack.cjs');
 
 const root = path.resolve(__dirname, '..');
 const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -35,19 +35,32 @@ test('CI runs the workspace pack check after installing the repository, before a
 test('every package check:pack installs the workspace tarballs that answer an unreleased pin', () => {
   for (const pkg of workspacePackages(root)) {
     const script = fs.readFileSync(path.join(pkg.dir, 'scripts', 'check-pack.cjs'), 'utf8');
-    assert.match(script, /DITA_CHECK_PACK_WITH/, `${pkg.manifest.name}: reads the workspace tarball list`);
-    assert.match(script, /\.\.\.extra/, `${pkg.manifest.name}: installs them beside its own tarball`);
-    assert.match(script, /delimiter/, `${pkg.manifest.name}: splits the list by the platform delimiter`);
+    assert.match(script, /const extra = [^\n]*DITA_(?:[A-Z]+_)?CHECK_PACK_WITH[^\n]*\.split\(delimiter\)/, `${pkg.manifest.name}: reads the workspace tarball list`);
+    assert.match(script, /npm\(\['install'[^\n]*\.\.\.extra/, `${pkg.manifest.name}: installs them beside its own tarball`);
   }
+});
+
+test('the pack check refuses a workspace pin that differs from the workspace version', () => {
+  const byName = new Map([
+    ['a', { manifest: { name: 'a', version: '1.0.0', dependencies: { b: '1.0.0' } } }],
+    ['b', { manifest: { name: 'b', version: '1.0.1', dependencies: {} } }],
+  ]);
+  assert.throws(() => checkWorkspacePins(byName), /a pins b at 1\.0\.0, but the workspace has 1\.0\.1/);
+  byName.get('a').manifest.dependencies.b = '1.0.1';
+  assert.doesNotThrow(() => checkWorkspacePins(byName));
+  const actual = workspacePackages(root);
+  assert.doesNotThrow(() => checkWorkspacePins(new Map(actual.map((pkg) => [pkg.manifest.name, pkg]))));
 });
 
 test('the closure gives each package the other workspace packages it needs, directly or through another one', () => {
   const byName = new Map([
-    ['a', { manifest: { name: 'a', dependencies: { b: '1.0.0', '@scope/ext': '2.0.0' } } }],
+    ['a', { manifest: { name: 'a', dependencies: { b: '1.0.0', '@scope/ext': '2.0.0' }, optionalDependencies: { d: '1.0.0' }, peerDependencies: { e: '1.0.0' } } }],
     ['b', { manifest: { name: 'b', dependencies: { c: '1.0.0' } } }],
     ['c', { manifest: { name: 'c', dependencies: {} } }],
+    ['d', { manifest: { name: 'd', dependencies: {} } }],
+    ['e', { manifest: { name: 'e', dependencies: {} } }],
   ]);
-  assert.deepEqual(workspaceDependencyClosure('a', byName), ['b', 'c']);
+  assert.deepEqual(workspaceDependencyClosure('a', byName), ['b', 'c', 'd', 'e']);
   assert.deepEqual(workspaceDependencyClosure('b', byName), ['c']);
   assert.deepEqual(workspaceDependencyClosure('c', byName), []);
 

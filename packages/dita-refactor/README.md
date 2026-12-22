@@ -37,7 +37,8 @@ or to an agent and then applies it applies the plan it made, not one it was hand
 - Each file is replaced atomically. The new folders of a move are made first, then each file is written to a unique
   temporary sibling in the same folder and renamed over its target, and the move is made last. A write that fails,
   or a process killed while it writes, leaves the target whole with the text it had, never cut; a failed write
-  removes its temporary file. The mode of the file is kept.
+  removes its temporary file. A symbolic link is followed to its target and stays a link. A file the process cannot
+  write is refused before anything is written. The mode of the file is kept.
 - Across files it is not all or nothing. If a step fails, files still containing this write's planned output are put
   back through another replacement. A file someone else changed after it was written is left alone and named in the
   error, not overwritten. A process killed between two files can leave part of the plan applied, with the rest as it

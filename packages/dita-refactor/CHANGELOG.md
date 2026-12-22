@@ -9,9 +9,11 @@ All notable changes to `dita-refactor`.
 - `writePlan` overwrote each file in place, so a process killed while it wrote could leave that file cut, and a
   failed write could cut it until the rollback put it back. Each file is now written to a unique temporary sibling in
   the same folder and renamed over its target, and the mode of the file is kept; a failed write removes its
-  temporary file and leaves the target whole. Rollback replaces the earlier files the same way. Across files it is
-  still not all or nothing: a process killed between two files can leave part of the plan applied, and the READMEs
-  say so instead of "whole or not at all".
+  temporary file and leaves the target whole. Rollback replaces the earlier files the same way. A symbolic link is
+  followed and its target replaced while the link stays a link; a file the process cannot write is refused before
+  anything is written, as a direct write would be; and the temporary sibling's name is shortened so a long file name
+  near the file system's limit can still be written. Across files it is still not all or nothing: a process killed
+  between two files can leave part of the plan applied, and the READMEs say so instead of "whole or not at all".
 
 ## 0.3.0 - 2026-12-22
 
