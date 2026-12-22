@@ -5,12 +5,13 @@
 //
 // Not part of `verify`: it installs from the npm registry, since the package depends on @dita-viewer/core, so it
 // needs the network. The release workflow runs it before it publishes; run it before a publish by hand, too,
-// because a published version can never be reused.
+// because a published version can never be reused. CI packs the workspace packages together and sets
+// DITA_CHECK_PACK_WITH to their tarballs, so a dependency that is not on npm yet still installs from the workspace.
 
 const { execFileSync, spawnSync } = require('node:child_process');
 const { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
-const { join, resolve } = require('node:path');
+const { delimiter, join, resolve } = require('node:path');
 const { problems } = require('./pack-rules.cjs');
 
 const packageDir = resolve(__dirname, '..');
@@ -51,7 +52,8 @@ try {
   writeFileSync(join(project, 'package.json'), '{"name":"consumer","version":"1.0.0","private":true}\n');
   writeFileSync(join(project, 'topics', 'a.dita'), '<topic id="a"><title>A</title><body><p><xref href="b.dita"/></p></body></topic>\n');
   writeFileSync(join(project, 'topics', 'b.dita'), '<topic id="b"><title>B</title></topic>\n');
-  npm(['install', '--no-audit', '--no-fund', join(work, packed.filename)], project);
+  const extra = (process.env.DITA_CHECK_PACK_WITH || '').split(delimiter).filter(Boolean);
+  npm(['install', '--no-audit', '--no-fund', join(work, packed.filename), ...extra], project);
 
   const use = (code) => spawnSync(process.execPath, ['-e', code], { cwd: project, encoding: 'utf8' });
   const installed = JSON.parse(readFileSync(join(project, 'node_modules', 'dita-refactor', 'package.json'), 'utf8'));

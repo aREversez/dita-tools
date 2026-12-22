@@ -13,8 +13,9 @@
   "scripts": {
     "build": "tsc -b",
     "lint": "eslint packages/ --max-warnings 0",
-    "test": "npm test --workspaces --if-present && node --test scripts/bump-core.test.cjs scripts/build-graph.test.cjs scripts/config-contract.test.cjs scripts/integration.test.cjs scripts/perf.test.cjs scripts/search-accept.test.cjs",
+    "test": "npm test --workspaces --if-present && node --test scripts/bump-core.test.cjs scripts/build-graph.test.cjs scripts/config-contract.test.cjs scripts/integration.test.cjs scripts/perf.test.cjs scripts/search-accept.test.cjs scripts/check-pack.test.cjs",
     "verify": "npm run lint && npm run build && npm test",
+    "check:pack": "node scripts/check-pack.cjs",
     "bump-core": "node scripts/bump-core.cjs",
     "perf": "node scripts/perf.cjs"
   },

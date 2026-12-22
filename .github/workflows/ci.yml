@@ -29,3 +29,17 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run verify
+
+  pack:
+    # A missed export or a broken tarball is found before a tag is pushed. The workspace packages are packed
+    # together and each check:pack installs those tarballs, so a pin to a version that is not on npm yet passes.
+    name: pack (ubuntu-24.04, Node 22)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check:pack

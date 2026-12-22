@@ -19,8 +19,9 @@ Update this file in the commit that changes an item's state. The design of a sin
 | `dita-search` | 0.1.0 | Keyword search and chunks; tried on a real project, findings open |
 | `dita-corpus` | 0.1.0 | Bilingual pairs; on a real project, all 223 pairs made by position were right |
 
-CI runs `npm run verify` on Linux, macOS and Windows with Node 20 and 22. Each release workflow runs `check:pack`,
-which installs the packed package from the registry's dependencies. There is no dependency cycle.
+CI runs `npm run verify` on Linux, macOS and Windows with Node 20 and 22, and a `pack` job packs the workspace
+packages together and installs those tarballs in each `check:pack`, so a pin to an unreleased version does not fail
+it. Each release workflow still runs `check:pack` from the registry's dependencies. There is no dependency cycle.
 
 ## Principles
 
@@ -50,7 +51,6 @@ recall at 5 of 0.92 and mean reciprocal rank of 0.795.
 
 | # | Item | Why | Done when |
 | --- | --- | --- | --- |
-| X1 | `check:pack` before a tag | CI does not run it, so a missed export is found at release time (it happened to `dita-refactor`). | CI packs the workspace packages together and installs those tarballs, so unreleased pins do not fail it. |
 | X2 | Writes that survive an interruption | A failed write is rolled back, but each file is overwritten in place: a killed process can leave a cut file, or some files changed and others not. The root README says "whole or not at all". | Two guarantees, stated apart. Per file: replaced atomically (temporary file, then rename), with a test, so no file is left cut. Across files: not all-or-nothing; a killed process can leave part of the plan applied unless a recovery mechanism is built, which this item does not include. The README claims no more. |
 | X3 | `dita-mcp` root boundary | With `--root`, or a `root` in `dita-check.json`, no call can leave it. With neither there is no boundary: the folder the server starts in does not limit anything, so a call can name a map anywhere the user can read, and with `--allow-write` it can change that project too. The README mentions the reading only. | The intended boundary is decided and documented. Options: keep it and say so for writes; require a root for `--allow-write` only; enforce a startup folder or require `--root` for everything. The last two can stop absolute paths outside a workspace from working, which is supported today. |
 | X4 | Leverage on a real TM | The `laelaps` reader takes the feed; `tmtool leverage` and `quote` have not been run on a real TM with it. | One real run, with its result recorded. |

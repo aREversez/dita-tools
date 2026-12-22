@@ -77,6 +77,10 @@ The script rewrites the pin in each `packages/*/package.json` (only the version 
 
 `npm run build` runs `tsc -b` at the root. The order in which the packages are compiled is the `references` of each `tsconfig.json` (the four tools reference `dita-project`, and `dita-fix` and `dita-mcp` `dita-refactor`, which are composite projects), so a package builds what it needs first, whether it is built from the root or alone with `npm run build` inside its folder, and a package that did not change is skipped. When a package starts to depend on another one of the workspace, add the reference too; `scripts/build-graph.test.cjs` fails if the two differ.
 
+### Checking the tarballs
+
+`npm run check:pack` from the root packs every workspace package together and runs each package's `check:pack` with the tarballs of the workspace packages it depends on, so a dependency pinned to a version that is not on npm yet is installed from the workspace. CI runs it on Ubuntu before a tag is pushed. A release workflow still runs a single package's `check:pack` against the registry, which is what a user gets after a publish.
+
 ### Testing the tools against each other
 
 Each package tests itself. `scripts/integration.test.cjs`, part of `npm test`, runs the built `dita-check`, `dita-text`, `dita-fix`, `dita-mcp`, `dita-corpus` and `dita-search` on one project and holds them to each other, which no package can do alone:

@@ -5,12 +5,13 @@
 //
 // Not part of `verify`: it installs from the npm registry, since the package depends on @dita-viewer/core and
 // the MCP SDK, so it needs the network. The release workflow runs it before it publishes; run it before a
-// publish by hand, too, because a published version can never be reused.
+// publish by hand, too, because a published version can never be reused. CI packs the workspace packages
+// together and sets DITA_CHECK_PACK_WITH to their tarballs, so an unreleased pin still installs locally.
 
 const { execFileSync, spawnSync } = require('node:child_process');
 const { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
-const { join, resolve } = require('node:path');
+const { delimiter, join, resolve } = require('node:path');
 const { problems } = require('./pack-rules.cjs');
 
 const packageDir = resolve(__dirname, '..');
@@ -72,7 +73,8 @@ try {
     join(project, 'a.dita'),
     '<?xml version="1.0" encoding="UTF-8"?>\n<topic class="- topic/topic " id="a"><title class="- topic/title ">A</title><body class="- topic/body "><p class="- topic/p ">See <xref class="- topic/xref " href="missing.dita"/>.</p></body></topic>\n',
   );
-  npm(['install', '--no-audit', '--no-fund', join(work, packed.filename)], project);
+  const extra = (process.env.DITA_CHECK_PACK_WITH || '').split(delimiter).filter(Boolean);
+  npm(['install', '--no-audit', '--no-fund', join(work, packed.filename), ...extra], project);
 
   const bin = join(project, 'node_modules', 'dita-mcp', manifest.bin['dita-mcp']);
   const run = (args) => spawnSync(process.execPath, [bin, ...args], { cwd: project, encoding: 'utf8' });
