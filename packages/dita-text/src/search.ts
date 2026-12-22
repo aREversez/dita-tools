@@ -36,7 +36,7 @@ export interface SearchBlock {
   section: string[];
   /** The nearest table, list, steps or definition list; `line` is its identity, counted as `line` is. */
   group?: { kind: GroupKind; line: number };
-  /** Where the text is written, when that is not where it appears. Absent for text written in place. */
+  /** Where the text is written, when that is not where it appears: the conref's source, else the definition of the first key. Absent for text written in place. */
   reuse?: { file: string; line: number };
   /** The root map of the run whose crawl reached the topic. A topic two maps publish is read once per map. */
   map: string;
@@ -81,7 +81,7 @@ export async function buildBlocks(scope: Scope, options: BlocksOptions = {}): Pr
   const blocks: SearchBlock[] = [];
   const rel = (path: string): string => reportPath(scope.root, path);
 
-  const report = await readTopics(scope, options.lang ?? null, ({ map, root, language, filter, published }) => {
+  const report = await readTopics(scope, options.lang ?? null, ({ map, root, language, filter, published, keyAt }) => {
     // What is only reused from is met in the topics that reuse it; a block of its own would be a second hit no reader has.
     if (!published) return;
     const mapPath = rel(map);
@@ -101,6 +101,7 @@ export async function buildBlocks(scope: Scope, options: BlocksOptions = {}): Pr
       filter,
       reused: 'include',
       code: 'include',
+      keyAt,
       context: (c: BlockContext) => {
         let nearest = -1;
         c.ancestors.forEach((a, i) => {
@@ -147,7 +148,7 @@ export async function buildBlocks(scope: Scope, options: BlocksOptions = {}): Pr
         map: mapPath,
       });
     }
-  });
+  }, { keySources: true });
   // Maps were read one after the other; order by path, and the stable sort keeps a file's text in the order it appears.
   blocks.sort((a, b) => byCode(a.file, b.file));
   return { blocks, ...report };

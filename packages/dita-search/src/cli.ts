@@ -74,7 +74,8 @@ chunks options:
   -v, --version     print the version
 
 A hit is printed as file:line: snippet. The line is where the text appears; text
-a conref brings in is at the topic that reuses it, with where it is written.
+a conref brings in is at the topic that reuses it, with where it is written, and
+a hit with a key in it says where the key is defined.
 
 exit code: 0 done (nothing found is done), 1 a topic could not be read (the
 index or the chunks lack its text), 2 the tool failed`;

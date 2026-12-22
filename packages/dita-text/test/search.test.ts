@@ -94,6 +94,46 @@ describe('the search blocks of a project', () => {
     });
   });
 
+  describe('text a key supplies', () => {
+    const files = {
+      'guide.ditamap': `${MAP_HEAD}<map><title>Guide</title>
+  <mapref href="keys.ditamap"/>
+  <topicref href="a.dita"/>
+  <topicref href="shared.dita"/>
+</map>
+`,
+      'keys.ditamap': `${MAP_HEAD}<map>
+  <keydef keys="prod" product="x"><topicmeta><keywords><keyword>XProduct</keyword></keywords></topicmeta></keydef>
+  <keydef keys="prod" product="y"><topicmeta><keywords><keyword>YProduct</keyword></keywords></topicmeta></keydef>
+</map>
+`,
+      'shared.dita': t('<p id="w">Reused <ph keyref="prod"/>.</p>', 'shared'),
+      'a.dita': t('<p>Run <ph keyref="prod"/>.</p>\n<p conref="shared.dita#shared/w"/>', 'a'),
+      'y.ditaval': '<val><prop att="product" val="x" action="exclude"/></val>',
+    };
+    const reuses = (list: SearchBlock[]): unknown[] => list.filter((b) => b.file === 'a.dita' && b.element === 'p').map((b) => [b.text, b.reuse]);
+
+    it('says where the key is defined; a conref around it says where the text is instead', async () => {
+      assert.deepStrictEqual(reuses(await blocksOf(files)), [
+        ['Run XProduct.', { file: 'keys.ditamap', line: 4 }],
+        ['Reused XProduct.', { file: 'shared.dita', line: 3 }],
+      ]);
+    });
+
+    it('names the definition whose text is shown, under a DITAVAL too', async () => {
+      const dir = project(files);
+      const scope = resolveScope({ root: dir, maps: [join(dir, 'guide.ditamap')], ditaval: join(dir, 'y.ditaval') }, undefined, dir);
+      const run = (await buildBlocks(scope)).blocks.find((b) => b.text.startsWith('Run '));
+      // The line is that of the definition that holds the words in the hit, whichever the filter keeps.
+      assert.strictEqual(run?.reuse?.line, run?.text.includes('XProduct') ? 4 : 5);
+    });
+
+    it('adds nothing to the feed', async () => {
+      const feed = await buildFeed(scopeOf(project(files)));
+      assert.ok(feed.records.every((r) => !('reuse' in r)));
+    });
+  });
+
   describe('code', () => {
     it('is a block of kind code with its line breaks and indentation, without the space at the end of a line; the feed leaves it out', async () => {
       const list = await blocksOf(FIXTURE);

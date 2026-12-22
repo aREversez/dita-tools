@@ -9,6 +9,8 @@ All notable changes to `dita-text`.
 - `buildBlocks` gave a file that is only reused from (a conref or resource-only target) blocks of its own, listed under
   maps that do not publish it, so `dita-search` found the same text twice. Such a file now has no blocks of its own;
   its text is found in the topics that reuse it. The feed is unchanged.
+- A search block whose text a key supplied had no `reuse`. It now names the map and line of the key definition; text a
+  conref brought in still names where the conref's source is.
 - A `menucascade` (a menu path such as 设置 > 系统 > 恢复出厂) was written as its items run together, with no space or
   separator (`设置系统恢复出厂`). Its items are now joined with ` > `, in the feed, the search blocks and the corpus.
 - A `dita-check.json` that starts with a byte order mark (PowerShell 5's `Out-File -Encoding utf8` and older editors

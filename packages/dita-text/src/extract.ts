@@ -51,6 +51,8 @@ export interface ExtractOptions {
   reused?: 'skip' | 'include';
   /** `skip` (the default): code blocks are left out. `include`: each is a block of `kind: 'code'`, with its line breaks. */
   code?: 'skip' | 'include';
+  /** Where a key is defined; with `reused: 'include'`, the `reuse` of a block whose text a key supplied. */
+  keyAt?: (keyref: string) => { file: string; line: number } | undefined;
 }
 
 /** What `context` is told about a block. */
@@ -270,7 +272,14 @@ export function extractBlocks(root: ResolvedNode, options: ExtractOptions & { co
     // Reused content appears where the element that brought it is; its own file and line are where it is written.
     const appears = withReused && node.reusedAt !== undefined;
     const written = appears ? node : firstReused;
-    const reuse = written === undefined ? undefined : { file: written.file, line: written.sourceRange.startLine + 1 };
+    // A conref says more than a key: it is where the sentence is, not only a word of it.
+    let reuse = written === undefined ? undefined : { file: written.file, line: written.sourceRange.startLine + 1 };
+    if (reuse === undefined && withReused) {
+      for (const key of keys) {
+        reuse = options.keyAt?.(key);
+        if (reuse !== undefined) break;
+      }
+    }
     // Field order is the order of the output.
     const record: TextBlock = {
       file: appears ? root.file : node.file,

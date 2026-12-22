@@ -206,7 +206,8 @@ ending in `*` is a prefix. There is no OR and no NOT. `in` (a path prefix), `kin
 Answers `{ root, maps, builtAt, rebuilt, blocks, hits, notRead, warnings }`. `hits` is a page of blocks, each with `file`,
 `line`, `element`, `kind`, `score`, `topic` (its title), `section` (the titles it sits under), a `snippet` with `matches`
 (offsets into the snippet), `maps` (the root maps that publish it) and `reuse`, which says where the text is written when
-a conref brought it in: the hit is at the topic that reuses it, the `reuse` is the writer's place.
+a conref brought it in: the hit is at the topic that reuses it, the `reuse` is the writer's place. For a hit with text a
+key supplied, `reuse` is the key's definition.
 
 The index is built on the first call and kept. Before each call the size and the modification time of every `.dita`,
 `.xml`, `.ditamap`, `.bookmap` and `.ditaval` file under the root are compared with what they were, and a difference

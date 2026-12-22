@@ -64,6 +64,8 @@ export interface ReadTopic {
   filter?: DitavalFilter;
   /** False for a file the map reaches only to reuse from it (a conref, a resource-only reference): no reader gets it as a topic. */
   published: boolean;
+  /** Where the key of a `keyref` is defined, when the run asked for it (`keySources`). */
+  keyAt?: (keyref: string) => { file: string; line: number } | undefined;
 }
 
 /** What `readTopics` says of the run: the parts of a `Feed` that do not depend on what is made of the text. */
@@ -74,7 +76,7 @@ export type ReadReport = Pick<Feed, 'topics' | 'skipped' | 'unresolved' | 'notes
  * Both the feed and the search blocks are made of this, so they read the same files in the same keys and under the same
  * DITAVAL. `visit` is called once per topic and map.
  */
-export async function readTopics(scope: Scope, lang: string | null, visit: (topic: ReadTopic) => void): Promise<ReadReport> {
+export async function readTopics(scope: Scope, lang: string | null, visit: (topic: ReadTopic) => void, { keySources = false } = {}): Promise<ReadReport> {
   const skipped: string[] = [];
   const unresolved = new Set<string>();
   const topicFiles = new Set<string>();
@@ -83,6 +85,20 @@ export async function readTopics(scope: Scope, lang: string | null, visit: (topi
   for (const entry of scope.entries) {
     const { crawl, host, filter, refused: left } = await crawlProject({ ...scope, entries: [entry] });
     for (const path of left) refused.add(path);
+
+    let keyAt: ReadTopic['keyAt'];
+    if (keySources) {
+      // The key map of core takes no DITAVAL, so the definition that supplied a text is looked up among all of them.
+      const all = filter === undefined ? crawl : (await crawlProject({ ...scope, entries: [{ map: entry.map }] })).crawl;
+      const sources = new Map<string, { file: string; line: number }>();
+      // In document order, and the first definition of a name wins, as in the key map.
+      for (const def of all.keyDefs) {
+        for (const name of def.qualified) {
+          if (!sources.has(name)) sources.set(name, { file: def.file, line: def.line });
+        }
+      }
+      keyAt = (keyref) => sources.get(keyref.trim().split('/')[0]);
+    }
 
     let language: string | null = lang;
     try {
@@ -134,7 +150,7 @@ export async function readTopics(scope: Scope, lang: string | null, visit: (topi
         for (const ref of resolved.unresolved) {
           unresolved.add(`${reportPath(scope.root, ref.file)}:${ref.line}: ${ref.kind} "${ref.value}" filled in nothing (${ref.reason})`);
         }
-        visit({ map: entry.map, file: topic, root: resolved.root, language, filter, published: published.has(topic) });
+        visit({ map: entry.map, file: topic, root: resolved.root, language, filter, published: published.has(topic), keyAt });
       }
     } finally {
       setReadRoots(undefined);

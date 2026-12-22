@@ -14,7 +14,7 @@ dita-search chunks --map guide.ditamap --out chunks.jsonl
 > `docs/search-plan.md` at the root of the repository.
 
 The text comes from [`dita-text`](../dita-text) (its search export, `buildBlocks`): what a reader sees, so a paragraph
-that a conref brings into a topic is found in that topic, with `reuse` saying where it is written. Code blocks are
+that a conref brings into a topic is found in that topic, with `reuse` saying where it is written (for text a key supplies, where the key is defined). Code blocks are
 searched too, ranked lower.
 
 ## The command
