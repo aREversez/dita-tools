@@ -60,7 +60,8 @@ export function parseBaseline(text: string, file: string): Baseline {
   };
   let data: unknown;
   try {
-    data = JSON.parse(text);
+    // A byte order mark (PowerShell 5 and older editors write one) is not part of the JSON, and `JSON.parse` refuses it.
+    data = JSON.parse(text.replace(/^\uFEFF/, ''));
   } catch (err) {
     return fail(`not valid JSON (${err instanceof Error ? err.message : String(err)})`);
   }

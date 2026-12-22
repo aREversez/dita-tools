@@ -22,9 +22,33 @@ describe('the blocks of a topic', () => {
     assert.ok(list.every((b) => b.file === resolve(FILE)));
   });
 
+  it('leaves the shape and coordinates of an image map area out, and keeps the text of its link', () => {
+    const areas = '<area><shape>rect</shape><coords>1,2,30,40</coords><xref href="#t">File menu</xref></area><area><shape>circle</shape><coords>5,6,7</coords><xref href="#t">Toolbar</xref></area>';
+    const plain = blocks(`<topic id="t"><title>T</title><body><p><imagemap><image href="i.png"/>${areas}</imagemap></p></body></topic>`);
+    assert.deepStrictEqual(texts(plain).slice(1), ['p: File menu Toolbar']);
+    // The same by the written @class, whatever the elements are called.
+    const special = blocks(
+      '<topic id="t"><title>T</title><body><p><my-map class="+ topic/fig ut-d/imagemap my/my-map "><my-area class="+ topic/figgroup ut-d/area my/my-area "><my-shape class="+ topic/keyword ut-d/shape my/my-shape ">rect</my-shape><my-coords class="+ topic/ph ut-d/coords my/my-coords ">1,2</my-coords><xref href="#t">Label</xref></my-area></my-map></p></body></topic>',
+    );
+    assert.deepStrictEqual(texts(special).slice(1), ['p: Label']);
+  });
+
   it('flattens inline markup into the sentence and makes each run of white space one space', () => {
     const list = blocks('<topic id="t"><title>T</title><body><p>Press <uicontrol>OK</uicontrol>,\n   then <b>close</b> the   <codeph>x</codeph> window.</p></body></topic>');
     assert.deepStrictEqual(texts(list).slice(1), ['p: Press OK, then close the x window.']);
+  });
+
+  it('joins the items of a menucascade with " > ", so the steps of a menu path stay apart', () => {
+    const list = blocks('<topic id="t"><title>T</title><body><p>Path: <menucascade><uicontrol>File</uicontrol><uicontrol>Save As</uicontrol></menucascade>.</p></body></topic>');
+    assert.deepStrictEqual(texts(list).slice(1), ['p: Path: File > Save As.']);
+
+    const chinese = blocks('<topic id="t"><title>设置系统恢复出厂</title><body><p>路径：<menucascade><uicontrol>设置</uicontrol><uicontrol>系统</uicontrol><uicontrol>恢复出厂</uicontrol></menucascade>，按提示操作。</p></body></topic>');
+    assert.deepStrictEqual(texts(chinese).slice(1), ['p: 路径：设置 > 系统 > 恢复出厂，按提示操作。']);
+  });
+
+  it('leaves nothing of a menucascade whose items hold no text, and no stray separator', () => {
+    const list = blocks('<topic id="t"><title>T</title><body><p>Choose <menucascade><uicontrol>Run</uicontrol><uicontrol/></menucascade>.</p><p><menucascade><uicontrol/></menucascade>end</p></body></topic>');
+    assert.deepStrictEqual(texts(list).slice(1), ['p: Choose Run.', 'p: end']);
   });
 
   it('keeps the text of a block apart from the blocks inside it, which are records of their own', () => {

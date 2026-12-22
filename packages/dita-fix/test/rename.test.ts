@@ -1,5 +1,5 @@
 import * as assert from 'node:assert';
-import fs, { existsSync, writeFileSync, type PathOrFileDescriptor } from 'node:fs';
+import fs, { existsSync, symlinkSync, writeFileSync, type PathOrFileDescriptor } from 'node:fs';
 import { mock } from 'node:test';
 import { join } from 'node:path';
 import { writePlan } from '../src/apply';
@@ -93,6 +93,21 @@ describe('renaming a folder', () => {
     assert.ok(read(dir, 'docs/topics/orphan.dita').includes('href="../../other.dita"'));
   });
 
+  it('warns about a map the run did not reach that holds references the rename would change, and changes nothing in it', async () => {
+    const dir = project({
+      'guide.ditamap': map('topics/a.dita'),
+      'book.ditamap': map('topics/a.dita'),
+      'topics/a.dita': topic('a'),
+    });
+    const plan = await rename(dir, 'topics/a.dita', 'topics/alpha.dita');
+    assert.deepStrictEqual(plan.warnings, [
+      '1 file not reached by the maps of this run holds a reference the rename would change, not rewritten: book.ditamap (1); name the maps that reach it to rewrite those references',
+    ]);
+    assert.deepStrictEqual(plan.edits.map((e) => e.file), ['guide.ditamap']);
+    writePlan(plan.root, plan.files, plan.rename);
+    assert.ok(read(dir, 'book.ditamap').includes('href="topics/a.dita"'), 'the map outside the run keeps the old path');
+  });
+
   it('a name that differs in case only, where the file system ignores case', async () => {
     const dir = project({ 'guide.ditamap': map('topics/a.dita'), 'topics/a.dita': topic('a') });
     const plan = await rename(dir, 'topics', 'Topics');
@@ -174,6 +189,21 @@ describe('renaming a file that dita-check.json names', () => {
     assert.deepStrictEqual(folder.warnings, ['dita-check.json names drafts (orphans.ignore[0]); it is not changed, so edit it to the new path']);
     assert.deepStrictEqual((await planRename(withConfig(dir), join(dir, 'a.dita'), join(dir, 'b.dita'), dir)).warnings, []);
     assert.strictEqual(JSON.parse(read(dir, 'dita-check.json')).maps[0], 'guide.ditamap');
+  });
+
+  it('finds the key that names the file by another spelling of its path, because it compares where both lead', async function () {
+    const dir = project({
+      'dita-check.json': JSON.stringify({ maps: ['alias/guide.ditamap'] }),
+      'real/guide.ditamap': map('a.dita'),
+      'real/a.dita': topic('a'),
+    });
+    try {
+      symlinkSync(join(dir, 'real'), join(dir, 'alias'), 'junction');
+    } catch {
+      return this.skip(); // Windows without the privilege to make a link
+    }
+    const plan = await planRename(withConfig(dir), join(dir, 'real/guide.ditamap'), join(dir, 'real/manual.ditamap'), dir);
+    assert.deepStrictEqual(plan.warnings, ['dita-check.json names alias/guide.ditamap (maps[0]); it is not changed, so edit it to the new path']);
   });
 });
 

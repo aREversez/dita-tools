@@ -1,6 +1,7 @@
 import * as assert from 'node:assert';
 import { spawnSync } from 'node:child_process';
-import { resolve } from 'node:path';
+import { writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { read, map, project, topic } from './helpers';
 
 const cli = resolve(__dirname, '..', '..', 'dist', 'cli.js');
@@ -14,6 +15,16 @@ const records = (out: string): Record<string, unknown>[] => lines(out).slice(1);
 
 describe('dita-text', () => {
   const ok = (): string => project({ 'guide.ditamap': map('a.dita'), 'a.dita': topic('a', 'Hello') });
+
+  it('exits 1 and names a topic that is not UTF-8, instead of printing replacement characters with exit 0', () => {
+    const dir = project({ 'guide.ditamap': map('legacy.dita', 'a.dita'), 'a.dita': topic('a', 'Hello') });
+    writeFileSync(join(dir, 'legacy.dita'), Buffer.concat([Buffer.from('<topic id="l"><title>'), Buffer.from([0xb2, 0xe2, 0xca, 0xd4]), Buffer.from('</title></topic>\n')]));
+    const r = run(dir, '--map', 'guide.ditamap');
+    assert.strictEqual(r.code, 1, r.err);
+    assert.match(r.err, /^error: legacy\.dita: is not valid UTF-8/m);
+    assert.ok(!r.out.includes('\uFFFD'));
+    assert.deepStrictEqual([...new Set(records(r.out).map((x) => x.file))], ['a.dita']);
+  });
 
   it('prints the feed to standard output and a summary to standard error', () => {
     const r = run(ok(), '--map', 'guide.ditamap');

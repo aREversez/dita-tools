@@ -1,0 +1,38 @@
+# Changelog
+
+All notable changes to `dita-search`.
+
+## 0.1.0 - 2026-12-22
+
+### Fixed
+
+- A hit in a block with several keys pointed `reuse` at the first key's definition, whichever word matched. It now
+  points at the definition of the key that supplied a matched word, and a new field, `keys`, lists every key of the
+  block with its definition. Rebuild a saved index to get both: an older one opens and answers as before.
+- Under a DITAVAL, a key no longer takes its text from a definition the DITAVAL excludes (from `dita-text`).
+- A `dita-check.json` that starts with a byte order mark (PowerShell 5's `Out-File -Encoding utf8` and older editors
+  write one) was refused with "Unexpected token" and a character that cannot be seen. The mark is now ignored, in the
+  config of every tool.
+- Chinese: the query `工作区权限` did not find `工作区访问权限`, because ICU cuts `工作区` as one word in one sentence and as `工作`, `区` in another. Han characters are now tokens of their own, and a bare word of Chinese in a query is each of the words ICU cuts it into, all of which must be in the block, in any order. Quoted, the characters must be next to each other. The saved index holds blocks and not terms, so an index saved before opens as it was. Found with the acceptance fixture.
+- `chunks`: two sibling sections with the same title were one chunk, because a block says the titles it sits under and not which section that is. The title block of a section that comes again in the run of that section now begins a new chunk. Found with the acceptance fixture (`Advanced diagnostics`, twice).
+
+### Added
+
+- The index over the blocks of text of a project (`SearchIndex`): one document per block, BM25 ranking with boosts for
+  titles and short descriptions, AND of words, `"phrases"` and `prefix*`, filters by path, element, kind, language and
+  map, snippets with the offsets of the words that matched, and a saved form (`toJSON`, `fromJSON`) that holds the
+  blocks and not the terms. English and Chinese words are cut as one function does for the index and the query.
+- `buildSearchIndex(scope, options)`, which reads a project with `dita-text` and indexes it.
+- The command `dita-search`: `query` prints the hits as `file:line: snippet` or as JSON, `index --out` saves the index
+  and `query --index` answers from it. Maps, root and DITAVAL as for `dita-text`, and `dita-check.json`. Exit codes 0,
+  1 (a topic could not be read, so the index is incomplete, and the run says so) and 2.
+- A release workflow, `RELEASING.md` and a pack check that installs the tarball into an empty project and searches a
+  small one there.
+- The chunk feed (`dita-chunks`, version 1): `dita-search chunks [--out <file>] [--max-chars <n>]` writes the text of a
+  project as chunks for a retrieval system, as JSON Lines. A topic's title and short description, then each section, cut
+  at block boundaries when longer than 1,200 characters, and never inside a block, a table or a code block; stable ids,
+  a hash of the text alone, and `prev`/`next` per topic. Library: `chunksOf`, `buildChunks`, `serializeChunks`.
+
+### Changed
+
+- `@dita-viewer/core` 1.6.0.

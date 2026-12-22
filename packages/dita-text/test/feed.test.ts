@@ -1,4 +1,5 @@
 import * as assert from 'node:assert';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildFeed, formatFeed } from '../src/feed';
 import { resolveScope } from '../src/scope';
@@ -54,6 +55,21 @@ describe('the feed of a project', () => {
     assert.strictEqual(feed.topics, 1);
   });
 
+  it('takes the text of a key from a definition the DITAVAL keeps', async () => {
+    const keydef = (name: string, word: string, product: string): string =>
+      `<keydef keys="${name}" product="${product}"><topicmeta><keywords><keyword>${word}</keyword></keywords></topicmeta></keydef>`;
+    const dir = project({
+      'guide.ditamap': `${MAP_HEAD}<map><title>G</title>${keydef('product', 'Xeno', 'x')}${keydef('product', 'Yarn', 'y')}${keydef('only', 'Xtra', 'x')}<topicref href="a.dita"/></map>\n`,
+      'a.dita': t('<p>Open <ph keyref="product"/>.</p>\n<p product="x">Excluded <ph keyref="only"/><ph conref="gone.dita#g/h"/>.</p>\n<p>Kept <ph keyref="only"/>.</p>', 'a'),
+      'y.ditaval': '<val><prop att="product" val="x" action="exclude"/></val>\n',
+    });
+    const scope = resolveScope({ root: dir, maps: [join(dir, 'guide.ditamap')], ditaval: join(dir, 'y.ditaval') }, undefined, dir);
+    const feed = await buildFeed(scope);
+    assert.deepStrictEqual(feed.records.filter((r) => r.element === 'p').map((r) => r.text), ['Open Yarn.', 'Kept .']);
+    // The kept paragraph lacks a word and says so; what is inside the excluded one is not missing text.
+    assert.deepStrictEqual(feed.unresolved, ['a.dita:5: keyref "only" filled in nothing (undefinedKey)']);
+  });
+
   it('leaves out what the DITAVAL of the run excludes, and the topics it keeps out of the map', async () => {
     const dir = project({
       'guide.ditamap': `${MAP_HEAD}<map><title>G</title><topicref href="a.dita"/><topicref href="admin.dita" audience="admin"/></map>\n`,
@@ -94,6 +110,26 @@ describe('the feed of a project', () => {
     assert.strictEqual(feed.skipped.length, 1);
     assert.match(feed.skipped[0], /^bad\.dita: /);
     assert.ok(feed.records.some((r) => r.file === 'good.dita'));
+  });
+
+  it('does not read a topic that is not UTF-8: its text would be replacement characters, and the feed would look complete', async () => {
+    const dir = project({ 'guide.ditamap': map('legacy.dita', 'wide.dita', 'good.dita'), 'good.dita': topic('good', 'Fine') });
+    // 测试标题 in GBK, and a UTF-16 topic with its byte order mark.
+    writeFileSync(join(dir, 'legacy.dita'), Buffer.concat([Buffer.from('<topic id="l"><title>'), Buffer.from([0xb2, 0xe2, 0xca, 0xd4]), Buffer.from('</title></topic>\n')]));
+    writeFileSync(join(dir, 'wide.dita'), Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from('<topic id="w"><title>wide</title></topic>\n', 'utf16le')]));
+    const feed = await buildFeed(scopeOf(dir));
+    assert.deepStrictEqual(feed.skipped.map((s) => s.split(':')[0]), ['legacy.dita', 'wide.dita']);
+    assert.match(feed.skipped[0], /is not valid UTF-8/);
+    assert.ok(feed.records.every((r) => !r.text.includes('\uFFFD')), 'no record holds a replacement character');
+    assert.deepStrictEqual([...new Set(feed.records.map((r) => r.file))], ['good.dita']);
+    assert.strictEqual(feed.topics, 1);
+  });
+
+  it('reads a topic that holds U+FFFD written as UTF-8', async () => {
+    const dir = project({ 'guide.ditamap': map('a.dita'), 'a.dita': topic('a', 'a \uFFFD b') });
+    const feed = await buildFeed(scopeOf(dir));
+    assert.deepStrictEqual(feed.skipped, []);
+    assert.ok(feed.records.some((r) => r.text === 'a \uFFFD b'));
   });
 
   it('does not report a topic the map names and the project does not have; that is for dita-check', async () => {

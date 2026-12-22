@@ -6,6 +6,7 @@ export { findRoot } from './root';
 export { enforceRoots, type Boundary } from './readBoundary';
 export { readCrawlFilter } from './ditaval';
 export { insideRoot, reportPath, samePath } from './paths';
+export { decodedWithoutLoss } from './encoding';
 export { asOnDisk, exactCase, exactExists, spellingOnDisk } from './exactCase';
 export { rootNote, type GuessableScope } from './rootNote';
 export { fitRoot, type FitRootTools, type FittableScope, type ScopeArgs } from './fitRoot';

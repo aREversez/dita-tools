@@ -11,6 +11,7 @@ has while editing documentation:
 - `map_outline` -- what is in this map?
 - `key_lookup` -- what does this key mean in this map, and where is it used?
 - `list_keys` -- which keys does this map define?
+- `search` -- where in the project is this said, as a reader of the published topics meets it?
 - `rename_preview` -- what would a rename change, and exactly where?
 - `rename_apply` (opt-in) -- apply the rename of one file or folder only when its preview digest is still current.
 - `links_preview` -- how could the references to missing files be repaired, and which need a person to decide?
@@ -102,8 +103,10 @@ replaces it.
 ### `check`
 
 Runs the completeness checks of core on the project's maps and every map and topic they reach: broken
-references, undefined keys, duplicate ids and keys, unreferenced links and the rest. The `checks` of
-`dita-check.json` switch them, so the answer matches what CI sees.
+references, undefined keys, duplicate ids and keys, unreferenced links and the rest. It also reports the two things
+`dita-check` adds to core, a `conkeyref` whose element id the key target does not hold and a `longdescref` whose file
+is not there, and judges duplicate ids and keys per publication (two maps that no root map reaches together do not
+report the same id or key). The `checks` of `dita-check.json` switch them, so the answer matches what CI sees.
 
 ```json
 { "maps": ["docs/guide.ditamap"], "root": "/path/to/docs", "limit": 50, "offset": 0 }
@@ -188,6 +191,31 @@ Every definition of one map's key space, sorted by key and scope, with the same 
 `key_lookup`; `map` defaults as it does there. It is the discovery step before `key_lookup`, which needs the
 exact name; `prefix` keeps keys, or qualified names, that start with it.
 
+### `search`
+
+```json
+{ "query": "save as", "in": "topics/admin/", "kind": "prose", "lang": "en", "maps": ["/abs/path/guide.ditamap"] }
+```
+
+Keyword search over the text of the project as a reader meets it: conrefs and keys filled in, the DITAVAL applied, English
+and Chinese words, code blocks too at a lower rank (see [`dita-search`](../dita-search) for the query, the ranking and the
+tokenizer). Every word of `query` must be in the block; `"quoted words"` must be next to each other, in order; a word
+ending in `*` is a prefix. There is no OR and no NOT. `in` (a path prefix), `kind` (`prose` or `code`) and `lang`
+(`en` matches `en-US`) narrow the hits.
+
+Answers `{ root, maps, builtAt, rebuilt, blocks, hits, notRead, warnings }`. `hits` is a page of blocks, each with `file`,
+`line`, `element`, `kind`, `score`, `topic` (its title), `section` (the titles it sits under), a `snippet` with `matches`
+(offsets into the snippet), `maps` (the root maps that publish it) and `reuse`, which says where the text is written when
+a conref brought it in: the hit is at the topic that reuses it, the `reuse` is the writer's place. For a hit with text a
+key supplied, `reuse` is the definition of the key that supplied a matched word (of the block's first key when the match
+is in other text), and `keys` lists every key of the block with where each is defined.
+
+The index is built on the first call and kept. Before each call the size and the modification time of every `.dita`,
+`.xml`, `.ditamap`, `.bookmap` and `.ditaval` file under the root are compared with what they were, and a difference
+builds the index again, whole: a change to a snippet that other topics reuse, or to a key map, changes their text too,
+so only the file that changed would not be enough. `builtAt` says when the index was built and `rebuilt` whether this
+call did it. `notRead` lists the topics that could not be read: their text is not in the index.
+
 ### `rename_preview`
 
 ```json
@@ -199,7 +227,9 @@ text search: hrefs, keyrefs, conrefs and key definitions. Answers `{ root, renam
 edits, warnings }`; for one rename of an existing file or folder it also returns `planDigest`, a SHA-256 digest of the complete plan and of what moves. Each edit has the `file` that holds it, `line`, `column`, `start`, `end`, the `oldText` and
 the `newText`, and `after`, the new path of a file that is itself renamed. Column and offsets count UTF-16 code
 units, as an editor does. A file that is already missing is not read; a broken reference is a finding of
-`check`, not a warning here.
+`check`, not a warning here. `warnings` also names the files under the root that the maps of the run did not reach
+and that hold references the rename would change: they are not rewritten, and naming the maps that reach them rewrites
+them.
 
 
 
@@ -243,8 +273,10 @@ rewritten for their new place; the target must not exist.
 - Without `--allow-write`, it never writes. With that flag, only the digest-confirmed `rename_apply` (one file or folder) and `links_apply` can write.
 - It does not validate against a DTD or RELAX NG. Core checks references and consistency, not schema validity,
   so keep DITA-OT or a validator in the build.
-- Each call crawls the project again. That keeps an answer current and the server stateless; a very large
-  project pays for it on every call.
+- Each call crawls the project again, except `search`, which keeps its index and builds it again when a file of the
+  project has changed. That keeps an answer current; a very large project pays for the crawl on every call, and for
+  the index on the first one and after each change. A change that keeps both the size and the modification time of a
+  file is not seen.
 - One crawl is one DITAVAL. Maps under different DITAVAL files cannot share the crawl that `where_used`,
   `key_lookup` and `rename_preview` are built on, and asking with such a set is an error rather than an answer
   about one of the two sets of content. `check` handles them, as dita-check does.

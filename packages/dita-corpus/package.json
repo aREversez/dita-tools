@@ -1,0 +1,57 @@
+{
+  "name": "dita-corpus",
+  "version": "0.1.0",
+  "description": "Pairs the blocks of text of two language versions of a DITA project, for a bilingual corpus: by id where there is one, by position where the two sides have the same run of elements, and nothing else.",
+  "keywords": [
+    "dita",
+    "localization",
+    "translation",
+    "corpus",
+    "translation-memory",
+    "documentation"
+  ],
+  "homepage": "https://github.com/aREversez/dita-tools/tree/main/packages/dita-corpus#readme",
+  "bugs": {
+    "url": "https://github.com/aREversez/dita-tools/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aREversez/dita-tools.git",
+    "directory": "packages/dita-corpus"
+  },
+  "license": "MIT",
+  "author": "aREversez",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "dita-corpus": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md",
+    "!dist/**/*.map",
+    "!dist/**/*.tsbuildinfo"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "test": "npm run build && tsc -p tsconfig.test.json && mocha --config .mocharc.json",
+    "prepublishOnly": "npm run build",
+    "check:pack": "node scripts/check-pack.cjs"
+  },
+  "dependencies": {
+    "dita-text": "0.4.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

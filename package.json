@@ -2,7 +2,7 @@
   "name": "dita-tools",
   "version": "0.0.0",
   "private": true,
-  "description": "Command line tools for DITA projects, built on @dita-viewer/core.",
+  "description": "A developer toolkit for working with DITA projects, built on @dita-viewer/core.",
   "license": "MIT",
   "workspaces": [
     "packages/*"
@@ -13,7 +13,7 @@
   "scripts": {
     "build": "tsc -b",
     "lint": "eslint packages/ --max-warnings 0",
-    "test": "npm test --workspaces --if-present && node --test scripts/bump-core.test.cjs scripts/build-graph.test.cjs scripts/config-contract.test.cjs scripts/perf.test.cjs",
+    "test": "npm test --workspaces --if-present && node --test scripts/bump-core.test.cjs scripts/build-graph.test.cjs scripts/config-contract.test.cjs scripts/integration.test.cjs scripts/perf.test.cjs",
     "verify": "npm run lint && npm run build && npm test",
     "bump-core": "node scripts/bump-core.cjs",
     "perf": "node scripts/perf.cjs"

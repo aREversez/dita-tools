@@ -2,6 +2,73 @@
 
 All notable changes to `dita-text`.
 
+## 0.4.0 - 2026-12-22
+
+### Fixed
+
+- `buildBlocks` said where only the first key of a block is defined. A block with text keys supplied now also has
+  `keyed`: each key, where its text is in the block, and where it is defined. The feed is unchanged.
+- Under a DITAVAL, a key still took its text from a definition the DITAVAL excludes, when that one came first in the
+  map. The excluded definition now defines no key, in the feed, the search blocks and the corpus, and the next one
+  counts. A key with no definition left fills in nothing and is warned about where the text is kept; a reference
+  inside excluded content is no longer warned about.
+- `buildBlocks` gave a file that is only reused from (a conref or resource-only target) blocks of its own, listed under
+  maps that do not publish it, so `dita-search` found the same text twice. Such a file now has no blocks of its own;
+  its text is found in the topics that reuse it. The feed is unchanged.
+- A search block whose text a key supplied had no `reuse`. It now names the map and line of the key definition; text a
+  conref brought in still names where the conref's source is.
+- The `shape` and `coords` of an image map area (`rect`, `10,20,30,40`) were read as words of the paragraph holding the
+  image map, in the feed, the search blocks and the corpus. They are left out; the text of an area's link is read.
+- A `menucascade` (a menu path such as 设置 > 系统 > 恢复出厂) was written as its items run together, with no space or
+  separator (`设置系统恢复出厂`). Its items are now joined with ` > `, in the feed, the search blocks and the corpus.
+- A `dita-check.json` that starts with a byte order mark (PowerShell 5's `Out-File -Encoding utf8` and older editors
+  write one) was refused with "Unexpected token" and a character that cannot be seen. The mark is now ignored, in the
+  config of every tool.
+- A topic that is not UTF-8 (a GBK or UTF-16 file) was read with U+FFFD in place of its bytes, and the feed, the search
+  blocks and everything built on them (`dita-search`, `dita-corpus`) held those characters as if they were the words,
+  with exit code 0 and no warning. Such a topic is now not read: it is listed in `skipped` and `dita-text` exits 1, as
+  it does for a topic that cannot be parsed, and the other topics are read as before. A topic that holds U+FFFD
+  written as UTF-8 is read. Needs `dita-project` with `decodedWithoutLoss`.
+
+### Changed
+
+- `@dita-viewer/core` 1.6.0, for the DITAVAL filter of its key map.
+
+## 0.3.1 - 2026-12-21
+
+### Fixed
+
+- A missing file under a root that is reached through a symbolic link (macOS: `/tmp`, `/var`) is a missing file, as it
+  is anywhere else, and not one "outside the read root". The feed is otherwise the same.
+
+### Changed
+
+- `dita-project` 0.1.1, which the change above comes from.
+
+## 0.3.0 - 2026-12-20
+
+### Added
+
+- A library entry: `import { buildFeed, resolveScope } from 'dita-text'`, with the types of a record and of a scope. It
+  is what the command is built on, so a tool that needs the feed of a project (a bilingual corpus is the first) no
+  longer has to run the command and read its output. Nothing else in the package is importable, and importing the
+  entry does not start the command. `buildFeed` sets process-wide read roots while it runs, so it is one call at a
+  time; the README says so.
+- `buildBlocks`, a second export for search: the same project as the feed, but content a conref brought in is reported
+  where it appears (with `reuse`, where it is written), code blocks are included (`kind: "code"`), and each block says
+  its topic, its sections, the table or list it is in, and the map that reached it. The feed is not changed: its bytes
+  for a fixture project are held by a golden test.
+
+## 0.2.0 - 2026-12-19
+
+### Fixed
+
+- A map named with `--map` that `dita-check.json` lists too keeps the DITAVAL the config gives it, whatever the
+  capitalization it is spelled with on a file system that ignores case (Windows, macOS). It was matched by the text
+  of its path, so `--map Guide.ditamap` for a config that lists `guide.ditamap` was another map, and the feed was made
+  without the DITAVAL: it carried the text that the check leaves out. The map is matched as `dita-mcp` and
+  `dita-fix` match it, with `samePath` of `dita-project`.
+
 ## 0.1.0 - 2026-12-18
 
 ### Added

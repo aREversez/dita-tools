@@ -2,6 +2,78 @@
 
 All notable changes to `dita-refactor`.
 
+## 0.3.0 - 2026-12-22
+
+### Added
+
+- `landsInside(root, path)`: whether a write to `path` lands strictly below `root` once every symbolic link on the way is
+  followed, the question `writePlan` asks before a write, for a caller that wants the answer before it plans one.
+
+### Fixed
+
+- `planRename` now looks for references to the renamed path in the files under the root that the run did not read (a
+  second root map, a translation, a bookmap of the same topics), and warns about each with the number of references
+  when the rename would change them. Those files are still not rewritten (the run was not asked about them), but the
+  warning names them, so a project with more than one root map is not left with silently broken references. The plan
+  also warns when the search was cut short by more files than the limit (100,000) or by a folder it could not read, or
+  when an unread file is not UTF-8. `findUnscannedReferences` and `unscannedRenameWarnings` are exported for a caller
+  that wants what was found.
+- `planRename` told a dry run that a rename to a place below a symbolic link that leads out of the root would be made,
+  and `--write` then refused it. The plan now refuses it, with the reason ("leads out of the root through a symbolic
+  link"), so the dry run and the write agree.
+- A file that is not UTF-8 (a GBK or UTF-16 topic) was read with U+FFFD in place of its bytes, and a rename or a link
+  repair that had to edit it wrote that text back: the Chinese text of the file was replaced by replacement characters,
+  outside the edit. `loadProject` now leaves such a file out and says so in a warning (it is neither searched nor
+  rewritten, so the references in it are not updated), and `writePlan` refuses to rewrite one, before anything is
+  written. A file that is only moved keeps its bytes. Needs `dita-project` with `decodedWithoutLoss`.
+
+### Changed
+
+- `@dita-viewer/core` 1.6.0.
+
+## 0.2.1 - 2026-12-21
+
+### Fixed
+
+- `planRename` of a folder with more files than the limit (100,000) read only the first ones and said nothing, so
+  the relative references of the others were not updated. It now warns, as it does for a folder it could not read.
+  `planRename` takes the limit as an optional sixth argument, so that the warning can be tested.
+- On Windows, a file the maps name on another drive or share no longer sends the search for a wider root into a loop
+  that never ends. The root stays as it was, and the file is left out and named in the warning.
+- A missing file under a root that is reached through a symbolic link (macOS: `/tmp`, `/var`) is a missing file, and
+  no longer one "outside the read root": the warning about a guessed root does not name it.
+
+### Changed
+
+- `dita-project` 0.1.1, which the last two fixes above come from.
+
+## 0.2.0 - 2026-12-19
+
+### Fixed
+
+- A folder that could not be read (a permission error, say) was passed over by `walkFiles` without a word, and both
+  plans that use it answered as if the folder were empty. `planLinks` indexes the names of the project's files with
+  it, so a name found once was repaired although a file of that name in the folder that could not be read was never
+  seen; so was a name that differs in case only, with `acceptCase`. `planRename` of a folder reads the files that move
+  with it, and the files in a subfolder that could not be read kept relative references that are wrong once the
+  folder has moved, with no warning.
+
+### Changed
+
+- `walkFiles` returns `unreadable` as well: the folders it could not list, each with its error code. `complete` is
+  still only about the file cap, so a caller that needs the whole list checks both. It takes the function that
+  lists a folder as an optional fourth argument.
+- `planLinks`, when a folder could not be read, lists a name found once instead of repairing it, and does not apply a
+  name that differs in case only, even with `acceptCase`. A warning names the folders (three at most) and the error
+  codes.
+- `planRename` of a folder warns that the relative references of the files in a folder inside it that could not be
+  read are not updated, and move with the folder as they are.
+
+### Added
+
+- `unreadableNames` and `unreadableCodes`, which write the folders and the codes of such a warning, and the types
+  `UnreadableFolder` and `ListFolder`.
+
 ## 0.1.0 - 2026-12-18
 
 First version. It holds the plan and the write that `dita-fix` carried, so that `dita-mcp` can use them instead of a

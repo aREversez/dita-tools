@@ -1,7 +1,8 @@
 import * as assert from 'node:assert';
+import { chmodSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { planLinks, planRename, writePlan } from '../src';
-import { map, project, read, scopeOf, tools, topic } from './helpers';
+import { link, map, project, read, scopeOf, tools, topic } from './helpers';
 
 describe('the plan of a repair, with the crawl of a tool', () => {
   const files = (): Record<string, string> => ({
@@ -61,5 +62,123 @@ describe('the plan of a rename, with the crawl of a tool', () => {
     await assert.rejects(planRename(scopeOf(dir), tools, 'usage.dita', '../usage.dita', dir), /is outside the root/);
     await assert.rejects(planRename(scopeOf(dir), tools, 'usage.dita', 'intro.dita', dir), /already exists/);
     await assert.rejects(planRename(scopeOf(dir), tools, 'sub', 'sub/deeper', dir), /cannot move into itself/);
+  });
+});
+
+// The real thing, where the host allows it: a process that runs as root, and Windows, read a folder with no permissions.
+describe('a rename to a place that leaves the root through a symbolic link', function () {
+  it('is refused by the plan, in the words of the problem, and not only by the write', async function () {
+    const dir = project({ 'guide.ditamap': map('a.dita'), 'a.dita': topic('a') });
+    const outside = project({});
+    if (!link(outside, join(dir, 'out'))) this.skip(); // a link needs a privilege on Windows
+    await assert.rejects(planRename(scopeOf(dir), tools, 'a.dita', 'out/b.dita', dir), /out\/b\.dita leads out of the root .* through a symbolic link/);
+    // the same for a folder
+    await assert.rejects(planRename(scopeOf(dir), tools, 'a.dita', 'out/deep/er/b.dita', dir), /leads out of the root/);
+    assert.ok(existsSync(join(dir, 'a.dita')));
+  });
+
+  it('is still planned when the link stays inside the root', async function () {
+    const dir = project({ 'guide.ditamap': map('a.dita'), 'a.dita': topic('a'), 'real/keep.txt': 'x' });
+    if (!link(join(dir, 'real'), join(dir, 'alias'))) this.skip();
+    const plan = await planRename(scopeOf(dir), tools, 'a.dita', 'alias/b.dita', dir);
+    assert.strictEqual(plan.to, 'alias/b.dita');
+  });
+});
+
+describe('a folder of the project that the file system will not list', function () {
+  before(function () {
+    if (process.platform === 'win32' || (process.getuid !== undefined && process.getuid() === 0)) this.skip();
+  });
+
+  /** Runs `body` with the folder locked, and unlocks it again so that the test folder can be removed. */
+  const locked = async <T,>(dir: string, folder: string, body: () => Promise<T>): Promise<T> => {
+    chmodSync(join(dir, folder), 0o000);
+    try {
+      return await body();
+    } finally {
+      chmodSync(join(dir, folder), 0o755);
+    }
+  };
+
+  describe('in a repair', () => {
+    // `intro.dita` points at `tasks/usage.dita` by the wrong name `usage.dita`; `locked/` holds other files only here.
+    const files = (): Record<string, string> => ({
+      'guide.ditamap': map('intro.dita'),
+      'intro.dita': topic('intro', '<xref href="usage.dita"/>'),
+      'tasks/usage.dita': topic('usage'),
+      'locked/other.dita': topic('other'),
+    });
+
+    it('is the control: with every folder readable the name found once is repaired', async () => {
+      const plan = await planLinks(scopeOf(project(files())), tools);
+      assert.deepStrictEqual(plan.fixes.map((f) => [f.target, f.to, f.kind]), [['usage.dita', 'tasks/usage.dita', 'unique']]);
+      assert.deepStrictEqual(plan.warnings, []);
+    });
+
+    it('lists the name instead of repairing it, and says which folder was not read', async () => {
+      const dir = project(files());
+      const plan = await locked(dir, 'locked', () => planLinks(scopeOf(dir), tools));
+      assert.deepStrictEqual(plan.fixes, []);
+      assert.deepStrictEqual(plan.left.map((l) => [l.target, l.kind, l.candidates]), [['usage.dita', 'multiple', ['tasks/usage.dita']]]);
+      assert.deepStrictEqual(plan.warnings, [
+        '1 folder could not be read (EACCES): locked; the files in it are not in the index, so a name found once is not repaired, only listed',
+      ]);
+    });
+
+    // The only file of the name is spelled `Usage.dita`: a repair by case, which --accept-case applies.
+    const byCase = (): Record<string, string> => ({
+      'guide.ditamap': map('intro.dita'),
+      'intro.dita': topic('intro', '<xref href="tasks/usage.dita"/>'),
+      'tasks/Usage.dita': topic('usage'),
+      'locked/other.dita': topic('other'),
+    });
+
+    it('applies a name that differs in case only, with --accept-case, when every folder was listed', async () => {
+      const plan = await planLinks(scopeOf(project(byCase())), tools, { acceptCase: true });
+      assert.deepStrictEqual(plan.fixes.map((f) => [f.target, f.to, f.kind]), [['tasks/usage.dita', 'tasks/Usage.dita', 'case']]);
+    });
+
+    it('does not apply it with --accept-case either, since a file spelled as the reference may be in the folder it could not read', async () => {
+      const dir = project(byCase());
+      const plan = await locked(dir, 'locked', () => planLinks(scopeOf(dir), tools, { acceptCase: true }));
+      assert.deepStrictEqual(plan.fixes, []);
+      assert.deepStrictEqual(plan.left.map((l) => [l.target, l.kind, l.candidates]), [['tasks/usage.dita', 'case', ['tasks/Usage.dita']]]);
+    });
+  });
+
+  describe('in a rename of a folder', () => {
+    const files = (): Record<string, string> => ({
+      'guide.ditamap': map('chap/a.dita'),
+      'chap/a.dita': topic('a', '<xref href="../intro.dita"/>'),
+      'chap/locked/b.dita': topic('b', '<xref href="../../intro.dita"/>'),
+      'intro.dita': topic('intro'),
+    });
+
+    it('is the control: with every folder readable there is no such warning', async () => {
+      const dir = project(files());
+      const plan = await planRename(scopeOf(dir), tools, 'chap', 'part/chap', dir);
+      assert.deepStrictEqual(plan.warnings.filter((w) => /could not be read/.test(w)), []);
+    });
+
+    it('warns that the files in the folder it could not read keep their relative references', async () => {
+      const dir = project(files());
+      const plan = await locked(dir, 'chap/locked', () => planRename(scopeOf(dir), tools, 'chap', 'part/chap', dir));
+      assert.deepStrictEqual(
+        plan.warnings.filter((w) => /could not be read/.test(w)),
+        ['1 folder in chap could not be read (EACCES): chap/locked; the relative references of the files in it are not updated, and move with the folder as they are'],
+      );
+      assert.ok(plan.edits.some((e) => e.file === 'chap/a.dita'), 'the readable files are still planned');
+    });
+
+    it('warns when the folder holds more files than are read, and not when the limit is not reached', async () => {
+      const dir = project({ ...files(), 'chap/c.dita': topic('c') });
+      const limited = await planRename(scopeOf(dir), tools, 'chap', 'part/chap', dir, 2);
+      assert.deepStrictEqual(
+        limited.warnings.filter((w) => /holds more than/.test(w)),
+        ['chap holds more than the 2 files that were read; the relative references of the others are not updated, and move with the folder as they are'],
+      );
+      const roomy = await planRename(scopeOf(dir), tools, 'chap', 'part/chap', dir, 3);
+      assert.deepStrictEqual(roomy.warnings.filter((w) => /holds more than/.test(w)), []);
+    });
   });
 });

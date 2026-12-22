@@ -1,6 +1,6 @@
 'use strict';
 
-// dita-check.json is one file read by four tools. Each tool has its own reader of it, and each one rejects a key or a
+// dita-check.json is one file read by five tools. Each tool has its own reader of it, and each one rejects a key or a
 // check name it does not know, because a typo would otherwise switch off a check that someone meant to keep. The
 // price of that strictness is that the readers must agree: a key that dita-check accepts and dita-mcp refuses makes
 // the same file pass in a CI job and fail in an agent's session, with an error that blames the file.
@@ -8,11 +8,11 @@
 // The readers are copies (project loading is shared in dita-project, the config reader is not, because each tool
 // turns the keys it uses into its own types). So this test holds them to one contract:
 //
-//   - all four list the same top-level keys;
-//   - a file that uses every key and every nested key is accepted by all four, and it does use every key that
+//   - all five list the same top-level keys;
+//   - a file that uses every key and every nested key is accepted by all five, and it does use every key that
 //     dita-check lists, so a key added to dita-check without a line here fails this test, and once it is added here
-//     the three other tools fail it until they accept the key too;
-//   - for a table of files, valid and not, all four give the same verdict (not the same words: each tool says what to
+//     the four other tools fail it until they accept the key too;
+//   - for a table of files, valid and not, all five give the same verdict (not the same words: each tool says what to
 //     do in its own terms).
 //
 // It reads the built readers (packages/<tool>/dist/config.js), so it runs after the build, as `npm run verify` does.
@@ -23,7 +23,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
-const TOOLS = ['dita-check', 'dita-fix', 'dita-mcp', 'dita-text'];
+const TOOLS = ['dita-check', 'dita-fix', 'dita-mcp', 'dita-text', 'dita-search'];
 const FILE = path.join(root, 'dita-check.json');
 
 const readers = Object.fromEntries(
@@ -56,17 +56,17 @@ function verdict(tool, config) {
   }
 }
 
-test('the four readers list the same top-level keys', () => {
+test('the five readers list the same top-level keys', () => {
   const keys = Object.fromEntries(TOOLS.map((tool) => [tool, listIn(sourceOf(tool), 'TOP_LEVEL_KEYS')]));
   for (const tool of TOOLS) assert.deepEqual(keys[tool], keys['dita-check'], `${tool} lists other keys than dita-check`);
 });
 
-test('the four readers list the same keys under "orphans"', () => {
+test('the five readers list the same keys under "orphans"', () => {
   const keys = Object.fromEntries(TOOLS.map((tool) => [tool, listIn(sourceOf(tool), 'ORPHAN_KEYS')]));
   for (const tool of TOOLS) assert.deepEqual(keys[tool], keys['dita-check'], `${tool} lists other keys than dita-check`);
 });
 
-test('a file that uses every key is accepted by all four', () => {
+test('a file that uses every key is accepted by all five', () => {
   const full = {
     root: '.',
     failOn: 'warning',
@@ -110,8 +110,13 @@ const CASES = [
   ['orphans.ignore that is not a list of paths', { orphans: { ignore: [''] } }, false],
 ];
 
+test('all five accept a file that starts with a byte order mark', () => {
+  const got = Object.fromEntries(TOOLS.map((tool) => [tool, verdict(tool, `\uFEFF${JSON.stringify({ maps: ['a.ditamap'] })}`)]));
+  for (const tool of TOOLS) assert.equal(got[tool], true, `${tool} refused: ${got[tool]}`);
+});
+
 for (const [name, config, valid] of CASES) {
-  test(`all four ${valid ? 'accept' : 'refuse'} ${name}`, () => {
+  test(`all five ${valid ? 'accept' : 'refuse'} ${name}`, () => {
     const got = Object.fromEntries(TOOLS.map((tool) => [tool, verdict(tool, config)]));
     for (const tool of TOOLS) {
       assert.equal(got[tool] === true, valid, `${tool} ${valid ? `refused: ${got[tool]}` : 'accepted it'} (${JSON.stringify(got)})`);

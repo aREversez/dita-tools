@@ -41,8 +41,11 @@ the topic files' paths and then of the text in each file.
   is a block when its `@class` is written in the file (`- topic/p my/foo `). A block inside a block is a record of
   its own, after the one it is in; the outer block keeps only the text it holds directly.
 - **Inline elements** (`b`, `ph`, `codeph`, `uicontrol`, `xref`, ...) are part of the sentence they are in.
+- **A `menucascade`** is joined with ` > ` between its items (`设置 > 系统 > 恢复出厂`), so the steps of a menu path
+  stay apart; an item with no text adds no separator.
 - **Left out**: code blocks (`codeblock`, `pre`, `screen`, `msgblock`), XML comments, draft comments and required
-  cleanups, index terms, the prolog and other metadata, and blocks that have no text.
+  cleanups, index terms, the prolog and other metadata, the `shape` and `coords` of an image map area (the text of its
+  link is read), and blocks that have no text.
 
 ### Reuse and keys
 
@@ -64,6 +67,7 @@ the topic files' paths and then of the text in each file.
 When the run has a DITAVAL (`--ditaval`, or a `ditaval` on a map in `dita-check.json`), an element it excludes is
 left out with everything below it, and so is a topic that only excluded topicrefs reach. A map without a DITAVAL is
 read whole. Each map is read on its own, so maps with different DITAVAL files can be in one run.
+A key definition it excludes defines no key, so the text comes from the next definition of the name.
 
 ## Feed format
 
@@ -80,10 +84,62 @@ What a consumer may rely on:
 - A line with `format` and no `file` is a format record. A consumer that sees a `version` higher than it knows should
   stop and say so rather than read on.
 
+## As a library
+
+The command is built on two functions, and a program may use them directly (`buildBlocks`, below, is a third, which the
+command does not use):
+
+```ts
+import { buildFeed, resolveScope } from 'dita-text';
+
+const scope = resolveScope({ root: 'en', maps: ['en/guide.ditamap'] }, undefined, process.cwd());
+const feed = await buildFeed(scope, { lang: 'en-US' });
+feed.records; // the records of the feed, without the format record
+feed.skipped; // topics that could not be read: the feed is incomplete when this is not empty
+```
+
+- **What is API:** `buildFeed`, `buildBlocks`, `resolveScope`, and the types `Feed`, `FeedOptions`, `FeedRecord`,
+  `Blocks`, `BlocksOptions`, `SearchBlock`, `GroupKind`, `Scope`, `ScopeArgs` and `MapEntry`. Nothing else in the package can be imported (a deep import fails), and nothing here starts the
+  command. A record is the feed's record, so its frozen fields (see "Feed format") are frozen here too.
+- `resolveScope(args, config, cwd)` takes the config as `undefined` or as the result of a config reader of your own;
+  this package does not export its reader of `dita-check.json`.
+- **One call at a time.** `buildFeed` and `buildBlocks` set the read roots of `@dita-viewer/core`, which are process-wide,
+  for as long as they run. Two calls at once, for two scopes, would read each other's roots; await one before starting
+  the next.
+
+### Blocks for search (`buildBlocks`)
+
+The feed says each text once, where it is written, and leaves code out. That is right for a term check and a translation
+memory and wrong for search, which has to find a sentence in the topic where the reader sees it. `buildBlocks(scope,
+{ lang })` reads the same project (same maps, keys, DITAVAL and read boundary) and returns `{ blocks, topics, skipped,
+unresolved, notes }`, with the other rules of "What a block is" unchanged, and these differences:
+
+- Content a conref brought in is reported **where it appears**: `file` and `line` are the topic that reuses it and the
+  line of the element that does, and `reuse` (`{ file, line }`) is where the text is written. `reuse` is absent for text
+  written in place. For a block that holds reused text beside its own, `reuse` is where the first reused piece is written.
+- `keyed` lists, for text keys supplied, the `key`, its `start` and `end` in `text` and the `file` and `line` of its
+  definition.
+- A block that holds text a key supplied, and no conref'd text, has as `reuse` the map and line of the definition of
+  its first key. A search over the blocks can pick the key of the word it matched from `keyed`.
+- A file the maps reach only to reuse from it (by `conref`, `conkeyref` or a resource-only reference, which a `keydef`
+  is unless it says `processing-role="normal"`) is not a topic a reader gets, so it has no blocks of its own: its text is
+  met in the topics that reuse it, and text in it that nothing reuses is not found. The feed still reports it.
+- Code blocks (`codeblock`, `pre`, `screen`, `msgblock`) are blocks of `kind: "code"`, with their line breaks and
+  indentation; the rest are `kind: "prose"`.
+- Each block says what it sits in: `topic` (`id` and `title` of the nearest topic), `section` (the titles of what
+  encloses it below the file's root topic, outermost first: outer topics, then sections and examples; empty at the top
+  of a body), `group` (the nearest table, simple table, list, steps or definition list: `kind` and the `line` it is at,
+  which is the same for every block of that group), and `map` (the root map whose crawl reached the topic).
+
+A topic that two maps publish is read once per map, with that map's keys and DITAVAL, and its blocks are **not** folded:
+each says its `map`. The blocks are in the order of the paths. This is not the feed's format and is not frozen: it is
+the input of `dita-search`, which comes with it.
+
 ## Exit code
 
-`0` no topic failed, `1` a topic that a map reaches could not be read or parsed, so the feed is incomplete (it holds
-the rest, and standard error says which topic and why), `2` the command failed.
+`0` no topic failed, `1` a topic that a map reaches could not be read or parsed, or is not UTF-8 (a GBK or UTF-16 file
+would read as replacement characters, so its text is left out), so the feed is incomplete (it holds the rest, and
+standard error says which topic and why), `2` the command failed.
 
 Files that a root guessed from the map kept the tool from reading (a project with `maps/` beside `topics/`, outside a
 repository) are a warning and not a failure: the exit code stays `0` and the feed is usable, so pass `--root` when

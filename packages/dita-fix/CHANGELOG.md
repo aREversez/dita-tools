@@ -2,6 +2,62 @@
 
 All notable changes to `dita-fix`.
 
+## 0.4.0 - 2026-12-22
+
+### Fixed
+
+- `dita-fix rename` now warns which files under the root that the maps of the run did not reach (a second root map, a
+  translation, a bookmap of the same topics) hold references the rename would change, with the number each holds. Those
+  files are not rewritten, and the warning tells the reader to name the maps that reach them. The search covers every
+  DITA file under the root and also warns when it was cut short or could not read a file as UTF-8. Needs
+  `dita-refactor` with `unscannedRenameWarnings`.
+- A `dita-check.json` that starts with a byte order mark (PowerShell 5's `Out-File -Encoding utf8` and older editors
+  write one) was refused with "Unexpected token" and a character that cannot be seen. The mark is now ignored, in the
+  config of every tool.
+
+### Changed
+
+- `@dita-viewer/core` 1.6.0.
+- `dita-fix links` and `dita-fix rename` no longer rewrite a file that is not UTF-8 (a GBK or UTF-16 topic): it keeps its
+  bytes and the plan says it was not searched, where the Chinese text of such a file used to be replaced by U+FFFD
+  outside the edit. A dry run of `rename` refuses a destination below a symbolic link that leads out of the root, as
+  `--write` always did. Both come from `dita-refactor` 0.3.0, on `dita-project`
+  0.2.0.
+
+## 0.3.1 - 2026-12-21
+
+### Fixed
+
+- On Windows, a file the maps name on another drive or share no longer sends the search for a wider root into a loop
+  that never ends. The root stays as it was, and the file is left out and named in the warning.
+- A missing file under a root that is reached through a symbolic link (macOS: `/tmp`, `/var`) is a missing file, and
+  no longer one "outside the read root": the warning about a guessed root does not name it.
+- A rename of a folder with more files than the limit warns instead of leaving the references of the others unchanged,
+  as `dita-refactor` 0.2.1 does.
+
+### Changed
+
+- `dita-project` 0.1.1 and `dita-refactor` 0.2.1, which the changes above come from.
+
+## 0.3.0 - 2026-12-19
+
+### Fixed
+
+- A map named with `--map` that `dita-check.json` lists too keeps the DITAVAL the config gives it, whatever the
+  capitalization it is spelled with on a file system that ignores case (Windows, macOS). It was matched by the text
+  of its path, so `--map Guide.ditamap` for a config that lists `guide.ditamap` was another map, and the repair was
+  made without the DITAVAL: about different content than the check. It is matched with `samePath` of `dita-project`.
+- `links` no longer repairs a name found once when a folder of the project could not be read (a permission error, say):
+  a file of that name in that folder was never seen, so the name may not be the only one. It lists the name, and
+  does not apply a name that differs in case only with `--accept-case` either. A warning names the folders and the
+  error codes.
+- `rename` of a folder warns when a folder inside it could not be read: the relative references of the files there are
+  not rewritten, and move with the folder as they are.
+
+### Changed
+
+- `dita-refactor` 0.2.0, which the two changes above come from.
+
 ## 0.2.0 - 2026-12-18
 
 ### Fixed

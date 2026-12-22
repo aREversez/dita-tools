@@ -2,6 +2,35 @@
 
 All notable changes to `dita-project`.
 
+## 0.2.0 - 2026-12-22
+
+### Added
+
+- `decodedWithoutLoss(text, file)`: whether text read from a file as UTF-8 is what the file holds. A file that is not UTF-8
+  (GBK, Latin-1, UTF-16) is read with U+FFFD in its place; `dita-refactor` and `dita-text` use this to leave such a file
+  alone instead of writing the replacement characters back or feeding them on as text.
+
+### Changed
+
+- `@dita-viewer/core` 1.6.0.
+
+## 0.1.1 - 2026-12-21
+
+Fixed: `fitRoot` no longer loops forever on Windows when a file the maps name is on another drive or share and exists:
+the climb to a folder that holds it now stops at the top of the drive and leaves the root as it was.
+
+Fixed: `enforceRoots` no longer calls a missing file outside the root when the root is reached through a symbolic link
+(macOS: `/tmp`, `/var`). A broken reference was refused with "outside the read root" and listed in `refused()`
+instead of being a missing file; it is now judged by the folder it would be in, and one that is really outside is
+still refused.
+
+Tests: `readCrawlFilter` (none before), links to files and to folders, dangling links, `..` and relative paths, roots
+that are links or have no entry, and two boundaries side by side; on Windows the folder link falls back to a junction
+instead of skipping the test.
+
+Docs: `insideRoot` resolves and does not clamp; `readCrawlFilter` does not check the root; what the shared read roots
+of core do to a second project.
+
 ## 0.1.0 - 2026-12-18
 
 First version. It holds what `dita-check`, `dita-fix`, `dita-mcp` and `dita-text` each carried a copy of, now in one

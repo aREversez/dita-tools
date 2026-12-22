@@ -2,6 +2,51 @@
 
 All notable changes to `dita-mcp`.
 
+## 0.4.0 - 2026-12-22
+
+### Added
+
+- `search`: keyword search over the text of the project as a reader meets it (conrefs and keys filled in, the DITAVAL
+  applied, English and Chinese words), with `dita-search`. Each hit is a block with its file, line, topic, sections, a
+  snippet and, for text a conref brought in, where it is written. The index is built on the first call and kept; it is
+  built again when a `.dita`, `.xml`, `.ditamap`, `.bookmap` or `.ditaval` file under the root has changed in size or
+  modification time, and the answer says when it was built. The server now offers ten read-only tools.
+- A `search` hit with text keys supplied lists them in `keys`, and its `reuse` is the definition of the one that matched.
+
+### Fixed
+
+- `check` now applies the same additions as `dita-check`: a `conkeyref` whose element id the key target does not hold
+  is reported as `invalid-id-reference`, a missing `@longdescref` / `<longdescref href>` file as `missing-resource`,
+  and `duplicate-id` / `duplicate-key` only when one root map reaches both entries, so two maps of one run that are
+  separate publications no longer report the same id or key.
+- `rename_preview` now warns which files the maps of the run did not reach that hold references the rename would
+  change (they are not rewritten), as `dita-fix rename` does, and when the search was cut short or could not read a
+  file as UTF-8. Needs `dita-refactor` with `unscannedRenameWarnings`.
+- A `dita-check.json` that starts with a byte order mark (PowerShell 5's `Out-File -Encoding utf8` and older editors
+  write one) was refused with "Unexpected token" and a character that cannot be seen. The mark is now ignored, in the
+  config of every tool.
+- `rename_preview` of a rename to a place below a symbolic link that leads out of the root gave a `planDigest` for a
+  rename that `rename_apply` could only refuse. It now says so in a warning and gives no digest, and `rename_apply`
+  refuses before it writes anything. (Needs `dita-refactor` with `landsInside`.)
+- `rename_apply` and `links_apply` write through `dita-refactor`, which no longer rewrites a file that is not UTF-8
+  (a GBK or UTF-16 topic): the file keeps its bytes and the preview warns that it was not searched.
+
+### Changed
+
+- `@dita-viewer/core` 1.6.0, `dita-project` 0.2.0, `dita-refactor` 0.3.0 and `dita-search` 0.1.0.
+
+## 0.3.0 - 2026-12-19
+
+### Changed
+
+- `dita-refactor` 0.2.0. When a folder of the project could not be read (a permission error, say), `links_preview` and
+  `links_apply` list a name found once instead of repairing it, and do not apply a name that differs in case only
+  either; a warning names the folders and the error codes. `rename_preview` warns that the relative references of the
+  files in a folder inside a renamed folder that could not be read are not updated.
+- `rename_preview` of a folder that holds a folder that cannot be read gives no `planDigest`, as before, and says why in
+  the words of its other refusals ("img in the folder cannot be read (EACCES), so a digest of what moves cannot be
+  made") and not with the raw error and an absolute path. `rename_apply` refuses it the same way.
+
 ## 0.2.0 - 2026-12-18
 
 ### Added

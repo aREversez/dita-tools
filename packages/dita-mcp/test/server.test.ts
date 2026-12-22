@@ -35,7 +35,7 @@ describe('the server over stdio', () => {
     return { isError: answer.isError === true, body: answer.isError === true ? text : JSON.parse(text) };
   };
 
-  it('offers its nine tools, every one of them read-only', async () => {
+  it('offers its ten tools, every one of them read-only', async () => {
     const { tools } = await client.listTools();
     assert.deepStrictEqual(tools.map((t) => t.name).sort(), [...TOOL_NAMES].sort());
     for (const tool of tools) {
@@ -50,6 +50,22 @@ describe('the server over stdio', () => {
     const result = body as { known: boolean; uses: { total: number } };
     assert.strictEqual(result.known, true);
     assert.strictEqual(result.uses.total, 3);
+  });
+
+  it('answers a search from the project in dita-check.json, with file and line', async () => {
+    const { isError, body } = await call('search', { query: 'menu' });
+    assert.strictEqual(isError, false);
+    const result = body as { hits: { total: number; items: Array<{ file: string; line: number; snippet: string }> } };
+    assert.deepStrictEqual(result.hits.items.map((h) => [h.file, h.line, h.snippet]), [['usage.dita', 5, 'Open a project and choose a task from the menu.']]);
+    const again = (await call('search', { query: 'menu' })).body as { rebuilt: boolean };
+    assert.strictEqual(again.rebuilt, false, 'the server keeps the index between calls');
+  });
+
+  it('refuses an empty search with a message and goes on', async () => {
+    const bad = await call('search', { query: '*' });
+    assert.strictEqual(bad.isError, true);
+    assert.match(String(bad.body), /no words/);
+    assert.strictEqual((await call('search', { query: 'introduction' })).isError, false);
   });
 
   it('answers the check', async () => {

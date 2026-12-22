@@ -1,0 +1,58 @@
+{
+  "name": "dita-search",
+  "version": "0.1.0",
+  "description": "Keyword search over the text of a DITA project as a reader meets it, with conrefs and keys filled in, in English and Chinese, and a feed of chunks for a retrieval system.",
+  "keywords": [
+    "dita",
+    "search",
+    "documentation",
+    "chinese",
+    "retrieval",
+    "xml"
+  ],
+  "homepage": "https://github.com/aREversez/dita-tools/tree/main/packages/dita-search#readme",
+  "bugs": {
+    "url": "https://github.com/aREversez/dita-tools/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aREversez/dita-tools.git",
+    "directory": "packages/dita-search"
+  },
+  "license": "MIT",
+  "author": "aREversez",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "dita-search": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md",
+    "!dist/**/*.map",
+    "!dist/**/*.tsbuildinfo"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "test": "npm run build && tsc -p tsconfig.test.json && mocha --config .mocharc.json",
+    "prepublishOnly": "npm run build",
+    "check:pack": "node scripts/check-pack.cjs"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@dita-viewer/core": "1.6.0",
+    "dita-text": "0.4.0"
+  }
+}

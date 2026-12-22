@@ -29,8 +29,10 @@ note: 1 finding is a broken file reference that dita-fix links may be able to re
 
 Everything the completeness check of the VS Code DITA Viewer does by default (broken `href`, `conref` and
 `xref`, undefined keys, missing images, links to topics no map reaches, table layout and so on), plus
-**duplicate topic ids** and **duplicate keys**, which a build wants and the defaults leave off. The category of
-each finding is in square brackets.
+**duplicate topic ids** and **duplicate keys**, which a build wants and the defaults leave off. Two things core
+leaves out are checked too: a `conkeyref` whose key resolves to a file but whose element id (`key/id` or
+`key/topic/id`) is not in it is an `invalid-id-reference` error, and a `@longdescref` or `<longdescref href>` whose
+file is not there is a `missing-resource` error. The category of each finding is in square brackets.
 
 Any of these checks can be switched on or off in the [config file](#the-config-file). It checks references and consistency. It does **not** validate against a schema or a DTD: keep DITA-OT or a
 RELAX NG validator in the build for that.
@@ -46,10 +48,13 @@ not checked: schema validity; topics no map reaches (set "orphans" in dita-check
 
 ## Several maps
 
-`dita-check a.ditamap b.ditamap` checks both in one run, as one publication: a topic that `a` links to and only `b`
-lists is not reported as "not referenced in any map". Maps that use different DITAVAL files cannot share a run (a
-DITAVAL changes what is kept), so each DITAVAL file gets a run of its own and those maps do not see each other. A
-finding that two runs report is printed once.
+`dita-check a.ditamap b.ditamap` checks both in one run, in one crawl: a topic that `a` links to and only `b`
+lists is not reported as "not referenced in any map". **Duplicate ids and keys are judged per publication**, though:
+a topic id or key that `a` and `b` define separately is reported only when one root map reaches both, so an English
+and a Chinese map of the same project can be checked together without false `duplicate-id` and `duplicate-key`
+findings. Maps that use different DITAVAL files cannot share a crawl (a DITAVAL changes what is kept), so each
+DITAVAL file gets a run of its own and those maps do not see each other. A finding that two runs report is printed
+once.
 
 The maps must be in the same repository, or you must name the root with `--root`. A path that is not a DITA map
 makes the whole run exit 2 and names the entry, so one wrong path among several cannot give a green build.
@@ -93,7 +98,10 @@ The file is read strictly. A key or a check name it does not know, an empty `map
 with 2 and names the file and the key, because a typo would otherwise leave a check on that you meant to turn off.
 
 The command line wins over the file, and the file over the defaults: `--fail-on`, `--root` and `--config` override
-what the file says, and maps on the command line **replace** the file's list (they are not added to it).
+what the file says, and maps on the command line **replace** the file's list (they are not added to it). A map named
+on the command line that the file lists too keeps the `ditaval` the file gives it, so that `dita-check admin.ditamap`
+checks what the run of the file checks for that map (the summary says "filtered by DITAVAL"); `--ditaval` gives it
+another one. `dita-fix` and `dita-text` do the same.
 
 ## Topics no map reaches
 
@@ -108,6 +116,11 @@ docs/old/stale.dita:1: warning: File is not reached from the maps that were chec
 `"orphans": true` searches everything under the root. `"orphans": { "ignore": ["docs/templates", "docs/draft.dita"] }`
 leaves out files, and folders with everything under them, that are meant to stay out of every map; the paths are
 relative to the config file.
+
+A folder under the root that cannot be read (a permission error, say) does not stop the search: the files in the other
+folders are still reported, and the folder is a warning of its own, category `orphan-scan-incomplete`, so that a short
+list is not taken for the whole one. The summary then says the search was partial. A folder under an ignored path is
+not reported. When the root itself cannot be read there is no search, and the run fails with exit code 2.
 
 - A file counts as reached when a map lists it, a reached file links to it or a key definition names it, whether or
   not it is in the build: a topic that a DITAVAL leaves out of one map is not an orphan.
@@ -201,9 +214,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: aREversez/dita-tools/packages/dita-check@dita-check-0.6.0
+      - uses: aREversez/dita-tools/packages/dita-check@dita-check-0.8.0
         with:
-          version: 0.6.0
+          version: 0.8.0
           maps: |
             docs/guide.ditamap
             docs/admin.ditamap
@@ -213,7 +226,7 @@ jobs:
 The action is used by a tag of this repository, `dita-check-<version>`, which is also the tag that publishes that
 version to npm. Inputs: `maps` (one per line; leave it out to take them from the config file), `config`, `root`, `ditaval`, `baseline`,
 `fail-on`, `working-directory` and `version`. They are passed to the command as arguments, never as script text.
-Without the action, `npx dita-check@0.6.0 docs/guide.ditamap --format github` does the same.
+Without the action, `npx dita-check@0.8.0 docs/guide.ditamap --format github` does the same.
 
 ### GitLab
 
@@ -221,7 +234,7 @@ Without the action, `npx dita-check@0.6.0 docs/guide.ditamap --format github` do
 dita-check:
   image: node:22
   script:
-    - npx dita-check@0.6.0 docs/guide.ditamap --format gitlab --output gl-code-quality-report.json
+    - npx dita-check@0.8.0 docs/guide.ditamap --format gitlab --output gl-code-quality-report.json
   artifacts:
     when: always
     reports:

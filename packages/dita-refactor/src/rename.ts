@@ -12,9 +12,11 @@ import { existsSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { isPathInside } from '@dita-viewer/core';
 import { describeEdits, planEdits, type EditLine, type FilePlan, type Rename } from './edits';
-import { isCaseOnlyRename, walkFiles } from './files';
+import { MAX_INDEXED_FILES, isCaseOnlyRename, unreadableCodes, unreadableNames, walkFiles } from './files';
 import { reportPath } from 'dita-project';
 import { loadProject, type RefactorScope, type RefactorTools } from './project';
+import { landsInside } from './apply';
+import { unscannedRenameWarnings } from './unscanned';
 
 export interface RenamePlan {
   /** Absolute. */
@@ -48,6 +50,8 @@ export async function planRename<Scope extends RefactorScope>(
   fromArg: string,
   toArg: string,
   cwd: string,
+  /** How many files of a folder are read; a parameter so that the limit can be tested without making that many files. */
+  cap: number = MAX_INDEXED_FILES,
 ): Promise<RenamePlan> {
   const oldPath = resolve(cwd, fromArg);
   const newPath = resolve(cwd, toArg);
@@ -56,6 +60,9 @@ export async function planRename<Scope extends RefactorScope>(
   for (const [given, path] of [[fromArg, oldPath], [toArg, newPath]] as const) {
     if (!isPathInside(scope.root, path)) throw new Error(`${given} is outside the root ${scope.root}`);
     if (path === scope.root) throw new Error(`${given} is the root itself`);
+    // The write refuses a path that leaves the root through a symbolic link, so the dry run must too, or it promises a
+    // rename that --write then refuses.
+    if (!landsInside(scope.root, path)) throw new Error(`${given} leads out of the root ${scope.root} through a symbolic link`);
   }
   if (oldPath === newPath) throw new Error(`${fromArg} is renamed to itself: nothing to change`);
   if (!existsSync(oldPath)) throw new Error(`${fromArg}: no such file or folder`);
@@ -71,7 +78,9 @@ export async function planRename<Scope extends RefactorScope>(
   if (!statSync(anchor).isDirectory()) throw new Error(`${toArg}: the folders above it cannot be created: ${rel(anchor)} is a file`);
 
   // The files that move with the rename hold references of their own that are relative to where they are.
-  const moving = isFolder ? walkFiles(oldPath).paths : [oldPath];
+  const listing = isFolder ? walkFiles(oldPath, cap) : undefined;
+  const moving = listing === undefined ? [oldPath] : listing.paths;
+  const unreadable = listing?.unreadable ?? [];
   const filtered = scope.entries.some((e) => e.ditaval !== undefined);
   const project = await loadProject({ ...scope, entries: scope.entries.map((e) => ({ map: e.map })) }, tools, moving);
   const rename: Rename = { oldPath, newPath };
@@ -88,7 +97,16 @@ export async function planRename<Scope extends RefactorScope>(
     edits: describeEdits(scope.root, files),
     warnings: [
       ...project.warnings,
+      ...(unreadable.length > 0
+        ? [
+            `${unreadable.length} ${unreadable.length === 1 ? 'folder' : 'folders'} in ${rel(oldPath)} could not be read (${unreadableCodes(unreadable)}): ${unreadableNames(unreadable, rel)}; the relative references of the files in ${unreadable.length === 1 ? 'it' : 'them'} are not updated, and move with the folder as they are`,
+          ]
+        : []),
+      ...(listing !== undefined && !listing.complete
+        ? [`${rel(oldPath)} holds more than the ${listing.paths.length} files that were read; the relative references of the others are not updated, and move with the folder as they are`]
+        : []),
       ...(filtered ? ['the DITAVAL was not applied: a rename changes the source of every build, so references in content it leaves out are rewritten too'] : []),
+      ...unscannedRenameWarnings(scope.root, project.texts, [rename]),
       ...configWarnings(scope, oldPath, rel),
       ...(project.texts.size === 0 ? ['no file of the project was found to hold references'] : []),
     ],

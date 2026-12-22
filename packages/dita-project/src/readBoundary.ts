@@ -8,7 +8,8 @@
 // reads through. `isPathInside` follows symbolic links, so a link inside the root that points outside it is
 // refused too.
 
-import { resolve } from 'node:path';
+import { existsSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { isPathInside, type AnalysisHost } from '@dita-viewer/core';
 
 export interface Boundary {
@@ -26,7 +27,18 @@ export function enforceRoots(host: AnalysisHost, roots: readonly string[]): Boun
   const absRoots = roots.map((r) => resolve(r));
   const refused = new Set<string>();
 
-  const isAllowed = (path: string): boolean => absRoots.some((r) => isPathInside(r, path));
+  // `isPathInside` follows links only for a path that exists. A file that is not there (a broken reference, a link
+  // to nowhere) keeps the spelling it was asked for, and when the root is reached through a link (macOS: /tmp and
+  // /var) that spelling is "outside" the root it is in. Such a file is judged by the folder it would be in.
+  const nearestExisting = (path: string): string => {
+    let at = resolve(path);
+    for (let up = dirname(at); !existsSync(at) && up !== at; up = dirname(at)) at = up;
+    return at;
+  };
+  const isInside = (root: string, path: string): boolean =>
+    isPathInside(root, path) || (!existsSync(path) && isPathInside(root, nearestExisting(path)));
+
+  const isAllowed = (path: string): boolean => absRoots.some((r) => isInside(r, path));
 
   // A file the project asked for: a refusal is recorded, so the answer can say what was left unread.
   const allowedFile = (path: string): boolean => {

@@ -1,6 +1,6 @@
 import * as assert from 'node:assert';
 import { join } from 'node:path';
-import fs, { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync, type PathOrFileDescriptor } from 'node:fs';
+import fs, { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync, type PathOrFileDescriptor } from 'node:fs';
 import { mock } from 'node:test';
 import { tmpdir } from 'node:os';
 import { exclusive } from '../src/exclusive';
@@ -91,6 +91,28 @@ describe('the rename preview tool', () => {
     const outside = fixture('outside-root', 'secret.dita');
     await assert.rejects(renamePreview({ renames: [{ from: 'usage.dita', to: outside }] }, projectConfig(), projectDir), /outside the root/);
   });
+
+  it('warns about a map outside the run that holds references the rename would change, and does not rewrite it', async () => {
+    const parent = mkdtempSync(join(tmpdir(), 'dita-mcp-rename-'));
+    const dir = join(parent, 'project');
+    cpSync(projectDir, dir, { recursive: true });
+    try {
+      writeFileSync(
+        join(dir, 'book.ditamap'),
+        '<?xml version="1.0" encoding="UTF-8"?>\n<map class="- map/map " xml:lang="en"><title class="- topic/title ">Book</title><topicref class="- map/topicref " href="usage.dita"/></map>\n',
+      );
+      const config = loadConfig(join(dir, 'dita-check.json'));
+      const result = await renamePreview({ renames: [{ from: 'usage.dita', to: 'using.dita' }] }, config, dir);
+      assert.ok(
+        result.warnings.some((w) => /1 file not reached by the maps of this run holds a reference the rename would change, not rewritten: book\.ditamap \(1\)/.test(w)),
+        result.warnings.join(' | '),
+      );
+      assert.deepStrictEqual([...new Set(result.edits.items.map((e) => e.file))], ['guide.ditamap', 'keys.ditamap']);
+      assert.ok(readFileSync(join(dir, 'book.ditamap'), 'utf8').includes('href="usage.dita"'));
+    } finally {
+      rmSync(parent, { recursive: true, force: true });
+    }
+  });
 });
 
 
@@ -121,6 +143,32 @@ describe('the opt-in rename apply operation', () => {
         /outside the project root/,
       );
       assert.ok(existsSync(join(outside, 'x.dita')));
+    } finally {
+      copy.cleanup();
+      rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
+  it('previews a destination below a link out of the root without a digest, and apply refuses it before it writes', async () => {
+    const copy = copyProject();
+    const outside = mkdtempSync(join(tmpdir(), 'dita-mcp-outside-'));
+    try {
+      const before = snapshot(copy.dir);
+      try {
+        symlinkSync(outside, join(copy.dir, 'linked'), 'dir');
+      } catch {
+        return; // links are not available here
+      }
+      const preview = await renamePreview({ renames: [{ from: 'usage.dita', to: 'linked/usage.dita' }] }, copy.config, copy.dir);
+      assert.strictEqual(preview.planDigest, undefined, 'a rename that cannot be applied is not given a digest to confirm');
+      assert.ok(preview.warnings.some((w) => /no planDigest.*linked\/usage\.dita leads out of the root through a symbolic link/.test(w)), preview.warnings.join('; '));
+      await assert.rejects(
+        renameApply({ from: 'usage.dita', to: 'linked/usage.dita', planDigest: 'a'.repeat(64) }, copy.config, copy.dir),
+        /linked\/usage\.dita leads out of the root through a symbolic link/,
+      );
+      unlinkSync(join(copy.dir, 'linked')); // the link only: the snapshot is of the project's own files
+      assert.deepStrictEqual(snapshot(copy.dir), before);
+      assert.deepStrictEqual(readdirSync(outside), []);
     } finally {
       copy.cleanup();
       rmSync(outside, { recursive: true, force: true });
@@ -230,6 +278,28 @@ describe('the opt-in rename apply operation', () => {
         await assert.rejects(renameApply({ from: 'chap', to: 'part/chap', planDigest: 'a'.repeat(64) }, copy.config, copy.dir), /symbolic link|changed since/);
         assert.ok(existsSync(join(copy.dir, 'chap')));
       } finally {
+        copy.cleanup();
+      }
+    });
+
+    // Where the host allows it: a process that runs as root, and Windows, read a folder with no permissions.
+    it('gives no digest for a folder that holds a folder the file system will not list, and refuses to apply it', async function () {
+      if (process.platform === 'win32' || (process.getuid !== undefined && process.getuid() === 0)) this.skip();
+      const copy = withChapter();
+      const locked = join(copy.dir, 'chap', 'img');
+      try {
+        chmodSync(locked, 0o000);
+        const preview = await renamePreview({ renames: [{ from: 'chap', to: 'part/chap' }] }, copy.config, copy.dir);
+        assert.strictEqual(preview.planDigest, undefined);
+        assert.ok(
+          preview.warnings.some((w) => w === 'no planDigest, so rename_apply cannot confirm this rename: img in the folder cannot be read (EACCES), so a digest of what moves cannot be made'),
+          preview.warnings.join(' | '),
+        );
+        await assert.rejects(renameApply({ from: 'chap', to: 'part/chap', planDigest: 'a'.repeat(64) }, copy.config, copy.dir), /img in the folder cannot be read \(EACCES\)/);
+        assert.ok(existsSync(join(copy.dir, 'chap')));
+        assert.ok(!existsSync(join(copy.dir, 'part')));
+      } finally {
+        chmodSync(locked, 0o755);
         copy.cleanup();
       }
     });

@@ -6,11 +6,11 @@
 // in the other map) is reported for both.
 
 import { extname } from 'node:path';
-import { buildKeyMapFromMap, parseDita, preprocessEntities, resolveTopicXml, setReadRoots } from '@dita-viewer/core';
+import { buildKeyMapFromMap, parseDita, preprocessEntities, resolveTopicXml, setReadRoots, type DitavalFilter, type ResolvedNode } from '@dita-viewer/core';
 import { crawlProject } from './crawl';
 import { extractBlocks, type TextBlock } from './extract';
 import { byCode } from './order';
-import { reportPath } from 'dita-project';
+import { decodedWithoutLoss, reportPath } from 'dita-project';
 import { rootNote } from './rootNote';
 import type { Scope } from './scope';
 
@@ -51,11 +51,58 @@ function mapLang(text: string): string | null {
   }
 }
 
-export async function buildFeed(scope: Scope, options: FeedOptions = {}): Promise<Feed> {
-  const records: FeedRecord[] = [];
+const refKey = (file: string, line: number, kind: string, value: string): string => JSON.stringify([file, line, kind, value]);
+
+/**
+ * The references written only inside elements the DITAVAL excludes. Their text is in nothing that is made of the
+ * topic, so one that filled in nothing is not missing text: a key that only the excluded product defines is the
+ * ordinary case. A reference that a kept element writes too, on the same line, is not in the set.
+ */
+function excludedRefs(root: ResolvedNode, filter: DitavalFilter): Set<string> {
+  const excluded = new Set<string>();
+  const kept = new Set<string>();
+  const walk = (node: ResolvedNode, inExcluded: boolean): void => {
+    if (node.type !== 'element') return;
+    const out = inExcluded || filter.excludes(node.attributes ?? {});
+    for (const kind of ['conref', 'conkeyref', 'keyref']) {
+      const value = node.attributes?.[kind];
+      if (value !== undefined) (out ? excluded : kept).add(refKey(node.file, node.sourceRange.startLine + 1, kind, value));
+    }
+    for (const child of node.children) walk(child, out);
+  };
+  walk(root, false);
+  for (const key of kept) excluded.delete(key);
+  return excluded;
+}
+
+/** One resolved topic of one map of the run, as `readTopics` hands it over. */
+export interface ReadTopic {
+  /** The map of the run whose crawl reached the topic: absolute. */
+  map: string;
+  /** Absolute. */
+  file: string;
+  root: ResolvedNode;
+  /** The language of text that no `@xml:lang` covers: the map's, else the run's. */
+  language: string | null;
+  /** The DITAVAL of the run, as the crawl applied it. */
+  filter?: DitavalFilter;
+  /** False for a file the map reaches only to reuse from it (a conref, a resource-only reference): no reader gets it as a topic. */
+  published: boolean;
+  /** Where the key of a `keyref` is defined, when the run asked for it (`keySources`). */
+  keyAt?: (keyref: string) => { file: string; line: number } | undefined;
+}
+
+/** What `readTopics` says of the run: the parts of a `Feed` that do not depend on what is made of the text. */
+export type ReadReport = Pick<Feed, 'topics' | 'skipped' | 'unresolved' | 'notes'>;
+
+/**
+ * Crawls each map of the scope on its own and resolves every topic it reaches, in the order of the paths within the map.
+ * Both the feed and the search blocks are made of this, so they read the same files in the same keys and under the same
+ * DITAVAL. `visit` is called once per topic and map.
+ */
+export async function readTopics(scope: Scope, lang: string | null, visit: (topic: ReadTopic) => void, { keySources = false } = {}): Promise<ReadReport> {
   const skipped: string[] = [];
   const unresolved = new Set<string>();
-  const seen = new Set<string>();
   const topicFiles = new Set<string>();
   const refused = new Set<string>();
 
@@ -63,7 +110,19 @@ export async function buildFeed(scope: Scope, options: FeedOptions = {}): Promis
     const { crawl, host, filter, refused: left } = await crawlProject({ ...scope, entries: [entry] });
     for (const path of left) refused.add(path);
 
-    let language: string | null = options.lang ?? null;
+    let keyAt: ReadTopic['keyAt'];
+    if (keySources) {
+      const sources = new Map<string, { file: string; line: number }>();
+      // In document order, and the first definition of a name wins, as in the key map.
+      for (const def of crawl.keyDefs) {
+        for (const name of def.qualified) {
+          if (!sources.has(name)) sources.set(name, { file: def.file, line: def.line });
+        }
+      }
+      keyAt = (keyref) => sources.get(keyref.trim().split('/')[0]);
+    }
+
+    let language: string | null = lang;
     try {
       language = mapLang(withoutBom(await host.readFile(entry.map))) ?? language;
     } catch {
@@ -75,7 +134,7 @@ export async function buildFeed(scope: Scope, options: FeedOptions = {}): Promis
     try {
       let keyMap: Map<string, string>;
       try {
-        keyMap = buildKeyMapFromMap(entry.map);
+        keyMap = buildKeyMapFromMap(entry.map, { filter });
       } catch (err) {
         skipped.push(`${reportPath(scope.root, entry.map)}: its keys cannot be read (${err instanceof Error ? err.message : String(err)}), so no topic of it is read`);
         continue;
@@ -85,6 +144,8 @@ export async function buildFeed(scope: Scope, options: FeedOptions = {}): Promis
       // topic, and a feed that left it out would look complete.
       const maps = new Set([...crawl.rootMaps, ...[...crawl.maps].map((p) => crawl.visited.get(p) ?? p)]);
       const topics = [...new Set(crawl.visited.values())].filter((p) => TOPIC_EXTENSIONS.has(extname(p).toLowerCase()) && !maps.has(p)).sort(byCode);
+      // A reference that publishes: any but a conref or a resource-only one. A file that only refers to itself does not count.
+      const published = new Set(crawl.refs.filter((r) => r.kind !== 'conref' && !r.resourceOnly && !r.remote && r.target !== undefined && r.target !== r.file).map((r) => r.target));
       for (const topic of topics) {
         const rel = reportPath(scope.root, topic);
         let xml: string;
@@ -95,6 +156,12 @@ export async function buildFeed(scope: Scope, options: FeedOptions = {}): Promis
           skipped.push(`${rel}: cannot be read (${err instanceof Error ? err.message : String(err)})`);
           continue;
         }
+        // A topic that is not UTF-8 (GBK, UTF-16) reads as U+FFFD in place of its text; a feed made of that would
+        // hold the replacement characters as if they were the words, and look complete.
+        if (!decodedWithoutLoss(xml, topic)) {
+          skipped.push(`${rel}: is not valid UTF-8 (a GBK or UTF-16 file, perhaps), so its text is not read`);
+          continue;
+        }
 
         const resolved = resolveTopicXml({ xml, docFile: topic, keyMap });
         if (resolved.root === undefined) {
@@ -102,25 +169,36 @@ export async function buildFeed(scope: Scope, options: FeedOptions = {}): Promis
           continue;
         }
         topicFiles.add(topic);
+        const hidden = filter === undefined ? undefined : excludedRefs(resolved.root, filter);
         for (const ref of resolved.unresolved) {
+          if (hidden?.has(refKey(ref.file, ref.line, ref.kind, ref.value))) continue;
           unresolved.add(`${reportPath(scope.root, ref.file)}:${ref.line}: ${ref.kind} "${ref.value}" filled in nothing (${ref.reason})`);
         }
-        for (const block of extractBlocks(resolved.root, { defaultLang: language, filter })) {
-          const record: FeedRecord = { ...block, file: reportPath(scope.root, block.file) };
-          const key = JSON.stringify(record);
-          if (seen.has(key)) continue;
-          seen.add(key);
-          records.push(record);
-        }
+        visit({ map: entry.map, file: topic, root: resolved.root, language, filter, published: published.has(topic), keyAt });
       }
     } finally {
       setReadRoots(undefined);
     }
   }
+  return { topics: topicFiles.size, skipped, unresolved: [...unresolved].sort(byCode), notes: rootNote(scope, [...refused]) };
+}
+
+export async function buildFeed(scope: Scope, options: FeedOptions = {}): Promise<Feed> {
+  const records: FeedRecord[] = [];
+  const seen = new Set<string>();
+  const report = await readTopics(scope, options.lang ?? null, ({ root, language, filter }) => {
+    for (const block of extractBlocks(root, { defaultLang: language, filter })) {
+      const record: FeedRecord = { ...block, file: reportPath(scope.root, block.file) };
+      const key = JSON.stringify(record);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      records.push(record);
+    }
+  });
   // Each map was read on its own, so the records are in the order of the maps first. The feed is promised in the order
   // of the paths; the sort is stable, so the text of one file stays in the order it is written in.
   records.sort((a, b) => byCode(a.file, b.file));
-  return { records, topics: topicFiles.size, skipped, unresolved: [...unresolved].sort(byCode), notes: rootNote(scope, [...refused]) };
+  return { records, ...report };
 }
 
 /** The feed as JSON Lines: one record per line, with a line feed after the last. Empty for a feed without records. */

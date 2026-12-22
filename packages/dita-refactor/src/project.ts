@@ -7,7 +7,7 @@
 
 import { isPathInside, type CrawlResult, type DitavalFilter } from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
-import { exactExists, reportPath, type Boundary, type GuessableScope } from 'dita-project';
+import { decodedWithoutLoss, exactExists, reportPath, type Boundary, type GuessableScope } from 'dita-project';
 import type { SourceText } from './edits';
 
 /** The files a reference can be written in; a PNG has nothing to rewrite. */
@@ -71,6 +71,14 @@ export async function loadProject<Scope extends RefactorScope>(
     if (!exists(path)) continue;
     try {
       const text = await host.readFile(path);
+      // A file that is not UTF-8 was read with U+FFFD in place of its bytes. Edits computed from that text would be
+      // written over the file and the bytes would be gone, so such a file is neither searched nor rewritten.
+      if (!decodedWithoutLoss(text, path)) {
+        warnings.push(
+          `${reportPath(scope.root, path)}: is not valid UTF-8 (a GBK or UTF-16 file, perhaps), so it is neither searched for references nor rewritten; the references in it are not updated`,
+        );
+        continue;
+      }
       // core counts offsets in the text without a byte order mark; the mark is put back when the file is written.
       const bom = text.charCodeAt(0) === 0xfeff;
       texts.set(path, { text: bom ? text.slice(1) : text, bom });

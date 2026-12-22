@@ -29,6 +29,12 @@ The choice of candidate is core's (`proposeFixes`), the same one the VS Code DIT
 repaired only when the answer is certain; everything else is listed, never guessed. Names are compared as Linux
 compares them, on every system, so what is repaired here is what breaks a Linux CI job.
 
+The search for a name covers every folder under the root, except `node_modules`, `.git` and the build folders at the
+top (`out`, `dist`, `build`, `temp`). A folder that cannot be read (a permission error) is named in a warning, and
+then nothing is repaired by name, not even a name found once or, with `--accept-case`, one that differs in case only:
+a file of that name in the folder would not be seen, so no name is known to be the only one. The references are
+listed instead.
+
 When the run has a DITAVAL (`--ditaval`, or a `ditaval` on a map in `dita-check.json`), a reference written in
 content the DITAVAL leaves out is not looked at, as `dita-check` does not report it either; a warning says how many
 were left out. A topic that only excluded content reaches is not read at all.
@@ -46,7 +52,9 @@ decision, `2` the command failed.
 
 `dita-fix rename <from> <to>` renames or moves a file or a folder and rewrites every reference to it, so the project
 has no new broken reference. Paths are relative to the current folder. A folder is renamed by naming it. The
-relative references *inside* a moved file are rewritten too, because they depend on where the file is.
+relative references *inside* a moved file are rewritten too, because they depend on where the file is. A folder
+inside a renamed folder that cannot be read (a permission error) is named in a warning: the files in it are moved
+with the folder, and their relative references are not rewritten.
 
 It refuses, and changes nothing, when `<from>` does not exist, when `<to>` exists (nothing is overwritten), when
 either is outside the root, when a folder would move into itself, and when a file is in the way of the new folders
@@ -57,9 +65,13 @@ reference in content that one DITAVAL leaves out is rewritten too, and a warning
 `dita-check.json` is not rewritten. When it names the renamed file or folder (as a map, a `ditaval`, the `baseline`
 or an `orphans.ignore` path), a warning says which key, and you edit it.
 
-References are looked for in every file the maps reach, and in every file of a renamed folder. **A file that no map
-reaches, outside the renamed folder, is not searched**, so a reference there to the renamed file will break; set
-`"orphans"` in `dita-check.json` and run `dita-check` first to see whether the project has such files.
+References are rewritten in every file the maps reach, and in every file of a renamed folder. **A file that the maps
+of the run do not reach, outside the renamed folder, is not rewritten**: a reference there to the renamed file would
+break. The plan looks for such files under the root (a second root map, a translation, a bookmap of the same topics)
+and names each one that holds a reference the rename would change, with how many, in a warning; name the maps that
+reach it to have them rewritten. A file it could not search (not UTF-8, or a folder it could not read, or more files
+than the 100,000 it looks at) is named in a warning too. Set `"orphans"` in `dita-check.json` and run `dita-check`
+first to see whether the project has topics no map reaches.
 
 ## What gets written
 

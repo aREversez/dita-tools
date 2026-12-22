@@ -57,8 +57,8 @@ describe('package.json', () => {
     assert.strictEqual(pkg.scripts.prepublishOnly, 'npm run build');
   });
 
-  it('has its five dependencies at exact versions', () => {
-    assert.deepStrictEqual(Object.keys(pkg.dependencies).sort(), ['@dita-viewer/core', '@modelcontextprotocol/sdk', 'dita-project', 'dita-refactor', 'zod']);
+  it('has its six dependencies at exact versions', () => {
+    assert.deepStrictEqual(Object.keys(pkg.dependencies).sort(), ['@dita-viewer/core', '@modelcontextprotocol/sdk', 'dita-project', 'dita-refactor', 'dita-search', 'zod']);
     for (const [name, version] of Object.entries(pkg.dependencies)) {
       assert.match(version, /^\d+\.\d+\.\d+$/, `a range for ${name} would change what the server answers without a release of dita-mcp`);
     }
@@ -72,6 +72,11 @@ describe('package.json', () => {
   it('asks for the dita-refactor that is in this repository, so the tool is tested against what it will ship with', () => {
     const shared = JSON.parse(readFileSync(join(repoDir, 'packages', 'dita-refactor', 'package.json'), 'utf8')) as Manifest;
     assert.strictEqual(pkg.dependencies['dita-refactor'], shared.version);
+  });
+
+  it('asks for the dita-search that is in this repository, so the tool is tested against what it will ship with', () => {
+    const shared = JSON.parse(readFileSync(join(repoDir, 'packages', 'dita-search', 'package.json'), 'utf8')) as Manifest;
+    assert.strictEqual(pkg.dependencies['dita-search'], shared.version);
   });
 
   it('asks for the Node that the workspace asks for', () => {

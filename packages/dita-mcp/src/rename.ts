@@ -8,7 +8,7 @@
 import { isPathInside, offsetToLineCol } from '@dita-viewer/core';
 import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
-import { isCaseOnlyRename, loadProject, planEdits, walkFiles, writePlan, type FilePlan, type RefactorTools } from 'dita-refactor';
+import { isCaseOnlyRename, landsInside, loadProject, planEdits, unscannedRenameWarnings, walkFiles, writePlan, type FilePlan, type RefactorTools } from 'dita-refactor';
 import type { Config } from './config';
 import { crawlProject } from './crawl';
 import { byCode } from './order';
@@ -82,7 +82,15 @@ const isFolder = (path: string): boolean => existsSync(path) && lstatSync(path).
 function folderEntries(folder: string): Array<{ path: string; sha256?: string }> {
   const entries: Array<{ path: string; sha256?: string }> = [];
   const visit = (dir: string): void => {
-    for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => byCode(a.name, b.name))) {
+    let listed;
+    try {
+      listed = readdirSync(dir, { withFileTypes: true });
+    } catch (err) {
+      const at = relative(folder, dir).split(sep).join('/');
+      const code = (err as NodeJS.ErrnoException).code ?? 'unknown error';
+      throw new Error(`${at === '' ? 'the folder' : `${at} in the folder`} cannot be read (${code}), so a digest of what moves cannot be made`);
+    }
+    for (const entry of listed.sort((a, b) => byCode(a.name, b.name))) {
       const path = join(dir, entry.name);
       const name = relative(folder, path).split(sep).join('/');
       if (entries.length >= MAX_FOLDER_ENTRIES) throw new Error(`the folder holds more than ${MAX_FOLDER_ENTRIES} entries`);
@@ -110,6 +118,8 @@ function digestPlan(root: string, renames: Array<{ oldPath: string; newPath: str
     if (realSource === realRoot || !isPathInside(realRoot, realSource)) {
       throw new Error(`${rename.oldPath} resolves outside the project root`);
     }
+    // A name below a link that leads out of the root is inside by how it is written; the write follows the link and refuses.
+    if (!landsInside(root, rename.newPath)) throw new Error(`${reportPath(root, rename.newPath)} leads out of the root through a symbolic link`);
     if (isFolder(rename.oldPath)) return { ...rename, entries: folderEntries(realSource) };
     return { ...rename, source: readFileSync(realSource, 'utf8') };
   });
@@ -153,6 +163,7 @@ export async function renamePreview(args: RenameArgs, config: Config | undefined
   // hold a reference. A file nothing in the project reads is not part of what a rename here has to keep valid.
   const project = await loadProject(scope, tools, renames.flatMap((r) => carried(r.oldPath)));
   warnings.push(...project.warnings);
+  warnings.push(...unscannedRenameWarnings(scope.root, project.texts, renames));
 
   const edits: RenameEdit[] = [];
   const files = planEdits(project.texts, renames);

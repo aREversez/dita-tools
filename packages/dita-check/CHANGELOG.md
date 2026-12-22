@@ -10,6 +10,64 @@ never in a patch release. A project that keeps a baseline should read that entry
 
 Until 1.0.0 a minor release may also change the command line or the config file; the entry says so under "Changed".
 
+## 0.8.0 - 2026-12-22
+
+### Output
+
+- A `conkeyref` that names a key and an element id the key target does not hold (`conkeyref="lib/step"` or
+  `conkeyref="lib/topic/step"`) is now reported as an `invalid-id-reference` error at the line of the reference. Before,
+  only the file the key names was checked, so a path that was not there passed `dita-check` and was reported only by
+  `dita-text` as filled in nothing.
+- A `@longdescref` or `<longdescref href>` that names a file which is not there is now a `missing-resource` error, as
+  `dita-fix links` already counted it as a broken reference. One that points into the topic itself is not reported.
+- `duplicate-id` and `duplicate-key` are now judged per publication: when several root maps are checked in one run, a
+  topic id or key that two maps define separately (an English and a Chinese map, say) is reported only when one root
+  map reaches both. Before, any two maps of one run were treated as one publication and reported them.
+
+For a project that keeps a baseline: these change what is reported, so run `dita-check --update-baseline` once after
+upgrading.
+
+### Fixed
+
+- A `dita-check.json` or a baseline file that starts with a byte order mark (PowerShell 5's `Out-File -Encoding utf8`
+  and older editors write one) was refused with "Unexpected token" and a character that cannot be seen. The mark is now
+  ignored, in the config of every tool.
+
+### Changed
+
+- `@dita-viewer/core` 1.6.0. What is reported is the same.
+
+## 0.7.1 - 2026-12-21
+
+### Fixed
+
+- A missing file under a root that is reached through a symbolic link (macOS: `/tmp`, `/var`) is a missing file, as it
+  is anywhere else, and not one "outside the read root". A broken reference there was read as one that left the
+  root. What is reported is otherwise the same: no check, message or exit code changes.
+
+### Changed
+
+- `dita-project` 0.1.1, which the change above comes from.
+
+## 0.7.0 - 2026-12-19
+
+### Output
+
+- A map named on the command line that `dita-check.json` lists with a `ditaval` keeps that DITAVAL, as it does in
+  `dita-fix`, `dita-text` and `dita-mcp`. `dita-check admin.ditamap` used to check the map unfiltered while the run of
+  the config (no map named) checked it with its DITAVAL, so it reported what the DITAVAL leaves out, which CI did not,
+  and a baseline made by the run of the config did not fit it. It now reports what the run of the config reports for
+  that map, and the summary says "filtered by DITAVAL". `--ditaval` on the command line still wins. A baseline made by
+  a run that named such a map should be made again with `--update-baseline`: it may hold findings in content the
+  DITAVAL leaves out. There is no way to ask for the map unfiltered while the config lists a DITAVAL for it.
+- With `orphans`, a folder under the root that cannot be read (a permission error, say) no longer fails the run. It
+  stopped with exit code 2 and the raw error, and none of the other checks was reported. The folder is now a warning
+  of its own, on line 1, in the new category `orphan-scan-incomplete`: "Folder could not be read (EACCES): the .dita
+  files in it were not checked for being unreferenced". The other folders are still searched, and the summary says
+  the search was partial ("topics no map reaches (partly: 1 folder could not be read)"). The warning follows
+  `--fail-on` and can be held by a baseline; a folder under an ignored path is not reported. A root that cannot be
+  read is still a failure (exit code 2).
+
 ## 0.6.0 - 2026-12-18
 
 ### Added

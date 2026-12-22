@@ -15,6 +15,7 @@
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmdirSync, writeFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { isPathInside } from '@dita-viewer/core';
+import { decodedWithoutLoss } from 'dita-project';
 import { applyEdits, type FilePlan, type Rename } from './edits';
 import { moveEntry } from './moveEntry';
 import { isCaseOnlyRename } from './files';
@@ -81,6 +82,21 @@ function landing(path: string): string {
   }
 }
 
+/**
+ * Whether a write to `path` lands strictly below `root`, once every link on the way is followed: the question `confine`
+ * asks before a write, for a caller that wants the answer before it plans one. A path that cannot be resolved is not
+ * vouched for.
+ */
+export function landsInside(root: string, path: string): boolean {
+  try {
+    const where = landing(root);
+    const at = landing(path);
+    return at !== where && isPathInside(where, at);
+  } catch {
+    return false;
+  }
+}
+
 /** Throws, naming the path, unless every path of the plan is below `root`. Nothing is read or written here. */
 function confine(root: string, files: readonly FilePlan[], move: Rename | undefined): void {
   const paths = files.flatMap((f) => (f.after === undefined ? [f.path] : [f.path, f.after]));
@@ -108,6 +124,11 @@ export function writePlan(root: string, files: readonly FilePlan[], move?: Renam
     const text = bom ? raw.slice(1) : raw;
     if (text !== plan.source.text || bom !== plan.source.bom) {
       throw new Error(`${plan.path} changed since it was read; nothing was written`);
+    }
+    // A file that is only moved keeps its bytes whatever they are. One that is rewritten is written as UTF-8 text, so
+    // a byte that is not UTF-8 (GBK, say) would be replaced with U+FFFD for good.
+    if (!plan.validateOnly && !decodedWithoutLoss(raw, plan.path)) {
+      throw new Error(`${plan.path} is not valid UTF-8, so rewriting it would replace its bytes; nothing was written`);
     }
     if (!plan.validateOnly) next.push({ path: plan.path, raw, content: (bom ? BOM : '') + applyEdits(text, plan.edits) });
   }

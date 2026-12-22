@@ -45,6 +45,27 @@ export interface FitRootTools<Config extends { root?: string }, Scope extends Fi
   crawlProject(scope: Scope): Promise<{ refused: string[] }>;
 }
 
+/**
+ * The nearest folder at or above `from` that holds `path`, or undefined when none does. On Windows a file on another
+ * drive (or share) is held by no folder above this one, and climbing to the top of the drive never reaches it: the
+ * climb has to stop there instead of asking again of the same folder. `contains` and `parent` are the file system's
+ * own; they are parameters so that a test can stand in for Windows.
+ */
+export function ancestorHolding(
+  from: string,
+  path: string,
+  contains: (folder: string, path: string) => boolean = isPathInside,
+  parent: (folder: string) => string = dirname,
+): string | undefined {
+  let above = from;
+  while (!contains(above, path)) {
+    const next = parent(above);
+    if (next === above) return undefined;
+    above = next;
+  }
+  return above;
+}
+
 /** A disk or a home folder is not a project. */
 const tooWide = (folder: string): boolean => dirname(folder) === folder || samePath(folder, homedir(), nodePlatform.path.caseSensitive);
 
@@ -68,9 +89,8 @@ export async function fitRoot<Config extends { root?: string }, Scope extends Fi
     const { refused } = await tools.crawlProject({ ...scope, root });
     let wider = root;
     for (const path of refused.filter((p) => existsSync(p))) {
-      let above = wider;
-      while (!isPathInside(above, path)) above = dirname(above);
-      if (!tooWide(above)) wider = above;
+      const above = ancestorHolding(wider, path);
+      if (above !== undefined && !tooWide(above)) wider = above;
     }
     if (wider === root) break;
     root = wider;
