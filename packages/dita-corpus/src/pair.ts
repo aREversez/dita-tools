@@ -89,12 +89,41 @@ function numbersOf(text: string): string[] {
   return found.map((n) => (/^\d{1,3}(?:,\d{3})+$/.test(n) ? n.replace(/,/g, '') : n)).sort(byCode);
 }
 
-/** The same numbers on both sides. A translation may write a number out in words, and then this says no: it is a flag
- * for a reviewer, not a reason to drop the pair. */
+// Numbers written out, from 2 to 12. Not 1: "one" and "一" are ordinary words ("one of", "一下"), and would hide a
+// real difference.
+const ENGLISH = ['two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const CHINESE: Record<string, number> = { 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10, 十一: 11, 十二: 12 };
+
+/** The numbers a text writes in words, each as often as it occurs. A Chinese numeral is read whole: `三十` and `三百`
+ * are not 3, and are left alone. */
+function writtenNumbersOf(text: string): string[] {
+  const english = (text.toLowerCase().match(/[a-z]+/g) ?? []).map((w) => ENGLISH.indexOf(w) + 2).filter((n) => n >= 2);
+  const chinese = (text.match(/[一二两三四五六七八九十百千万亿]+/g) ?? []).map((w) => CHINESE[w]).filter((n) => n !== undefined);
+  return [...english, ...chinese].map(String);
+}
+
+/** Whether every number of `digits` can be taken from `from`, one for one. */
+function coveredBy(digits: readonly string[], from: string[]): boolean {
+  return digits.every((n) => {
+    const at = from.indexOf(n);
+    if (at >= 0) from.splice(at, 1);
+    return at >= 0;
+  });
+}
+
+/** The same numbers on both sides: in digits, or in digits on one side and written out on the other. It is a flag for a
+ * reviewer, not a reason to drop the pair. */
 function sameNumbers(a: string, b: string): boolean {
   const x = numbersOf(a);
   const y = numbersOf(b);
-  return x.length === y.length && x.every((n, i) => n === y[i]);
+  // What both sides have in digits is settled first; only what is left may be answered by a word.
+  const onlyY = [...y];
+  const onlyX = x.filter((n) => {
+    const at = onlyY.indexOf(n);
+    if (at >= 0) onlyY.splice(at, 1);
+    return at < 0;
+  });
+  return coveredBy(onlyX, writtenNumbersOf(b)) && coveredBy(onlyY, writtenNumbersOf(a));
 }
 
 /** The same keys on both sides, in any order; a side that names none is the same as one with an empty list. */

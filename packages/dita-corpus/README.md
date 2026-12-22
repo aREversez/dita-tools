@@ -87,7 +87,8 @@ Also decided here:
   that merely share a line, such as the cells of a table row, are not copies and are paired in order like any others.
 - **Flags.** A pair whose texts differ in length by more than ten times, when the longer has 20 characters or more,
   carries `length-ratio`. One whose texts do not have the same numbers (digits, each as often as it occurs; `1,000` and
-  `1000` and full-width digits are the same) carries `numbers-differ`, and one that names other keys on the two sides
+  `1000` and full-width digits are the same; a number from 2 to 12 in digits on one side may be written out in English or
+  Chinese on the other) carries `numbers-differ`, and one that names other keys on the two sides
   carries `keys-differ`. A pair can carry several, and it is still a pair; deciding what to drop is the QA's job, not
   the pairing's.
 - **What the flags cannot see.** Pairing by position trusts that both sides keep their blocks in the same order. If a

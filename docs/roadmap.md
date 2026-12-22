@@ -36,7 +36,7 @@ which installs the packed package from the registry's dependencies. There is no 
 | # | Item | Why | Done when |
 | --- | --- | --- | --- |
 | N4 | Search findings of the acceptance runs | Ranking: one of the known phrases ranks 11th, cause not known; matches of segmented AND queries. Chunks that are too long were fixed for groups; what is still over the limit is long paragraphs, which are not cut by design. | Each is reproduced on a fixture, then fixed or closed with the reason. |
-| N5 | Corpus findings of the first acceptance | Numbers written as words; asymmetry between filtered sides in id pairs; a similarity warning (whether it belongs here or in a downstream check is to be settled first). | Each is reproduced on a fixture, then fixed or closed with the reason. |
+| N5 | Corpus findings of the first acceptance | Numbers written as words are fixed (2 to 12). Still open: asymmetry between filtered sides in id pairs; a similarity warning (whether it belongs here or in a downstream check is to be settled first). | Each is reproduced on a fixture, then fixed or closed with the reason. |
 | N6 | Stale documentation | The root README says "the four tools depend on `dita-project`" and its diagram omits that `dita-refactor` does. The status sections of the two plans and the runbook's note on `laelaps` QA predate the releases. | They describe what is released. |
 
 A change to ranking is judged against the real-project baseline in [search-plan](search-plan.md), step 9:

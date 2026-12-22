@@ -177,6 +177,28 @@ describe('pairing the blocks of one file', () => {
       assert.deepStrictEqual(flags([b(f, 'p', 'Use 2 or 2.')], [b(f, 'p', '使用 2。')]), [['numbers-differ']]);
     });
 
+    it('takes a number written out, in either language, for the digits of the other side', () => {
+      const same: [string, string][] = [
+        ['Start three nodes.', '启动 3 个节点。'],
+        ['Use 2 threads.', '使用两个线程。'],
+        ['Twelve cores, 2 sockets.', '12 个核心，二个插槽。'],
+        ['Wait 12 seconds.', '等待十二秒。'],
+      ];
+      for (const [en, zh] of same) assert.deepStrictEqual(flags([b(f, 'p', en)], [b(f, 'p', zh)]), [[]], `${en} | ${zh}`);
+    });
+
+    it('still flags a word for another number, a larger numeral that only holds it, one word for two digits, and 1', () => {
+      const different: [string, string][] = [
+        ['Start 3 nodes.', '启动四个节点。'],
+        ['Start 3 nodes.', '启动三十个节点。'],
+        ['Start 3 nodes.', '启动三百个节点。'],
+        ['Use 2 or 2.', '使用两个。'],
+        ['Step 1.', '看一下步骤。'],
+        ['Set 2 threads.', '设置 3 个线程，分两组。'],
+      ];
+      for (const [en, zh] of different) assert.deepStrictEqual(flags([b(f, 'p', en)], [b(f, 'p', zh)]), [['numbers-differ']], `${en} | ${zh}`);
+    });
+
     it('reads full-width digits and thousands separators as the same number', () => {
       assert.deepStrictEqual(flags([b(f, 'p', 'Up to 1,000,000 variables and 3.5 GB.')], [b(f, 'p', '最多 １００００００ 个变量和 3.5 GB。')]), [[]]);
       assert.deepStrictEqual(flags([b(f, 'p', 'Up to 1,000,000 variables.')], [b(f, 'p', '最多 1000000 个变量。')]), [[]]);
