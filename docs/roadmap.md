@@ -35,7 +35,6 @@ which installs the packed package from the registry's dependencies. There is no 
 
 | # | Item | Why | Done when |
 | --- | --- | --- | --- |
-| N1 | Integration test for keys under a DITAVAL | `scripts/integration.test.cjs` has no key definition or key reference. The excluded-key defect was fixed with a test in `dita-text` only. | One project with included and excluded definitions and two maps gives the same key text in `dita-text`, `dita-search`, `dita-corpus` and the `dita-mcp` `search` tool, and `reuse` names the right definition. |
 | N2 | Validity of a saved index | Two separate things. Compatibility: `fromJSON` refuses another `INDEX_VERSION`, but the file records nothing about what built it, and the version did not change when the blocks gained `keys` (before the first release). Freshness: `query --index` does not compare the file with the sources. | The index records its version and build metadata (package and core versions, time), an incompatible index is refused, a change to what is extracted raises the version, and the README says that source changes are not detected. Detecting them is not part of this item. |
 | N3 | Finish search acceptance | The rank of the wanted topic for about 20 known phrases, index time and size, and chunk sizes are not recorded ([runbook](acceptance-runbook.md), step 6). | The numbers are written down, with recall at 5 and mean reciprocal rank as the baseline for later ranking changes. |
 | N4 | Search findings of the first acceptance | Ranking; matches of segmented AND queries; chunks that are too long. | Each is reproduced on a fixture, then fixed or closed with the reason. |
@@ -82,5 +81,6 @@ CMS, a rendering engine, and timing assertions in ordinary CI.
 ## Already in place, so not on the list
 
 Package archive checks and the release order (each `RELEASING.md`); tag and changelog checks; command line and MCP
-integration tests for repair, rename, DITAVAL, non-UTF-8 files, corpus and search; the MCP write protocol (opt-in,
+integration tests for repair, rename, DITAVAL, keys under a DITAVAL, non-UTF-8 files, corpus
+and search; the MCP write protocol (opt-in,
 digest, lock); one project per server process; a deterministic fixture generator (`scripts/perf/generate.cjs`).

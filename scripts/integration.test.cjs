@@ -18,7 +18,9 @@
 //      count of what was not paired, a DITAVAL given for one side is applied to that side only, and the pairs are what
 //      the library makes of the two feeds;
 //   5. dita-search against dita-text: the command and the library find the same hits, a DITAVAL leaves text out of the
-//      index, and a saved index answers as the project does.
+//      index, and a saved index answers as the project does;
+//   6. keys under a DITAVAL: two maps that keep different definitions of the same keys give each tool the same text,
+//      and search points at the definition that supplied the word it matched.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -462,4 +464,86 @@ test('dita-search cuts what dita-text reads into chunks: the command and the lib
   const built = await buildChunks(scope);
   assert.deepEqual(built.skipped, []);
   assert.equal(serializeChunks(built.chunks), filtered.stdout);
+});
+
+// ---- 6. keys under a DITAVAL ------------------------------------------------------------------------------------
+
+test('each map takes the text of its keys from the definitions its DITAVAL keeps, in every tool, and reuse names that definition', async () => {
+  const HEAD = (lang) => `<?xml version="1.0" encoding="UTF-8"?>\n<map class="- map/map " xml:lang="${lang}"><title class="- topic/title ">Guide</title>`;
+  // One definition to a line, so that the line `reuse` gives tells which definition it is.
+  const KEYDEF = (key, audience, word) =>
+    `  <keydef class="+ map/topicref mapgroup-d/keydef " keys="${key}" audience="${audience}" processing-role="resource-only"><topicmeta class="- map/topicmeta "><keywords class="- topic/keywords "><keyword class="- topic/keyword ">${word}</keyword></keywords></topicmeta></keydef>`;
+  const PH = (key) => `<ph class="- topic/ph " keyref="${key}"/>`;
+  const exclude = (audience) => `<?xml version="1.0" encoding="UTF-8"?>\n<val><prop att="audience" val="${audience}" action="exclude"/></val>\n`;
+  // The admin definitions come first: the user map has to pass over the first definition of each key.
+  const side = (lang, words, sentence) => ({
+    'keys.ditamap': [
+      HEAD(lang),
+      KEYDEF('product', 'admin', words.admin.product),
+      KEYDEF('product', 'user', words.user.product),
+      KEYDEF('tool', 'admin', words.admin.tool),
+      KEYDEF('tool', 'user', words.user.tool),
+      '</map>\n',
+    ].join('\n'),
+    'user.ditamap': MAP(REF('keys.ditamap', ' format="ditamap"'), REF('a.dita')),
+    'admin.ditamap': MAP(REF('keys.ditamap', ' format="ditamap"'), REF('a.dita')),
+    'a.dita': TOPIC('a', sentence).replace('xml:lang="en"', `xml:lang="${lang}"`),
+    'user.ditaval': exclude('admin'),
+    'admin.ditaval': exclude('user'),
+    'dita-check.json': JSON.stringify({ root: '.', maps: ['user', 'admin'].map((m) => ({ map: `${m}.ditamap`, ditaval: `${m}.ditaval` })) }),
+  });
+  const files = {
+    en: side('en-US', { user: { product: 'Portal', tool: 'Wizard' }, admin: { product: 'Console', tool: 'Debugger' } }, `Open ${PH('product')} with ${PH('tool')}.`),
+    zh: side('zh-CN', { user: { product: '门户', tool: '向导' }, admin: { product: '控制台', tool: '调试器' } }, `用${PH('product')}打开${PH('tool')}。`),
+  };
+  const dir = project(Object.fromEntries(Object.entries(files).flatMap(([at, inside]) => Object.entries(inside).map(([name, text]) => [`${at}/${name}`, text]))));
+  const en = path.join(dir, 'en');
+
+  // Line 1 is the XML declaration and line 2 opens the map, so the four definitions are on lines 3 to 6.
+  const EDITIONS = {
+    user: { en: 'Open Portal with Wizard.', zh: '用门户打开向导。', words: { product: 'Portal', tool: 'Wizard' }, lines: { product: 4, tool: 6 } },
+    admin: { en: 'Open Console with Debugger.', zh: '用控制台打开调试器。', words: { product: 'Console', tool: 'Debugger' }, lines: { product: 3, tool: 5 } },
+  };
+  const records = (stdout) => stdout.split('\n').filter(Boolean).slice(1).map((line) => JSON.parse(line));
+
+  await withServer(en, [], async (call) => {
+    for (const maps of [['user'], ['admin'], ['user', 'admin']]) {
+      const named = maps.map((m) => `${m}.ditamap`);
+      const expected = maps.map((m) => EDITIONS[m].en).sort();
+      const at = `the maps ${maps.join(' and ')}`;
+
+      const text = run('dita-text', mapArgs(true, named), en);
+      assert.equal(text.status, 0, `${at}: ${text.stderr}`);
+      assert.deepEqual(records(text.stdout).filter((r) => r.element === 'p').map((r) => r.text).sort(), expected, `dita-text, ${at}`);
+
+      // A word of the second key of the paragraph: reuse must follow the word, not the first key.
+      for (const edition of maps) {
+        const { words, lines, en: sentence } = EDITIONS[edition];
+        for (const key of ['product', 'tool']) {
+          const command = run('dita-search', ['query', words[key], ...mapArgs(true, named), '--json'], en);
+          assert.equal(command.status, 0, `${at}: ${command.stderr}`);
+          const server = await call('search', { query: words[key], maps: named });
+          for (const [tool, hits] of [['dita-search', JSON.parse(command.stdout).hits], ['dita-mcp', server.hits.items]]) {
+            assert.deepEqual(
+              hits.map((h) => ({ text: h.snippet, maps: h.maps, reuse: h.reuse })),
+              [{ text: sentence, maps: [`${edition}.ditamap`], reuse: { file: 'keys.ditamap', line: lines[key] } }],
+              `${tool}, ${at}, searching "${words[key]}"`,
+            );
+          }
+        }
+      }
+    }
+  });
+
+  // dita-corpus reads no config and takes one DITAVAL to a side, so each edition is a run of its own.
+  for (const [edition, expected] of Object.entries(EDITIONS)) {
+    const of = (prefix, at, lang) => [`--${prefix}-map`, `${at}/${edition}.ditamap`, `--${prefix}-root`, at, `--${prefix}-ditaval`, `${at}/${edition}.ditaval`, `--${prefix}-lang`, lang];
+    const corpus = run('dita-corpus', [...of('src', 'en', 'en-US'), ...of('tgt', 'zh', 'zh-CN')], dir);
+    assert.equal(corpus.status, 0, corpus.stderr);
+    assert.deepEqual(
+      records(corpus.stdout).filter((p) => p.src.element === 'p').map((p) => [p.src.text, p.tgt.text]),
+      [[expected.en, expected.zh]],
+      `dita-corpus, the ${edition} edition`,
+    );
+  }
 });
