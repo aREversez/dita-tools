@@ -64,9 +64,9 @@ function removeMade(made: readonly string[]): string | undefined {
  * Replaces the file at `link` with `content` by writing a unique sibling and renaming it over the target, so a
  * failure at any point leaves the target whole, with the text it had. A symbolic link is followed to its real target,
  * so the target is replaced and the link stays a link. The sibling is in the same folder as the target, so the rename
- * stays on one file system and is atomic. A file the process cannot write is refused before anything is written, as a
- * direct write would be. The sibling's name is shortened to stay below the file system's name limit. A failure removes
- * the sibling. The file mode of the target is kept.
+ * stays on one file system and is atomic. A file the process cannot write is refused before its replacement is
+ * written, as a direct write would be. The sibling's name is shortened to stay below the file system's name limit. A
+ * failure removes the sibling. The file mode of the target is kept.
  */
 function replaceAtomically(link: string, content: string): void {
   const path = realpathSync(link);
