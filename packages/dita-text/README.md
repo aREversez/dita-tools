@@ -44,7 +44,8 @@ the topic files' paths and then of the text in each file.
 - **A `menucascade`** is joined with ` > ` between its items (`设置 > 系统 > 恢复出厂`), so the steps of a menu path
   stay apart; an item with no text adds no separator.
 - **Left out**: code blocks (`codeblock`, `pre`, `screen`, `msgblock`), XML comments, draft comments and required
-  cleanups, index terms, the prolog and other metadata, and blocks that have no text.
+  cleanups, index terms, the prolog and other metadata, the `shape` and `coords` of an image map area (the text of its
+  link is read), and blocks that have no text.
 
 ### Reuse and keys
 

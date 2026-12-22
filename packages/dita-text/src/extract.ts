@@ -11,7 +11,8 @@
 //     holds directly (`<li>text <p>more</p> tail</li>`) is one record without the nested block's words.
 //   - Inline elements (`b`, `ph`, `codeph`, `xref`, ...) add their text to the block. Text a key supplied is part
 //     of the sentence and is listed in `keys`.
-//   - Code blocks, comments, index terms, the prolog and other content that is not prose are left out.
+//   - Code blocks, comments, index terms, the prolog and other content that is not prose are left out, and so are
+//     the shape and coordinates of an image map area (the text of its link stays).
 //   - Content brought in by a conref (`reusedAt`) is left out: it is reported once, in the topic where it is
 //     written. So a conref to a topic that no map reaches reports its text nowhere.
 //   - Elements the DITAVAL excludes are left out with everything below them.
@@ -118,6 +119,15 @@ const SKIPPED: ReadonlySet<string> = new Set([
   'topic/sort-as',
 ]);
 
+/** The parts of an image map area that are geometry and not words: `rect`, `10,20,30,40`. */
+const isGeometry = (node: ResolvedNode): boolean =>
+  node.classTokens === undefined
+    ? node.tagName === 'shape' || node.tagName === 'coords'
+    : node.classTokens.includes('ut-d/shape') || node.classTokens.includes('ut-d/coords');
+
+const isArea = (node: ResolvedNode): boolean =>
+  node.classTokens === undefined ? node.tagName === 'area' : node.classTokens.includes('ut-d/area');
+
 const isBlock = (node: ResolvedNode): boolean =>
   (node.baseType !== undefined && BLOCKS.has(node.baseType)) ||
   (node.classTokens !== undefined && node.classTokens.some((t) => BLOCK_TOKENS.has(t))) ||
@@ -160,6 +170,7 @@ export function extractBlocks(root: ResolvedNode, options: ExtractOptions & { co
     node.type !== 'element' ||
     (node.reusedAt !== undefined && !withReused) ||
     skipped(node) ||
+    isGeometry(node) ||
     (filter !== undefined && node.attributes !== undefined && filter.excludes(node.attributes));
   const blockish = (node: ResolvedNode): boolean => isBlock(node) || (withCode && isCode(node));
 
@@ -253,9 +264,12 @@ export function extractBlocks(root: ResolvedNode, options: ExtractOptions & { co
             path.pop();
             parts.push(pieces.join(' > '));
           } else {
+            // The areas of an image map are apart on the picture, however the source is laid out.
+            if (isArea(child)) parts.push(' ');
             path.push(child);
             inline(child, langOf(child, here));
             path.pop();
+            if (isArea(child)) parts.push(' ');
           }
         }
       }
