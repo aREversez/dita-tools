@@ -62,6 +62,8 @@ export interface ReadTopic {
   language: string | null;
   /** The DITAVAL of the run, as the crawl applied it. */
   filter?: DitavalFilter;
+  /** False for a file the map reaches only to reuse from it (a conref, a resource-only reference): no reader gets it as a topic. */
+  published: boolean;
 }
 
 /** What `readTopics` says of the run: the parts of a `Feed` that do not depend on what is made of the text. */
@@ -104,6 +106,8 @@ export async function readTopics(scope: Scope, lang: string | null, visit: (topi
       // topic, and a feed that left it out would look complete.
       const maps = new Set([...crawl.rootMaps, ...[...crawl.maps].map((p) => crawl.visited.get(p) ?? p)]);
       const topics = [...new Set(crawl.visited.values())].filter((p) => TOPIC_EXTENSIONS.has(extname(p).toLowerCase()) && !maps.has(p)).sort(byCode);
+      // A reference that publishes: any but a conref or a resource-only one. A file that only refers to itself does not count.
+      const published = new Set(crawl.refs.filter((r) => r.kind !== 'conref' && !r.resourceOnly && !r.remote && r.target !== undefined && r.target !== r.file).map((r) => r.target));
       for (const topic of topics) {
         const rel = reportPath(scope.root, topic);
         let xml: string;
@@ -130,7 +134,7 @@ export async function readTopics(scope: Scope, lang: string | null, visit: (topi
         for (const ref of resolved.unresolved) {
           unresolved.add(`${reportPath(scope.root, ref.file)}:${ref.line}: ${ref.kind} "${ref.value}" filled in nothing (${ref.reason})`);
         }
-        visit({ map: entry.map, file: topic, root: resolved.root, language, filter });
+        visit({ map: entry.map, file: topic, root: resolved.root, language, filter, published: published.has(topic) });
       }
     } finally {
       setReadRoots(undefined);

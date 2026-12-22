@@ -110,11 +110,14 @@ feed.skipped; // topics that could not be read: the feed is incomplete when this
 The feed says each text once, where it is written, and leaves code out. That is right for a term check and a translation
 memory and wrong for search, which has to find a sentence in the topic where the reader sees it. `buildBlocks(scope,
 { lang })` reads the same project (same maps, keys, DITAVAL and read boundary) and returns `{ blocks, topics, skipped,
-unresolved, notes }`, with the other rules of "What a block is" unchanged, and three differences:
+unresolved, notes }`, with the other rules of "What a block is" unchanged, and these differences:
 
 - Content a conref brought in is reported **where it appears**: `file` and `line` are the topic that reuses it and the
   line of the element that does, and `reuse` (`{ file, line }`) is where the text is written. `reuse` is absent for text
   written in place. For a block that holds reused text beside its own, `reuse` is where the first reused piece is written.
+- A file the maps reach only to reuse from it (by `conref`, `conkeyref` or a resource-only reference, which a `keydef`
+  is unless it says `processing-role="normal"`) is not a topic a reader gets, so it has no blocks of its own: its text is
+  met in the topics that reuse it, and text in it that nothing reuses is not found. The feed still reports it.
 - Code blocks (`codeblock`, `pre`, `screen`, `msgblock`) are blocks of `kind: "code"`, with their line breaks and
   indentation; the rest are `kind: "prose"`.
 - Each block says what it sits in: `topic` (`id` and `title` of the nearest topic), `section` (the titles of what

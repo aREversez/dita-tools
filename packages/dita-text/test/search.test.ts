@@ -61,6 +61,39 @@ describe('the search blocks of a project', () => {
     });
   });
 
+  describe('files that are only reused from', () => {
+    const files = {
+      'guide.ditamap': `${MAP_HEAD}<map><title>Guide</title>
+  <keydef keys="lib" href="bykey.dita"/>
+  <keydef keys="k" href="keyed.dita"/>
+  <topicref href="a.dita"/>
+  <topicref keyref="k"/>
+  <topicref href="ro.dita" processing-role="resource-only"/>
+</map>
+`,
+      'a.dita': t('<note conkeyref="lib/n1"/><p conref="plain.dita#plain/n1"/><p><xref href="linked.dita"/></p>', 'a'),
+      'bykey.dita': t('<note id="n1">From a key.</note>', 'bykey'),
+      'plain.dita': t('<p id="n1">From a file.</p><p>Nobody reuses this.</p>', 'plain'),
+      'ro.dita': t('<p>Resource only.</p>', 'ro'),
+      'keyed.dita': t('<p>Published by key.</p>', 'keyed'),
+      'linked.dita': t('<p>Published by a link.</p>', 'linked'),
+    };
+
+    it('have no blocks of their own, so reused text is met once for each topic that reuses it', async () => {
+      const list = await blocksOf(files);
+      assert.deepStrictEqual([...new Set(list.map((b) => b.file))], ['a.dita', 'keyed.dita', 'linked.dita']);
+      assert.deepStrictEqual(where(list, 'From a key.').map((b) => [b.file, b.reuse?.file]), [['a.dita', 'bykey.dita']]);
+      assert.deepStrictEqual(where(list, 'From a file.').map((b) => [b.file, b.reuse?.file]), [['a.dita', 'plain.dita']]);
+    });
+
+    it('are still in the feed, which says each text where it is written', async () => {
+      const feed = await buildFeed(scopeOf(project(files)));
+      for (const text of ['From a key.', 'From a file.', 'Nobody reuses this.', 'Resource only.']) {
+        assert.strictEqual(feed.records.filter((r) => r.text === text).length, 1, text);
+      }
+    });
+  });
+
   describe('code', () => {
     it('is a block of kind code with its line breaks and indentation, without the space at the end of a line; the feed leaves it out', async () => {
       const list = await blocksOf(FIXTURE);

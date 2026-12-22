@@ -81,7 +81,9 @@ export async function buildBlocks(scope: Scope, options: BlocksOptions = {}): Pr
   const blocks: SearchBlock[] = [];
   const rel = (path: string): string => reportPath(scope.root, path);
 
-  const report = await readTopics(scope, options.lang ?? null, ({ map, root, language, filter }) => {
+  const report = await readTopics(scope, options.lang ?? null, ({ map, root, language, filter, published }) => {
+    // What is only reused from is met in the topics that reuse it; a block of its own would be a second hit no reader has.
+    if (!published) return;
     const mapPath = rel(map);
     const titles = new Map<ResolvedNode, string>();
     const titleOf = (node: ResolvedNode, c: BlockContext): string => {
