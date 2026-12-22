@@ -148,9 +148,16 @@ topics that could not be read; when it is not empty the index lacks their text.
 Hits carry `file`, `line`, `element`, `kind`, `score`, `topic`, `section`, `snippet`, `matches` (offsets into the
 snippet), `maps`, `reuse` and `keys` (each key that supplied text of the block: `key`, `file`, `line`). `SearchIndex.build(blocks)` takes the blocks of `dita-text`'s `buildBlocks` too.
 
-The saved index holds the blocks, not the terms, and has a format record, `{"format":"dita-search-index","version":1}`.
+The saved index holds the blocks, not the terms, and has a format record, `{"format":"dita-search-index","version":2}`.
 The terms are made when it is loaded, so a file saved by one version of Node is searched with the words of the version
 that asks.
+
+The version goes up when the saved form or what is extracted into it changes, and an index of another version is
+refused: build it again. A file made by `index` or `buildSearchIndex` also records what built it, in `built`: the
+versions of `dita-search`, `dita-text` and `@dita-viewer/core`, and the time.
+
+**A saved index does not notice that the sources changed.** `query --index` answers from the file as it was built,
+whatever has happened to the topics, maps or DITAVAL files since. Build it again after editing them.
 
 ## Limits
 

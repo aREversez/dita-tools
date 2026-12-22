@@ -244,8 +244,9 @@ describe('the search index', () => {
     it('refuses what is not an index, another version, and a damaged document', () => {
       assert.throws(() => SearchIndex.fromJSON(null), /not a dita-search-index file/);
       assert.throws(() => SearchIndex.fromJSON({ format: 'other' }), /not a dita-search-index file/);
-      assert.throws(() => SearchIndex.fromJSON({ format: 'dita-search-index', version: 2, docs: [] }), /version 2/);
-      assert.throws(() => SearchIndex.fromJSON({ format: 'dita-search-index', version: 1, docs: [{ file: 1 }] }), /document 0/);
+      assert.throws(() => SearchIndex.fromJSON({ format: 'dita-search-index', version: 1, docs: [] }), /version 1 .*build the index again/);
+      assert.throws(() => SearchIndex.fromJSON({ format: 'dita-search-index', version: 2, built: { search: '1' }, docs: [] }), /build record/);
+      assert.throws(() => SearchIndex.fromJSON({ format: 'dita-search-index', version: 2, docs: [{ file: 1 }] }), /document 0/);
     });
 
     it('is an empty index that finds nothing, when there are no blocks', () => {

@@ -11,6 +11,6 @@ export type { Built, BuiltChunks } from './build';
 export { chunksOf, serializeChunks, CHUNKS_FORMAT, CHUNKS_VERSION, DEFAULT_MAX_CHARS } from './chunks';
 export type { Chunk, ChunkBlock, ChunkKind, ChunkOptions } from './chunks';
 export { SearchIndex, INDEX_FORMAT, INDEX_VERSION } from './searchIndex';
-export type { Hit, IndexBlock, IndexFile, QueryOptions, QueryResult } from './searchIndex';
+export type { Hit, IndexBlock, IndexBuild, IndexFile, QueryOptions, QueryResult } from './searchIndex';
 export { QueryError } from './query';
 export type { Span } from './snippet';

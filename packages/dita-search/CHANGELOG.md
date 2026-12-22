@@ -2,6 +2,19 @@
 
 All notable changes to `dita-search`.
 
+## Unreleased
+
+### Changed
+
+- **A saved index of 0.1.0 is refused; build it again.** The index version is now 2: the blocks gained `keys` without
+  the version saying so.
+
+### Added
+
+- A saved index records what built it (`built`: the versions of `dita-search`, `dita-text` and `@dita-viewer/core`, and
+  the time). `SearchIndex.built` has it after loading.
+- The README says that a saved index does not notice changes to the sources.
+
 ## 0.1.0 - 2026-12-22
 
 ### Fixed

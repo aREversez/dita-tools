@@ -56,11 +56,22 @@ interface Doc {
 }
 
 export const INDEX_FORMAT = 'dita-search-index';
-export const INDEX_VERSION = 1;
+/** Goes up when the saved form changes, or what is extracted into it does (`test/indexContent.test.ts` holds that). */
+export const INDEX_VERSION = 2;
+
+/** What built an index: the versions of `dita-search`, `dita-text` and `@dita-viewer/core`, and the time (ISO 8601). */
+export interface IndexBuild {
+  search: string;
+  text: string;
+  core: string;
+  at: string;
+}
 
 export interface IndexFile {
   format: typeof INDEX_FORMAT;
   version: typeof INDEX_VERSION;
+  /** Absent from an index made with `SearchIndex.build` and no build record. */
+  built?: IndexBuild;
   docs: Doc[];
 }
 
@@ -141,7 +152,11 @@ export class SearchIndex {
   private readonly average: number;
   private vocabulary?: string[];
 
-  private constructor(private readonly docs: Doc[]) {
+  private constructor(
+    private readonly docs: Doc[],
+    /** What built the index, when it was said. */
+    readonly built?: IndexBuild,
+  ) {
     this.terms = docs.map((d) => tokenize(d.text).map((t) => t.term));
     let total = 0;
     this.terms.forEach((list, doc) => {
@@ -166,7 +181,7 @@ export class SearchIndex {
     return this.docs.length;
   }
 
-  static build(blocks: readonly IndexBlock[]): SearchIndex {
+  static build(blocks: readonly IndexBlock[], built?: IndexBuild): SearchIndex {
     const folded = new Map<string, Doc>();
     for (const b of blocks) {
       const key = `${b.file}\u0000${b.line}\u0000${b.text}`;
@@ -192,18 +207,18 @@ export class SearchIndex {
     // The same blocks give the same index, whatever order they came in.
     const docs = [...folded.values()].sort((a, b) => compare(a.file, b.file) || a.line - b.line || compare(a.text, b.text));
     for (const d of docs) d.maps.sort(compare);
-    return new SearchIndex(docs);
+    return new SearchIndex(docs, built);
   }
 
   toJSON(): IndexFile {
-    return { format: INDEX_FORMAT, version: INDEX_VERSION, docs: this.docs };
+    return { format: INDEX_FORMAT, version: INDEX_VERSION, ...(this.built === undefined ? {} : { built: this.built }), docs: this.docs };
   }
 
   /** The index a file written by `toJSON` holds. Throws when `value` is not one. */
   static fromJSON(value: unknown): SearchIndex {
     const file = value as Partial<IndexFile> | null;
     if (file === null || typeof file !== 'object' || file.format !== INDEX_FORMAT) throw new Error(`not a ${INDEX_FORMAT} file`);
-    if (file.version !== INDEX_VERSION) throw new Error(`${INDEX_FORMAT} version ${String(file.version)} is not one this program reads (${INDEX_VERSION})`);
+    if (file.version !== INDEX_VERSION) throw new Error(`${INDEX_FORMAT} version ${String(file.version)} is not one this program reads (${INDEX_VERSION}): build the index again`);
     if (!Array.isArray(file.docs)) throw new Error(`${INDEX_FORMAT}: no documents`);
     const strings = (v: unknown): v is string[] => Array.isArray(v) && v.every((s) => typeof s === 'string');
     const at = (v: unknown): boolean => v === null || (typeof v === 'object' && typeof (v as { file?: unknown }).file === 'string' && typeof (v as { line?: unknown }).line === 'number');
@@ -211,6 +226,10 @@ export class SearchIndex {
       const k = v as Partial<KeyedSpan> | null;
       return typeof k === 'object' && k !== null && typeof k.key === 'string' && typeof k.file === 'string' && typeof k.line === 'number' && typeof k.start === 'number' && typeof k.end === 'number';
     };
+    const built = file.built as Partial<IndexBuild> | undefined;
+    if (built !== undefined && !(typeof built === 'object' && built !== null && strings([built.search, built.text, built.core, built.at]))) {
+      throw new Error(`${INDEX_FORMAT}: the build record is not one`);
+    }
     file.docs.forEach((d: Doc, i: number) => {
       const ok =
         typeof d === 'object' && d !== null && typeof d.file === 'string' && typeof d.line === 'number' && typeof d.element === 'string' &&
@@ -219,7 +238,7 @@ export class SearchIndex {
         (d.keyed === undefined || (Array.isArray(d.keyed) && d.keyed.every(span)));
       if (!ok) throw new Error(`${INDEX_FORMAT}: document ${i} is not what an index holds`);
     });
-    return new SearchIndex(file.docs);
+    return new SearchIndex(file.docs, file.built);
   }
 
   /** Every term that starts with `prefix`, in order. */
