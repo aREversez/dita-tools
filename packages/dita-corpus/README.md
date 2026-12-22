@@ -8,10 +8,7 @@ dita-corpus --src-map en/guide.ditamap --src-root en --src-lang en-US \
             --out pairs.jsonl --report unmatched.csv
 ```
 
-> **Not released yet.** The package stays `private` until the release wiring is done (see
-> `docs/bilingual-corpus-plan.md` at the root of the repository). It depends on the library entry of
-> [`dita-text`](../dita-text), which is not published either: the dependency is pinned to the version of the
-> workspace, and the release order is `dita-text` first, then the pin here.
+The plan is in [`docs/bilingual-corpus-plan.md`](https://github.com/aREversez/dita-tools/blob/dev/docs/bilingual-corpus-plan.md).
 
 A wrong pair in a translation memory costs more than a missing one, so the pairing pairs only where there is evidence,
 and lists everything else with the reason.
