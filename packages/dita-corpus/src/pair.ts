@@ -8,8 +8,9 @@
 //   2. Inside a file, two blocks with the same `@id` and the same element are a pair (`by: 'id'`), when that id is used
 //      once on each side. Ids are anchors: they split the rest of the file into runs.
 //   3. The blocks of a run that no id paired are paired in order (`by: 'position'`) only when both sides have the same
-//      number of them and the same elements in the same order. A run that differs is listed whole: one extra paragraph
-//      must not shift every pair after it by one, and with anchors it cannot reach past them.
+//      number of them, the same elements and the same ids (none or one on both sides) in the same order. A run that
+//      differs is listed whole: one extra paragraph must not shift every pair after it by one, and with anchors it
+//      cannot reach past them. Ids must match so that a side filtered differently cannot pair its blocks with others.
 //   4. Nothing else. No match on the text, none on its length.
 //
 // The input of each side is in document order per file, as the feed has it; files may come in any order.
@@ -326,15 +327,22 @@ export function pairBlocks<B extends PairBlock>(src: readonly B[], tgt: readonly
     const b = runOf(t, (e) => e.b.index, k);
     if (a.length === 0 && b.length === 0) continue;
 
-    const differ = a.length === b.length ? a.findIndex((slot, i) => slot.block.element !== b[i].block.element) : -1;
+    const idOf = (block: B): string => block.id ?? '';
+    const differ =
+      a.length === b.length
+        ? a.findIndex((slot, i) => slot.block.element !== b[i].block.element || idOf(slot.block) !== idOf(b[i].block))
+        : -1;
     if (a.length === b.length && differ === -1) {
       a.forEach((slot, i) => pair(slot, b[i], 'position'));
       continue;
     }
+    const quotedId = (id: string): string => (id === '' ? 'no id' : `id "${id}"`);
     let detail =
       a.length !== b.length
         ? `${a.length} block${a.length === 1 ? '' : 's'} on the source side, ${b.length} on the target side, ${where(k)}`
-        : `block ${differ + 1} is ${a[differ].block.element} on the source side and ${b[differ].block.element} on the target side, ${where(k)}`;
+        : a[differ].block.element !== b[differ].block.element
+          ? `block ${differ + 1} is ${a[differ].block.element} on the source side and ${b[differ].block.element} on the target side, ${where(k)}`
+          : `block ${differ + 1} has ${quotedId(idOf(a[differ].block))} on the source side and ${quotedId(idOf(b[differ].block))} on the target side, ${where(k)}`;
     const ids = [...new Set([...a, ...b].map((slot) => slot.block.id).filter((id): id is string => id !== undefined && repeated.has(id)))].sort(byCode);
     if (ids.length > 0) detail += `; id repeated: ${ids.join(', ')}`;
     for (const slot of a) leave('src', slot, 'run-differs', detail);

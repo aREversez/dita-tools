@@ -71,9 +71,10 @@ own root.
    is used once on each side. An id used twice on a side, or on two different elements, is not an anchor. An anchor
    that is moved (the two sides do not agree on its place) is still a pair, but it does not split the file into runs.
 3. **Runs.** What stands between two anchors (or an anchor and an end of the file) and is not paired by id is a run.
-   A run is paired in order, `by: "position"`, **only** if both sides have the same number of blocks and the same
-   elements in the same order. Otherwise the whole run is listed, `run-differs`, with how it differs. So one extra
-   paragraph never shifts the pairs after it by one, and with anchors it cannot reach past them.
+   A run is paired in order, `by: "position"`, **only** if both sides have the same number of blocks, the same
+   elements and the same ids (both none, or the same id) in the same order. Otherwise the whole run is listed,
+   `run-differs`, with how it differs. So one extra paragraph never shifts the pairs after it by one, with anchors it
+   cannot reach past them, and a side filtered differently cannot pair a block that has an id with another block.
 4. **Nothing else.** No match on the text or on its length.
 
 Also decided here:

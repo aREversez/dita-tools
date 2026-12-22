@@ -102,6 +102,17 @@ describe('pairing the blocks of one file', () => {
     assert.deepStrictEqual(result.unmatched, []);
   });
 
+  it('does not pair by position blocks whose ids differ, or where only one side has an id, as when one side was filtered', () => {
+    const two = pairBlocks([b(f, 'p', 'A1', { id: 'a' })], [b(f, 'p', 'A2', { id: 'b' })]);
+    assert.deepStrictEqual(two.pairs, []);
+    assert.deepStrictEqual(left(two), ['src run-differs: A1', 'tgt run-differs: A2']);
+    assert.match(two.unmatched[0].detail, /block 1 has id "a" on the source side and id "b" on the target side, no anchors in the file/);
+    const one = pairBlocks([b(f, 'p', 'A1')], [b(f, 'p', 'A2', { id: 'b' })]);
+    assert.deepStrictEqual(one.pairs, []);
+    assert.deepStrictEqual(left(one), ['src run-differs: A1', 'tgt run-differs: A2']);
+    assert.match(one.unmatched[0].detail, /block 1 has no id on the source side and id "b" on the target side/);
+  });
+
   it('pairs blocks by id even when they are in another order, and still pairs the runs around the ones that are in order', () => {
     const src = [b(f, 'p', 'A1', { id: 'a' }), b(f, 'p', 'B1', { id: 'b' }), b(f, 'p', 'C1', { id: 'c' }), b(f, 'p', 'z1')];
     const tgt = [b(f, 'p', 'B2', { id: 'b' }), b(f, 'p', 'A2', { id: 'a' }), b(f, 'p', 'C2', { id: 'c' }), b(f, 'p', 'z2')];

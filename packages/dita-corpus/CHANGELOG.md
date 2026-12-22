@@ -9,6 +9,9 @@ All notable changes to `dita-corpus`.
 - `numbers-differ` was raised when one side wrote a number in digits and the other in words (`3 nodes`, `三个节点`). A
   number from 2 to 12 written out in English or Chinese now answers the digits. 1 is left out, as `one` and `一` are
   ordinary words.
+- A run was paired by position when the two sides had the same elements, even if the blocks' ids differed or only one
+  side had an id. Sides filtered differently could therefore pair a block with one id (or none) with a block with
+  another id. A run is now listed `run-differs` when the ids do not match one for one, and the reason names the ids.
 
 ## 0.1.0 - 2026-12-22
 
