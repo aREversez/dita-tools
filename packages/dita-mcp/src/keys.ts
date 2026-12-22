@@ -2,9 +2,10 @@
 // used. The map is part of the question because a key has no meaning outside one: the same name can mean two
 // files in two publications. `listKeys` is the same key space from the other side: what keys does this map have.
 
-import type { KeyDef } from '@dita-viewer/core';
+import { buildKeyMapFromMap, setReadRoots, type KeyDef } from '@dita-viewer/core';
 import type { Config } from './config';
-import { crawlProject } from './crawl';
+import { crawlProject, type ProjectCrawl } from './crawl';
+import { exclusive } from './exclusive';
 import { byCode } from './order';
 import { pageOf, type Page } from './paging';
 import { reportPath } from 'dita-project';
@@ -21,6 +22,13 @@ export interface KeyDefinition {
   href?: string;
   /** What the href resolves to, relative to the root. */
   target?: string;
+  /** The key this definition redirects to (`<keydef keyref="...">`); such a definition has no target of its own. */
+  keyref?: string;
+  /**
+   * The text a keyref to this key shows, from the definition's `<topicmeta>` (keyword, else link text, navigation
+   * title or short description). Only on the definition that is in effect, and absent when it has no such text.
+   */
+  text?: string;
   /** Where the definition is, relative to the root. */
   file: string;
   /** 1-based. */
@@ -128,7 +136,40 @@ function keySpace(args: { map?: string; root?: string; ditaval?: string; rootGue
   );
 }
 
-function definitionOf(root: string, d: KeyDef): KeyDefinition {
+/**
+ * The text of each definition that is in effect. Core's crawl records where a key points but not what it says,
+ * so the maps are read again with `buildKeyMapFromMap`, which gives the value the preview shows: one per name,
+ * the first definition winning. A definition gets that value only when it is the first to answer to its most
+ * qualified name, so a shadowed one is never given the winner's text. Core gives the key name itself for a key
+ * without text, so a text equal to the name is left out too.
+ */
+async function keyTexts(project: ProjectCrawl): Promise<{ texts: Map<KeyDef, string>; warnings: string[] }> {
+  const texts = new Map<KeyDef, string>();
+  let values: Map<string, string>;
+  try {
+    // The read roots of core are process-wide, as in crawlProject.
+    values = await exclusive(async () => {
+      setReadRoots([project.root]);
+      try {
+        return buildKeyMapFromMap(project.maps[0], { filter: project.filter });
+      } finally {
+        setReadRoots(undefined);
+      }
+    });
+  } catch (err) {
+    return { texts, warnings: [`the text of the keys could not be read, so no definition has "text": ${err instanceof Error ? err.message : String(err)}`] };
+  }
+  const claimed = new Set<string>();
+  for (const d of project.crawl.keyDefs) {
+    const name = d.qualified.reduce((a, b) => (b.length > a.length ? b : a), d.key);
+    const value = values.get(name);
+    if (!claimed.has(name) && value !== undefined && value !== d.key) texts.set(d, value);
+    for (const q of d.qualified) claimed.add(q);
+  }
+  return { texts, warnings: [] };
+}
+
+function definitionOf(root: string, d: KeyDef, text: string | undefined): KeyDefinition {
   const definition: KeyDefinition = {
     key: d.key,
     qualified: [...d.qualified],
@@ -138,6 +179,8 @@ function definitionOf(root: string, d: KeyDef): KeyDefinition {
   };
   if (d.href !== undefined) definition.href = d.href;
   if (d.target !== undefined) definition.target = reportPath(root, d.target);
+  if (d.keyref !== undefined) definition.keyref = d.keyref;
+  if (text !== undefined) definition.text = text;
   if (d.format !== undefined) definition.format = d.format;
   if (d.subject === true) definition.subject = true;
   return definition;
@@ -145,11 +188,13 @@ function definitionOf(root: string, d: KeyDef): KeyDefinition {
 
 export async function keyLookup(args: KeyLookupArgs, config: Config | undefined, cwd: string): Promise<KeyLookupResult> {
   const scope = keySpace(args, config, cwd);
-  const { crawl, refused } = await crawlProject(scope);
+  const project = await crawlProject(scope);
+  const { crawl, refused } = project;
+  const { texts, warnings: textWarnings } = await keyTexts(project);
 
   const definitions = crawl.keyDefs
     .filter((d) => d.key === args.key || d.qualified.includes(args.key))
-    .map((d) => definitionOf(scope.root, d));
+    .map((d) => definitionOf(scope.root, d, texts.get(d)));
 
   const uses = crawl.keyUses
     .filter((u) => u.key === args.key)
@@ -179,19 +224,21 @@ export async function keyLookup(args: KeyLookupArgs, config: Config | undefined,
     uses: pageOf(uses, args.offset, args.limit),
     undefinedUses: crawl.undefinedKeys.filter((u) => u.key === args.key).length,
   };
-  const warnings = rootNote(scope, refused);
+  const warnings = [...rootNote(scope, refused), ...textWarnings];
   if (warnings.length > 0) result.warnings = warnings;
   return result;
 }
 
 export async function listKeys(args: ListKeysArgs, config: Config | undefined, cwd: string): Promise<ListKeysResult> {
   const scope = keySpace(args, config, cwd);
-  const { crawl, refused } = await crawlProject(scope);
+  const project = await crawlProject(scope);
+  const { crawl, refused } = project;
+  const { texts, warnings: textWarnings } = await keyTexts(project);
 
   const prefix = args.prefix;
   const keys = crawl.keyDefs
     .filter((d) => prefix === undefined || d.key.startsWith(prefix) || d.qualified.some((q) => q.startsWith(prefix)))
-    .map((d) => definitionOf(scope.root, d))
+    .map((d) => definitionOf(scope.root, d, texts.get(d)))
     .sort((a, b) => byCode(a.key, b.key) || byCode(a.scopes.join(' '), b.scopes.join(' ')) || byCode(a.file, b.file) || a.line - b.line);
 
   const result: ListKeysResult = {
@@ -200,7 +247,7 @@ export async function listKeys(args: ListKeysArgs, config: Config | undefined, c
     keys: pageOf(keys, args.offset, args.limit),
   };
   if (prefix !== undefined) result.prefix = prefix;
-  const warnings = rootNote(scope, refused);
+  const warnings = [...rootNote(scope, refused), ...textWarnings];
   if (warnings.length > 0) result.warnings = warnings;
   return result;
 }

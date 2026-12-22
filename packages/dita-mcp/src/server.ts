@@ -239,7 +239,7 @@ export function createServer(options: ServerOptions): McpServer {
     {
       title: 'Look a key up in a map',
       description:
-        'Look one key up in the key space of one map: where it is defined (file, line, key scope, href and target), and where it is used, with the uses that match no definition. A key means nothing outside a map, so the map is part of the question. Read-only.',
+        'Look one key up in the key space of one map: where it is defined (file, line, key scope, href, target, the keyref it redirects to and the text it shows, each when it has one), and where it is used, with the uses that match no definition. A key means nothing outside a map, so the map is part of the question. Read-only.',
       inputSchema: {
         key: z.string().min(1).describe('The key, as written in a keyref, a conkeyref or a map; a scoped key may be written "scope.name".'),
         map: mapArg,
@@ -258,7 +258,7 @@ export function createServer(options: ServerOptions): McpServer {
     {
       title: 'Show what a map contains',
       description:
-        'The navigation elements of the project\'s maps in crawl order -- topicrefs, maprefs, keydefs and the rest -- each with the map file, line, target or key, and whether it carries its own navigation title. The place to start when the project is unfamiliar. Read-only.',
+        'The navigation elements of the project\'s maps in crawl order -- topicrefs, maprefs, keydefs and the rest -- each with the map file, line, href, the keys it defines, the key it points at, and whether it carries its own navigation title. The place to start when the project is unfamiliar. Read-only.',
       inputSchema: { root: rootArg, maps: mapsArg, ditaval: ditavalArg, offset: offsetArg, limit: limitArg },
       annotations: readOnly,
     },
@@ -270,7 +270,7 @@ export function createServer(options: ServerOptions): McpServer {
     {
       title: 'List the keys of a map',
       description:
-        'List the definitions of one map\'s key space, sorted by key and scope, with the qualified names, the scope each lives in and its target. The discovery step before key_lookup, which needs the exact name. Read-only.',
+        'List the definitions of one map\'s key space, sorted by key and scope, with the qualified names, the scope each lives in and, when it has one, its target, the keyref it redirects to and the text it shows. The discovery step before key_lookup, which needs the exact name. Read-only.',
       inputSchema: {
         map: mapArg,
         root: rootArg,

@@ -1,6 +1,6 @@
 import * as assert from 'node:assert';
 import { mapOutline } from '../src/mapOutline';
-import { projectConfig, projectDir } from './fixtures';
+import { fixture, projectConfig, projectDir } from './fixtures';
 
 describe('the map outline tool', () => {
   it('lists the navigation elements of the map and of the maps it references', async () => {
@@ -26,5 +26,16 @@ describe('the map outline tool', () => {
     assert.deepStrictEqual(result.entries.items.map((e) => e.line), [4, 5]);
     assert.strictEqual(result.entries.hasMore, true);
     assert.strictEqual(result.entries.nextOffset, 3);
+  });
+
+  it('names the keys an element defines', async () => {
+    const result = await mapOutline({}, projectConfig(), projectDir);
+    assert.deepStrictEqual(result.entries.items.map((e) => e.keys), [undefined, ['usage-topic'], undefined, undefined, undefined]);
+  });
+
+  it('leaves out the keys, and says so, where two elements on a line cannot be told apart', async () => {
+    const result = await mapOutline({ maps: ['guide.ditamap'], root: fixture('keytext') }, undefined, process.cwd());
+    assert.deepStrictEqual(result.entries.items.map((e) => e.keys), [['product', 'product_alias'], ['product'], ['redirect'], ['bare'], undefined, undefined]);
+    assert.match(result.warnings?.join('\n') ?? '', /guide\.ditamap:8/);
   });
 });

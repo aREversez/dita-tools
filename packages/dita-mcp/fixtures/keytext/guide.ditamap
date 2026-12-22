@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map>
+  <title>Key text</title>
+  <keydef keys="product product_alias"><topicmeta><keywords><keyword>Yunbo</keyword></keywords></topicmeta></keydef>
+  <keydef keys="product"><topicmeta><keywords><keyword>Shadowed</keyword></keywords></topicmeta></keydef>
+  <keydef keys="redirect" keyref="product"/>
+  <keydef keys="bare"/>
+  <keydef keys="one"/><keydef keys="two"/>
+</map>

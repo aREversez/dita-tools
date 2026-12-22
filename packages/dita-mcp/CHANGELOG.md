@@ -2,6 +2,16 @@
 
 All notable changes to `dita-mcp`.
 
+## Unreleased
+
+### Added
+
+- `key_lookup` and `list_keys`: a definition has `text`, what a keyref to the key shows (the keyword, link text,
+  navigation title or short description of its `<topicmeta>`), so a variable such as a product name is answered
+  without opening the map. It is on the definition in effect only. A definition also has `keyref` when it redirects
+  to another key.
+- `map_outline`: an entry has `keys`, the keys the element defines.
+
 ## 0.4.0 - 2026-12-22
 
 ### Added
