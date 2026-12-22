@@ -85,7 +85,7 @@ then one object per chunk:
 | `file`, `line`, `endLine` | Where the chunk appears: the file, the line of its first block and the line of its last block. Text that a conref brings in is at the topic that reuses it. |
 | `topic` | The nearest topic: its `id` (when it has one) and its title. |
 | `section` | The titles of what encloses the chunk below the root of the file: outer topics, then the section or example. Empty at the top of a body. |
-| `kind` | `topic` (the title and the short description), `section` (a section, an example, or the body of a topic without one, or a part of one), or, for a piece longer than the limit that is not cut: `group`, `code` or `block` (a paragraph). |
+| `kind` | `topic` (the title and the short description), `section` (a section, an example, or the body of a topic without one, or a part of one), or, for a piece longer than the limit that is not cut: `group` (a row or item of a group), `code` or `block` (a paragraph). |
 | `text` | The blocks of the chunk, each as `dita-text` reads it, joined by a line feed. A section's title is the first line of its first chunk. Code keeps its line breaks. |
 | `maps` | The root maps that publish it. A topic that two maps publish is one chunk when they read the same text, and two when a DITAVAL made them differ. |
 | `lang` | The first language the blocks name, or `null`. |
@@ -97,8 +97,9 @@ The rules, in this order:
 2. Each section (or example, or the body of a topic that has none) is one chunk.
 3. A chunk longer than `--max-chars` (default **1200 characters**, counted as characters and not as bytes or UTF-16
    units; a model counts tokens, which this tool does not know) is split **at block boundaries**, never inside a block.
-4. A table, a list, steps, a definition list and a code block are never split. One longer than the limit is its own chunk
-   and is not cut, and its `kind` says so.
+4. A table, a list, steps or a definition list longer than the limit is split between its rows or items. A row or item,
+   a code block and a paragraph are never split: one longer than the limit is its own chunk, and its `kind` says so. A
+   later part of a split table does not repeat its title or header row.
 5. There is no overlap in the text: a sentence is in one chunk. `prev` and `next` let a consumer add as much of a
    neighbour as it wants.
 

@@ -6,6 +6,9 @@ All notable changes to `dita-search`.
 
 ### Fixed
 
+- `chunks`: a table or list longer than the limit was one chunk, however long, and a model with an input limit would
+  drop its end. It is now split between rows or items. The ids of those chunks, and the `prev` and `next` of their
+  neighbours, change. Needs the `item` of a group from `dita-text`; without it a group is left whole.
 - Ranking: a Chinese word of a query was matched as adjacent characters but scored as loose ones, so a block that had its
   characters scattered through other words could come first. It is now counted only where the word is. The same holds
   for a hyphenated word such as `DITA-OT`. A saved index does not need to be built again.

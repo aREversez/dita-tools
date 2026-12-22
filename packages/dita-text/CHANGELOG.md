@@ -2,6 +2,13 @@
 
 All notable changes to `dita-text`.
 
+## Unreleased
+
+### Added
+
+- The `group` of a search block has `item`, a number that tells the rows, list items, steps or definition entries of the
+  group apart.
+
 ## 0.4.0 - 2026-12-22
 
 ### Fixed

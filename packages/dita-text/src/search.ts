@@ -35,7 +35,8 @@ export interface SearchBlock {
   /** Titles of what encloses the block below the file's root, outermost first: outer topics, then sections and examples. Empty at the top of a body. */
   section: string[];
   /** The nearest table, list, steps or definition list; `line` is its identity, counted as `line` is. */
-  group?: { kind: GroupKind; line: number };
+  /** `item` tells the rows, list items, steps and definition entries of the group apart; absent for its title and the like. */
+  group?: { kind: GroupKind; line: number; item?: number };
   /** Where the text is written, when that is not where it appears: the conref's source, else the definition of the first key. Absent for text written in place. */
   reuse?: { file: string; line: number };
   /** Where the words of each key are in `text` (offsets, end excluded) and where that key is defined. Absent without keys. */
@@ -76,6 +77,8 @@ function groupKind(node: ResolvedNode): GroupKind | undefined {
   }
 }
 
+const ITEMS = new Set(['topic/row', 'topic/strow', 'topic/sthead', 'topic/li', 'topic/sli', 'topic/dlentry', 'topic/dlhead']);
+
 /** The line a group is at, as the line of a block is: the element that reuses it, when it was brought in. */
 const lineOf = (node: ResolvedNode): number => (node.reusedAt ?? node.sourceRange).startLine + 1;
 
@@ -88,6 +91,8 @@ export async function buildBlocks(scope: Scope, options: BlocksOptions = {}): Pr
     if (!published) return;
     const mapPath = rel(map);
     const titles = new Map<ResolvedNode, string>();
+    // Numbered and not told by line: a table written on one line has every row on it.
+    const items = new Map<ResolvedNode, number>();
     const titleOf = (node: ResolvedNode, c: BlockContext): string => {
       let title = titles.get(node);
       if (title === undefined) {
@@ -120,7 +125,13 @@ export async function buildBlocks(scope: Scope, options: BlocksOptions = {}): Pr
         let group: SearchBlock['group'];
         for (let i = c.ancestors.length - 1; i >= 0 && group === undefined; i--) {
           const kind = groupKind(c.ancestors[i]);
-          if (kind !== undefined) group = { kind, line: lineOf(c.ancestors[i]) };
+          if (kind === undefined) continue;
+          group = { kind, line: lineOf(c.ancestors[i]) };
+          const item = [...c.ancestors.slice(i + 1), c.node].find((a) => ITEMS.has(a.baseType ?? ''));
+          if (item !== undefined) {
+            if (!items.has(item)) items.set(item, items.size + 1);
+            group.item = items.get(item);
+          }
         }
         const keyed = c.keySpans.flatMap((span) => {
           const at = keyAt?.(span.key);

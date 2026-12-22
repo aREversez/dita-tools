@@ -4,8 +4,9 @@
 //   1. The title and the short description of a topic are one chunk (`kind: "topic"`).
 //   2. Each section, example, or the body of a topic that has none, is one chunk, with its title first.
 //   3. A chunk longer than the limit is split at block boundaries, never inside a block.
-//   4. A group (table, list, steps, definition list) and a code block are never split; one longer than the limit is
-//      its own chunk and is not cut, and says so by its kind (`group`, `code`, or `block` for a long paragraph).
+//   4. A group (table, list, steps, definition list) longer than the limit is split between its rows or items, never
+//      inside one. A code block and a paragraph are never split. What is longer than the limit and is not cut is its own
+//      chunk and says so by its kind (`group` for a row or item, `code`, or `block` for a long paragraph).
 //   5. No overlap in the text. `prev` and `next` chain the chunks of a topic, so a consumer chooses how much of a
 //      neighbour to add without the same sentence being embedded twice.
 //
@@ -31,7 +32,8 @@ export interface ChunkBlock {
   /** Titles of what encloses the block below the file's root: outer topics, then sections and examples. */
   section: string[];
   /** The nearest table, list, steps or definition list; `line` is its identity. */
-  group?: { kind: string; line: number };
+  /** `item` tells its rows or items apart, where a group too long for one chunk may be split. */
+  group?: { kind: string; line: number; item?: number };
   map: string;
 }
 
@@ -58,7 +60,7 @@ export interface Chunk {
 }
 
 export interface ChunkOptions {
-  /** The most characters a chunk holds, when it can be split; default 1,200. A block, a group or a code block longer than this is one chunk. */
+  /** The most characters a chunk holds, when it can be split; default 1,200. A block, a code block, or a row or item of a group longer than this is one chunk. */
   maxChars?: number;
 }
 
@@ -66,7 +68,7 @@ const hash = (value: string): string => createHash('sha256').update(value).diges
 const chars = (text: string): number => Array.from(text).length;
 const byCode = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
-/** Blocks that are cut together or not at all: a group, one code block, or one paragraph. */
+/** Blocks that are cut together or not at all: a group or one of its rows or items, a code block, or a paragraph. */
 interface Piece {
   blocks: ChunkBlock[];
   text: string;
@@ -131,6 +133,25 @@ function piecesOf(blocks: readonly ChunkBlock[]): Piece[] {
   return pieces;
 }
 
+/**
+ * A group too long for a chunk, as its rows or items. What comes before the first of them (a table's title) stays with
+ * it. A group whose blocks do not say their items is left whole.
+ */
+function splitGroup(piece: Piece): Piece[] {
+  const parts: ChunkBlock[][] = [];
+  let item: number | undefined;
+  for (const b of piece.blocks) {
+    const next = b.group?.item;
+    if (parts.length === 0 || (item !== undefined && next !== item)) parts.push([]);
+    parts[parts.length - 1].push(b);
+    item = next;
+  }
+  return parts.map((blocks) => {
+    const text = blocks.map((b) => b.text).join('\n');
+    return { blocks, text, length: chars(text), what: 'group' };
+  });
+}
+
 function rawChunks(file: string, map: string, run: readonly ChunkBlock[], max: number): Raw[] {
   const out: Raw[] = [];
   const make = (blocks: ChunkBlock[], kind: ChunkKind): void => {
@@ -153,7 +174,7 @@ function rawChunks(file: string, map: string, run: readonly ChunkBlock[], max: n
       current = [];
       length = 0;
     };
-    for (const piece of piecesOf(rest)) {
+    for (const piece of piecesOf(rest).flatMap((p) => (p.what === 'group' && p.length > max ? splitGroup(p) : [p]))) {
       if (piece.length > max) {
         flush();
         make(piece.blocks, piece.what);
