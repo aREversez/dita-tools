@@ -191,6 +191,23 @@ describe('writing a plan', () => {
     assert.deepStrictEqual(fs.readdirSync(dir).sort(), ['guide.ditamap', 'intro.dita', 'usage.dita']);
   });
 
+  it('refuses a plan with a later file it cannot write, without writing the earlier ones', function () {
+    if (process.platform === 'win32' || (typeof process.getuid === 'function' && process.getuid() === 0)) return this.skip();
+    const dir = project(files());
+    const plans: FilePlan[] = ['intro.dita', 'usage.dita'].map((name) => ({
+      path: join(dir, name),
+      source: { text: fs.readFileSync(join(dir, name), 'utf8'), bom: false },
+      edits: [{ start: 0, end: 0, newText: '<!-- planned -->' }],
+    }));
+    fs.chmodSync(plans[1].path, 0o444);
+    try {
+      assert.throws(() => writePlan(dir, plans), /usage\.dita: cannot be written \(EACCES.*nothing was written/);
+    } finally {
+      fs.chmodSync(plans[1].path, 0o644);
+    }
+    assert.strictEqual(fs.readFileSync(plans[0].path, 'utf8'), plans[0].source.text);
+  });
+
   it('writes a file whose name is near the file system limit', function () {
     if (process.platform === 'win32') return this.skip();
     const dir = project(files());

@@ -168,7 +168,14 @@ export function writePlan(root: string, files: readonly FilePlan[], move?: Renam
     if (!plan.validateOnly && !decodedWithoutLoss(raw, plan.path)) {
       throw new Error(`${plan.path} is not valid UTF-8, so rewriting it would replace its bytes; nothing was written`);
     }
-    if (!plan.validateOnly) next.push({ path: plan.path, raw, content: (bom ? BOM : '') + applyEdits(text, plan.edits) });
+    if (plan.validateOnly) continue;
+    // Asked here for every file, so that a read-only one is found before an earlier file is replaced.
+    try {
+      accessSync(plan.path, constants.W_OK);
+    } catch (err) {
+      throw new Error(`${plan.path}: cannot be written (${err instanceof Error ? err.message : String(err)}); nothing was written`);
+    }
+    next.push({ path: plan.path, raw, content: (bom ? BOM : '') + applyEdits(text, plan.edits) });
   }
   if (move !== undefined) {
     if (!existsSync(move.oldPath)) throw new Error(`${move.oldPath} is gone; nothing was written`);
