@@ -2,7 +2,7 @@
 
 All notable changes to `dita-fix`.
 
-## Unreleased
+## 0.4.0 - 2026-12-22
 
 ### Fixed
 
@@ -21,8 +21,8 @@ All notable changes to `dita-fix`.
 - `dita-fix links` and `dita-fix rename` no longer rewrite a file that is not UTF-8 (a GBK or UTF-16 topic): it keeps its
   bytes and the plan says it was not searched, where the Chinese text of such a file used to be replaced by U+FFFD
   outside the edit. A dry run of `rename` refuses a destination below a symbolic link that leads out of the root, as
-  `--write` always did. Both come from `dita-refactor` (its next release) and need `dita-project` with
-  `decodedWithoutLoss`.
+  `--write` always did. Both come from `dita-refactor` 0.3.0, on `dita-project`
+  0.2.0.
 
 ## 0.3.1 - 2026-12-21
 

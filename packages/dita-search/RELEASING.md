@@ -8,8 +8,6 @@ pushed, with npm's OIDC trusted publishing: no npm token is stored anywhere.
 first (see `packages/dita-text/RELEASING.md`), then move the pin here. `npm run check:pack` installs from the registry and
 fails until the pinned version of `dita-text` is on npm.
 
-The package is `private` until its first release, so that nothing can publish it by accident.
-
 ## Every release
 
 1. Raise `version` in `package.json`, and in `dependencies` set `dita-text` to the version that is on npm and has the
@@ -45,7 +43,7 @@ release still needs `dita-text` on the registry.
 ## One-time setup: the first release
 
 A trusted publisher can only be attached to a package that exists, so the first version is published by hand, and the
-workflow takes over from the second. Remove `"private": true` from `package.json` first.
+workflow takes over from the second.
 
 ```
 npm login                               # two-factor authentication is required

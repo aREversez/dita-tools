@@ -10,10 +10,9 @@ registry and fails until it is.
 `dita-mcp` also depends on `dita-refactor`, at an exact version, and `dita-refactor` depends on `dita-project`: release
 `dita-project`, then `dita-refactor` (see `packages/dita-refactor/RELEASING.md`), then the tools.
 
-`dita-mcp` also depends on `dita-search` (the `search` tool), at an exact version. That package is private and at
-`0.0.0` until its first release, so **`dita-mcp` cannot be released while it is**: `check:pack` installs from the
-registry. Release `dita-search` first (its `RELEASING.md` has the one-time setup, since the first version is published
-by hand), then set the pin here to the version that is on npm. `dita-search` depends on `dita-text`, which has to be on
+`dita-mcp` also depends on `dita-search` (the `search` tool), at an exact version. The version pinned here has to be on
+npm before `dita-mcp` is released: `check:pack` installs from the registry. For the first version of `dita-search`, see
+the one-time setup in its `RELEASING.md`, since it is published by hand. `dita-search` depends on `dita-text`, which has to be on
 npm at the version it pins, and `dita-text` on `dita-project`.
 
 ## Every release

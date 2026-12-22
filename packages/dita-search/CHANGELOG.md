@@ -2,7 +2,7 @@
 
 All notable changes to `dita-search`.
 
-## Unreleased
+## 0.1.0 - 2026-12-22
 
 ### Fixed
 
@@ -32,7 +32,6 @@ All notable changes to `dita-search`.
   project as chunks for a retrieval system, as JSON Lines. A topic's title and short description, then each section, cut
   at block boundaries when longer than 1,200 characters, and never inside a block, a table or a code block; stable ids,
   a hash of the text alone, and `prev`/`next` per topic. Library: `chunksOf`, `buildChunks`, `serializeChunks`.
-- Not released: the package is private until its release.
 
 ### Changed
 

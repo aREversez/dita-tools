@@ -2,7 +2,7 @@
 
 All notable changes to `dita-mcp`.
 
-## Unreleased
+## 0.4.0 - 2026-12-22
 
 ### Added
 
@@ -12,7 +12,6 @@ All notable changes to `dita-mcp`.
   built again when a `.dita`, `.xml`, `.ditamap`, `.bookmap` or `.ditaval` file under the root has changed in size or
   modification time, and the answer says when it was built. The server now offers ten read-only tools.
 - A `search` hit with text keys supplied lists them in `keys`, and its `reuse` is the definition of the one that matched.
-- Not released: `dita-search` is private until its first release, which has to come first (see `RELEASING.md`).
 
 ### Fixed
 
@@ -34,7 +33,7 @@ All notable changes to `dita-mcp`.
 
 ### Changed
 
-- `@dita-viewer/core` 1.6.0.
+- `@dita-viewer/core` 1.6.0, `dita-project` 0.2.0, `dita-refactor` 0.3.0 and `dita-search` 0.1.0.
 
 ## 0.3.0 - 2026-12-19
 
