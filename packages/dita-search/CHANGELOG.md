@@ -4,6 +4,12 @@ All notable changes to `dita-search`.
 
 ## Unreleased
 
+### Fixed
+
+- Ranking: a Chinese word of a query was matched as adjacent characters but scored as loose ones, so a block that had its
+  characters scattered through other words could come first. It is now counted only where the word is. The same holds
+  for a hyphenated word such as `DITA-OT`. A saved index does not need to be built again.
+
 ### Changed
 
 - **A saved index of 0.1.0 is refused; build it again.** The index version is now 2: the blocks gained `keys` without

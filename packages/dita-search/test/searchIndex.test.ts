@@ -231,6 +231,17 @@ describe('the search index', () => {
     });
   });
 
+  describe('ranking of Chinese words', () => {
+    it('counts a word where its characters are together, not the characters wherever they are', () => {
+      // Both blocks have each word once. The second also has 状 and 定 again and again, in other words.
+      const index = SearchIndex.build([
+        block('锁定的对象，其状态不可更改。', { file: 'wanted.dita' }),
+        block('锁定后查看状态：形状、状况、动态、固定、设定。', { file: 'other.dita' }),
+      ]);
+      assert.deepStrictEqual(index.query('锁定状态').hits.map((h) => h.file), ['wanted.dita', 'other.dita']);
+    });
+  });
+
   describe('saving', () => {
     it('is written as JSON and read back to an index that says the same, hit for hit', () => {
       const index = SearchIndex.build([block('Save As keeps it.', { line: 1 }), block('自动同步', { line: 2, map: 'b.ditamap' }), block('Save As keeps it.', { line: 1, map: 'c.ditamap' })]);

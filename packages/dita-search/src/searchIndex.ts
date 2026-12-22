@@ -276,6 +276,17 @@ export class SearchIndex {
     return out;
   }
 
+  /** The documents that have `item`, with how often: its terms next to each other. */
+  private occurrences(item: QueryItem): Map<number, number> {
+    if (item.terms.length === 1) return this.frequency(item.terms[0], item.prefix);
+    const out = new Map<number, number>();
+    for (const p of this.postings.get(item.terms[0]) ?? []) {
+      const count = p.positions.filter((position) => this.at(p.doc, position, item)).length;
+      if (count > 0) out.set(p.doc, count);
+    }
+    return out;
+  }
+
   /** The documents that have every item, an item's words being next to each other. */
   private matching(items: readonly QueryItem[]): number[] {
     let found: Set<number> | undefined;
@@ -324,14 +335,12 @@ export class SearchIndex {
     });
 
     // BM25 over the whole index, not over what the filters left, so that a filter does not change a score. One unit
-    // for each distinct word of the query; the words of a prefix are one unit.
+    // for each distinct word of the query, counted where it is matched: a word of several terms (Chinese characters,
+    // the parts of `DITA-OT`) only where they are next to each other, or its characters loose in a block would score.
     const units = new Map<string, Map<number, number>>();
     for (const item of items) {
-      item.terms.forEach((term, k) => {
-        const asPrefix = item.prefix && k === item.terms.length - 1;
-        const key = `${term}${asPrefix ? '*' : ''}`;
-        if (!units.has(key)) units.set(key, this.frequency(term, asPrefix));
-      });
+      const key = `${item.terms.join(' ')}${item.prefix ? '*' : ''}`;
+      if (!units.has(key)) units.set(key, this.occurrences(item));
     }
     const n = this.docs.length;
     const { k1, b } = RANKING;
