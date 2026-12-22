@@ -24,7 +24,8 @@ dita-search index --out <file> [options]
 dita-search chunks [options]
 ```
 
-Where to look, as for `dita-text`:
+Where to look, as for `dita-text`. A relative path is read from the current folder, not from `--root`: run the command
+in the project's folder, or give absolute paths.
 
 | Option | |
 | --- | --- |

@@ -8,6 +8,9 @@ folders and `guide.ditamap` with your root map.
 The verifier in step 4 (`verify_pairs.py`) is a separate prototype, not part of this repository: it keeps model code out
 of `laelaps`, whose design forbids it. Without it, do steps 1 to 3 and 6; they need no Python and no model.
 
+Relative paths are read from the current folder, not from `--root`. Run the commands in the project's folder, with the
+paths to `packages/…` and `scripts/…` pointing into the `dita-tools` checkout, or give absolute paths.
+
 ## 0. Once
 
 ```
