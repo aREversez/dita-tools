@@ -174,11 +174,12 @@ describe('renaming under a DITAVAL', () => {
 });
 
 describe('renaming a file that dita-check.json names', () => {
-  const config = { maps: ['guide.ditamap'], baseline: 'baseline.json', orphans: { ignore: ['drafts'] } };
+  const config = { maps: ['guide.ditamap'], baseline: 'baseline.json', orphans: { ignore: ['drafts'] }, terms: ['terms.json'] };
   const setup = (): string =>
     project({
       'dita-check.json': JSON.stringify(config),
       'baseline.json': '{}',
+      'terms.json': '[]',
       'guide.ditamap': map('a.dita'),
       'a.dita': topic('a'),
       'drafts/x.dita': topic('x'),
@@ -191,6 +192,8 @@ describe('renaming a file that dita-check.json names', () => {
     assert.deepStrictEqual(plan.warnings, ['dita-check.json names guide.ditamap (maps[0]); it is not changed, so edit it to the new path']);
     const folder = await planRename(withConfig(dir), join(dir, 'drafts'), join(dir, 'old-drafts'), dir);
     assert.deepStrictEqual(folder.warnings, ['dita-check.json names drafts (orphans.ignore[0]); it is not changed, so edit it to the new path']);
+    const terms = await planRename(withConfig(dir), join(dir, 'terms.json'), join(dir, 'words.json'), dir);
+    assert.deepStrictEqual(terms.warnings, ['dita-check.json names terms.json (terms[0]); it is not changed, so edit it to the new path']);
     assert.deepStrictEqual((await planRename(withConfig(dir), join(dir, 'a.dita'), join(dir, 'b.dita'), dir)).warnings, []);
     assert.strictEqual(JSON.parse(read(dir, 'dita-check.json')).maps[0], 'guide.ditamap');
   });

@@ -70,8 +70,9 @@ recall at 5 of 0.92 and mean reciprocal rank of 0.795.
   too, the built check on that project reported 104 findings, all prose in a spot check. A 32-rule Chinese draft on
   the zh-CN manual in `vs-code-dita-viewer` gave 45
   findings (48 matches): 7 worth reviewing for consistency and 41 house-style or word-sense mismatches, with no
-  matcher change needed; `allow` shielded the wake word `你好小星`. Release `dita-text` first, then `dita-check`,
-  `dita-search`, `dita-fix` and `dita-mcp` with the `terms` key accepted in their readers.
+  matcher change needed; `allow` shielded the wake word `你好小星`. `dita-fix rename` warns when it moves a `terms`
+  path in `dita-check.json`. Release `dita-text` first, then `dita-check`, `dita-search`, `dita-fix` and `dita-mcp`
+  with the `terms` key accepted in their readers.
 
 X4 is closed: `tmtool leverage` and `quote` ran through the `laelaps` reader on a TM with real project source text and an
 AI-translated target subset (a constructed TM, not a human production one); the acceptance side holds the result.

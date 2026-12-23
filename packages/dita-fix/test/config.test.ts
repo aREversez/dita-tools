@@ -21,6 +21,14 @@ describe('dita-check.json', () => {
     assert.deepStrictEqual(config.maps, [{ map: resolve(base, 'a.ditamap') }]);
   });
 
+  it('keeps the term files dita-check names, so that a rename can say when it moves one', () => {
+    assert.deepStrictEqual(parseConfig('{ "terms": "terms.json" }', file).terms, [resolve(base, 'terms.json')]);
+    assert.deepStrictEqual(parseConfig('{ "terms": ["terms.json", "more.json"] }', file).terms, [
+      resolve(base, 'terms.json'),
+      resolve(base, 'more.json'),
+    ]);
+  });
+
   it('accepts "orphans", which only dita-check uses, so that one file serves the CI job and the repair', () => {
     for (const orphans of ['true', 'false', '{}', '{ "ignore": ["templates", "draft.dita"] }']) {
       const config = parseConfig(`{ "maps": ["a.ditamap"], "orphans": ${orphans} }`, file);

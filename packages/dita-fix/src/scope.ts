@@ -49,6 +49,7 @@ function configPaths(config: Config): ConfigPath[] {
   });
   if (config.baseline !== undefined) paths.push({ key: 'baseline', path: config.baseline });
   config.orphansIgnore?.forEach((p, i) => paths.push({ key: `orphans.ignore[${i}]`, path: p }));
+  config.terms?.forEach((p, i) => paths.push({ key: `terms[${i}]`, path: p }));
   return paths;
 }
 

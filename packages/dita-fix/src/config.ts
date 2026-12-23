@@ -5,7 +5,7 @@
 // The file is read as strictly as dita-check reads it: a key or a check name it does not know is an error and not
 // ignored, because a typo would otherwise leave a check on that someone meant to turn off, or the other way round,
 // and nothing would say so. The values that only dita-check uses ("failOn", "baseline", "checks", "orphans",
-// "terms") are checked and not used.
+// "terms") are checked and not used except that a rename warns when the config names the moved path.
 
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -33,6 +33,8 @@ export interface Config {
   baseline?: string;
   /** Absolute. As above. */
   orphansIgnore?: string[];
+  /** Absolute. As above. */
+  terms?: string[];
 }
 
 const TOP_LEVEL_KEYS = ['root', 'failOn', 'baseline', 'maps', 'checks', 'orphans', 'terms'];
@@ -125,12 +127,10 @@ export function parseConfig(text: string, file: string): Config {
   if (data.terms !== undefined) {
     const terms = data.terms;
     if (typeof terms === 'string') {
-      if (terms === '') fail('terms must be a path, as a string');
+      config.terms = [path(terms, 'terms')];
     } else if (Array.isArray(terms)) {
       if (terms.length === 0) fail('terms is empty; leave it out to skip the terminology check');
-      for (let i = 0; i < terms.length; i++) {
-        if (typeof terms[i] !== 'string' || terms[i] === '') fail(`terms[${i}] must be a path, as a string`);
-      }
+      config.terms = terms.map((p, i) => path(p, `terms[${i}]`));
     } else {
       fail('terms must be a path, or a list of paths');
     }

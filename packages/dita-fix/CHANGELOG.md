@@ -11,6 +11,8 @@ All notable changes to `dita-fix`.
 
 ### Fixed
 
+- `rename` warns when it moves a term file named by `terms` in `dita-check.json`, which `dita-check` would then fail
+  to read; the config is not rewritten, as for the other paths it names.
 - `rename` warns when the baseline in `dita-check.json` lists findings under the renamed file or folder, which
   `dita-check` would report as new afterwards.
 

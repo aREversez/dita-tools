@@ -98,7 +98,7 @@ Target-language or pair checks, stemming, suggestions applied by `dita-fix`, mod
 Steps 2–5 are built on `dev` and unreleased: all five config readers accept `terms`; `dita-text` has the
 `inlineCode: 'omit'` option with its feed unchanged by default; the matcher and the `dita-check` wiring, reports and
 baseline are tested; the term file is in the README of `dita-check`; `npm run perf` has a `dita-check terms` run.
-The term check runs only when `terms` is set.
+The term check runs only when `terms` is set, and `dita-fix rename` warns when it moves a path named by that key.
 
 Step 6 has a run on the DITA-OT docs with the built tool and the 27-rule draft list: 104 findings (step 0's second
 draft had 114). Omitting the code-like inline elements, now including `option`, and skipping URLs removed the false
