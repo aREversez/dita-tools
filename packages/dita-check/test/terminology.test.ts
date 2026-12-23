@@ -195,3 +195,18 @@ describe('terminology findings in the report formats and the baseline', () => {
     assert.deepStrictEqual(applyBaseline([finding, second], baseline).fresh, [second]);
   });
 });
+
+describe('URL limits', () => {
+  it('reads Chinese written against a URL', () => {
+    const rules = [rule({ lang: 'zh', forbidden: ['登陆'], use: '登录' })];
+    for (const text of ['详见https://a.com。然后登陆系统', '见www.a.com，然后登陆']) {
+      assert.strictEqual(matchTerms([record(text, 'zh')], rules).length, 1, text);
+    }
+  });
+
+  it('does not take a dotted name for a URL', () => {
+    for (const word of ['asp.net', 'Socket.io', 'array.toString', 'build.config']) {
+      assert.strictEqual(matchTerms([record(`Use ${word} here`)], [rule({ forbidden: [word] })]).length, 1, word);
+    }
+  });
+});

@@ -188,10 +188,11 @@ function boundariesOk(text: string, start: number, end: number, form: string): b
 /** Where the URLs of a text are, with the punctuation that ends a sentence left out of the URL. */
 function urlRanges(text: string): Array<[number, number]> {
   const found: Array<[number, number]> = [];
-  // A scheme or `www.` URL, or a bare domain such as `github.com/dita-ot/ext-plugins` (the text of an external xref
-  // can be a bare domain). The TLD list keeps a file name such as `plugin.xml` out of it.
+  // A scheme or `www.` URL, or a bare domain followed by a path, such as `github.com/dita-ot/ext-plugins`. Only the
+  // ASCII characters of a URL are taken, so that Chinese written against a URL is still read. A domain without a path
+  // is not taken: `asp.net` and `Socket.io` are names, and `build.config` is a file.
   const pattern =
-    /(?:(?:[a-z][a-z0-9+.-]*:\/\/|www\.)[^\s<>"'`]+|\b(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:com|org|net|edu|gov|int|mil|io|dev|app|co|cn|uk|de|fr|jp|au|ca|info|biz|tv|me|ai|tech|xyz|online|site|cloud|shop|blog|wiki|tools|run|rs|gg|fm|sh|to)(?::\d+)?(?:\/[^\s<>"'`]*)?)/gi;
+    /(?:(?:[a-z][a-z0-9+.-]*:\/\/|www\.)[a-z0-9\-._~:/?#[\]@!$&'()*+,;=%]+|\b(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:com|org|net|edu|gov|int|mil|io|dev|app|co|cn|uk|de|fr|jp|au|ca|info|biz|tv|me|ai|tech|xyz|online|site|cloud|shop|blog|wiki|tools|run|rs|gg|fm|sh|to)(?::\d+)?\/[a-z0-9\-._~:/?#[\]@!$&'()*+,;=%]*)/gi;
   let match: RegExpExecArray | null;
   while ((match = pattern.exec(text)) !== null) {
     const kept = match[0].replace(/[.,;:!?)\]}]+$/, '');
