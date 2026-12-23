@@ -11,13 +11,13 @@ Update this file in the commit that changes an item's state. The design of a sin
 | Package | Released | State |
 | --- | --- | --- |
 | `dita-project` | 0.2.0 | Shared project loading |
-| `dita-refactor` | 0.3.0 | Shared repair and rename |
-| `dita-text` | 0.4.0 | Text feed and search blocks |
+| `dita-refactor` | 0.4.1 | Shared repair and rename |
+| `dita-text` | 0.5.0 | Text feed and search blocks |
 | `dita-check` | 0.8.0 | CI check |
-| `dita-fix` | 0.4.0 | Repair and rename command |
-| `dita-mcp` | 0.4.0 | Agent interface |
-| `dita-search` | 0.1.0 | Keyword search and chunks; tried on a real project, findings open |
-| `dita-corpus` | 0.1.0 | Bilingual pairs; on a real project, all 223 pairs made by position were right |
+| `dita-fix` | 0.5.1 | Repair and rename command |
+| `dita-mcp` | 0.6.0 | Agent interface |
+| `dita-search` | 0.2.0 | Keyword search and chunks; tried on a real project, findings open |
+| `dita-corpus` | 0.2.0 | Bilingual pairs; on a real project, all 223 pairs made by position were right |
 
 CI runs `npm run verify` on Linux, macOS and Windows with Node 20 and 22, and a `pack` job packs the workspace
 packages together and installs those tarballs in each `check:pack`, so a pin to an unreleased version does not fail
