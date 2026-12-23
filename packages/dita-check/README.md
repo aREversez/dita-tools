@@ -163,9 +163,10 @@ term the project has retired; it does not compare a translation with its source.
 - **Matching.** Text and terms are NFKC-normalised, so fullwidth and halfwidth forms are one word. A term written in
   Han characters matches inside a run of characters (Chinese has no spaces between words), which is why `allow`
   exists. Any other term matches only as a whole word; Han neighbours do not count as part of a Latin word.
-- **What is left out.** Code blocks and the code-like inline elements `codeph`, `filepath`, `cmdname`, `varname` and
-  `apiname` are not checked, so a file name or a command name is not taken for prose. `uicontrol` is checked. URLs in
-  running text are skipped too, including bare-domain link text such as `github.com/dita-ot/ext-plugins`.
+- **What is left out.** Code blocks and the code-like inline elements `codeph`, `filepath`, `cmdname`, `varname`,
+  `apiname` and `option` are not checked, so a file name, command name or option name is not taken for prose.
+  `uicontrol` is checked. URLs in running text are skipped too, including bare-domain link text such as
+  `github.com/dita-ot/ext-plugins`.
 - **Repeats and baselines.** A rule that matches several times in one block is one finding, with the count in the
   message only when it is above one. A finding has the category `terminology` and the message `Use "click" instead of
   "click on"`, with no path or line, so the baseline keeps it known when it moves and counts it per block.

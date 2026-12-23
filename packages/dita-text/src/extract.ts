@@ -53,9 +53,9 @@ export interface ExtractOptions {
   /** `skip` (the default): code blocks are left out. `include`: each is a block of `kind: 'code'`, with its line breaks. */
   code?: 'skip' | 'include';
   /**
-   * `keep` (the default): code-like inline elements (`codeph`, `filepath`, `cmdname`, `varname`, `apiname`) add their
-   * text to the sentence like any other inline markup. `omit`: they are left out, as code blocks are, so a term check
-   * does not take a file name or command name for prose.
+   * `keep` (the default): code-like inline elements (`codeph`, `filepath`, `cmdname`, `varname`, `apiname`, `option`)
+   * add their text to the sentence like any other inline markup. `omit`: they are left out, as code blocks are, so a
+   * term check does not take a file name, command name or option name for prose.
    */
   inlineCode?: 'keep' | 'omit';
   /** Where a key is defined; with `reused: 'include'`, the `reuse` of a block whose text a key supplied. */
@@ -128,6 +128,7 @@ const INLINE_CODE: ReadonlySet<string> = new Set([
   'topic/cmdname',
   'topic/varname',
   'topic/apiname',
+  'topic/option',
 ]);
 
 /** Base types whose whole subtree is not prose, and not code either. */

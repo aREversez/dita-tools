@@ -18,9 +18,9 @@ export interface FeedOptions {
   /** The language of text that no `@xml:lang` of the topic or its map covers. */
   lang?: string;
   /**
-   * `keep` (the default): code-like inline elements (`codeph`, `filepath`, `cmdname`, `varname`, `apiname`) are part
-   * of the sentence. `omit`: they are left out, as code blocks are, for a term check that would otherwise read a file
-   * name or command name as prose. The feed's default does not change.
+   * `keep` (the default): code-like inline elements (`codeph`, `filepath`, `cmdname`, `varname`, `apiname`, `option`)
+   * are part of the sentence. `omit`: they are left out, as code blocks are, for a term check that would otherwise
+   * read a file name, command name or option name as prose. The feed's default does not change.
    */
   inlineCode?: 'keep' | 'omit';
 }

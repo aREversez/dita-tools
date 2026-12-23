@@ -21,7 +21,7 @@ Until 1.0.0 a minor release may also change the command line or the config file;
   or line, so the baseline, all four report formats and `--fail-on` work on them as on other findings.
 - The check reads the project through `dita-text`, so keys are filled in, reused content is reported once where it is
   written, a DITAVAL is applied, and code blocks and the code-like inline elements `codeph`, `filepath`, `cmdname`,
-  `varname` and `apiname` are left out. URLs in prose are skipped; `uicontrol` is checked. Text and terms are
+  `varname`, `apiname` and `option` are left out. URLs in prose are skipped; `uicontrol` is checked. Text and terms are
   NFKC-normalised; Han terms match as substrings with `allow`, and other terms as whole words. Repeated matches of a
   rule in one block are one finding with the count in the message only when above one. Map titles are not checked and
   the report's not-checked line says so. No default term list is shipped.

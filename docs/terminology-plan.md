@@ -40,7 +40,7 @@ The text comes from `dita-text` (`buildFeed`), the one place that reads DITA.
 | Reused content is reported once, where it is written | A term in a reused paragraph is one finding, at the place to fix it. |
 | Keys are filled in; a record names them in `keys` | A product name from a key is checked. The finding may need fixing in the key definition, not at the reported line, and the feed does not say which words came from the key. |
 | Code blocks, comments and metadata are left out | No false hits from code blocks. |
-| Inline markup is flattened | Text in `uicontrol` and the like is checked as prose. Code-like inline elements (`codeph`, `filepath`, `cmdname`, `varname`, `apiname`) are left out when the term check asks `dita-text` to omit them. |
+| Inline markup is flattened | Text in `uicontrol` and the like is checked as prose. Code-like inline elements (`codeph`, `filepath`, `cmdname`, `varname`, `apiname`, `option`) are left out when the term check asks `dita-text` to omit them. |
 | A block that differs between key spaces is reported once for each | The check reports a finding once for each file, line and term. |
 | A map's titles (`topicmeta`) are not in the feed | They are not checked in the first version. Say so in the report's "not checked" line. |
 | A record has the line its element starts on, no column | Findings have a line only, as the other findings do. |
@@ -58,7 +58,7 @@ The text comes from `dita-text` (`buildFeed`), the one place that reads DITA.
 | Repeats | One finding per block and rule, with the count in the message only if above one. | A baseline counts findings; one per block keeps it stable. |
 | Reused text | Reported where written, as the feed does. | One fix, one finding. |
 | Severity | `warning` by default, `error` per rule. | Turning the check on must not break a build that passed (`failOn` defaults to `error`). |
-| Code-like inline elements | Excluded: `codeph`, `filepath`, `cmdname`, `varname`, `apiname`. `uicontrol` is checked. | `dita-text` leaves them out on request (`inlineCode: 'omit'`); the feed's default does not change. |
+| Code-like inline elements | Excluded: `codeph`, `filepath`, `cmdname`, `varname`, `apiname`, `option`. `uicontrol` is checked. | `dita-text` leaves them out on request (`inlineCode: 'omit'`); the feed's default does not change. `option` was added after the step 6 run found `<option>html5-javascript</option>` reported as prose. |
 
 ## 4. Where it goes
 
@@ -100,11 +100,10 @@ Steps 2–5 are built on `dev` and unreleased: all five config readers accept `t
 baseline are tested; the term file is in the README of `dita-check`; `npm run perf` has a `dita-check terms` run.
 The term check runs only when `terms` is set.
 
-Step 6 has a first run on the DITA-OT docs with the built tool and the 27-rule draft list: 107 findings (step 0's
-second draft had 114; omitting code-like inline elements and skipping URLs removed 7). By spot check, 104 are prose
-and 3 are false hits from `<option>html5-javascript</option>`, because `option` is not in the excluded inline list;
-decide before release whether to omit `option` too. Two bare-domain xref texts (`github.com/...`) that were false
-hits are now skipped as URLs.
+Step 6 has a run on the DITA-OT docs with the built tool and the 27-rule draft list: 104 findings (step 0's second
+draft had 114). Omitting the code-like inline elements, now including `option`, and skipping URLs removed the false
+hits: the 3 from `<option>html5-javascript</option>` are gone, and two bare-domain xref texts (`github.com/...`) are
+skipped as URLs. The remaining 104 were prose in a spot check.
 
 The Chinese validation used the 32-rule draft in
 [terminology-zh.validation.json](terminology-zh.validation.json) over the zh-CN manual in `vs-code-dita-viewer`

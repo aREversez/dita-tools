@@ -66,9 +66,9 @@ recall at 5 of 0.92 and mean reciprocal rank of 0.795.
 
 - **One-language term check**, in `dita-check`: built on `dev`, not released (see the status in
   [terminology-plan](terminology-plan.md)). Step 0 ran a draft 27-rule list over the DITA-OT documentation; it found
-  no default list should ship, and that code-like inline elements and URLs must be skipped. The built check on that
-  project reported 107 findings, by spot check 104 prose and 3 false hits from `<option>` (decide before release
-  whether to omit `option` too). A 32-rule Chinese draft on the zh-CN manual in `vs-code-dita-viewer` gave 45
+  no default list should ship, and that code-like inline elements and URLs must be skipped. With `option` omitted
+  too, the built check on that project reported 104 findings, all prose in a spot check. A 32-rule Chinese draft on
+  the zh-CN manual in `vs-code-dita-viewer` gave 45
   findings (48 matches): 7 worth reviewing for consistency and 41 house-style or word-sense mismatches, with no
   matcher change needed; `allow` shielded the wake word `你好小星`. Release `dita-text` first, then `dita-check`,
   `dita-search`, `dita-fix` and `dita-mcp` with the `terms` key accepted in their readers.

@@ -39,10 +39,10 @@ describe('the feed of a project', () => {
   it('leaves out code-like inline elements when asked, and keeps them by default', async () => {
     const dir = project({
       'guide.ditamap': map('a.dita'),
-      'a.dita': t('<p>Run <codeph>master</codeph> and click <uicontrol>OK</uicontrol>.</p>', 'a'),
+      'a.dita': t('<p>Run <codeph>master</codeph> and <option>legacy</option> click <uicontrol>OK</uicontrol>.</p>', 'a'),
     });
     const keep = await buildFeed(scopeOf(dir));
-    assert.ok(keep.records.some((r) => r.text === 'Run master and click OK.'));
+    assert.ok(keep.records.some((r) => r.text === 'Run master and legacy click OK.'));
     const omit = await buildFeed(scopeOf(dir), { inlineCode: 'omit' });
     assert.ok(omit.records.some((r) => r.text === 'Run and click OK.'));
   });
