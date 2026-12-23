@@ -1,4 +1,5 @@
 import * as assert from 'node:assert';
+import { spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -39,6 +40,14 @@ function snapshot(dir: string, at = ''): Record<string, string> {
   return out;
 }
 
+/** Takes the `root` out of the fixture's dita-check.json, so that only --root can set a limit. */
+function withoutConfigRoot(dir: string): void {
+  const file = join(dir, 'dita-check.json');
+  const config = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
+  delete config.root;
+  writeFileSync(file, JSON.stringify(config));
+}
+
 async function withServer(dir: string, args: string[], body: (call: (name: string, args: Record<string, unknown>) => Promise<{ isError: boolean; text: string }>, client: Client) => Promise<void>): Promise<void> {
   const client = new Client({ name: 'dita-mcp-test', version: '0.0.0' });
   await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, ...args], cwd: dir }));
@@ -58,6 +67,34 @@ async function withServer(dir: string, args: string[], body: (call: (name: strin
 }
 
 describe('the write tools over the protocol', () => {
+  it('does not start with --allow-write when nothing limits what may be written', () => {
+    const p = brokenProject();
+    try {
+      withoutConfigRoot(p.dir);
+      const run = spawnSync(process.execPath, [cli, '--allow-write'], { cwd: p.dir, encoding: 'utf8', input: '', timeout: 10000 });
+      assert.strictEqual(run.status, 2, run.stderr);
+      assert.match(run.stderr, /--allow-write needs a limit.*--root.*dita-check\.json/s);
+      assert.strictEqual(run.stdout, '', 'stdout carries MCP messages only');
+    } finally {
+      p.cleanup();
+    }
+  });
+
+  it('starts with --allow-write when --root alone sets the limit, and writes inside it', async () => {
+    const p = brokenProject();
+    try {
+      withoutConfigRoot(p.dir);
+      await withServer(p.dir, ['--allow-write', '--root', '.'], async (call) => {
+        const preview = await call('links_preview', {});
+        assert.strictEqual(preview.isError, false, preview.text);
+        const applied = await call('links_apply', { planDigest: (JSON.parse(preview.text) as { planDigest: string }).planDigest });
+        assert.strictEqual(applied.isError, false, applied.text);
+      });
+    } finally {
+      p.cleanup();
+    }
+  });
+
   it('does not have them without --allow-write: a call to one is an error and nothing changes', async () => {
     const p = brokenProject();
     try {

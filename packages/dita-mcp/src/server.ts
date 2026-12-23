@@ -7,6 +7,7 @@ import type { IssueCategory } from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
 import { z } from 'zod';
 import { isAbsolute } from 'node:path';
+import { UsageError } from './args';
 import { confine, readCeiling } from './ceiling';
 import { checkProject } from './check';
 import type { Config } from './config';
@@ -82,6 +83,10 @@ export function createServer(options: ServerOptions): McpServer {
 
   // A call may narrow what is read but not widen it past what the server was started with (see ceiling.ts).
   const ceiling = readCeiling(options);
+  // Reading may go without a limit; writing may not, since the agent writes the call that says where.
+  if (options.allowWrite && ceiling === undefined) {
+    throw new UsageError('--allow-write needs a limit on what may be written: start dita-mcp with --root <dir>, or set "root" in dita-check.json');
+  }
   /** What `search` has indexed. It lives as long as the server: the one tool that does not read the project again on every call. */
   const indexes = new SearchIndexes();
 

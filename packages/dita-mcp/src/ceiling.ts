@@ -20,7 +20,8 @@ export interface CeilingSource {
 
 /**
  * The folder no call may leave: `--root`, else the root of dita-check.json. Without either there is none: a call may
- * then name a map anywhere, which is what a person who works outside a project folder asks for.
+ * then name a map anywhere, which is what a person who works outside a project folder asks for. That holds for
+ * reading only: a server started with --allow-write does not start without one of the two.
  */
 export function readCeiling(source: CeilingSource): string | undefined {
   if (source.defaults.root !== undefined) return resolve(source.cwd, source.defaults.root);

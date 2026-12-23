@@ -22,6 +22,8 @@ anything. `rename_preview` returns the text edits a rename would make; by defaul
 
 An explicitly enabled write path is available for a **rename of one file or folder** and for the **repair of broken links**.
 Start the server with `--allow-write` to expose `rename_apply` and `links_apply`; without that flag the tools are not registered.
+A write-enabled server also needs a limit: `--root`, or a `root` in `dita-check.json`. Without one it does not start, and
+nothing outside it can be written.
 First call `rename_preview` with exactly one rename of an existing file or folder and retain its `planDigest`. Then call `rename_apply` with the same `from`, `to` and digest.
 The server crawls and computes the plan again, compares the digest of the complete plan and source snapshots, and
 refuses if anything changed. It then uses `dita-refactor`'s root confinement, stale-file checks and rollback-aware
@@ -58,7 +60,7 @@ client at `node` with `packages/dita-mcp/dist/cli.js`. `RELEASING.md` describes 
 map; `--config` names a config file. Without `--root` and `--config`, the server looks for `dita-check.json` in
 the folder it was started in.
 
-None of them is required: an agent can name the map in the call, by an absolute path or a relative one. A relative
+For reading, none of them is required: an agent can name the map in the call, by an absolute path or a relative one. A relative
 map, with no root to be relative to, is looked for in the workspace folders the client has told the server about
 (the MCP `roots` capability), then in the folder the server runs in; when it is in neither, the error says where
 it looked and to pass an absolute path or set `root`. Each call then reads the repository of that map, or without one the folder that holds the map
@@ -67,6 +69,20 @@ and the files it names.
 Without `--root`, a call may name a map anywhere the server's user can read. The agent writes that call, so a
 document that talks it into another path gets an answer about that path. Where that matters, pass `--root`: nothing
 outside it is read, and a call can narrow it but not widen it. A `root` in `dita-check.json` limits the same way.
+
+With `--allow-write` one of the two is required, so the same limit holds for what is written. `--root` is also the
+root of a call that names none. A client that enables writing names it in the arguments:
+
+```json
+{
+  "mcpServers": {
+    "dita": {
+      "command": "npx",
+      "args": ["-y", "dita-mcp", "--allow-write", "--root", "/path/to/your/project"]
+    }
+  }
+}
+```
 
 ## The project: dita-check.json
 

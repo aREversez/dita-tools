@@ -2,6 +2,14 @@
 
 All notable changes to `dita-mcp`.
 
+## Unreleased
+
+### Changed
+
+- **Breaking:** `--allow-write` needs `--root`, or a `root` in `dita-check.json`. Without either the server now exits
+  with code 2 and says so; before, it started, and a call could change any project the server's user could write to.
+  Add `--root <dir>` to the arguments of a client configuration that enables writing. Read-only use is unchanged.
+
 ## 0.6.0 - 2026-12-23
 
 ### Changed
