@@ -254,7 +254,9 @@ export async function renameApply(args: RenameApplyArgs, config: Config | undefi
       const bom = taken.source.startsWith('\uFEFF');
       guardedFiles = [...files, { path: oldPath, source: { text: bom ? taken.source.slice(1) : taken.source, bom }, edits: [], validateOnly: true }];
     }
+    // Read before the write: a baseline inside a renamed folder is gone from its old path afterwards.
+    const warnings = config?.baseline === undefined ? [] : baselineWarnings(scope.root, config.baseline, renames);
     const written = writePlan(scope.root, guardedFiles, renames[0]);
-    return { root: scope.root, from: args.from, to: args.to, ...written, planDigest: snapshot.digest };
+    return { root: scope.root, from: args.from, to: args.to, ...written, planDigest: snapshot.digest, warnings };
   });
 }

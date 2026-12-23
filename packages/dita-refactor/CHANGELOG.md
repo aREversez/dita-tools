@@ -4,10 +4,16 @@ All notable changes to `dita-refactor`.
 
 ## Unreleased
 
+### Added
+
+- `baselineWarnings(root, baseline, renames)`: the warnings a rename plan prints when `dita-check`'s baseline lists
+  findings under a renamed path, which would otherwise come back as new in the next `dita-check`.
+
 ### Fixed
 
 - A rename plan now says when the baseline in `dita-check.json` lists findings under the renamed path. They would
   otherwise come back as new in the next `dita-check`, with nothing saying why. The baseline is not rewritten.
+  When several renames overlap, a finding is counted once, under the most specific old path.
 
 ## 0.4.1 - 2026-12-23
 

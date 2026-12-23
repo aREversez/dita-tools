@@ -18,6 +18,7 @@ all of them.
 | `loadProject(scope, tools, extra?)` | The files that can hold a reference, read once: those the crawl opened, plus any the caller adds. |
 | `planEdits(texts, renames)`, `applyEdits(text, edits)`, `describeEdits(root, plans)` | The edits core proposes for a set of renames, per file and with the text they were computed from; an edit applied to a text; the edits as lines a person reads. |
 | `findUnscannedReferences(root, scanned, renames)`, `unscannedRenameWarnings(root, scanned, renames)` | What references a rename would change in files the run did not read (`scanned` is what it read), and the warnings a rename plan prints about them when those files are outside the run. |
+| `baselineWarnings(root, baseline, renames)` | The warnings a rename plan prints when `dita-check`'s baseline lists findings under a renamed path, which would come back as new; the baseline is not rewritten. |
 | `writePlan(root, files, move?)` | Writes the plan, each file through a temporary sibling and a rename, and makes the move last. Nothing is written when a path is outside `root`, a file changed since it was read, or an edit does not fit. A failure removes the temporary file and puts the written files back; the folders this write made are removed. |
 | `walkFiles`, `sameEntry`, `unreadableNames`, `unreadableCodes`, `OUTPUT_FOLDERS`, `MAX_INDEXED_FILES`, `conditionalRefs`, `REFERENCE_EXTENSIONS` | The helpers the plans use. |
 

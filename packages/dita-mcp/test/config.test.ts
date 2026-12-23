@@ -17,8 +17,9 @@ describe('dita-check.json', () => {
     assert.deepStrictEqual(config.checks, { reportUnreferencedLinks: false });
   });
 
-  it('accepts the keys that are dita-check\'s alone, which it does not use', () => {
+  it('accepts the keys of dita-check, keeps baseline as a path and ignores failOn', () => {
     const config = parseConfig('{ "failOn": "warning", "baseline": "baseline.json", "maps": ["a.ditamap"] }', file);
+    assert.strictEqual(config.baseline, resolve(base, 'baseline.json'));
     assert.deepStrictEqual(config.maps, [{ map: resolve(base, 'a.ditamap') }]);
   });
 

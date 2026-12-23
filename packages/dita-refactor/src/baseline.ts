@@ -21,16 +21,28 @@ function entriesOf(file: string): unknown[] {
 /** One warning for each rename whose old path, or a file below it, has findings in the baseline. */
 export function baselineWarnings(root: string, baseline: string, renames: readonly Rename[]): string[] {
   const entries = entriesOf(baseline) as Array<{ file?: unknown; count?: unknown } | null>;
-  return renames.flatMap(({ oldPath, newPath }) => {
-    if (oldPath === newPath) return [];
-    const from = reportPath(root, oldPath);
-    let findings = 0;
-    for (const entry of entries) {
-      const file = entry?.file;
-      if (typeof file !== 'string' || (file !== from && !file.startsWith(`${from}/`))) continue;
-      findings += typeof entry?.count === 'number' ? entry.count : 1;
+  const froms = renames.map(({ oldPath, newPath }) => (oldPath === newPath ? undefined : reportPath(root, oldPath)));
+  const counts = froms.map(() => 0);
+  for (const entry of entries) {
+    const file = entry?.file;
+    if (typeof file !== 'string') continue;
+    // A finding under a renamed folder belongs to that rename, unless a rename of the file itself is also given:
+    // count it once, under the most specific old path.
+    let owner = -1;
+    let ownerLength = -1;
+    for (let i = 0; i < froms.length; i++) {
+      const from = froms[i];
+      if (from === undefined || (file !== from && !file.startsWith(`${from}/`))) continue;
+      if (from.length > ownerLength) {
+        owner = i;
+        ownerLength = from.length;
+      }
     }
-    if (findings === 0) return [];
+    if (owner >= 0) counts[owner] += typeof entry?.count === 'number' ? entry.count : 1;
+  }
+  return froms.flatMap((from, i) => {
+    const findings = counts[i];
+    if (from === undefined || findings <= 0) return [];
     const [what, them, those] = findings === 1 ? ['1 finding', 'it', 'that entry names'] : [`${findings} findings`, 'them', 'those entries name'];
     return [`${reportPath(root, baseline)} lists ${what} under ${from}; it is not changed, so dita-check will report ${them} as new until ${those} the new path`];
   });
