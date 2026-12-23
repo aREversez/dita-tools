@@ -34,9 +34,8 @@ it. Each release workflow still runs `check:pack` from the registry's dependenci
 
 ## Now: trust what is released
 
-| # | Item | Why | Done when |
-| --- | --- | --- | --- |
-| N6 | Stale documentation | The root README says "the four tools depend on `dita-project`" and its diagram omits that `dita-refactor` does. The status sections of the two plans and the runbook's note on `laelaps` QA predate the releases. | They describe what is released. |
+Nothing is open here. N6, stale documentation, is closed: the root README, the status of the two plans and the
+runbook's note on `laelaps` describe what is released.
 
 N4, the search findings of the acceptance runs, is closed. The known phrase that ranks 11th is a term used across
 topics: the topic titled with it comes first, and the wanted topic has it only in a long reused note, which element

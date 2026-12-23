@@ -92,9 +92,10 @@ Write down: *real swaps found / flagged by the verifier / false alarms*.
 python -m language_tools.cli pairs.verified.jsonl -o corpus --to tmx --to csv --qa     # run inside the laelaps checkout
 ```
 
-The flags travel with each pair (`meta['dita']['flags']`). laelaps's QA does not turn them into issues yet, so a flagged
-pair still shows confidence 1.00 there: review by the `flags` in `pairs.verified.jsonl` or `scores.csv`, not by
-status.
+The flags travel with each pair (`meta['dita']['flags']`). With `laelaps` at `ed66227` or later (on its `dev` branch),
+`--qa` reports `keys-differ` as `KEYS_DIFFER`, and the TMX and CSV keep where each pair came from and its flags.
+`numbers-differ` and `length-ratio` are not turned into issues: QA's own checks of numbers and length decide those.
+A pair can therefore have full confidence there and still carry a flag, so review the `flags` too.
 
 ## 6. Search and chunks (search plan, step 9)
 

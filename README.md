@@ -47,6 +47,7 @@ configuration. Each package's README has the full options.
 
 ```
 dita-project   <-  dita-check, dita-text, dita-fix, dita-mcp      (load a project)
+dita-project   <-  dita-refactor                                  (load what it changes)
 dita-refactor  <-  dita-fix, dita-mcp                             (change a project)
 dita-text      <-  dita-corpus, dita-search                       (the text of a project)
 dita-search    <-  dita-mcp                                       (search in an agent's session)
@@ -58,8 +59,9 @@ by `dita-mcp --allow-write` leave the same project, byte for byte.
 ## Development
 
 This repository holds one package per tool or library. Each package is built, tested and published on its own; the
-four tools depend on `dita-project`, so it is published first; `dita-fix` and `dita-mcp` also depend on
-`dita-refactor`, which is published after `dita-project` and before them. Versions and changelogs live with each
+`dita-check`, `dita-text`, `dita-fix`, `dita-mcp` and `dita-refactor` depend on `dita-project`, so it is published
+first; `dita-refactor` comes before `dita-fix` and `dita-mcp`, `dita-text` before `dita-corpus` and `dita-search`, and
+`dita-search` before `dita-mcp`. Versions and changelogs live with each
 package, and the badges above always show what is on npm.
 
 ### Moving to a new release of `@dita-viewer/core`
@@ -87,6 +89,7 @@ Each package tests itself. `scripts/integration.test.cjs`, part of `npm test`, r
 
 - a map that `dita-check.json` gives a DITAVAL is filtered by all four whether it is left to the config or named on the command line (relative, with a dot segment, absolute), and a DITAVAL given with the call wins;
 - two maps with different DITAVALs are two publications: the one that sees content a DITAVAL leaves out does not hand it to the other;
+- a key that two maps' DITAVALs define differently has each map's text in `dita-text`, `dita-search`, the `dita-mcp` `search` tool and `dita-corpus`;
 - a repair of broken links, a rename of a file and a rename of a folder (with a file in it that no map reaches) written by `dita-fix` and by `dita-mcp --allow-write` leave the same project, byte for byte;
 - every block that `dita-text` prints for a side is either in a pair of `dita-corpus` or counted as not paired, a DITAVAL given for one side is applied to that side only, and the pairs the command prints are the pairs its library makes of the two feeds;
 - the hits that `dita-search` prints are the hits its library finds in the blocks that `dita-text` reads, a DITAVAL leaves text out of the index, and a saved index answers as the project does.
