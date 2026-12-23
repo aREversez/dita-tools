@@ -2,6 +2,13 @@
 
 All notable changes to `dita-fix`.
 
+## 0.5.1 - 2026-12-23
+
+### Changed
+
+- `dita-refactor` 0.4.1: a rename that only changes the case of a long name no longer fails with `ENAMETOOLONG` where
+  the file system ignores case.
+
 ## 0.5.0 - 2026-12-22
 
 ### Changed

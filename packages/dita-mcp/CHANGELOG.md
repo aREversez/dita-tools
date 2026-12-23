@@ -2,6 +2,15 @@
 
 All notable changes to `dita-mcp`.
 
+## 0.6.0 - 2026-12-23
+
+### Changed
+
+- `dita-search` 0.2.0: `search` counts a Chinese or hyphenated word only where the word is, not its characters or parts
+  scattered through a block, so the order of hits can change.
+- `dita-refactor` 0.4.1: a rename that only changes the case of a long name no longer fails with `ENAMETOOLONG` where
+  the file system ignores case.
+
 ## 0.5.0 - 2026-12-22
 
 ### Added

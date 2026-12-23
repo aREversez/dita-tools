@@ -2,7 +2,7 @@
 
 Baseline: `dev` at `af040f9`, with `@dita-viewer/core` 1.5.0, `dita-text` 0.2.0 and the `laelaps` reader
 `readers_mono/dita_text.py`. This is tool 5 of the core roadmap. It was written as a plan and has since been built:
-`dita-corpus` 0.1.0 is on npm. What changed after that release is under "Unreleased" in its changelog. The status at
+`dita-corpus` 0.1.0 is on npm. What changed after that release is in its changelog. The status at
 the end says what was done.
 
 ## 1. What it is for
@@ -178,4 +178,4 @@ XLSX is **not** written by this tool: it would be its first runtime dependency b
 - [x] 5. `laelaps` reader and `biconvert` (`laelaps` `71c962f`: `readers/dita_pairs.py`, `.jsonl` dispatch in `biconvert`;
   its fixture is the output of this command, and it is reproduced byte for byte from `dev` here)
 - [x] 6. acceptance on a real project (how to run it, step by step: `acceptance-runbook.md`); what it found is closed
-  (roadmap, N5), and the fixes are unreleased
+  (roadmap, N5), and the fixes are in `dita-corpus` 0.2.0

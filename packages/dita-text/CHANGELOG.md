@@ -2,7 +2,7 @@
 
 All notable changes to `dita-text`.
 
-## Unreleased
+## 0.5.0 - 2026-12-23
 
 ### Added
 
