@@ -13,10 +13,10 @@ Update this file in the commit that changes an item's state. The design of a sin
 | `dita-project` | 0.2.0 | Shared project loading |
 | `dita-refactor` | 0.4.1 | Shared repair and rename |
 | `dita-text` | 0.5.0 | Text feed and search blocks |
-| `dita-check` | 0.8.0 | CI check |
+| `dita-check` | 0.9.0 | CI check |
 | `dita-fix` | 0.5.1 | Repair and rename command |
-| `dita-mcp` | 0.6.0 | Agent interface |
-| `dita-search` | 0.2.0 | Keyword search and chunks; tried on a real project, findings open |
+| `dita-mcp` | 0.7.0 | Agent interface |
+| `dita-search` | 0.2.0 | Keyword search and chunks; tried on a real project, findings closed, baseline recorded |
 | `dita-corpus` | 0.2.0 | Bilingual pairs; on a real project, all 223 pairs made by position were right |
 
 CI runs `npm run verify` on Linux, macOS and Windows with Node 20 and 22, and a `pack` job packs the workspace
@@ -65,7 +65,7 @@ X5 is closed: `npm run perf` also times `dita-search` (index, query) and `dita-c
 X6 is closed: the READMEs of the six tools have a Troubleshooting table, and `scripts/troubleshooting.test.cjs` fails when
 a quoted message is no longer in the code.
 
-X3 is closed, not yet released: `dita-mcp --allow-write` needs `--root` or a `root` in `dita-check.json`, so no call
+X3 is closed, released in `dita-mcp` 0.7.0: `dita-mcp --allow-write` needs `--root` or a `root` in `dita-check.json`, so no call
 can write outside it. Read-only use still needs neither.
 
 X2 is closed: `writePlan` replaces each file through a temporary sibling and a rename, with a test, so a failed or
