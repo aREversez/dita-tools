@@ -55,9 +55,10 @@ recall at 5 of 0.92 and mean reciprocal rank of 0.795.
 
 ## Next
 
-| # | Item | Why | Done when |
-| --- | --- | --- | --- |
-| X4 | Leverage on a real TM | The `laelaps` reader takes the feed; `tmtool leverage` and `quote` have not been run on a real TM with it. | One real run, with its result recorded. |
+Nothing is open here.
+
+X4 is closed: `tmtool leverage` and `quote` ran through the `laelaps` reader on a TM with real project source text and an
+AI-translated target subset (a constructed TM, not a human production one); the acceptance side holds the result.
 
 X5 is closed: `npm run perf` also times `dita-search` (index, query) and `dita-corpus`, outside ordinary CI.
 
