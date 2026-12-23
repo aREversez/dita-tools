@@ -44,7 +44,7 @@ describe('the feed of a project', () => {
     const keep = await buildFeed(scopeOf(dir));
     assert.ok(keep.records.some((r) => r.text === 'Run master and legacy click OK.'));
     const omit = await buildFeed(scopeOf(dir), { inlineCode: 'omit' });
-    assert.ok(omit.records.some((r) => r.text === 'Run and click OK.'));
+    assert.ok(omit.records.some((r) => r.text === 'Run \uFFFC and \uFFFC click OK.'));
   });
 
   it('fills in the keys of the map and names them', async () => {

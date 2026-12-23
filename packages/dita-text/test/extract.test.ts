@@ -112,7 +112,7 @@ describe('the blocks of a topic', () => {
 
     it('are left out on request, while uicontrol and other inline markup stay', () => {
       const list = blocks(xml, { inlineCode: 'omit' });
-      assert.deepStrictEqual(texts(list).slice(1), ['p: Run on with , and in OK, and bold.']);
+      assert.deepStrictEqual(texts(list).slice(1), ['p: Run \uFFFC on \uFFFC with \uFFFC, \uFFFC and \uFFFC in OK, \uFFFC and bold.']);
     });
 
     it('are left out by base type, so a specialization with @class is omitted too', () => {
@@ -120,7 +120,14 @@ describe('the blocks of a topic', () => {
         '<topic id="t"><title>T</title><body><p>Use <my-code class="+ topic/codeph my/my-code ">foo</my-code><uicontrol>Go</uicontrol>.</p></body></topic>',
         { inlineCode: 'omit' },
       );
-      assert.deepStrictEqual(texts(special).slice(1), ['p: Use Go.']);
+      assert.deepStrictEqual(texts(special).slice(1), ['p: Use \uFFFCGo.']);
+    });
+  });
+
+  describe('a block that holds only omitted code', () => {
+    it('is left out', () => {
+      const list = blocks('<topic id="t"><title>T</title><body><p><codeph>x</codeph> <option>y</option></p></body></topic>', { inlineCode: 'omit' });
+      assert.deepStrictEqual(texts(list).slice(1), []);
     });
   });
 

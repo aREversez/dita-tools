@@ -161,6 +161,9 @@ const isBlock = (node: ResolvedNode): boolean =>
 
 const isCode = (node: ResolvedNode): boolean => node.baseType !== undefined && CODE.has(node.baseType);
 
+/** U+FFFC, the object replacement character: stands for inline code that was left out. */
+const OMITTED = '\uFFFC';
+
 const normalize = (text: string): string => text.replace(/\s+/g, ' ').trim();
 
 /** A piece of a block's text as it is gathered, with the key that supplied it. */
@@ -232,11 +235,13 @@ export function extractBlocks(root: ResolvedNode, options: ExtractOptions & { co
   };
   const skipped = (node: ResolvedNode): boolean =>
     node.baseType !== undefined && (SKIPPED.has(node.baseType) || (!withCode && CODE.has(node.baseType)));
+  const omitted = (node: ResolvedNode): boolean =>
+    omitInlineCode && node.baseType !== undefined && INLINE_CODE.has(node.baseType);
   const left = (node: ResolvedNode): boolean =>
     node.type !== 'element' ||
     (node.reusedAt !== undefined && !withReused) ||
     skipped(node) ||
-    (omitInlineCode && node.baseType !== undefined && INLINE_CODE.has(node.baseType)) ||
+    omitted(node) ||
     isGeometry(node) ||
     (filter !== undefined && node.attributes !== undefined && filter.excludes(node.attributes));
   const blockish = (node: ResolvedNode): boolean => isBlock(node) || (withCode && isCode(node));
@@ -317,6 +322,9 @@ export function extractBlocks(root: ResolvedNode, options: ExtractOptions & { co
           }
           parts.push({ text: child.text ?? '', key: child.fromKey });
           if (child.fromKey !== undefined && !keys.includes(child.fromKey)) keys.push(child.fromKey);
+        } else if (omitted(child)) {
+          // A mark where code was, so that the words on its two sides are not read as one phrase.
+          parts.push({ text: OMITTED });
         } else if (!left(child)) {
           // Nothing is a block inside code: a code block's own elements (`b`, `ph`, `varname`) are part of its text.
           if (!code && blockish(child)) {
@@ -349,7 +357,7 @@ export function extractBlocks(root: ResolvedNode, options: ExtractOptions & { co
     const tidy = code ? normalizeCode : normalize;
     const raw = joined(parts);
     const text = tidy(raw);
-    if (text === '') {
+    if (text.replaceAll(OMITTED, '').trim() === '') {
       out.splice(slot, 1);
       return;
     }

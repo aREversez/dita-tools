@@ -217,3 +217,9 @@ describe('wrapped Han text', () => {
     assert.strictEqual(matchTerms([record('请登 陆系统', 'zh')], rules).length, 1);
   });
 });
+
+describe('omitted inline code', () => {
+  it('does not match a phrase across the mark', () => {
+    assert.deepStrictEqual(matchTerms([record('click \uFFFC on the icon')], [rule()]), []);
+  });
+});
