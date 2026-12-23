@@ -4,7 +4,7 @@ Written 2026-12-22 against `dev` at `c258ced` (`npm run verify` green on Linux).
 earlier tool roadmap with a review plan, keeping only what the code, the tests or a real run supports.
 
 Update this file in the commit that changes an item's state. The design of a single tool stays in its own plan
-([search](search-plan.md), [bilingual corpus](bilingual-corpus-plan.md)).
+([search](search-plan.md), [bilingual corpus](bilingual-corpus-plan.md), [terminology check](terminology-plan.md)).
 
 ## Where the project is
 
@@ -34,7 +34,16 @@ it. Each release workflow still runs `check:pack` from the registry's dependenci
 
 ## Now: trust what is released
 
-Nothing is open here. N6, stale documentation, is closed: the root README, the status of the two plans and the
+**Open:**
+
+- **`dita-mcp` does not warn when a rename moves a path that `dita-check.json` names.** Reproduced at `b78d04b`:
+  `rename_preview` of a map listed in `maps` returns no warning, where `dita-fix rename` names the key to edit. Both
+  should say the same, from one function in `dita-refactor`.
+- **The baseline warning is not released.** `rename` and the `dita-mcp` rename tools now say when baseline entries are
+  left behind (`6e208f9`, `b78d04b`). Release `dita-refactor` first, then move its pin in `dita-fix` and `dita-mcp`:
+  0.4.1 has no `baselineWarnings`.
+
+N6, stale documentation, is closed: the root README, the status of the two plans and the
 runbook's note on `laelaps` describe what is released.
 
 N4, the search findings of the acceptance runs, is closed. The known phrase that ranks 11th is a term used across
@@ -55,7 +64,8 @@ recall at 5 of 0.92 and mean reciprocal rank of 0.795.
 
 ## Next
 
-Nothing is open here.
+- **One-language term check**, in `dita-check`: designed in [terminology-plan](terminology-plan.md), not built. It starts
+  with step 0 there, a real term list run over a real project. Its decisions are proposals until then.
 
 X4 is closed: `tmtool leverage` and `quote` ran through the `laelaps` reader on a TM with real project source text and an
 AI-translated target subset (a constructed TM, not a human production one); the acceptance side holds the result.
@@ -77,8 +87,8 @@ project needs it.
 
 ## Later, each needs a definition or a demand first
 
-- **One-language term check on the feed.** Decide first: source only or target-aware, how preferred and forbidden
-  terms are written, case and inflection, repeats, attribution of reused text, warning or error.
+- **Rewriting the baseline on a rename.** An option of `dita-fix rename`, off by default. It needs a real project
+  where editing the entries by hand is a burden, and a check of finding messages that hold paths.
 - **Review viewer or in-app help.** The largest item. Start from `renderSiteXml` and the `browser-app` example of
   `@dita-viewer/core`, as its own product; no second renderer here.
 - **Embeddings and hybrid retrieval.** In `laelaps` or a local model stack, over `dita-search chunks`, and only if
