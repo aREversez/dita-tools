@@ -109,6 +109,9 @@ node scripts/search-accept.cjs --phrases phrases.tsv --map en/guide.ditamap --ou
 The report has the rank of the wanted topic for each phrase, recall at 5 and mean reciprocal rank, the time and size of
 the index, and the chunk sizes. It holds your phrases and file names, so keep both files out of this repository.
 
+A term that many topics use has more than one right answer: give each of them, separated with `|`, or choose a phrase
+that belongs to one topic. Otherwise the rank says more about the choice of the wanted topic than about the search.
+
 Then do the part a script cannot: open the hits listed under "Reused text to check by hand", and check that the first
 place is where the *reader* sees the text and `reuse` is where the *writer* wrote it.
 

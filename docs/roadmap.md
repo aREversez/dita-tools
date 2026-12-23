@@ -36,7 +36,7 @@ it. Each release workflow still runs `check:pack` from the registry's dependenci
 
 | # | Item | Why | Done when |
 | --- | --- | --- | --- |
-| N4 | Search findings of the acceptance runs | Ranking: one of the known phrases ranks 11th, cause not known; matches of segmented AND queries. Chunks that are too long were fixed for groups; what is still over the limit is long paragraphs, which are not cut by design. | Each is reproduced on a fixture, then fixed or closed with the reason. |
+| N4 | Search findings of the acceptance runs | Ranking: the known phrase that ranks 11th is **closed**, no change: it is a term used across topics, the topic titled with it comes first, and the wanted topic has it only in a long reused note, which element weighting and length normalisation put below shorter blocks. No tried change to either brought it to the top, and the one that raised it (no length normalisation) cost recall at 5 (0.92 to 0.83). Open: matches of segmented AND queries. Chunks that are too long were fixed for groups; what is still over the limit is long paragraphs, which are not cut by design. | Each is reproduced on a fixture, then fixed or closed with the reason. |
 | N6 | Stale documentation | The root README says "the four tools depend on `dita-project`" and its diagram omits that `dita-refactor` does. The status sections of the two plans and the runbook's note on `laelaps` QA predate the releases. | They describe what is released. |
 
 N5, the corpus findings of the first acceptance, is closed: numbers written as words (`16a55a2`); a position run is
