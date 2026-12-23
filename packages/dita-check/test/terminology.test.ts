@@ -223,3 +223,14 @@ describe('omitted inline code', () => {
     assert.deepStrictEqual(matchTerms([record('click \uFFFC on the icon')], [rule()]), []);
   });
 });
+
+describe('overlapping matches', () => {
+  it('counts an occurrence once, as the longest form', () => {
+    const [finding] = matchTerms([record('click on it')], [rule({ forbidden: ['click', 'click on'], use: 'select' })]);
+    assert.strictEqual(finding.message, 'Use "select" instead of "click on"');
+  });
+
+  it('finds an occurrence that overlaps a rejected one', () => {
+    assert.strictEqual(matchTerms([record('ba a a')], [rule({ forbidden: ['a a'], use: 'x' })]).length, 1);
+  });
+});

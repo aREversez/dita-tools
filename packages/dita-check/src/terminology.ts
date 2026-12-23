@@ -245,24 +245,27 @@ export function matchTerms(records: readonly FeedRecord[], rules: readonly TermR
       const search = rule.case ? base : base.toLowerCase();
       const allowed = allow.length === 0 ? [] : allowRanges(search, allow);
       const urls = urlRanges(search);
-      let count = 0;
-      const matched: string[] = [];
-
-      for (const form of forms) {
+      // Longer forms first, and no character is counted twice: "click on" is not also a match of "click".
+      const taken: Array<[number, number]> = [];
+      const hits = new Set<CompiledForm>();
+      for (const form of [...forms].sort((x, y) => y.match.length - x.match.length)) {
         let from = 0;
-        let hit = false;
         while (true) {
           const at = search.indexOf(form.match, from);
           if (at < 0) break;
-          from = at + Math.max(1, form.match.length);
+          // One character on after a rejected match: the next one may overlap it.
+          from = at + 1;
           const end = at + form.match.length;
+          if (taken.some(([start, stop]) => at < stop && end > start)) continue;
           if (!boundariesOk(search, at, end, form.match)) continue;
           if (inside(urls, at, end) || inside(allowed, at, end)) continue;
-          count++;
-          hit = true;
+          taken.push([at, end]);
+          hits.add(form);
+          from = end;
         }
-        if (hit) matched.push(form.label);
       }
+      const count = taken.length;
+      const matched = forms.filter((form) => hits.has(form)).map((form) => form.label);
 
       if (count === 0) continue;
       const listed = matched.length === 1 ? `"${matched[0]}"` : matched.map((word) => `"${word}"`).join(', ');
