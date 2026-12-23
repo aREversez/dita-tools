@@ -22,6 +22,8 @@ anything. `rename_preview` returns the text edits a rename would make; by defaul
 
 An explicitly enabled write path is available for a **rename of one file or folder** and for the **repair of broken links**.
 Start the server with `--allow-write` to expose `rename_apply` and `links_apply`; without that flag the tools are not registered.
+A write-enabled server also needs a limit: `--root`, or a `root` in `dita-check.json`. Without one it does not start, and
+nothing outside it can be written.
 First call `rename_preview` with exactly one rename of an existing file or folder and retain its `planDigest`. Then call `rename_apply` with the same `from`, `to` and digest.
 The server crawls and computes the plan again, compares the digest of the complete plan and source snapshots, and
 refuses if anything changed. It then uses `dita-refactor`'s root confinement, stale-file checks and rollback-aware
@@ -58,7 +60,7 @@ client at `node` with `packages/dita-mcp/dist/cli.js`. `RELEASING.md` describes 
 map; `--config` names a config file. Without `--root` and `--config`, the server looks for `dita-check.json` in
 the folder it was started in.
 
-None of them is required: an agent can name the map in the call, by an absolute path or a relative one. A relative
+For reading, none of them is required: an agent can name the map in the call, by an absolute path or a relative one. A relative
 map, with no root to be relative to, is looked for in the workspace folders the client has told the server about
 (the MCP `roots` capability), then in the folder the server runs in; when it is in neither, the error says where
 it looked and to pass an absolute path or set `root`. Each call then reads the repository of that map, or without one the folder that holds the map
@@ -67,6 +69,20 @@ and the files it names.
 Without `--root`, a call may name a map anywhere the server's user can read. The agent writes that call, so a
 document that talks it into another path gets an answer about that path. Where that matters, pass `--root`: nothing
 outside it is read, and a call can narrow it but not widen it. A `root` in `dita-check.json` limits the same way.
+
+With `--allow-write` one of the two is required, so the same limit holds for what is written. `--root` is also the
+root of a call that names none. A client that enables writing names it in the arguments:
+
+```json
+{
+  "mcpServers": {
+    "dita": {
+      "command": "npx",
+      "args": ["-y", "dita-mcp", "--allow-write", "--root", "/path/to/your/project"]
+    }
+  }
+}
+```
 
 ## The project: dita-check.json
 
@@ -103,9 +119,9 @@ replaces it.
 ### `check`
 
 Runs the completeness checks of core on the project's maps and every map and topic they reach: broken
-references, undefined keys, duplicate ids and keys, unreferenced links and the rest. It also reports the two things
-`dita-check` adds to core, a `conkeyref` whose element id the key target does not hold and a `longdescref` whose file
-is not there, and judges duplicate ids and keys per publication (two maps that no root map reaches together do not
+references, undefined keys, duplicate ids and keys, unreferenced links and the rest. It also reports what
+`dita-check` adds to core (a `conkeyref` whose element id the key target does not hold, a `longdescref` whose file is
+not there, a `non-utf8-file` warning for a map or topic in another encoding), and judges duplicate ids and keys per publication (two maps that no root map reaches together do not
 report the same id or key). The `checks` of `dita-check.json` switch them, so the answer matches what CI sees.
 
 ```json
@@ -271,6 +287,21 @@ Re-crawls the project, recomputes the complete plan and refuses if its digest no
 applies the edits and move through `dita-refactor`'s root checks, stale-file checks and rollback. It accepts
 one existing file or folder, not batches. A folder moves with everything in it, and the references inside its files are
 rewritten for their new place; the target must not exist.
+
+## Troubleshooting
+
+| You see | Why | What to do |
+| --- | --- | --- |
+| `no repository was found above the map` | Nothing named a root and there is no `.git`, so files outside the folder taken from the map were not read. | Call again with `root` set to the folder of the whole project. |
+| `is outside what this server may read` | The call asks past the limit of `--root` or `dita-check.json`. | Restart the server with a wider `--root`. A call cannot widen it. |
+| `--allow-write needs a limit` | Writing was enabled with no `--root` and no `root` in `dita-check.json`. | Add `--root <dir>` to the arguments of the server. |
+| `a relative path was looked for in` | A relative map or root is in neither the workspace folders nor the folder of the server. | Pass an absolute path. |
+| `no map: find the .ditamap` | No call, option or config file names a map. | Pass `maps`, start with `--map`, or list them in `dita-check.json`. |
+| `the maps use different DITAVAL files` | One crawl takes one DITAVAL. | Name only maps that share it. |
+| `could not be read, so their text is not searched` | `search` left those topics out, for one because a file is not UTF-8. | Save the file as UTF-8 and change the `encoding` in its XML declaration to match. |
+| `is not valid UTF-8` | A file is in another encoding: `check` warns of it, and it is neither searched for references nor rewritten. | Save the file as UTF-8 and change the `encoding` in its XML declaration to match. |
+| `changed since the preview` | A file or the plan is no longer what the digest was made from. | Run the preview again, read the new plan, then apply it. |
+| `there is nothing to repair now` | The broken links the preview showed are gone. | Nothing: run `links_preview` to confirm. |
 
 ## What it does not do
 

@@ -10,6 +10,15 @@ never in a patch release. A project that keeps a baseline should read that entry
 
 Until 1.0.0 a minor release may also change the command line or the config file; the entry says so under "Changed".
 
+## 0.9.0 - 2026-12-23
+
+### Output
+
+- A map or topic that is not valid UTF-8 (a GBK or UTF-16 file) is now a `non-utf8-file` warning. Before, a GBK file
+  with an XML declaration passed without a word, although `dita-text` leaves its text out. A run with `--fail-on
+  warning` can newly fail; run `dita-check --update-baseline` once if the project keeps a baseline and the file stays.
+- The `looked for:` line of the report names "files that are not UTF-8".
+
 ## 0.8.0 - 2026-12-22
 
 ### Output

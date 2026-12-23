@@ -3,12 +3,12 @@
 // error with its message, not a dead server: the next call still works.
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { IssueCategory } from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
 import { z } from 'zod';
 import { isAbsolute } from 'node:path';
+import { UsageError } from './args';
 import { confine, readCeiling } from './ceiling';
-import { checkProject } from './check';
+import { checkProject, type FindingCategory } from './check';
 import type { Config } from './config';
 import { samePath, spellingOnDisk } from 'dita-project';
 import { keyLookup, listKeys } from './keys';
@@ -82,6 +82,10 @@ export function createServer(options: ServerOptions): McpServer {
 
   // A call may narrow what is read but not widen it past what the server was started with (see ceiling.ts).
   const ceiling = readCeiling(options);
+  // Reading may go without a limit; writing may not, since the agent writes the call that says where.
+  if (options.allowWrite && ceiling === undefined) {
+    throw new UsageError('--allow-write needs a limit on what may be written: start dita-mcp with --root <dir>, or set "root" in dita-check.json');
+  }
   /** What `search` has indexed. It lives as long as the server: the one tool that does not read the project again on every call. */
   const indexes = new SearchIndexes();
 
@@ -167,7 +171,7 @@ export function createServer(options: ServerOptions): McpServer {
     (args) =>
       call(async () =>
         checkProject(
-          { ...(await scopeOf(args)), severity: args.severity, category: args.category as IssueCategory | undefined, filePrefix: args.filePrefix, offset: args.offset, limit: args.limit },
+          { ...(await scopeOf(args)), severity: args.severity, category: args.category as FindingCategory | undefined, filePrefix: args.filePrefix, offset: args.offset, limit: args.limit },
           options.config,
           options.cwd,
         ),

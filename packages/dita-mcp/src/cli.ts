@@ -27,7 +27,8 @@ options:
                    may be given more than once
   --config <file>  read this config file; default: dita-check.json in the folder the
                    server runs in, if there is one
-  --allow-write    expose rename_apply and links_apply; each rechecks the preview digest before writing
+  --allow-write    expose rename_apply and links_apply; each rechecks the preview digest before writing.
+                   Needs --root, or a root in dita-check.json: nothing outside it is written
   -h, --help       print this text
   -v, --version    print the version
 

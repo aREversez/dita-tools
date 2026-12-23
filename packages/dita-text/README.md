@@ -158,6 +158,16 @@ whole project.
 
 Names are compared as Linux compares them, on every system, so what is read here is what a Linux CI job reads.
 
+## Troubleshooting
+
+| You see | Why | What to do |
+| --- | --- | --- |
+| `no repository was found above the map` | Nothing named a root and there is no `.git`, so the root was taken from the map and files the project names lie outside it. | Pass `--root` with the folder of the whole project. |
+| `is outside the root` | A map, DITAVAL or path is not below the root. | Widen `--root` (or `root` in `dita-check.json`), or name a path inside it. |
+| `not a DITAVAL file` | The file given as a DITAVAL has another root element. | Give the `.ditaval` file, whose root element is `<val>`. |
+| `filled in nothing` | A conref target is missing, or a key is not defined for this use. | Start from the root map that defines the key, and check that no DITAVAL leaves the definition out. |
+| `is not valid UTF-8` | The text of the file is left out, the feed is incomplete and the exit code is `1`. | Save the file as UTF-8 and change the `encoding` in its XML declaration to match. |
+
 ## Limits
 
 - Only topics are read. The titles, navigation titles and short descriptions that a **map** holds (`topicmeta`) are

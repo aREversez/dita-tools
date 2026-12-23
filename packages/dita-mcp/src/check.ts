@@ -21,9 +21,9 @@ import {
 } from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
 import type { Config } from './config';
-import { asOnDisk, enforceRoots, exactCase, findRoot, readCrawlFilter, reportPath } from 'dita-project';
+import { asOnDisk, decodedWithoutLoss, enforceRoots, exactCase, findRoot, readCrawlFilter, reportPath } from 'dita-project';
 import { exclusive } from './exclusive';
-import { conkeyrefIssues, longdescrefIssues, normPath, publicationDuplicateFilter } from './extra';
+import { conkeyrefIssues, ENCODING_CATEGORY, ENCODING_MESSAGE, longdescrefIssues, normPath, publicationDuplicateFilter } from './extra';
 import { byCode } from './order';
 import { pageOf, type Page } from './paging';
 import { resolveScope, type ScopeArgs } from './project';
@@ -31,13 +31,16 @@ import { rootNote } from './rootNote';
 
 type Severity = Issue['severity'];
 
+/** What a finding is about: a category of core's checks, or one that is added to them. */
+export type FindingCategory = IssueCategory | typeof ENCODING_CATEGORY;
+
 export interface Finding {
   /** Relative to the root, with "/". */
   file: string;
   /** 1-based. */
   line: number;
   severity: Severity;
-  category: IssueCategory;
+  category: FindingCategory;
   message: string;
 }
 
@@ -170,6 +173,8 @@ async function checkMapsIn(entries: readonly MapEntry[], options: { root?: strin
   setReadRoots([root]);
   try {
     const found = new Map<string, Finding>();
+    // Asked of what the crawl reads, not of what it parsed: a UTF-16 file does not parse and is still to be named.
+    const notUtf8 = new Set<string>();
     for (const run of runs.values()) {
       // The text of the few files that name a longdescref, kept while the crawl reads them, so that checking those
       // references does not open every file of the project a second time.
@@ -178,6 +183,7 @@ async function checkMapsIn(entries: readonly MapEntry[], options: { root?: strin
         ...boundary.host,
         readFile: async (path: string): Promise<string> => {
           const text = await boundary.host.readFile(path);
+          if (!decodedWithoutLoss(text, path)) notUtf8.add(path);
           if (/longdescref/i.test(text)) longdescTexts.set(normPath(path, boundary.host.path.caseSensitive), text);
           return text;
         },
@@ -206,6 +212,10 @@ async function checkMapsIn(entries: readonly MapEntry[], options: { root?: strin
         found.set(JSON.stringify([f.file, f.line, f.severity, f.category, f.message]), f);
       }
     }
+    for (const path of notUtf8) {
+      const f: Finding = { file: reportPath(root, path), line: 1, severity: 'warning', category: ENCODING_CATEGORY, message: ENCODING_MESSAGE };
+      found.set(JSON.stringify([f.file, f.line, f.severity, f.category, f.message]), f);
+    }
     const findings = [...found.values()].sort((a, b) => byCode(a.file, b.file) || a.line - b.line || byCode(a.category, b.category) || byCode(a.message, b.message));
     const maps = [...new Set(wanted.map((w) => reportPath(root, w.map)))];
     return { root, maps, findings, refused: boundary.refused().map((p) => reportPath(root, p)) };
@@ -218,7 +228,7 @@ export interface CheckToolArgs extends ScopeArgs {
   /** The least severe finding to keep: "error" keeps errors only, "warning" keeps warnings and errors. */
   severity?: Severity;
   /** A category to keep, e.g. "missing-reference"; a category nothing has keeps nothing. */
-  category?: IssueCategory;
+  category?: FindingCategory;
   /** A file or folder to keep findings under, relative to the root. */
   filePrefix?: string;
   offset?: number;

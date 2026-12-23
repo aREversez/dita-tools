@@ -46,6 +46,7 @@ test('the manifest says what is on disk', () => {
     assert.equal(m.defects.nowhere.length, DEFECTS.nowhere);
     assert.equal(m.defects.ambiguous.length, DEFECTS.ambiguous);
     assert.equal(m.defects.undefinedKeys.length, DEFECTS.undefinedKeys);
+    assert.equal(files.map((f) => fs.readFileSync(f, 'utf8').split(' conref="').length - 1).reduce((a, b) => a + b, 0), m.conrefs);
     // No file is written with a carriage return: the bytes must not depend on the platform.
     for (const f of files) assert.ok(!fs.readFileSync(f).includes(13), `${f} has a carriage return`);
   });
@@ -59,4 +60,5 @@ test('the runner agrees with the tools on a small project', () => {
   const r = spawnSync(process.execPath, [path.join(__dirname, 'perf.cjs'), '--topics', '60', '--maps', '5', '--no-budget'], { encoding: 'utf8' });
   assert.equal(r.status, 0, `${r.stdout}\n${r.stderr}`);
   assert.match(r.stdout, /all counts as written/);
+  for (const name of ['dita-search index', 'dita-search query', 'dita-corpus']) assert.match(r.stdout, new RegExp(`^${name} +[0-9.]+ s`, 'm'));
 });

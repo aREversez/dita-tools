@@ -32,7 +32,9 @@ Everything the completeness check of the VS Code DITA Viewer does by default (br
 **duplicate topic ids** and **duplicate keys**, which a build wants and the defaults leave off. Two things core
 leaves out are checked too: a `conkeyref` whose key resolves to a file but whose element id (`key/id` or
 `key/topic/id`) is not in it is an `invalid-id-reference` error, and a `@longdescref` or `<longdescref href>` whose
-file is not there is a `missing-resource` error. The category of each finding is in square brackets.
+file is not there is a `missing-resource` error. A map or topic that is not UTF-8 (a GBK or UTF-16 file) is a
+`non-utf8-file` warning: a build may read it, but `dita-text`, `dita-search` and `dita-corpus` leave its text out and
+`dita-fix` does not rewrite it. It does not fail the run unless `--fail-on warning` is given. The category of each finding is in square brackets.
 
 Any of these checks can be switched on or off in the [config file](#the-config-file). It checks references and consistency. It does **not** validate against a schema or a DTD: keep DITA-OT or a
 RELAX NG validator in the build for that.
@@ -42,7 +44,7 @@ After the count, the report says what it looked at, so that `no issues` is not r
 ```
 no issues
 checked: 2 DITA files, starting from 1 map
-looked for: missing topics and maps, undefined keys, images and other files, the spelling and form of references, XML and DITA structure, links to topics in no map, table layout, duplicate topic ids, duplicate keys
+looked for: missing topics and maps, undefined keys, files that are not UTF-8, images and other files, the spelling and form of references, XML and DITA structure, links to topics in no map, table layout, duplicate topic ids, duplicate keys
 not checked: schema validity; topics no map reaches (set "orphans" in dita-check.json)
 ```
 
@@ -214,9 +216,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: aREversez/dita-tools/packages/dita-check@dita-check-0.8.0
+      - uses: aREversez/dita-tools/packages/dita-check@dita-check-0.9.0
         with:
-          version: 0.8.0
+          version: 0.9.0
           maps: |
             docs/guide.ditamap
             docs/admin.ditamap
@@ -226,7 +228,7 @@ jobs:
 The action is used by a tag of this repository, `dita-check-<version>`, which is also the tag that publishes that
 version to npm. Inputs: `maps` (one per line; leave it out to take them from the config file), `config`, `root`, `ditaval`, `baseline`,
 `fail-on`, `working-directory` and `version`. They are passed to the command as arguments, never as script text.
-Without the action, `npx dita-check@0.8.0 docs/guide.ditamap --format github` does the same.
+Without the action, `npx dita-check@0.9.0 docs/guide.ditamap --format github` does the same.
 
 ### GitLab
 
@@ -234,7 +236,7 @@ Without the action, `npx dita-check@0.8.0 docs/guide.ditamap --format github` do
 dita-check:
   image: node:22
   script:
-    - npx dita-check@0.8.0 docs/guide.ditamap --format gitlab --output gl-code-quality-report.json
+    - npx dita-check@0.9.0 docs/guide.ditamap --format gitlab --output gl-code-quality-report.json
   artifacts:
     when: always
     reports:
@@ -295,6 +297,18 @@ Paths in every report are relative to the root and use `/`, on every operating s
 
 `maps` are the maps that were checked, relative to the root. With a baseline, `findings` holds only the new ones, and a `baseline` key with `known` and `stale` counts comes after `maps`. `line` starts at 1. Findings are sorted by file, line and category, comparing character codes, so the order does not depend on the
 language of the machine.
+
+## Troubleshooting
+
+| You see | Why | What to do |
+| --- | --- | --- |
+| `no repository was found above the map` | Nothing named a root and there is no `.git`, so only the folder of the map is read and references out of it are reported as missing. | Pass `--root` with the folder of the whole project. |
+| `is outside the root` | A map, DITAVAL or path is not below the root. | Widen `--root` (or `root` in `dita-check.json`), or name a path inside it. |
+| `not a DITAVAL file` | The file given as a DITAVAL has another root element. | Give the `.ditaval` file, whose root element is `<val>`. |
+| `--ditaval applies to one map` | Several maps were named. | Give each map its own `ditaval` in `dita-check.json`. |
+| `does not match any key definition` | No map that was read defines the key for this use. | Start from the root map that defines the key, and check that no DITAVAL leaves the definition out. |
+| `orphan-scan-incomplete` | A folder could not be read, so its topics were not checked for being unreferenced. | Give yourself read access to the folder, or list it in `orphans.ignore`. |
+| `is not valid UTF-8` | A map or topic is in another encoding, GBK or UTF-16 for one. | Save the file as UTF-8 and change the `encoding` in its XML declaration to match. |
 
 ## Not in this version
 

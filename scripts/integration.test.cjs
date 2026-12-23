@@ -303,6 +303,13 @@ test('a topic that is not UTF-8 keeps its bytes under dita-fix and dita-mcp, and
   const byCommand = withLegacy();
   const byServer = withLegacy();
 
+  const found = JSON.parse(run('dita-check', ['guide.ditamap', '--json'], byCommand).stdout).findings.filter((f) => f.category === 'non-utf8-file');
+  assert.deepEqual(found.map((f) => `${f.file} ${f.severity}`), ['legacy.dita warning']);
+  await withServer(byServer, [], async (call) => {
+    const answer = await call('check', { category: 'non-utf8-file' });
+    assert.deepEqual(answer.findings.items, found, 'the agent is told what CI is told');
+  });
+
   const feed = run('dita-text', ['--map', 'guide.ditamap'], byCommand);
   assert.equal(feed.status, 1, 'the feed is incomplete, and says so with its exit code');
   assert.match(feed.stderr, /^error: legacy\.dita: is not valid UTF-8/m);

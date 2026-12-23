@@ -11,13 +11,13 @@ Update this file in the commit that changes an item's state. The design of a sin
 | Package | Released | State |
 | --- | --- | --- |
 | `dita-project` | 0.2.0 | Shared project loading |
-| `dita-refactor` | 0.3.0 | Shared repair and rename |
-| `dita-text` | 0.4.0 | Text feed and search blocks |
-| `dita-check` | 0.8.0 | CI check |
-| `dita-fix` | 0.4.0 | Repair and rename command |
-| `dita-mcp` | 0.4.0 | Agent interface |
-| `dita-search` | 0.1.0 | Keyword search and chunks; tried on a real project, findings open |
-| `dita-corpus` | 0.1.0 | Bilingual pairs; on a real project, all 223 pairs made by position were right |
+| `dita-refactor` | 0.4.1 | Shared repair and rename |
+| `dita-text` | 0.5.0 | Text feed and search blocks |
+| `dita-check` | 0.9.0 | CI check |
+| `dita-fix` | 0.5.1 | Repair and rename command |
+| `dita-mcp` | 0.7.0 | Agent interface |
+| `dita-search` | 0.2.0 | Keyword search and chunks; tried on a real project, findings closed, baseline recorded |
+| `dita-corpus` | 0.2.0 | Bilingual pairs; on a real project, all 223 pairs made by position were right |
 
 CI runs `npm run verify` on Linux, macOS and Windows with Node 20 and 22, and a `pack` job packs the workspace
 packages together and installs those tarballs in each `check:pack`, so a pin to an unreleased version does not fail
@@ -55,12 +55,18 @@ recall at 5 of 0.92 and mean reciprocal rank of 0.795.
 
 ## Next
 
-| # | Item | Why | Done when |
-| --- | --- | --- | --- |
-| X3 | `dita-mcp` root boundary | With `--root`, or a `root` in `dita-check.json`, no call can leave it. With neither there is no boundary: the folder the server starts in does not limit anything, so a call can name a map anywhere the user can read, and with `--allow-write` it can change that project too. The README mentions the reading only. | The intended boundary is decided and documented. Options: keep it and say so for writes; require a root for `--allow-write` only; enforce a startup folder or require `--root` for everything. The last two can stop absolute paths outside a workspace from working, which is supported today. |
-| X4 | Leverage on a real TM | The `laelaps` reader takes the feed; `tmtool leverage` and `quote` have not been run on a real TM with it. | One real run, with its result recorded. |
-| X5 | Performance of search and corpus | `npm run perf` covers `dita-check`, `dita-text` and `dita-fix links` only. | It also reports index build, query and pairing times. No tighter time limit in CI. |
-| X6 | Troubleshooting | Root detection, DITAVAL, unresolved keys, legacy encodings, incomplete scans and stale indexes are explained in separate READMEs. | A reader with one of these messages finds the next step. Add to the READMEs; no new document unless they cannot hold it. |
+Nothing is open here.
+
+X4 is closed: `tmtool leverage` and `quote` ran through the `laelaps` reader on a TM with real project source text and an
+AI-translated target subset (a constructed TM, not a human production one); the acceptance side holds the result.
+
+X5 is closed: `npm run perf` also times `dita-search` (index, query) and `dita-corpus`, outside ordinary CI.
+
+X6 is closed: the READMEs of the six tools have a Troubleshooting table, and `scripts/troubleshooting.test.cjs` fails when
+a quoted message is no longer in the code.
+
+X3 is closed, released in `dita-mcp` 0.7.0: `dita-mcp --allow-write` needs `--root` or a `root` in `dita-check.json`, so no call
+can write outside it. Read-only use still needs neither.
 
 X2 is closed: `writePlan` replaces each file through a temporary sibling and a rename, with a test, so a failed or
 killed write leaves no file cut; a failure puts the earlier files back. Across files it is not all or nothing, and the
