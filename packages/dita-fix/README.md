@@ -111,3 +111,16 @@ out of a root it worked out itself; pass `--root` with the folder of the whole p
 --accept-case     (links) also repair a name that differs in case only
 --json            print the result as JSON
 ```
+
+## Troubleshooting
+
+| You see | Why | What to do |
+| --- | --- | --- |
+| `no repository was found above the map` | Nothing named a root and there is no `.git`, so the root was taken from the map and files the project names lie outside it. | Pass `--root` with the folder of the whole project. |
+| `is outside the root` | A map, DITAVAL or path is not below the root. | Widen `--root` (or `root` in `dita-check.json`), or name a path inside it. |
+| `not a DITAVAL file` | The file given as a DITAVAL has another root element. | Give the `.ditaval` file, whose root element is `<val>`. |
+| `in content the DITAVAL leaves out` | `links` does not look at references a build would not contain. | Run without the DITAVAL to repair those too. |
+| `the DITAVAL was not applied` | `rename` changes the source of every build, so it rewrites all references. | Nothing: this is expected. |
+| `is not valid UTF-8` | The file is not searched or rewritten, so references in it keep the old path. | Save the file as UTF-8 and change the `encoding` in its XML declaration to match. |
+| `not reached by the maps of this run` | A file outside these maps could not be checked for references to what moves. | Make it UTF-8, or update it by hand. |
+| `could not be read` | A folder is closed to you, so what it holds was not searched. | Give yourself read access and run again before writing. |

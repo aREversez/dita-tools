@@ -98,6 +98,15 @@ Also decided here:
   nothing flags them: only an `@id` on the blocks (or the numbers or keys in them) can tell. So spot-check the
   `by: "position"` pairs of a file with several paragraphs in a row and no ids.
 
+## Troubleshooting
+
+| You see | Why | What to do |
+| --- | --- | --- |
+| `no file is on both sides` | Files are paired by their paths below `--src-root` and `--tgt-root`, and none match. | Set each root to the folder of its language, so the paths below the two are the same. |
+| `filled in nothing` | A conref target is missing, or a key is not defined for this use; `source:` or `target:` says which side. | Start from the root map that defines the key, and check that no DITAVAL leaves the definition out. |
+| `is not valid UTF-8` | The text of the file is left out, so the corpus is incomplete and the exit code is `1`. | Save the file as UTF-8 and change the `encoding` in its XML declaration to match. |
+| `not a DITAVAL file` | The file given as a DITAVAL has another root element. | Give the `.ditaval` file, whose root element is `<val>`. |
+
 ## API (the pairing, for a program that has the records already)
 
 ```ts

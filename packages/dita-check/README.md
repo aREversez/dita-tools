@@ -296,6 +296,18 @@ Paths in every report are relative to the root and use `/`, on every operating s
 `maps` are the maps that were checked, relative to the root. With a baseline, `findings` holds only the new ones, and a `baseline` key with `known` and `stale` counts comes after `maps`. `line` starts at 1. Findings are sorted by file, line and category, comparing character codes, so the order does not depend on the
 language of the machine.
 
+## Troubleshooting
+
+| You see | Why | What to do |
+| --- | --- | --- |
+| `no repository was found above the map` | Nothing named a root and there is no `.git`, so only the folder of the map is read and references out of it are reported as missing. | Pass `--root` with the folder of the whole project. |
+| `is outside the root` | A map, DITAVAL or path is not below the root. | Widen `--root` (or `root` in `dita-check.json`), or name a path inside it. |
+| `not a DITAVAL file` | The file given as a DITAVAL has another root element. | Give the `.ditaval` file, whose root element is `<val>`. |
+| `--ditaval applies to one map` | Several maps were named. | Give each map its own `ditaval` in `dita-check.json`. |
+| `does not match any key definition` | No map that was read defines the key for this use. | Start from the root map that defines the key, and check that no DITAVAL leaves the definition out. |
+| `orphan-scan-incomplete` | A folder could not be read, so its topics were not checked for being unreferenced. | Give yourself read access to the folder, or list it in `orphans.ignore`. |
+| Nothing about a GBK file that other tools refuse | This check does not report the encoding of a file. | Run `dita-text` on the same maps: it names each file that is not UTF-8. |
+
 ## Not in this version
 
 There is no format for CI systems other than GitHub and GitLab; the text and JSON reports are for those.

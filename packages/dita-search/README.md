@@ -161,6 +161,20 @@ versions of `dita-search`, `dita-text` and `@dita-viewer/core`, and the time.
 **A saved index does not notice that the sources changed.** `query --index` answers from the file as it was built,
 whatever has happened to the topics, maps or DITAVAL files since. Build it again after editing them.
 
+## Troubleshooting
+
+| You see | Why | What to do |
+| --- | --- | --- |
+| `no repository was found above the map` | Nothing named a root and there is no `.git`, so the root was taken from the map and files the project names lie outside it. | Pass `--root` with the folder of the whole project. |
+| `is outside the root` | A map, DITAVAL or path is not below the root. | Widen `--root` (or `root` in `dita-check.json`), or name a path inside it. |
+| `not a DITAVAL file` | The file given as a DITAVAL has another root element. | Give the `.ditaval` file, whose root element is `<val>`. |
+| `filled in nothing` | A conref target is missing, or a key is not defined for this use. | Start from the root map that defines the key, and check that no DITAVAL leaves the definition out. |
+| `is not valid UTF-8` | The text of the file cannot be searched and the exit code is `1`. | Save the file as UTF-8 and change the `encoding` in its XML declaration to match. |
+| `the index is incomplete` | At least one topic was not read; the `error:` lines name each one. | Fix those files and run again. |
+| `the chunks are incomplete` | The same, for `chunks`. | Fix those files and run again. |
+| `build the index again` | The saved index was made by a version with another format. | Run `dita-search index` again. |
+| A saved index misses a recent edit, with no message | `query --index` does not look at the sources. | Run `dita-search index` again after editing. |
+
 ## Limits
 
 - The index is built in memory on each run, or loaded whole from the saved file; there is no store behind it. The plan

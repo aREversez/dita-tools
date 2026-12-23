@@ -59,7 +59,9 @@ recall at 5 of 0.92 and mean reciprocal rank of 0.795.
 | --- | --- | --- | --- |
 | X4 | Leverage on a real TM | The `laelaps` reader takes the feed; `tmtool leverage` and `quote` have not been run on a real TM with it. | One real run, with its result recorded. |
 | X5 | Performance of search and corpus | `npm run perf` covers `dita-check`, `dita-text` and `dita-fix links` only. | It also reports index build, query and pairing times. No tighter time limit in CI. |
-| X6 | Troubleshooting | Root detection, DITAVAL, unresolved keys, legacy encodings, incomplete scans and stale indexes are explained in separate READMEs. | A reader with one of these messages finds the next step. Add to the READMEs; no new document unless they cannot hold it. |
+
+X6 is closed: the READMEs of the six tools have a Troubleshooting table, and `scripts/troubleshooting.test.cjs` fails when
+a quoted message is no longer in the code.
 
 X3 is closed, not yet released: `dita-mcp --allow-write` needs `--root` or a `root` in `dita-check.json`, so no call
 can write outside it. Read-only use still needs neither.

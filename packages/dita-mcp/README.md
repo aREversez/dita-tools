@@ -288,6 +288,21 @@ applies the edits and move through `dita-refactor`'s root checks, stale-file che
 one existing file or folder, not batches. A folder moves with everything in it, and the references inside its files are
 rewritten for their new place; the target must not exist.
 
+## Troubleshooting
+
+| You see | Why | What to do |
+| --- | --- | --- |
+| `no repository was found above the map` | Nothing named a root and there is no `.git`, so files outside the folder taken from the map were not read. | Call again with `root` set to the folder of the whole project. |
+| `is outside what this server may read` | The call asks past the limit of `--root` or `dita-check.json`. | Restart the server with a wider `--root`. A call cannot widen it. |
+| `--allow-write needs a limit` | Writing was enabled with no `--root` and no `root` in `dita-check.json`. | Add `--root <dir>` to the arguments of the server. |
+| `a relative path was looked for in` | A relative map or root is in neither the workspace folders nor the folder of the server. | Pass an absolute path. |
+| `no map: find the .ditamap` | No call, option or config file names a map. | Pass `maps`, start with `--map`, or list them in `dita-check.json`. |
+| `the maps use different DITAVAL files` | One crawl takes one DITAVAL. | Name only maps that share it. |
+| `could not be read, so their text is not searched` | `search` left those topics out, for one because a file is not UTF-8. | Save the file as UTF-8 and change the `encoding` in its XML declaration to match. |
+| `is not valid UTF-8` | A file is neither searched for references nor rewritten. | Save the file as UTF-8 and change the `encoding` in its XML declaration to match. |
+| `changed since the preview` | A file or the plan is no longer what the digest was made from. | Run the preview again, read the new plan, then apply it. |
+| `there is nothing to repair now` | The broken links the preview showed are gone. | Nothing: run `links_preview` to confirm. |
+
 ## What it does not do
 
 - Without `--allow-write`, it never writes. With that flag, only the digest-confirmed `rename_apply` (one file or folder) and `links_apply` can write.
