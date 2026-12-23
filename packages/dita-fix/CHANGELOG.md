@@ -4,6 +4,11 @@ All notable changes to `dita-fix`.
 
 ## Unreleased
 
+### Added
+
+- Accepts `"terms"` in `dita-check.json`, used by `dita-check`'s terminology check, and checks its shape like the
+  other readers of that file. Before, a config with it exited 2 as an unknown key.
+
 ### Fixed
 
 - `rename` warns when the baseline in `dita-check.json` lists findings under the renamed file or folder, which

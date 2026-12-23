@@ -79,6 +79,12 @@ describe('plan', () => {
     assert.deepStrictEqual(withOrphans.orphans, { ignore: ['/r/templates'] });
     assert.ok(!('orphans' in plan(parseArgs([]), config)));
   });
+
+  it('hands on the term files from the config, and leaves the key out when there is none', () => {
+    const withTerms = plan(parseArgs([]), { ...config, terms: ['/r/terms.json'] });
+    assert.deepStrictEqual(withTerms.terms, ['/r/terms.json']);
+    assert.ok(!('terms' in plan(parseArgs([]), config)));
+  });
 });
 
 // A map named on the command line that the config lists too is the same map: it keeps the DITAVAL of the config.

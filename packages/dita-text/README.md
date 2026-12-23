@@ -40,7 +40,10 @@ the topic files' paths and then of the text in each file.
   text beside other elements (`body`, `section`, `div`). The base type decides, not the tag, so a specialization
   is a block when its `@class` is written in the file (`- topic/p my/foo `). A block inside a block is a record of
   its own, after the one it is in; the outer block keeps only the text it holds directly.
-- **Inline elements** (`b`, `ph`, `codeph`, `uicontrol`, `xref`, ...) are part of the sentence they are in.
+- **Inline elements** (`b`, `ph`, `codeph`, `uicontrol`, `xref`, ...) are part of the sentence they are in. Code-like
+  inline elements (`codeph`, `filepath`, `cmdname`, `varname`, `apiname`) stay in by default; `buildFeed(scope,
+  { inlineCode: 'omit' })` leaves them out, as code blocks are, for a term check that would otherwise read a file name
+  or command name as prose. The command's feed keeps them.
 - **A `menucascade`** is joined with ` > ` between its items (`设置 > 系统 > 恢复出厂`), so the steps of a menu path
   stay apart; an item with no text adds no separator.
 - **Left out**: code blocks (`codeblock`, `pre`, `screen`, `msgblock`), XML comments, draft comments and required
@@ -96,6 +99,7 @@ const scope = resolveScope({ root: 'en', maps: ['en/guide.ditamap'] }, undefined
 const feed = await buildFeed(scope, { lang: 'en-US' });
 feed.records; // the records of the feed, without the format record
 feed.skipped; // topics that could not be read: the feed is incomplete when this is not empty
+const termsOnly = await buildFeed(scope, { lang: 'en-US', inlineCode: 'omit' }); // leave out code-like inline elements
 ```
 
 - **What is API:** `buildFeed`, `buildBlocks`, `resolveScope`, and the types `Feed`, `FeedOptions`, `FeedRecord`,

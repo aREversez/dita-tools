@@ -52,6 +52,12 @@ export interface ExtractOptions {
   reused?: 'skip' | 'include';
   /** `skip` (the default): code blocks are left out. `include`: each is a block of `kind: 'code'`, with its line breaks. */
   code?: 'skip' | 'include';
+  /**
+   * `keep` (the default): code-like inline elements (`codeph`, `filepath`, `cmdname`, `varname`, `apiname`) add their
+   * text to the sentence like any other inline markup. `omit`: they are left out, as code blocks are, so a term check
+   * does not take a file name or command name for prose.
+   */
+  inlineCode?: 'keep' | 'omit';
   /** Where a key is defined; with `reused: 'include'`, the `reuse` of a block whose text a key supplied. */
   keyAt?: (keyref: string) => { file: string; line: number } | undefined;
 }
@@ -114,6 +120,15 @@ const BLOCK_TOKENS: ReadonlySet<string> = new Set(['task/cmd']);
 
 /** Base types of code: left out by default, blocks of their own when the code is asked for. */
 const CODE: ReadonlySet<string> = new Set(['topic/pre', 'topic/codeblock', 'topic/screen', 'topic/msgblock']);
+
+/** Base types of code written inside a sentence, left out when `inlineCode: 'omit'` is asked for. */
+const INLINE_CODE: ReadonlySet<string> = new Set([
+  'topic/codeph',
+  'topic/filepath',
+  'topic/cmdname',
+  'topic/varname',
+  'topic/apiname',
+]);
 
 /** Base types whose whole subtree is not prose, and not code either. */
 const SKIPPED: ReadonlySet<string> = new Set([
@@ -207,6 +222,7 @@ export function extractBlocks(root: ResolvedNode, options: ExtractOptions & { co
   const { filter, context } = options;
   const withReused = options.reused === 'include';
   const withCode = options.code === 'include';
+  const omitInlineCode = options.inlineCode === 'omit';
 
   const langOf = (node: ResolvedNode, inherited: string | null): string | null => {
     const written = node.attributes?.['xml:lang'];
@@ -219,6 +235,7 @@ export function extractBlocks(root: ResolvedNode, options: ExtractOptions & { co
     node.type !== 'element' ||
     (node.reusedAt !== undefined && !withReused) ||
     skipped(node) ||
+    (omitInlineCode && node.baseType !== undefined && INLINE_CODE.has(node.baseType)) ||
     isGeometry(node) ||
     (filter !== undefined && node.attributes !== undefined && filter.excludes(node.attributes));
   const blockish = (node: ResolvedNode): boolean => isBlock(node) || (withCode && isCode(node));

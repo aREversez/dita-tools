@@ -7,7 +7,8 @@
 //     "maps": [ "docs/guide.ditamap",                 // a path, or a map with a DITAVAL of its own
 //               { "map": "docs/admin.ditamap", "ditaval": "docs/admin.ditaval" } ],
 //     "checks": { "reportUnreferencedLinks": false }, // switch checks on or off, by core's names
-//     "orphans": { "ignore": ["templates"] }          // report .dita files no map reaches; true for no exceptions
+//     "orphans": { "ignore": ["templates"] },         // report .dita files no map reaches; true for no exceptions
+//     "terms": ["terms.json"]                         // check forbidden terms: a path, or a list of paths
 //   }
 //
 // Paths are relative to the folder of the file. The file is read strictly: a key or a check name it does not
@@ -38,9 +39,11 @@ export interface Config {
   checks?: ChecksOverride;
   /** Absolute paths in `ignore`. Not set: orphans are not looked for. */
   orphans?: OrphanOptions;
+  /** Absolute paths to the term files. Not set: no terminology check. */
+  terms?: string[];
 }
 
-const TOP_LEVEL_KEYS = ['root', 'failOn', 'baseline', 'maps', 'checks', 'orphans'];
+const TOP_LEVEL_KEYS = ['root', 'failOn', 'baseline', 'maps', 'checks', 'orphans', 'terms'];
 const MAP_KEYS = ['map', 'ditaval'];
 const ORPHAN_KEYS = ['ignore'];
 
@@ -143,6 +146,18 @@ export function parseConfig(text: string, file: string): Config {
       config.orphans = { ignore: ((ignore ?? []) as unknown[]).map((p, i) => path(p, `orphans.ignore[${i}]`)) };
     } else {
       fail('orphans must be true, false or an object with "ignore"');
+    }
+  }
+
+  if (data.terms !== undefined) {
+    const terms = data.terms;
+    if (typeof terms === 'string') {
+      config.terms = [path(terms, 'terms')];
+    } else if (Array.isArray(terms)) {
+      if (terms.length === 0) fail('terms is empty; leave it out to skip the terminology check');
+      config.terms = terms.map((p, i) => path(p, `terms[${i}]`));
+    } else {
+      fail('terms must be a path, or a list of paths');
     }
   }
   return config;

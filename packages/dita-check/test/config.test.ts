@@ -101,6 +101,24 @@ describe('parseConfig: orphans', () => {
   });
 });
 
+describe('parseConfig: terms', () => {
+  it('takes one path or a list, resolved against the folder of the file', () => {
+    assert.deepStrictEqual(parse({ terms: 'terms.json' }).terms, [resolve('/work/repo/ci/terms.json')]);
+    assert.deepStrictEqual(parse({ terms: ['terms.json', '../shared/words.json'] }).terms, [
+      resolve('/work/repo/ci/terms.json'),
+      resolve('/work/repo/shared/words.json'),
+    ]);
+    assert.strictEqual(parse({}).terms, undefined);
+  });
+
+  it('rejects what it cannot trust, naming the file and the key', () => {
+    rejects({ terms: 3 }, /terms must be a path, or a list of paths/);
+    rejects({ terms: '' }, /terms must be a path/);
+    rejects({ terms: [] }, /terms is empty/);
+    rejects({ terms: ['terms.json', 3] }, /terms\[1\] must be a path/);
+  });
+});
+
 describe('includeRemote in a config file written for 0.3.0', () => {
   it('may stay when it is false', () => {
     assert.deepStrictEqual(parseConfig('{"checks":{"includeRemote":false,"reportMultipleRefs":true}}', '/p/dita-check.json').checks, { reportMultipleRefs: true });

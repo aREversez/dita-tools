@@ -15,7 +15,7 @@ other about what a project contains. They are built on
 
 | Package | What it does | npm |
 | --- | --- | --- |
-| [`dita-check`](packages/dita-check) | Fails a build when a DITA map has broken references, undefined keys or duplicate IDs. | [![npm](https://img.shields.io/npm/v/dita-check)](https://www.npmjs.com/package/dita-check) |
+| [`dita-check`](packages/dita-check) | Fails a build when a DITA map has broken references, undefined keys or duplicate IDs, and can check a project's own list of forbidden terms. | [![npm](https://img.shields.io/npm/v/dita-check)](https://www.npmjs.com/package/dita-check) |
 | [`dita-fix`](packages/dita-fix) | Repairs a project: points broken references at the file that exists, and renames or moves a file or folder with every reference to it. Shows what it would change unless told to `--write`. | [![npm](https://img.shields.io/npm/v/dita-fix)](https://www.npmjs.com/package/dita-fix) |
 | [`dita-mcp`](packages/dita-mcp) | An MCP server that answers an AI agent's questions about a DITA project: what is broken, what uses a file, what a key means, what a rename would change, and where a phrase is said. | [![npm](https://img.shields.io/npm/v/dita-mcp)](https://www.npmjs.com/package/dita-mcp) |
 | [`dita-text`](packages/dita-text) | Prints the text of a DITA project as JSON Lines, one record per block of text with its file, line, element and language: reused content once where it is written, keys filled in, code blocks left out. The feed for terminology checks, translation-memory reports and corpora. | [![npm](https://img.shields.io/npm/v/dita-text)](https://www.npmjs.com/package/dita-text) |
@@ -49,7 +49,7 @@ configuration. Each package's README has the full options.
 dita-project   <-  dita-check, dita-text, dita-fix, dita-mcp      (load a project)
 dita-project   <-  dita-refactor                                  (load what it changes)
 dita-refactor  <-  dita-fix, dita-mcp                             (change a project)
-dita-text      <-  dita-corpus, dita-search                       (the text of a project)
+dita-text      <-  dita-check, dita-corpus, dita-search           (the text of a project)
 dita-search    <-  dita-mcp                                       (search in an agent's session)
 ```
 

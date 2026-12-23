@@ -10,6 +10,25 @@ never in a patch release. A project that keeps a baseline should read that entry
 
 Until 1.0.0 a minor release may also change the command line or the config file; the entry says so under "Changed".
 
+## Unreleased
+
+### Added
+
+- `"terms"` in `dita-check.json`: a path, or a list of paths, to JSON term files; off when absent, and nothing changes
+  in the report without it. Each rule names a language, the forbidden form or forms, the replacement, and optionally
+  `case` (exact match), `allow` (longer phrases that are right), and `severity` (`warning` by default, `error` per
+  rule). Findings have the category `terminology` and the message `Use "click" instead of "click on"`, with no path
+  or line, so the baseline, all four report formats and `--fail-on` work on them as on other findings.
+- The check reads the project through `dita-text`, so keys are filled in, reused content is reported once where it is
+  written, a DITAVAL is applied, and code blocks and the code-like inline elements `codeph`, `filepath`, `cmdname`,
+  `varname` and `apiname` are left out. URLs in prose are skipped; `uicontrol` is checked. Text and terms are
+  NFKC-normalised; Han terms match as substrings with `allow`, and other terms as whole words. Repeated matches of a
+  rule in one block are one finding with the count in the message only when above one. Map titles are not checked and
+  the report's not-checked line says so. No default term list is shipped.
+- All five readers of `dita-check.json` accept `terms` and check its shape, so the same config works in CI and in
+  `dita-fix`, `dita-text`, `dita-search` and `dita-mcp` (release those readers first or with this package).
+- Depends on `dita-text` 0.5.0; the project is read a second time for the feed only when `terms` is set.
+
 ## 0.9.0 - 2026-12-23
 
 ### Output

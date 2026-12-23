@@ -60,5 +60,5 @@ test('the runner agrees with the tools on a small project', () => {
   const r = spawnSync(process.execPath, [path.join(__dirname, 'perf.cjs'), '--topics', '60', '--maps', '5', '--no-budget'], { encoding: 'utf8' });
   assert.equal(r.status, 0, `${r.stdout}\n${r.stderr}`);
   assert.match(r.stdout, /all counts as written/);
-  for (const name of ['dita-search index', 'dita-search query', 'dita-corpus']) assert.match(r.stdout, new RegExp(`^${name} +[0-9.]+ s`, 'm'));
+  for (const name of ['dita-check terms', 'dita-search index', 'dita-search query', 'dita-corpus']) assert.match(r.stdout, new RegExp(`^${name} +[0-9.]+ s`, 'm'));
 });

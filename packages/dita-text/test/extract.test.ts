@@ -6,10 +6,10 @@ import { extractBlocks, type TextBlock } from '../src/extract';
 const FILE = '/project/topic.dita';
 
 /** The blocks of a topic written without a doctype, so that only what the test writes is in play. */
-function blocks(xml: string, options: { keys?: [string, string][]; defaultLang?: string | null } = {}): TextBlock[] {
+function blocks(xml: string, options: { keys?: [string, string][]; defaultLang?: string | null; inlineCode?: 'keep' | 'omit' } = {}): TextBlock[] {
   const resolved = resolveTopicXml({ xml, docFile: FILE, keyMap: new Map(options.keys ?? []) });
   assert.ok(resolved.root, resolved.error);
-  return extractBlocks(resolved.root, { defaultLang: options.defaultLang ?? null });
+  return extractBlocks(resolved.root, { defaultLang: options.defaultLang ?? null, ...(options.inlineCode === undefined ? {} : { inlineCode: options.inlineCode }) });
 }
 const texts = (list: TextBlock[]): string[] => list.map((b) => `${b.element}: ${b.text}`);
 
@@ -97,6 +97,31 @@ describe('the blocks of a topic', () => {
       '<task id="t"><title>T</title><taskbody><context>Before.</context><steps><step><cmd>Click <uicontrol>OK</uicontrol>.</cmd><info>More.</info></step></steps></taskbody></task>',
     );
     assert.deepStrictEqual(texts(list), ['title: T', 'context: Before.', 'cmd: Click OK.', 'info: More.']);
+  });
+
+  describe('code-like inline elements', () => {
+    const xml =
+      '<topic id="t"><title>T</title><body><p>Run <cmdname>convert</cmdname> on <filepath>a.dita</filepath> with <codeph>--x</codeph>, ' +
+      '<varname>NAME</varname> and <apiname>parse</apiname> in <uicontrol>OK</uicontrol> and <b>bold</b>.</p></body></topic>';
+
+    it('stay in the sentence by default', () => {
+      assert.deepStrictEqual(texts(blocks(xml)).slice(1), [
+        'p: Run convert on a.dita with --x, NAME and parse in OK and bold.',
+      ]);
+    });
+
+    it('are left out on request, while uicontrol and other inline markup stay', () => {
+      const list = blocks(xml, { inlineCode: 'omit' });
+      assert.deepStrictEqual(texts(list).slice(1), ['p: Run on with , and in OK and bold.']);
+    });
+
+    it('are left out by base type, so a specialization with @class is omitted too', () => {
+      const special = blocks(
+        '<topic id="t"><title>T</title><body><p>Use <my-code class="+ topic/codeph my/my-code ">foo</my-code><uicontrol>Go</uicontrol>.</p></body></topic>',
+        { inlineCode: 'omit' },
+      );
+      assert.deepStrictEqual(texts(special).slice(1), ['p: Use Go.']);
+    });
   });
 
   describe('language', () => {

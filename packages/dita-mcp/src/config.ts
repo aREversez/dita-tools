@@ -4,7 +4,8 @@
 //
 // It is read the same way dita-check reads it: strictly, so a key or a check name it does not know is an error
 // and not ignored, because a typo would otherwise leave a check on that someone meant to turn off. "failOn",
-// "baseline" is read only by a rename; "orphans" is dita-check's alone, accepted and checked for its shape.
+// "baseline" is read only by a rename; "orphans" and "terms" are dita-check's alone, accepted and checked for
+// their shape.
 
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -27,7 +28,7 @@ export interface Config {
   baseline?: string;
 }
 
-const TOP_LEVEL_KEYS = ['root', 'failOn', 'baseline', 'maps', 'checks', 'orphans'];
+const TOP_LEVEL_KEYS = ['root', 'failOn', 'baseline', 'maps', 'checks', 'orphans', 'terms'];
 const MAP_KEYS = ['map', 'ditaval'];
 const ORPHAN_KEYS = ['ignore'];
 const FAIL_ON_VALUES = ['error', 'warning'];
@@ -131,6 +132,20 @@ export function parseConfig(text: string, file: string): Config {
     const ignore = orphans.ignore;
     if (ignore !== undefined && (!Array.isArray(ignore) || ignore.some((p) => typeof p !== 'string' || p === ''))) {
       fail('orphans.ignore must be a list of paths');
+    }
+  }
+
+  if (data.terms !== undefined) {
+    const terms = data.terms;
+    if (typeof terms === 'string') {
+      if (terms === '') fail('terms must be a path, as a string');
+    } else if (Array.isArray(terms)) {
+      if (terms.length === 0) fail('terms is empty; leave it out to skip the terminology check');
+      for (let i = 0; i < terms.length; i++) {
+        if (typeof terms[i] !== 'string' || terms[i] === '') fail(`terms[${i}] must be a path, as a string`);
+      }
+    } else {
+      fail('terms must be a path, or a list of paths');
     }
   }
   return config;
