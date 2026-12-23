@@ -1,7 +1,9 @@
 # Bilingual corpus (`dita-corpus`) — design plan
 
 Baseline: `dev` at `af040f9`, with `@dita-viewer/core` 1.5.0, `dita-text` 0.2.0 and the `laelaps` reader
-`readers_mono/dita_text.py`. This is tool 5 of the core roadmap. It is a plan: nothing is built until it is confirmed.
+`readers_mono/dita_text.py`. This is tool 5 of the core roadmap. It was written as a plan and has since been built:
+`dita-corpus` 0.1.0 is on npm. What changed after that release is in its changelog. The status at
+the end says what was done.
 
 ## 1. What it is for
 
@@ -40,8 +42,8 @@ Both sides' records of the file are in document order. Pairing runs in three ste
 1. **Anchors by `id`.** Two blocks with the same `@id` and the same `element` are a pair (`by: "id"`). An `id` that
    occurs more than once in a file on either side is not an anchor.
 2. **Runs between anchors, by position.** The blocks between two neighbouring anchors (or the file's ends) are
-   paired in order **only if both sides have the same number of blocks and the same sequence of `element` names**
-   (`by: "position"`). Otherwise the whole run is unmatched.
+   paired in order **only if both sides have the same number of blocks, the same sequence of `element` names and the
+   same `id`s (both none or the same `id`)** (`by: "position"`). Otherwise the whole run is unmatched.
 3. **Nothing else.** No fuzzy matching on text, no length-based pairing, no "closest" guess.
 
 The rule in step 2 is the one that matters: one extra paragraph on one side must not shift every pair after it by
@@ -175,4 +177,5 @@ XLSX is **not** written by this tool: it would be its first runtime dependency b
 - [x] 4. package wiring and integration test
 - [x] 5. `laelaps` reader and `biconvert` (`laelaps` `71c962f`: `readers/dita_pairs.py`, `.jsonl` dispatch in `biconvert`;
   its fixture is the output of this command, and it is reproduced byte for byte from `dev` here)
-- [ ] 6. acceptance on a real project (how to run it, step by step: `acceptance-runbook.md`)
+- [x] 6. acceptance on a real project (how to run it, step by step: `acceptance-runbook.md`); what it found is closed
+  (roadmap, N5), and the fixes are in `dita-corpus` 0.2.0

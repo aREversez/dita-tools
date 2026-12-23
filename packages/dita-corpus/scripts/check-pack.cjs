@@ -9,7 +9,8 @@
 //
 // While the version of dita-text that this package asks for is not on npm yet, the install fails. To try the package
 // before that, pack dita-text as well and name its tarball: DITA_CORPUS_CHECK_PACK_WITH=<path>[<delimiter><path>...]
-// (the delimiter is ; on Windows and : elsewhere). The release workflow never sets it.
+// (the delimiter is ; on Windows and : elsewhere). CI packs the workspace packages together and sets
+// DITA_CHECK_PACK_WITH to their tarballs, so an unreleased pin does not fail it. A release workflow sets neither.
 
 const { execFileSync, spawnSync } = require('node:child_process');
 const { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
@@ -70,7 +71,7 @@ try {
   write(project, 'zh/guide.ditamap', mapOf('topics/a.dita'));
   write(project, 'zh/topics/a.dita', topicOf('a', '安装', '<p id="intro">运行安装程序。</p>\n<p>重新启动计算机。</p>'));
 
-  const extra = (process.env.DITA_CORPUS_CHECK_PACK_WITH || '').split(delimiter).filter(Boolean);
+  const extra = (process.env.DITA_CORPUS_CHECK_PACK_WITH || process.env.DITA_CHECK_PACK_WITH || '').split(delimiter).filter(Boolean);
   npm(['install', '--no-audit', '--no-fund', join(work, packed.filename), ...extra], project);
 
   const bin = join(project, 'node_modules', 'dita-corpus', manifest.bin['dita-corpus']);

@@ -1,0 +1,191 @@
+{
+ "version": 2,
+ "docs": [
+  {
+   "file": "a.dita",
+   "line": 2,
+   "element": "title",
+   "kind": "prose",
+   "lang": "en-US",
+   "text": "Title of a",
+   "topic": "Title of a",
+   "section": [],
+   "maps": [
+    "one.ditamap",
+    "two.ditamap"
+   ],
+   "reuse": null
+  },
+  {
+   "file": "a.dita",
+   "line": 3,
+   "element": "shortdesc",
+   "kind": "prose",
+   "lang": "en-US",
+   "text": "About a.",
+   "topic": "Title of a",
+   "section": [],
+   "maps": [
+    "one.ditamap",
+    "two.ditamap"
+   ],
+   "reuse": null
+  },
+  {
+   "file": "a.dita",
+   "line": 5,
+   "element": "p",
+   "kind": "prose",
+   "lang": "en-US",
+   "text": "Open Portal now.",
+   "topic": "Title of a",
+   "section": [],
+   "maps": [
+    "one.ditamap",
+    "two.ditamap"
+   ],
+   "reuse": {
+    "file": "one.ditamap",
+    "line": 3
+   },
+   "keyed": [
+    {
+     "key": "product",
+     "start": 5,
+     "end": 11,
+     "file": "one.ditamap",
+     "line": 3
+    }
+   ]
+  },
+  {
+   "file": "a.dita",
+   "line": 6,
+   "element": "p",
+   "kind": "prose",
+   "lang": "en-US",
+   "text": "Written once.",
+   "topic": "Title of a",
+   "section": [],
+   "maps": [
+    "one.ditamap",
+    "two.ditamap"
+   ],
+   "reuse": {
+    "file": "shared.dita",
+    "line": 5
+   }
+  },
+  {
+   "file": "a.dita",
+   "line": 7,
+   "element": "li",
+   "kind": "prose",
+   "lang": "en-US",
+   "text": "First item.",
+   "topic": "Title of a",
+   "section": [
+    "Steps"
+   ],
+   "maps": [
+    "one.ditamap",
+    "two.ditamap"
+   ],
+   "reuse": null
+  },
+  {
+   "file": "a.dita",
+   "line": 7,
+   "element": "p",
+   "kind": "prose",
+   "lang": "en-US",
+   "text": "Second item.",
+   "topic": "Title of a",
+   "section": [
+    "Steps"
+   ],
+   "maps": [
+    "one.ditamap",
+    "two.ditamap"
+   ],
+   "reuse": null
+  },
+  {
+   "file": "a.dita",
+   "line": 7,
+   "element": "title",
+   "kind": "prose",
+   "lang": "en-US",
+   "text": "Steps",
+   "topic": "Title of a",
+   "section": [
+    "Steps"
+   ],
+   "maps": [
+    "one.ditamap",
+    "two.ditamap"
+   ],
+   "reuse": null
+  },
+  {
+   "file": "a.dita",
+   "line": 8,
+   "element": "entry",
+   "kind": "prose",
+   "lang": "en-US",
+   "text": "A cell.",
+   "topic": "Title of a",
+   "section": [],
+   "maps": [
+    "one.ditamap",
+    "two.ditamap"
+   ],
+   "reuse": null
+  },
+  {
+   "file": "a.dita",
+   "line": 9,
+   "element": "codeblock",
+   "kind": "code",
+   "lang": "en-US",
+   "text": "run --now\n  --twice",
+   "topic": "Title of a",
+   "section": [],
+   "maps": [
+    "one.ditamap",
+    "two.ditamap"
+   ],
+   "reuse": null
+  },
+  {
+   "file": "a.dita",
+   "line": 11,
+   "element": "note",
+   "kind": "prose",
+   "lang": "en-US",
+   "text": "Take care.",
+   "topic": "Title of a",
+   "section": [],
+   "maps": [
+    "one.ditamap",
+    "two.ditamap"
+   ],
+   "reuse": null
+  },
+  {
+   "file": "a.dita",
+   "line": 12,
+   "element": "alt",
+   "kind": "prose",
+   "lang": "en-US",
+   "text": "A picture.",
+   "topic": "Title of a",
+   "section": [],
+   "maps": [
+    "one.ditamap",
+    "two.ditamap"
+   ],
+   "reuse": null
+  }
+ ]
+}

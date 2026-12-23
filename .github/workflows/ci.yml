@@ -5,6 +5,10 @@ on:
     branches: [main, dev]
   pull_request:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   verify:
     # The packages say "node": ">=20", so both ends of that range are run: 20 is the oldest that is supported,
@@ -13,7 +17,8 @@ jobs:
     # changes case is one entry where case is ignored and two where it is not; a path is built of / or \), and the
     # tests already carry their own Windows guards (the .cmd that npm links, the shell npm needs there, the symlink
     # that needs a privilege and is skipped where it cannot be made). What is green on Linux alone says nothing
-    # about the rest.
+    # about the rest. macOS runs Node 22 only, so the two macOS jobs do not compete for a scarce GitHub-hosted macOS
+    # runner and time out in the queue; Linux and Windows still cover both ends of the Node range.
     name: verify (${{ matrix.os }}, Node ${{ matrix.node }})
     runs-on: ${{ matrix.os }}
     strategy:
@@ -21,6 +26,9 @@ jobs:
       matrix:
         os: [ubuntu-24.04, macos-15, windows-2025]
         node: [20, 22]
+        exclude:
+          - os: macos-15
+            node: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,3 +37,17 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run verify
+
+  pack:
+    # A missed export or a broken tarball is found before a tag is pushed. The workspace packages are packed
+    # together and each check:pack installs those tarballs, so a pin to a version that is not on npm yet passes.
+    name: pack (ubuntu-24.04, Node 22)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check:pack

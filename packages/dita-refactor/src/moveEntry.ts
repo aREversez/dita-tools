@@ -8,17 +8,26 @@ import { existsSync, renameSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { isCaseOnlyRename } from './files';
 
+/**
+ * A name for a temporary entry beside `path` that nothing has yet. It keeps only the start of the name of `path`, so
+ * that a long name does not push it over the file system's name limit.
+ */
+export function temporarySibling(path: string): string {
+  const stem = Array.from(basename(path)).slice(0, 40).join('');
+  let temporary: string;
+  do {
+    temporary = join(dirname(path), `.${stem}.dita-refactor-${randomUUID()}`);
+  } while (existsSync(temporary));
+  return temporary;
+}
+
 export function moveEntry(from: string, to: string): void {
   if (!isCaseOnlyRename(from, to)) {
     renameSync(from, to);
     return;
   }
 
-  const parent = dirname(from);
-  let temporary: string;
-  do {
-    temporary = join(parent, `.${basename(from)}.dita-refactor-${randomUUID()}`);
-  } while (existsSync(temporary));
+  const temporary = temporarySibling(from);
 
   renameSync(from, temporary);
   try {

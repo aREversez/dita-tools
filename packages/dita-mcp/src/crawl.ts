@@ -20,6 +20,8 @@ export interface ProjectCrawl {
   refused: string[];
   /** The DITAVAL applied to every map of this crawl, if any. */
   ditaval?: string;
+  /** That DITAVAL as the crawl applied it, for whatever reads the maps again. */
+  filter?: DitavalFilter;
 }
 
 /**
@@ -36,6 +38,7 @@ export async function crawlProject(scope: Scope): Promise<ProjectCrawl> {
   const maps = scope.entries.map((e) => asOnDisk(scope.root, e.map, e.map));
   const filters = new Map<string, DitavalFilter>();
   if (ditaval !== undefined) filters.set(ditaval, readCrawlFilter(ditaval));
+  const filter = ditaval === undefined ? undefined : filters.get(ditaval);
   const boundary = enforceRoots(exactCase(analysisHostFromFileSystem(nodePlatform), scope.root), [scope.root]);
 
   // The read roots of core are process-wide; one crawl at a time keeps two projects from seeing each other's.
@@ -45,7 +48,7 @@ export async function crawlProject(scope: Scope): Promise<ProjectCrawl> {
       const crawl = await crawlMaps(
         maps,
         boundary.host,
-        { filter: ditaval === undefined ? undefined : filters.get(ditaval) },
+        { filter },
       );
       return {
         root: scope.root,
@@ -54,6 +57,7 @@ export async function crawlProject(scope: Scope): Promise<ProjectCrawl> {
         host: boundary.host,
         refused: boundary.refused(),
         ditaval,
+        filter,
       };
     } finally {
       setReadRoots(undefined);

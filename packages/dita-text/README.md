@@ -129,7 +129,7 @@ unresolved, notes }`, with the other rules of "What a block is" unchanged, and t
 - Each block says what it sits in: `topic` (`id` and `title` of the nearest topic), `section` (the titles of what
   encloses it below the file's root topic, outermost first: outer topics, then sections and examples; empty at the top
   of a body), `group` (the nearest table, simple table, list, steps or definition list: `kind` and the `line` it is at,
-  which is the same for every block of that group), and `map` (the root map whose crawl reached the topic).
+  which is the same for every block of that group, and `item`, a number that tells its rows or items apart), and `map` (the root map whose crawl reached the topic).
 
 A topic that two maps publish is read once per map, with that map's keys and DITAVAL, and its blocks are **not** folded:
 each says its `map`. The blocks are in the order of the paths. This is not the feed's format and is not frozen: it is

@@ -133,6 +133,15 @@ describe('chunksOf', () => {
       assert.deepStrictEqual(alone.map((c) => [c.kind, c.text]), [['block', 'Before the table.'], ['group', 'Name\nValue\nThreads\n64'], ['block', 'After the table.']]);
     });
 
+    it('splits a group longer than the limit between its rows, keeps the title with the first, and never cuts a row', () => {
+      const cell = (t: string, line: number, item?: number): ChunkBlock => b(t, { element: 'entry', group: { kind: 'table', line: 20, ...(item === undefined ? {} : { item }) }, line });
+      const table = [cell('Title', 20), cell('aaaa', 21, 1), cell('bbbb', 21, 1), cell('cccc', 22, 2), cell('dddddddddddddddd', 23, 3)];
+      assert.deepStrictEqual(
+        chunksOf(table, { maxChars: 15 }).map((c) => [c.kind, c.text]),
+        [['section', 'Title\naaaa\nbbbb'], ['section', 'cccc'], ['group', 'dddddddddddddddd']],
+      );
+    });
+
     it('treats two tables one after the other as two groups', () => {
       const cell = (t: string, line: number): ChunkBlock => b(t, { element: 'entry', group: { kind: 'table', line }, line: line + 1 });
       const chunks = chunksOf([cell('aaaaaaaa', 5), cell('bbbbbbbb', 5), cell('cccccccc', 30), cell('dddddddd', 30)], { maxChars: 20 });

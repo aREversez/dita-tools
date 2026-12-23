@@ -2,7 +2,8 @@
 
 A library, not a command. It holds what [`dita-fix`](https://www.npmjs.com/package/dita-fix) and `dita-mcp` share to
 change a DITA project: the plan of a link repair or a rename, which references change and to what, and the write of
-that plan, whole or not at all, inside the project root. It is built on
+that plan inside the project root, replacing each file atomically. A failure puts back the files already written; a
+process killed between files can leave part of the plan applied. It is built on
 [`@dita-viewer/core`](https://www.npmjs.com/package/@dita-viewer/core) and
 [`dita-project`](https://www.npmjs.com/package/dita-project). If you want a tool, install one of those.
 
@@ -17,7 +18,7 @@ all of them.
 | `loadProject(scope, tools, extra?)` | The files that can hold a reference, read once: those the crawl opened, plus any the caller adds. |
 | `planEdits(texts, renames)`, `applyEdits(text, edits)`, `describeEdits(root, plans)` | The edits core proposes for a set of renames, per file and with the text they were computed from; an edit applied to a text; the edits as lines a person reads. |
 | `findUnscannedReferences(root, scanned, renames)`, `unscannedRenameWarnings(root, scanned, renames)` | What references a rename would change in files the run did not read (`scanned` is what it read), and the warnings a rename plan prints about them when those files are outside the run. |
-| `writePlan(root, files, move?)` | Writes the plan, and makes the move last. Nothing is written when a path is outside `root`, a file changed since it was read, or an edit does not fit. A failure half-way puts the written files back and removes the folders this write made. |
+| `writePlan(root, files, move?)` | Writes the plan, each file through a temporary sibling and a rename, and makes the move last. Nothing is written when a path is outside `root`, a file changed since it was read, or an edit does not fit. A failure removes the temporary file and puts the written files back; the folders this write made are removed. |
 | `walkFiles`, `sameEntry`, `unreadableNames`, `unreadableCodes`, `OUTPUT_FOLDERS`, `MAX_INDEXED_FILES`, `conditionalRefs`, `REFERENCE_EXTENSIONS` | The helpers the plans use. |
 
 The plans are data, and `writePlan` only writes a plan: it never makes one. A caller that shows a plan to a person
@@ -33,12 +34,17 @@ or to an agent and then applies it applies the plan it made, not one it was hand
   is made before writing; it is not an operating-system sandbox and does not prevent another process from replacing
   a checked directory with a symbolic link between the check and the write. Do not use it as a boundary against a
   hostile process that can concurrently modify the project tree.
-- All or nothing as far as the file system allows: the new folders of a move are made first, the files are written
-  one by one, and the move is made last. If a step fails, files still containing this write's planned output are
-  put back from the text they had. A file someone else changed after it was written is left alone and named in the
-  error, not overwritten; the file whose own write failed is always put back, since the write may have cut it short.
-  The folders this write made are removed, innermost first and only while they are empty. A folder that gained a file
-  of someone else's is kept, and the error says so.
+- Each file is replaced atomically. The new folders of a move are made first, then each file is written to a unique
+  temporary sibling in the same folder and renamed over its target, and the move is made last. A write that fails,
+  or a process killed while it writes, leaves the target whole with the text it had, never cut; a failed write
+  removes its temporary file. A symbolic link is followed to its target and stays a link. A file to be rewritten that
+  the process cannot write is refused before any file is written. The mode of the file is kept.
+- Across files it is not all or nothing. If a step fails, files still containing this write's planned output are put
+  back through another replacement. A file someone else changed after it was written is left alone and named in the
+  error, not overwritten. A process killed between two files can leave part of the plan applied, with the rest as it
+  was, and can leave a temporary sibling beside a file it was replacing; there is no recovery mechanism for that, so
+  run it in version control and review the result. The folders this write made are removed, innermost first and only
+  while they are empty. A folder that gained a file of someone else's is kept, and the error says so.
 
 ## Limits
 

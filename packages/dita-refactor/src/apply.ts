@@ -1,23 +1,25 @@
 // Writing a plan. Nothing is written unless every file is still as it was when the plan was made, and every new
 // text is computed before the first file is touched, so a stale plan or an edit that does not fit fails whole.
 // The folders a move needs are created before the first file is written, so a blocked move leaves every file as it
-// was. After that the files are written one by one. A failure in the middle (a full disk, a locked file, a move
-// that is refused) puts back the files already written from the text they had, so the project is as it was; the
-// error names the file, and says so if a file could not be put back. The folders that were made for the move are
-// taken away again, the ones this write made and no others, and only while they are empty: a folder that has gained
-// a file of someone else's is kept, and the error says so.
+// was. Each file is then replaced by a sibling temporary file and a rename, so an interrupted or failed write leaves
+// the target whole, with its old text, and a failed write removes its temporary file. Files are replaced one by one:
+// a failure in the middle (a full disk, a locked file, a move that is refused) puts back the files already written
+// through another replacement, so the project is as it was; the error names the file, and says so if a file could
+// not be put back. A process killed between two files can leave part of the plan applied. The folders that were made
+// for the move are taken away again, the ones this write made and no others, and only while they are empty: a folder
+// that has gained a file of someone else's is kept, and the error says so.
 //
 // A plan is only written inside the root it is given. Every path in it (the files, where they will be, the move) is
 // checked before the first file is read, so a plan with a `../` in it, a path outside the root, or a path that
 // leaves the root through a symbolic link, is refused whole. The check is not protection against a concurrent
 // process replacing a checked directory with a symbolic link between the check and the write.
 
-import { existsSync, mkdirSync, readFileSync, realpathSync, rmdirSync, writeFileSync } from 'node:fs';
+import { accessSync, chmodSync, constants, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { isPathInside } from '@dita-viewer/core';
 import { decodedWithoutLoss } from 'dita-project';
 import { applyEdits, type FilePlan, type Rename } from './edits';
-import { moveEntry } from './moveEntry';
+import { moveEntry, temporarySibling } from './moveEntry';
 import { isCaseOnlyRename } from './files';
 
 const BOM = '﻿';
@@ -55,6 +57,37 @@ function removeMade(made: readonly string[]): string | undefined {
     }
   }
   return undefined;
+}
+
+/**
+ * Replaces the file at `link` with `content` by writing a unique sibling and renaming it over the target, so a
+ * failure at any point leaves the target whole, with the text it had. A symbolic link is followed to its real target,
+ * so the target is replaced and the link stays a link. The sibling is in the same folder as the target, so the rename
+ * stays on one file system and is atomic. A file the process cannot write is refused before its replacement is
+ * written, as a direct write would be. The sibling's name is shortened to stay below the file system's name limit. A
+ * failure removes the sibling. The file mode of the target is kept.
+ */
+function replaceAtomically(link: string, content: string): void {
+  const path = realpathSync(link);
+  accessSync(path, constants.W_OK);
+  const temporary = temporarySibling(path);
+  const mode = statSync(path).mode & 0o7777;
+  try {
+    writeFileSync(temporary, content, { flag: 'wx', mode });
+    try {
+      chmodSync(temporary, mode);
+    } catch {
+      // Windows does not honour every mode bit; the write itself already used the mode where it can.
+    }
+    renameSync(temporary, path);
+  } catch (err) {
+    try {
+      unlinkSync(temporary);
+    } catch {
+      // The sibling was never made, or the rename already moved it.
+    }
+    throw err;
+  }
 }
 
 /**
@@ -130,7 +163,14 @@ export function writePlan(root: string, files: readonly FilePlan[], move?: Renam
     if (!plan.validateOnly && !decodedWithoutLoss(raw, plan.path)) {
       throw new Error(`${plan.path} is not valid UTF-8, so rewriting it would replace its bytes; nothing was written`);
     }
-    if (!plan.validateOnly) next.push({ path: plan.path, raw, content: (bom ? BOM : '') + applyEdits(text, plan.edits) });
+    if (plan.validateOnly) continue;
+    // Asked here for every file, so that a read-only one is found before an earlier file is replaced.
+    try {
+      accessSync(plan.path, constants.W_OK);
+    } catch (err) {
+      throw new Error(`${plan.path}: cannot be written (${err instanceof Error ? err.message : String(err)}); nothing was written`);
+    }
+    next.push({ path: plan.path, raw, content: (bom ? BOM : '') + applyEdits(text, plan.edits) });
   }
   if (move !== undefined) {
     if (!existsSync(move.oldPath)) throw new Error(`${move.oldPath} is gone; nothing was written`);
@@ -147,11 +187,12 @@ export function writePlan(root: string, files: readonly FilePlan[], move?: Renam
     }
   }
 
-  // A file whose write started is put back too: a write that failed may have cut the file short. Each one is read
-  // back first, because a write refused at the open (a locked or read-only file) left the file as it was: it is
-  // then neither written nor reported as a file that could not be put back.
+  // The target is never written in place: a failed or interrupted write leaves it holding its old text, so a file
+  // only has to be put back once its replacement rename succeeded. Each is read back first, because a file whose
+  // replacement never happened still holds its original text: it is neither written nor reported as one that could
+  // not be put back.
   const started: typeof next = [];
-  const undo = (partiallyWritten?: string): string => {
+  const undo = (): string => {
     const stuck: string[] = [];
     let putBack = 0;
     for (const file of started) {
@@ -165,12 +206,12 @@ export function writePlan(root: string, files: readonly FilePlan[], move?: Renam
       if (current === file.raw) continue;
       // Do not overwrite a change made after this transaction wrote the file. A file that no longer contains
       // our planned output cannot safely be distinguished from an independent concurrent edit.
-      if (current !== file.content && file.path !== partiallyWritten) {
+      if (current !== file.content) {
         stuck.push(file.path);
         continue;
       }
       try {
-        writeFileSync(file.path, file.raw);
+        replaceAtomically(file.path, file.raw);
         putBack++;
       } catch {
         stuck.push(file.path);
@@ -185,9 +226,9 @@ export function writePlan(root: string, files: readonly FilePlan[], move?: Renam
   for (const file of next) {
     started.push(file);
     try {
-      writeFileSync(file.path, file.content);
+      replaceAtomically(file.path, file.content);
     } catch (err) {
-      throw new Error(`${file.path}: cannot be written (${err instanceof Error ? err.message : String(err)}); ${undo(file.path)}`);
+      throw new Error(`${file.path}: cannot be written (${err instanceof Error ? err.message : String(err)}); ${undo()}`);
     }
   }
   if (move !== undefined) {

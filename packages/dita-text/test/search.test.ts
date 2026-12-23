@@ -34,8 +34,8 @@ describe('the search blocks of a project', () => {
     it('is a block of its own for each item of a reused list, at the line of the element that reuses the list', async () => {
       const items = (await blocksOf(FIXTURE)).filter((b) => b.file === 'topics/intro.dita' && b.element === 'li');
       assert.deepStrictEqual(items.map((b) => [b.text, b.line, b.reuse?.line, b.group]), [
-        ['Check the mesh.', 9, 7, { kind: 'list', line: 9 }],
-        ['Run solve.', 9, 7, { kind: 'list', line: 9 }],
+        ['Check the mesh.', 9, 7, { kind: 'list', line: 9, item: 1 }],
+        ['Run solve.', 9, 7, { kind: 'list', line: 9, item: 2 }],
       ]);
     });
 
@@ -191,8 +191,8 @@ describe('the search blocks of a project', () => {
     it('says which table a cell is in, and which list an item is in, by the line they start on', async () => {
       const list = await blocksOf(FIXTURE);
       const cells = list.filter((b) => b.element === 'entry');
-      assert.deepStrictEqual(cells.map((b) => [b.text, b.group]), [['Memory', { kind: 'table', line: 14 }], ['8 GB', { kind: 'table', line: 14 }]]);
-      assert.deepStrictEqual(list.find((b) => b.element === 'cmd')?.group, { kind: 'steps', line: 7 });
+      assert.deepStrictEqual(cells.map((b) => [b.text, b.group]), [['Memory', { kind: 'table', line: 14, item: 3 }], ['8 GB', { kind: 'table', line: 14, item: 3 }]]);
+      assert.deepStrictEqual(list.find((b) => b.element === 'cmd')?.group, { kind: 'steps', line: 7, item: 1 });
       assert.strictEqual(where(list, 'Windows 11 or later.')[0].group, undefined);
     });
 

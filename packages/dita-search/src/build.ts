@@ -2,6 +2,7 @@
 
 import { buildBlocks, type Blocks, type BlocksOptions } from 'dita-text';
 import type { Scope } from 'dita-text';
+import { buildInfo } from './buildInfo';
 import { chunksOf, type Chunk, type ChunkOptions } from './chunks';
 import { SearchIndex } from './searchIndex';
 
@@ -16,7 +17,7 @@ export interface Built extends Pick<Blocks, 'topics' | 'skipped' | 'unresolved' 
  */
 export async function buildSearchIndex(scope: Scope, options: BlocksOptions = {}): Promise<Built> {
   const { blocks, ...report } = await buildBlocks(scope, options);
-  return { index: SearchIndex.build(blocks), ...report };
+  return { index: SearchIndex.build(blocks, buildInfo()), ...report };
 }
 
 /** What `buildChunks` reports besides the chunks: the same as `Built`. */

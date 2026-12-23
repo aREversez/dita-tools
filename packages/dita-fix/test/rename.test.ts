@@ -1,7 +1,7 @@
 import * as assert from 'node:assert';
 import fs, { existsSync, symlinkSync, writeFileSync, type PathOrFileDescriptor } from 'node:fs';
 import { mock } from 'node:test';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { writePlan } from '../src/apply';
 import { planLinks } from '../src/links';
 import { planRename } from '../src/rename';
@@ -10,6 +10,10 @@ import { loadConfig } from '../src/config';
 import { MAP_HEAD, map, project, read, scopeOf, topic } from './helpers';
 
 const rename = (dir: string, from: string, to: string): ReturnType<typeof planRename> => planRename(scopeOf(dir), join(dir, from), join(dir, to), dir);
+
+/** Whether a write to `path` is writing the sibling temporary file that replaces `target`. */
+const temporaryOf = (path: PathOrFileDescriptor, target: string): boolean =>
+  typeof path === 'string' && dirname(path) === dirname(target) && basename(path).startsWith(`.${basename(target)}.dita-refactor-`);
 
 describe('renaming a file', () => {
   const files = (): Record<string, string> => ({
@@ -226,7 +230,7 @@ describe('a write that fails half-way', () => {
     const failing = join(dir, 'guide.ditamap');
     // Writing a.dita works, then the map fails: a.dita must not stay rewritten.
     mock.method(fs, 'writeFileSync', (path: PathOrFileDescriptor, ...rest: unknown[]) => {
-      if (path === failing && rest[0] !== before.map) throw new Error('disk full');
+      if (temporaryOf(path, failing) && rest[0] !== before.map) throw new Error('disk full');
       return (real as (...a: unknown[]) => void)(path, ...rest);
     });
     assert.throws(() => writePlan(plan.root, plan.files, plan.rename), /guide\.ditamap: cannot be written \(disk full\); the files written before it were put back/);
@@ -240,8 +244,10 @@ describe('a write that fails half-way', () => {
     const dir = setup();
     const before = { map: read(dir, 'guide.ditamap'), a: read(dir, 'a.dita') };
     const plan = await rename(dir, 'b.dita', 'c.dita');
-    mock.method(fs, 'renameSync', () => {
-      throw new Error('EPERM');
+    const realRename = fs.renameSync;
+    mock.method(fs, 'renameSync', (from: fs.PathLike, to: fs.PathLike) => {
+      if (String(to) === plan.rename.newPath) throw new Error('EPERM');
+      return realRename(from, to);
     });
     assert.throws(() => writePlan(plan.root, plan.files, plan.rename), /cannot be moved \(EPERM\); the files written before it were put back/);
     mock.restoreAll();
@@ -258,7 +264,7 @@ describe('a write that fails half-way', () => {
     const failing = plan.files[1].path;
     // A locked file: the write is refused before anything of it changes, and a second attempt would be refused too.
     mock.method(fs, 'writeFileSync', (path: PathOrFileDescriptor, ...rest: unknown[]) => {
-      if (path === failing) throw new Error('EPERM: operation not permitted');
+      if (temporaryOf(path, failing)) throw new Error('EPERM: operation not permitted');
       return (real as (...a: unknown[]) => void)(path, ...rest);
     });
     assert.throws(
@@ -280,8 +286,8 @@ describe('a write that fails half-way', () => {
     const failing = plan.files[1].path;
     // The first file is rewritten, the second fails, and putting the first one back fails too.
     mock.method(fs, 'writeFileSync', (path: PathOrFileDescriptor, ...rest: unknown[]) => {
-      if (path === failing) throw new Error('disk full');
-      if (path === first && rest[0] === before.get(first)) throw new Error('EPERM');
+      if (temporaryOf(path, failing)) throw new Error('disk full');
+      if (temporaryOf(path, first) && rest[0] === before.get(first)) throw new Error('EPERM');
       return (real as (...a: unknown[]) => void)(path, ...rest);
     });
     assert.throws(
@@ -297,7 +303,7 @@ describe('a write that fails half-way', () => {
       const real = fs.writeFileSync;
       const failing = join(dir, 'guide.ditamap');
       mock.method(fs, 'writeFileSync', (path: PathOrFileDescriptor, ...rest: unknown[]) => {
-        if (path === failing && rest[0] !== before) {
+        if (temporaryOf(path, failing) && rest[0] !== before) {
           beforeWrite?.();
           throw new Error('disk full');
         }
@@ -319,8 +325,10 @@ describe('a write that fails half-way', () => {
     it('takes them away when the move itself is refused', async () => {
       const dir = setup();
       const plan = await rename(dir, 'b.dita', 'new/deep/c.dita');
-      mock.method(fs, 'renameSync', () => {
-        throw new Error('EPERM');
+      const realRename = fs.renameSync;
+      mock.method(fs, 'renameSync', (from: fs.PathLike, to: fs.PathLike) => {
+        if (String(to) === plan.rename.newPath) throw new Error('EPERM');
+        return realRename(from, to);
       });
       assert.throws(() => writePlan(plan.root, plan.files, plan.rename), /cannot be moved \(EPERM\)/);
       mock.restoreAll();

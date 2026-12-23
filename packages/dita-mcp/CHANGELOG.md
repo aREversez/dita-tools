@@ -2,6 +2,33 @@
 
 All notable changes to `dita-mcp`.
 
+## 0.6.0 - 2026-12-23
+
+### Changed
+
+- `dita-search` 0.2.0: `search` counts a Chinese or hyphenated word only where the word is, not its characters or parts
+  scattered through a block, so the order of hits can change.
+- `dita-refactor` 0.4.1: a rename that only changes the case of a long name no longer fails with `ENAMETOOLONG` where
+  the file system ignores case.
+
+## 0.5.0 - 2026-12-22
+
+### Added
+
+- `key_lookup` and `list_keys`: a definition has `text`, what a keyref to the key shows (the keyword, link text,
+  navigation title or short description of its `<topicmeta>`), so a variable such as a product name is answered
+  without opening the map. It is on the definition in effect only. A definition also has `keyref` when it redirects
+  to another key.
+- `map_outline`: an entry has `keys`, the keys the element defines.
+
+### Changed
+
+- `dita-refactor` 0.4.0: `rename_apply` and `links_apply` replace each file through a temporary sibling and a rename,
+  so a failed or interrupted write leaves no file cut. A symbolic link is followed to its target while the link stays
+  a link, a file the process cannot write is refused before anything is written, and a long file name near the file
+  system limit can be written. Across files it is still not all or nothing: a process killed between two files can
+  leave part of the plan applied.
+
 ## 0.4.0 - 2026-12-22
 
 ### Added

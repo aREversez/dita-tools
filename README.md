@@ -30,7 +30,7 @@ depend on them.
 | Package | What it does | npm |
 | --- | --- | --- |
 | [`dita-project`](packages/dita-project) | What every tool shares to load a project: the root, the read boundary, DITAVAL, paths and file-name case. | [![npm](https://img.shields.io/npm/v/dita-project)](https://www.npmjs.com/package/dita-project) |
-| [`dita-refactor`](packages/dita-refactor) | What `dita-fix` and `dita-mcp` share to change a project: the plan of a link repair or a rename, and the write of that plan inside the root, whole or not at all. | [![npm](https://img.shields.io/npm/v/dita-refactor)](https://www.npmjs.com/package/dita-refactor) |
+| [`dita-refactor`](packages/dita-refactor) | What `dita-fix` and `dita-mcp` share to change a project: the plan of a link repair or a rename, and the write of that plan inside the root, replacing each file atomically and putting earlier files back on failure. | [![npm](https://img.shields.io/npm/v/dita-refactor)](https://www.npmjs.com/package/dita-refactor) |
 
 ## Quick start
 
@@ -47,6 +47,7 @@ configuration. Each package's README has the full options.
 
 ```
 dita-project   <-  dita-check, dita-text, dita-fix, dita-mcp      (load a project)
+dita-project   <-  dita-refactor                                  (load what it changes)
 dita-refactor  <-  dita-fix, dita-mcp                             (change a project)
 dita-text      <-  dita-corpus, dita-search                       (the text of a project)
 dita-search    <-  dita-mcp                                       (search in an agent's session)
@@ -58,8 +59,9 @@ by `dita-mcp --allow-write` leave the same project, byte for byte.
 ## Development
 
 This repository holds one package per tool or library. Each package is built, tested and published on its own; the
-four tools depend on `dita-project`, so it is published first; `dita-fix` and `dita-mcp` also depend on
-`dita-refactor`, which is published after `dita-project` and before them. Versions and changelogs live with each
+`dita-check`, `dita-text`, `dita-fix`, `dita-mcp` and `dita-refactor` depend on `dita-project`, so it is published
+first; `dita-refactor` comes before `dita-fix` and `dita-mcp`, `dita-text` before `dita-corpus` and `dita-search`, and
+`dita-search` before `dita-mcp`. Versions and changelogs live with each
 package, and the badges above always show what is on npm.
 
 ### Moving to a new release of `@dita-viewer/core`
@@ -77,12 +79,17 @@ The script rewrites the pin in each `packages/*/package.json` (only the version 
 
 `npm run build` runs `tsc -b` at the root. The order in which the packages are compiled is the `references` of each `tsconfig.json` (the four tools reference `dita-project`, and `dita-fix` and `dita-mcp` `dita-refactor`, which are composite projects), so a package builds what it needs first, whether it is built from the root or alone with `npm run build` inside its folder, and a package that did not change is skipped. When a package starts to depend on another one of the workspace, add the reference too; `scripts/build-graph.test.cjs` fails if the two differ.
 
+### Checking the tarballs
+
+`npm run check:pack` from the root packs every workspace package together and runs each package's `check:pack` with the tarballs of the workspace packages it depends on, so a dependency pinned to a version that is not on npm yet is installed from the workspace. CI runs it on Ubuntu before a tag is pushed. A release workflow still runs a single package's `check:pack` against the registry, which is what a user gets after a publish.
+
 ### Testing the tools against each other
 
 Each package tests itself. `scripts/integration.test.cjs`, part of `npm test`, runs the built `dita-check`, `dita-text`, `dita-fix`, `dita-mcp`, `dita-corpus` and `dita-search` on one project and holds them to each other, which no package can do alone:
 
 - a map that `dita-check.json` gives a DITAVAL is filtered by all four whether it is left to the config or named on the command line (relative, with a dot segment, absolute), and a DITAVAL given with the call wins;
 - two maps with different DITAVALs are two publications: the one that sees content a DITAVAL leaves out does not hand it to the other;
+- a key that two maps' DITAVALs define differently has each map's text in `dita-text`, `dita-search`, the `dita-mcp` `search` tool and `dita-corpus`;
 - a repair of broken links, a rename of a file and a rename of a folder (with a file in it that no map reaches) written by `dita-fix` and by `dita-mcp --allow-write` leave the same project, byte for byte;
 - every block that `dita-text` prints for a side is either in a pair of `dita-corpus` or counted as not paired, a DITAVAL given for one side is applied to that side only, and the pairs the command prints are the pairs its library makes of the two feeds;
 - the hits that `dita-search` prints are the hits its library finds in the blocks that `dita-text` reads, a DITAVAL leaves text out of the index, and a saved index answers as the project does.

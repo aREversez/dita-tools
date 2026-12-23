@@ -84,3 +84,24 @@ describe('the key lookup tool', () => {
     });
   });
 });
+
+describe('what a key says', () => {
+  const root = fixture('keytext');
+  const list = async () => (await listKeys({ map: 'guide.ditamap', root }, undefined, process.cwd())).keys.items;
+
+  it('gives the text of a text key, on the definition in effect only', async () => {
+    assert.deepStrictEqual((await list()).filter((k) => k.key.startsWith('product')).map((k) => [k.key, k.line, k.text]), [
+      ['product', 4, 'Yunbo'],
+      ['product', 5, undefined],
+      ['product_alias', 4, 'Yunbo'],
+    ]);
+    const looked = await keyLookup({ key: 'product', map: 'guide.ditamap', root }, undefined, process.cwd());
+    assert.deepStrictEqual(looked.definitions.map((d) => d.text), ['Yunbo', undefined]);
+  });
+
+  it('gives the key a definition redirects to, and no text where there is none', async () => {
+    const keys = await list();
+    assert.strictEqual(keys.find((k) => k.key === 'redirect')?.keyref, 'product');
+    assert.strictEqual(keys.find((k) => k.key === 'bare')?.text, undefined);
+  });
+});

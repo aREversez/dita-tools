@@ -149,8 +149,9 @@ and `via`. `to` is absent for a same-file `#id` and for a URL, which `remote` re
 ```
 
 The navigation elements of the maps and the maps they reference, in crawl order: each with its `file`, `line`,
-`tag`, the `href` or `keyref` it points at, and whether it carries its own navigation title. Core's crawl gives
-these flat, so this is a list and not an indented tree -- the file and line say where each one sits.
+`tag`, the `href` or `keyref` it points at, the `keys` it defines, and whether it carries its own navigation title.
+Core's crawl gives these flat, so this is a list and not an indented tree -- the file and line say where each one
+sits. Where several elements on one line cannot be told apart, their `keys` are left out and `warnings` says so.
 
 ### `unreferenced`
 
@@ -174,7 +175,10 @@ started with (`--map`), else the only map `dita-check.json` lists; a server star
 call. Answers `{ root, map, key, defined, definitions, uses, undefinedUses }`:
 
 - a definition has its `qualified` names (with key scope prefixes), its `scopes`, the `href` as written, the
-  resolved `target`, and the `file` and `line` it is defined at;
+  resolved `target`, and the `file` and `line` it is defined at, plus the `keyref` it redirects to and the `text` a
+  keyref to the key shows (the keyword, link text, navigation title or short description of its `<topicmeta>`), each
+  when there is one. A key that only holds text has no `href` or `target`. `text` is on the definition in effect
+  only, and is left out when it is the same as the key name;
 - `defined` is true when a definition answers to the key where it is asked for: a bare name needs a definition
   outside every key scope, and a qualified name (`p.name`) needs a definition that carries it. A definition that
   only lives inside a scope is still listed, with its `scopes`, so a near miss is visible instead of silent;

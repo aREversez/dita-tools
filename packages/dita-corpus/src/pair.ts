@@ -8,8 +8,10 @@
 //   2. Inside a file, two blocks with the same `@id` and the same element are a pair (`by: 'id'`), when that id is used
 //      once on each side. Ids are anchors: they split the rest of the file into runs.
 //   3. The blocks of a run that no id paired are paired in order (`by: 'position'`) only when both sides have the same
-//      number of them and the same elements in the same order. A run that differs is listed whole: one extra paragraph
-//      must not shift every pair after it by one, and with anchors it cannot reach past them.
+//      number of them, the same elements and the same ids (none or one on both sides) in the same order. A run that
+//      differs is listed whole: one extra paragraph must not shift every pair after it by one, and with anchors it
+//      cannot reach past them. Ids must match so that a side filtered differently cannot pair a block that has an id
+//      with another block.
 //   4. Nothing else. No match on the text, none on its length.
 //
 // The input of each side is in document order per file, as the feed has it; files may come in any order.
@@ -89,12 +91,41 @@ function numbersOf(text: string): string[] {
   return found.map((n) => (/^\d{1,3}(?:,\d{3})+$/.test(n) ? n.replace(/,/g, '') : n)).sort(byCode);
 }
 
-/** The same numbers on both sides. A translation may write a number out in words, and then this says no: it is a flag
- * for a reviewer, not a reason to drop the pair. */
+// Numbers written out, from 2 to 12. Not 1: "one" and "一" are ordinary words ("one of", "一下"), and would hide a
+// real difference.
+const ENGLISH = ['two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const CHINESE: Record<string, number> = { 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10, 十一: 11, 十二: 12 };
+
+/** The numbers a text writes in words, each as often as it occurs. A Chinese numeral is read whole: `三十` and `三百`
+ * are not 3, and are left alone. */
+function writtenNumbersOf(text: string): string[] {
+  const english = (text.toLowerCase().match(/[a-z]+/g) ?? []).map((w) => ENGLISH.indexOf(w) + 2).filter((n) => n >= 2);
+  const chinese = (text.match(/[一二两三四五六七八九十百千万亿]+/g) ?? []).map((w) => CHINESE[w]).filter((n) => n !== undefined);
+  return [...english, ...chinese].map(String);
+}
+
+/** Whether every number of `digits` can be taken from `from`, one for one. */
+function coveredBy(digits: readonly string[], from: string[]): boolean {
+  return digits.every((n) => {
+    const at = from.indexOf(n);
+    if (at >= 0) from.splice(at, 1);
+    return at >= 0;
+  });
+}
+
+/** The same numbers on both sides: in digits, or in digits on one side and written out on the other. It is a flag for a
+ * reviewer, not a reason to drop the pair. */
 function sameNumbers(a: string, b: string): boolean {
   const x = numbersOf(a);
   const y = numbersOf(b);
-  return x.length === y.length && x.every((n, i) => n === y[i]);
+  // What both sides have in digits is settled first; only what is left may be answered by a word.
+  const onlyY = [...y];
+  const onlyX = x.filter((n) => {
+    const at = onlyY.indexOf(n);
+    if (at >= 0) onlyY.splice(at, 1);
+    return at < 0;
+  });
+  return coveredBy(onlyX, writtenNumbersOf(b)) && coveredBy(onlyY, writtenNumbersOf(a));
 }
 
 /** The same keys on both sides, in any order; a side that names none is the same as one with an empty list. */
@@ -297,15 +328,22 @@ export function pairBlocks<B extends PairBlock>(src: readonly B[], tgt: readonly
     const b = runOf(t, (e) => e.b.index, k);
     if (a.length === 0 && b.length === 0) continue;
 
-    const differ = a.length === b.length ? a.findIndex((slot, i) => slot.block.element !== b[i].block.element) : -1;
+    const idOf = (block: B): string => block.id ?? '';
+    const differ =
+      a.length === b.length
+        ? a.findIndex((slot, i) => slot.block.element !== b[i].block.element || idOf(slot.block) !== idOf(b[i].block))
+        : -1;
     if (a.length === b.length && differ === -1) {
       a.forEach((slot, i) => pair(slot, b[i], 'position'));
       continue;
     }
+    const quotedId = (id: string): string => (id === '' ? 'no id' : `id "${id}"`);
     let detail =
       a.length !== b.length
         ? `${a.length} block${a.length === 1 ? '' : 's'} on the source side, ${b.length} on the target side, ${where(k)}`
-        : `block ${differ + 1} is ${a[differ].block.element} on the source side and ${b[differ].block.element} on the target side, ${where(k)}`;
+        : a[differ].block.element !== b[differ].block.element
+          ? `block ${differ + 1} is ${a[differ].block.element} on the source side and ${b[differ].block.element} on the target side, ${where(k)}`
+          : `block ${differ + 1} has ${quotedId(idOf(a[differ].block))} on the source side and ${quotedId(idOf(b[differ].block))} on the target side, ${where(k)}`;
     const ids = [...new Set([...a, ...b].map((slot) => slot.block.id).filter((id): id is string => id !== undefined && repeated.has(id)))].sort(byCode);
     if (ids.length > 0) detail += `; id repeated: ${ids.join(', ')}`;
     for (const slot of a) leave('src', slot, 'run-differs', detail);

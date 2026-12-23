@@ -1,5 +1,5 @@
 import * as assert from 'node:assert';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import fs, { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync, type PathOrFileDescriptor } from 'node:fs';
 import { mock } from 'node:test';
 import { tmpdir } from 'node:os';
@@ -25,6 +25,12 @@ const snapshot = (dir: string, at = ''): Record<string, string> => {
   return out;
 };
 
+/** The target file a replacement temporary file is beside, or the path itself when it is not one. */
+const replacementTarget = (path: string): string => {
+  const match = /^\.(.+)\.dita-refactor-[0-9a-f-]+$/.exec(basename(path));
+  return match === null ? path : join(dirname(path), match[1]);
+};
+
 /**
  * Makes the `nth` write of a changed file fail with "disk full". A write that puts a file back as it was (the
  * rollback) is let through, so the failure is the one write and not the repair of it. No file mode is involved,
@@ -36,8 +42,9 @@ const failOnWrite = (nth: number): void => {
   let changed = 0;
   mock.method(fs, 'writeFileSync', (path: PathOrFileDescriptor, ...rest: unknown[]) => {
     if (typeof path === 'string' && typeof rest[0] === 'string') {
-      if (!originals.has(path) && existsSync(path)) originals.set(path, readFileSync(path, 'utf8'));
-      if (originals.has(path) && originals.get(path) !== rest[0] && ++changed === nth) throw new Error('disk full');
+      const target = replacementTarget(path);
+      if (!originals.has(target) && existsSync(target)) originals.set(target, readFileSync(target, 'utf8'));
+      if (originals.has(target) && originals.get(target) !== rest[0] && ++changed === nth) throw new Error('disk full');
     }
     return (real as (...a: unknown[]) => void)(path, ...rest);
   });
@@ -373,8 +380,11 @@ describe('the opt-in rename apply operation', () => {
       try {
         const preview = await renamePreview({ renames: [{ from: 'usage.dita', to: 'new/deep/using.dita' }] }, copy.config, copy.dir);
         const before = snapshot(copy.dir);
-        mock.method(fs, 'renameSync', () => {
-          throw new Error('EPERM');
+        const movedTo = join(copy.dir, 'new', 'deep', 'using.dita');
+        const realRename = fs.renameSync;
+        mock.method(fs, 'renameSync', (from: fs.PathLike, to: fs.PathLike) => {
+          if (String(to) === movedTo) throw new Error('EPERM');
+          return realRename(from, to);
         });
         await assert.rejects(
           renameApply({ from: 'usage.dita', to: 'new/deep/using.dita', planDigest: preview.planDigest! }, copy.config, copy.dir),

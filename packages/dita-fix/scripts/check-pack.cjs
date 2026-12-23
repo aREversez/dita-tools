@@ -5,12 +5,13 @@
 //
 // Not part of `verify`: it installs from the npm registry, since the package depends on @dita-viewer/core, so it
 // needs the network. The release workflow runs it before it publishes; run it before a publish by hand, too,
-// because a published version can never be reused.
+// because a published version can never be reused. CI packs the workspace packages together and sets
+// DITA_CHECK_PACK_WITH to their tarballs, so a dependency that is not on npm yet still installs from the workspace.
 
 const { execFileSync, spawnSync } = require('node:child_process');
 const { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
-const { join, resolve } = require('node:path');
+const { delimiter, join, resolve } = require('node:path');
 const { problems } = require('./pack-rules.cjs');
 
 const packageDir = resolve(__dirname, '..');
@@ -60,7 +61,8 @@ try {
   write(project, 'guide.ditamap', `${HEAD}map PUBLIC "-//OASIS//DTD DITA Map//EN" "map.dtd">\n<map><title>Guide</title><topicref href="topics/intro.dita"/><topicref href="usage.dita"/></map>\n`);
   write(project, 'topics/intro.dita', `${HEAD}topic PUBLIC "-//OASIS//DTD DITA Topic//EN" "topic.dtd">\n<topic id="intro"><title>Intro</title><body><p>See <xref href="usage.dita"/>.</p></body></topic>\n`);
   write(project, 'tasks/usage.dita', `${HEAD}topic PUBLIC "-//OASIS//DTD DITA Topic//EN" "topic.dtd">\n<topic id="usage"><title>Usage</title><body><p>How to.</p></body></topic>\n`);
-  npm(['install', '--no-audit', '--no-fund', join(work, packed.filename)], project);
+  const extra = (process.env.DITA_CHECK_PACK_WITH || '').split(delimiter).filter(Boolean);
+  npm(['install', '--no-audit', '--no-fund', join(work, packed.filename), ...extra], project);
 
   const bin = join(project, 'node_modules', 'dita-fix', manifest.bin['dita-fix']);
   const run = (args) => spawnSync(process.execPath, [bin, ...args], { cwd: project, encoding: 'utf8' });

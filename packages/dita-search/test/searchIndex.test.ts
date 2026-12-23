@@ -231,6 +231,17 @@ describe('the search index', () => {
     });
   });
 
+  describe('ranking of Chinese words', () => {
+    it('counts a word where its characters are together, not the characters wherever they are', () => {
+      // Both blocks have each word once. The second also has 状 and 定 again and again, in other words.
+      const index = SearchIndex.build([
+        block('锁定的对象，其状态不可更改。', { file: 'wanted.dita' }),
+        block('锁定后查看状态：形状、状况、动态、固定、设定。', { file: 'other.dita' }),
+      ]);
+      assert.deepStrictEqual(index.query('锁定状态').hits.map((h) => h.file), ['wanted.dita', 'other.dita']);
+    });
+  });
+
   describe('saving', () => {
     it('is written as JSON and read back to an index that says the same, hit for hit', () => {
       const index = SearchIndex.build([block('Save As keeps it.', { line: 1 }), block('自动同步', { line: 2, map: 'b.ditamap' }), block('Save As keeps it.', { line: 1, map: 'c.ditamap' })]);
@@ -244,8 +255,9 @@ describe('the search index', () => {
     it('refuses what is not an index, another version, and a damaged document', () => {
       assert.throws(() => SearchIndex.fromJSON(null), /not a dita-search-index file/);
       assert.throws(() => SearchIndex.fromJSON({ format: 'other' }), /not a dita-search-index file/);
-      assert.throws(() => SearchIndex.fromJSON({ format: 'dita-search-index', version: 2, docs: [] }), /version 2/);
-      assert.throws(() => SearchIndex.fromJSON({ format: 'dita-search-index', version: 1, docs: [{ file: 1 }] }), /document 0/);
+      assert.throws(() => SearchIndex.fromJSON({ format: 'dita-search-index', version: 1, docs: [] }), /version 1 .*build the index again/);
+      assert.throws(() => SearchIndex.fromJSON({ format: 'dita-search-index', version: 2, built: { search: '1' }, docs: [] }), /build record/);
+      assert.throws(() => SearchIndex.fromJSON({ format: 'dita-search-index', version: 2, docs: [{ file: 1 }] }), /document 0/);
     });
 
     it('is an empty index that finds nothing, when there are no blocks', () => {
