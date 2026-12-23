@@ -2,6 +2,13 @@
 
 All notable changes to `dita-fix`.
 
+## Unreleased
+
+### Fixed
+
+- `rename` warns when the baseline in `dita-check.json` lists findings under the renamed file or folder, which
+  `dita-check` would report as new afterwards.
+
 ## 0.5.1 - 2026-12-23
 
 ### Changed

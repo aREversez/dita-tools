@@ -2,6 +2,13 @@
 
 All notable changes to `dita-refactor`.
 
+## Unreleased
+
+### Fixed
+
+- A rename plan now says when the baseline in `dita-check.json` lists findings under the renamed path. They would
+  otherwise come back as new in the next `dita-check`, with nothing saying why. The baseline is not rewritten.
+
 ## 0.4.1 - 2026-12-23
 
 ### Fixed

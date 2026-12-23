@@ -14,6 +14,7 @@ import { isPathInside } from '@dita-viewer/core';
 import { describeEdits, planEdits, type EditLine, type FilePlan, type Rename } from './edits';
 import { MAX_INDEXED_FILES, isCaseOnlyRename, unreadableCodes, unreadableNames, walkFiles } from './files';
 import { reportPath } from 'dita-project';
+import { baselineWarnings } from './baseline';
 import { loadProject, type RefactorScope, type RefactorTools } from './project';
 import { landsInside } from './apply';
 import { unscannedRenameWarnings } from './unscanned';
@@ -108,6 +109,7 @@ export async function planRename<Scope extends RefactorScope>(
       ...(filtered ? ['the DITAVAL was not applied: a rename changes the source of every build, so references in content it leaves out are rewritten too'] : []),
       ...unscannedRenameWarnings(scope.root, project.texts, [rename]),
       ...configWarnings(scope, oldPath, rel),
+      ...(scope.config?.paths ?? []).filter((p) => p.key === 'baseline').flatMap((p) => baselineWarnings(scope.root, p.path, [rename])),
       ...(project.texts.size === 0 ? ['no file of the project was found to hold references'] : []),
     ],
     rename,

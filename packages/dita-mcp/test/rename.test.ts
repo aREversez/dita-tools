@@ -418,3 +418,21 @@ describe('the opt-in rename apply operation', () => {
     }
   });
 });
+
+describe('the rename preview tool with a baseline', () => {
+  it('warns that the findings of the renamed file will count as new', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'dita-mcp-baseline-'));
+    try {
+      writeFileSync(join(dir, 'guide.ditamap'), '<map><topicref href="a.dita"/></map>');
+      writeFileSync(join(dir, 'a.dita'), '<topic id="a"><title>A</title></topic>');
+      writeFileSync(join(dir, 'dita-check.json'), JSON.stringify({ maps: ['guide.ditamap'], baseline: 'baseline.json' }));
+      writeFileSync(join(dir, 'baseline.json'), JSON.stringify({ version: 1, findings: [{ file: 'a.dita', category: 'c', message: 'm', count: 1 }] }));
+      const result = await renamePreview({ root: dir, renames: [{ from: 'a.dita', to: 'b.dita' }] }, loadConfig(join(dir, 'dita-check.json')), dir);
+      assert.deepStrictEqual(result.warnings.filter((w) => w.startsWith('baseline.json')), [
+        'baseline.json lists 1 finding under a.dita; it is not changed, so dita-check will report it as new until that entry names the new path',
+      ]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+    }
+  });
+});

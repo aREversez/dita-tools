@@ -376,3 +376,39 @@ describe('a write that fails half-way', () => {
     assert.match(plan.warnings[0], /\.\.\/topics\/real\.dita/);
   });
 });
+
+describe('renaming a file that the baseline lists findings in', () => {
+  const entry = (file: string): object => ({ file, category: 'missing-reference', message: 'Referenced topic not found: x.dita', count: 2 });
+  const setup = (baseline: string): string =>
+    project({
+      'dita-check.json': JSON.stringify({ maps: ['guide.ditamap'], baseline: 'baseline.json' }),
+      'baseline.json': baseline,
+      'guide.ditamap': map('a.dita', 'sub/b.dita'),
+      'a.dita': topic('a'),
+      'sub/b.dita': topic('b'),
+    });
+  const warnings = async (dir: string, from: string, to: string): Promise<string[]> =>
+    (await planRename(resolveScope({ root: dir }, loadConfig(join(dir, 'dita-check.json')), dir), join(dir, from), join(dir, to), dir)).warnings;
+  const listed = JSON.stringify({ version: 1, findings: [entry('a.dita'), entry('sub/b.dita')] });
+
+  it('says that the findings of a renamed file will count as new, and leaves the baseline alone', async () => {
+    const dir = setup(listed);
+    assert.deepStrictEqual(await warnings(dir, 'a.dita', 'z.dita'), [
+      'baseline.json lists 2 findings under a.dita; it is not changed, so dita-check will report them as new until those entries name the new path',
+    ]);
+    assert.strictEqual(read(dir, 'baseline.json'), listed);
+  });
+
+  it('counts the findings of every file in a renamed folder', async () => {
+    assert.deepStrictEqual(await warnings(setup(listed), 'sub', 'other'), [
+      'baseline.json lists 2 findings under sub; it is not changed, so dita-check will report them as new until those entries name the new path',
+    ]);
+  });
+
+  it('says nothing for a file without entries, or a baseline that cannot be read as one', async () => {
+    assert.deepStrictEqual(await warnings(setup(JSON.stringify({ version: 1, findings: [entry('sub/b.dita')] })), 'a.dita', 'z.dita'), []);
+    for (const broken of ['{}', 'not json', 'null', '{"findings":[null]}']) {
+      assert.deepStrictEqual(await warnings(setup(broken), 'a.dita', 'z.dita'), []);
+    }
+  });
+});
