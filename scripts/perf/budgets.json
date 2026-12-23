@@ -1,6 +1,9 @@
 {
-  "note": "Seconds of wall-clock time for one run on the default project (3000 topics, 50 maps). About 10 times what the run took in a Linux container (dita-check 1.1 s, dita-text 1.3 s, dita-fix links 0.7 s), so that it fails on a tool that has become much slower and not on a slow runner. Re-measure on the ubuntu runner after the first workflow run and set these from that.",
+  "note": "Seconds of wall-clock time for one run on the default project (3000 topics, 50 maps). About 10 times what the run took in a Linux container (dita-check 1.1 s, dita-text 1.3 s, dita-fix links 0.7 s), so that it fails on a tool that has become much slower and not on a slow runner. The limits of dita-search (index, query) and dita-corpus are set the same way, from 2.5 s, 1.1 s and 2.7 s. Re-measure on the ubuntu runner after the first workflow run and set these from that.",
   "check": 12,
   "text": 13,
-  "fix": 8
+  "fix": 8,
+  "index": 25,
+  "query": 11,
+  "corpus": 27
 }

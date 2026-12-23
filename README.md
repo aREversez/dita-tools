@@ -98,7 +98,7 @@ It reads what each tool says it saw, not how it says it, so a change of wording 
 
 ### Performance check
 
-`npm run perf` makes a project from a fixed seed in a temporary folder (about 3000 topics in 50 maps, with keys, conrefs, cross references and a few broken ones; `scripts/perf/generate.cjs`), runs `dita-check`, `dita-text` and a dry run of `dita-fix links` on it, and checks what they report against what the generator wrote: files read, findings by category, text records, repairs and references left. The project is never committed. The packages must be built first (`npm run build`).
+`npm run perf` makes a project from a fixed seed in a temporary folder (about 3000 topics in 50 maps, with keys, conrefs, cross references and a few broken ones; `scripts/perf/generate.cjs`), runs `dita-check`, `dita-text`, a dry run of `dita-fix links`, `dita-search index` and `query`, and `dita-corpus` on it (against a copy marked `zh-CN`), and checks what they report against what the generator wrote: files read, findings by category, text records, repairs and references left, blocks indexed, hits and pairs. It prints the time of each; the query time includes loading the saved index, and the corpus time includes reading both sides. The project is never committed. The packages must be built first (`npm run build`).
 
 Time is printed and fails the run only above the generous budgets of `scripts/perf/budgets.json`, because a tight wall-clock limit fails on a busy runner and says nothing about the tool. The counts are what the run is for. Options after `--`: `--topics`, `--maps`, `--seed`, `--no-budget`, `--keep` (keep the project and print where it is).
 

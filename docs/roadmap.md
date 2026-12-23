@@ -58,7 +58,8 @@ recall at 5 of 0.92 and mean reciprocal rank of 0.795.
 | # | Item | Why | Done when |
 | --- | --- | --- | --- |
 | X4 | Leverage on a real TM | The `laelaps` reader takes the feed; `tmtool leverage` and `quote` have not been run on a real TM with it. | One real run, with its result recorded. |
-| X5 | Performance of search and corpus | `npm run perf` covers `dita-check`, `dita-text` and `dita-fix links` only. | It also reports index build, query and pairing times. No tighter time limit in CI. |
+
+X5 is closed: `npm run perf` also times `dita-search` (index, query) and `dita-corpus`, outside ordinary CI.
 
 X6 is closed: the READMEs of the six tools have a Troubleshooting table, and `scripts/troubleshooting.test.cjs` fails when
 a quoted message is no longer in the code.

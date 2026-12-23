@@ -74,6 +74,7 @@ function generate(dir, options = {}) {
   const head = (root) => `<?xml version="1.0" encoding="UTF-8"?>\n${root}`;
 
   let blocks = 0; // the text blocks that dita-text should find, counted as they are written
+  let conrefs = 0; // text brought in from the shared topic: not in the feed of dita-text, but in the index of dita-search
   const manifestDefects = { moved: [], nowhere: [], ambiguous: [], undefinedKeys: [] };
 
   for (let m = 0; m < maps; m++) {
@@ -96,7 +97,10 @@ function generate(dir, options = {}) {
         const key = keys[random.int(KEYS_PER_MAP)];
         addBlock(`<p class="- topic/p ">Set <ph class="- topic/ph " keyref="${key}"/> before you start.</p>`);
       }
-      if (random.chance(0.1)) addBlock(`<p class="- topic/p " conref="../../shared/shared.dita#shared/p${random.int(SHARED_PARAGRAPHS)}"/>`, false);
+      if (random.chance(0.1)) {
+        addBlock(`<p class="- topic/p " conref="../../shared/shared.dita#shared/p${random.int(SHARED_PARAGRAPHS)}"/>`, false);
+        conrefs++;
+      }
       if (random.chance(0.3)) {
         // A reference to a topic that is there: the next one of the same map, or the first of the next map.
         const to = i + 1 < perMap ? topicPath(m, i + 1) : topicPath((m + 1) % maps, 0);
@@ -177,6 +181,8 @@ function generate(dir, options = {}) {
     read: total + 1 + maps + 1,
     files: files.size,
     textBlocks: blocks,
+    conrefs,
+    sharedParagraphs: SHARED_PARAGRAPHS,
     defects: manifestDefects,
   };
 }

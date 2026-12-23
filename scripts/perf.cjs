@@ -3,9 +3,9 @@
 
 // npm run perf [-- --topics N --maps N --seed N --no-budget --keep]
 //
-// Makes a project from a seed (perf/generate.cjs) in a temporary folder, runs dita-check, dita-text and
-// `dita-fix links` (a dry run) on it, and checks what they found against what the generator wrote: counts of files
-// read, findings, records and repairs. The time of each run is printed, and fails the run only above the budget of
+// Makes a project from a seed (perf/generate.cjs) in a temporary folder, runs dita-check, dita-text,
+// `dita-fix links` (a dry run), `dita-search index` and `query`, and dita-corpus on it, and checks what they found
+// against what the generator wrote: counts of files read, findings, records, repairs, blocks, hits and pairs. The time of each run is printed, and fails the run only above the budget of
 // perf/budgets.json, which is generous on purpose: a wall-clock limit that is tight fails on a busy runner and not
 // on a tool that got slower. It is not part of `npm test` or `npm run verify`; the packages must be built.
 
@@ -61,11 +61,13 @@ const byKey = (object) => Object.fromEntries(Object.entries(object).sort(([a], [
 
 function main() {
   const options = parseArgs(process.argv.slice(2));
-  for (const pkg of ['dita-check', 'dita-text', 'dita-fix']) {
+  for (const pkg of ['dita-check', 'dita-text', 'dita-fix', 'dita-search', 'dita-corpus']) {
     if (!fs.existsSync(cliOf(pkg))) throw new Error(`${pkg} is not built: run npm run build first`);
   }
   const budgets = JSON.parse(fs.readFileSync(path.join(__dirname, 'perf', 'budgets.json'), 'utf8'));
   const dir = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'dita-perf-'));
+  // What the tools write, and the second language side of dita-corpus, stay out of the project.
+  const work = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'dita-perf-work-'));
   const failures = [];
   const times = [];
   const expect = (what, actual, wanted) => {
@@ -131,15 +133,46 @@ function main() {
     ]));
     expect('dita-fix dry run wrote nothing', treeHash(dir) === before, true);
 
+    // dita-search: the index holds what a reader meets. That is the blocks of the feed, without those of the shared
+    // topic (it is resource-only: its own title and paragraphs), and with each conref again where it is reused.
+    const indexFile = path.join(work, 'index.json');
+    const index = run('dita-search', ['index', '--out', indexFile, '--map', 'main.ditamap', '--root', '.'], dir);
+    times.push(['dita-search index', index.seconds, 'index']);
+    expect('dita-search index exit code', index.code, 0);
+    expect('dita-search blocks indexed', (/^(\d+) blocks indexed$/m.exec(index.err) ?? [])[1], String(m.textBlocks - (m.sharedParagraphs + 1) + m.conrefs));
+
+    // A query on the saved index, loading it included: a word that many blocks have, so that there is much to rank.
+    const ask = (words, ...more) => run('dita-search', ['query', words, '--json', ...more], dir);
+    const query = ask('torque', '--index', indexFile);
+    times.push(['dita-search query', query.seconds, 'query']);
+    expect('dita-search query exit code', query.code, 0);
+    const answer = JSON.parse(query.out);
+    expect('dita-search finds the common word', answer.total > 0, true);
+    expect('dita-search answers the same from the index as from the project', answer, JSON.parse(ask('torque', '--map', 'main.ditamap', '--root', '.').out));
+    // And one whose count the generator knows: only the sentence of a moved reference has it.
+    expect('dita-search hits for "moved"', JSON.parse(ask('moved', '--index', indexFile).out).total, d.moved.length);
+
+    // dita-corpus: the same project marked as Chinese is the other side, so every block has its pair.
+    const other = path.join(work, 'zh');
+    generate(other, options);
+    markLanguage(other, 'zh-CN');
+    const side = (name, folder, lang) => [`--${name}-map`, path.join(folder, 'main.ditamap'), `--${name}-root`, folder, `--${name}-lang`, lang];
+    const corpus = run('dita-corpus', [...side('src', dir, 'en'), ...side('tgt', other, 'zh-CN'), '--out', path.join(work, 'pairs.jsonl')], work);
+    times.push(['dita-corpus', corpus.seconds, 'corpus']);
+    expect('dita-corpus exit code', corpus.code, 0);
+    const paired = /^(\d+) pairs \((\d+) by id, \d+ by position\); (\d+) blocks not paired/m.exec(corpus.err) ?? [];
+    expect('dita-corpus pairs, pairs by id and blocks not paired', paired.slice(1, 4), [String(m.textBlocks), String(m.sharedParagraphs), '0']);
+
     console.log('');
     for (const [name, seconds, key] of times) {
       const over = options.budget && seconds > budgets[key];
-      console.log(`${name.padEnd(16)} ${seconds.toFixed(2).padStart(7)} s   ${options.budget ? `(budget ${budgets[key]} s)` : ''}${over ? '  OVER BUDGET' : ''}`);
+      console.log(`${name.padEnd(18)} ${seconds.toFixed(2).padStart(7)} s   ${options.budget ? `(budget ${budgets[key]} s)` : ''}${over ? '  OVER BUDGET' : ''}`);
       if (over) failures.push(`${name} took ${seconds.toFixed(2)} s, over the budget of ${budgets[key]} s`);
     }
   } finally {
     if (options.keep) console.log(`kept: ${dir}`);
     else removeTree(dir);
+    removeTree(work);
   }
 
   if (failures.length > 0) {
@@ -149,6 +182,15 @@ function main() {
   }
   console.log('\nall counts as written');
   return 0;
+}
+
+/** Gives every file of a generated project another xml:lang. */
+function markLanguage(dir, lang) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) markLanguage(full, lang);
+    else fs.writeFileSync(full, fs.readFileSync(full, 'utf8').replaceAll('xml:lang="en"', `xml:lang="${lang}"`));
+  }
 }
 
 /** A tree can be held open for a moment on Windows by the process that has just ended, so removal is tried again. */
