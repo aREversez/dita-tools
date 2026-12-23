@@ -124,8 +124,16 @@ interface CompiledRule {
   allow: string[];
 }
 
+/** NFKC, white space collapsed, and none between two Han characters: a wrapped source line must not split a word. */
+const normalizeText = (text: string): string =>
+  text
+    .normalize('NFKC')
+    .replace(/\s+/g, ' ')
+    .replace(/(?<=\p{Script=Han}) (?=\p{Script=Han})/gu, '')
+    .trim();
+
 const normalizePhrase = (phrase: string, caseSensitive: boolean): string => {
-  const normalized = phrase.normalize('NFKC').replace(/\s+/g, ' ').trim();
+  const normalized = normalizeText(phrase);
   return caseSensitive ? normalized : normalized.toLowerCase();
 };
 
@@ -230,7 +238,7 @@ export function matchTerms(records: readonly FeedRecord[], rules: readonly TermR
 
   for (const record of records) {
     if (record.text === '') continue;
-    const base = record.text.normalize('NFKC').replace(/\s+/g, ' ').trim();
+    const base = normalizeText(record.text);
     if (base === '') continue;
     for (const { rule, forms, allow } of compiled) {
       if (forms.length === 0 || !langMatches(record.lang, rule.lang)) continue;

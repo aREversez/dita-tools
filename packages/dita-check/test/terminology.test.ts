@@ -210,3 +210,10 @@ describe('URL limits', () => {
     }
   });
 });
+
+describe('wrapped Han text', () => {
+  it('matches a word that a source line break splits', () => {
+    const rules = [rule({ lang: 'zh', forbidden: ['登陆'], use: '登录' })];
+    assert.strictEqual(matchTerms([record('请登 陆系统', 'zh')], rules).length, 1);
+  });
+});
