@@ -168,3 +168,56 @@ describe('check', () => {
     });
   });
 });
+
+// 测试 in GBK.
+const GBK = Buffer.from([0xb2, 0xe2, 0xca, 0xd4]);
+const HEAD = '<?xml version="1.0" encoding="UTF-8"?>\n';
+const topic = (id: string, title: Buffer | string, encoding = 'UTF-8'): Buffer =>
+  Buffer.concat([
+    Buffer.from(`<?xml version="1.0" encoding="${encoding}"?>\n<topic class="- topic/topic " id="${id}"><title class="- topic/title ">`),
+    Buffer.from(title),
+    Buffer.from('</title></topic>\n'),
+  ]);
+const mapOf = (...hrefs: string[]): string =>
+  `${HEAD}<map class="- map/map "><title class="- topic/title ">G</title>\n${hrefs.map((h) => `<topicref class="- map/topicref " href="${h}"/>`).join('\n')}\n</map>\n`;
+const temporary = (files: Record<string, Buffer | string>): string => {
+  const dir = mkdtempSync(join(tmpdir(), 'dita-encoding-'));
+  for (const [name, content] of Object.entries(files)) writeFileSync(join(dir, name), content);
+  return dir;
+};
+
+describe('a file that is not UTF-8', () => {
+  const made: string[] = [];
+  after(() => made.forEach((d) => rmSync(d, { recursive: true, force: true })));
+  const run = async (files: Record<string, Buffer | string>) => {
+    const dir = temporary(files);
+    made.push(dir);
+    return check(join(dir, 'g.ditamap'), { root: dir });
+  };
+  const encoding = (findings: Finding[]) => findings.filter((f) => f.category === 'non-utf8-file').map((f) => `${f.file}:${f.line} ${f.severity}`);
+
+  it('is warned about, a GBK topic that otherwise passes', async () => {
+    const r = await run({ 'g.ditamap': mapOf('a.dita', 'b.dita'), 'a.dita': topic('a', GBK, 'GBK'), 'b.dita': topic('b', 'fine') });
+    assert.deepStrictEqual(brief(r.findings), ['a.dita:1 warning non-utf8-file']);
+    assert.match(r.findings[0].message, /is not valid UTF-8/);
+    assert.strictEqual(exitCodeFor(r.findings, 'error'), 0);
+    assert.strictEqual(exitCodeFor(r.findings, 'warning'), 1);
+  });
+
+  it('is warned about when it does not parse, a UTF-16 topic', async () => {
+    const utf16 = Buffer.from('\uFEFF<topic class="- topic/topic " id="a"><title class="- topic/title ">t</title></topic>', 'utf16le');
+    const r = await run({ 'g.ditamap': mapOf('a.dita'), 'a.dita': utf16 });
+    assert.deepStrictEqual(encoding(r.findings), ['a.dita:1 warning']);
+  });
+
+  it('is warned about when it is the map', async () => {
+    const map = Buffer.concat([Buffer.from(`${HEAD}<!-- `), GBK, Buffer.from(` -->\n${mapOf('a.dita').slice(HEAD.length)}`)]);
+    const r = await run({ 'g.ditamap': map, 'a.dita': topic('a', 'fine') });
+    assert.deepStrictEqual(encoding(r.findings), ['g.ditamap:1 warning']);
+  });
+
+  it('is not warned about for U+FFFD written as UTF-8', async () => {
+    const r = await run({ 'g.ditamap': mapOf('a.dita'), 'a.dita': topic('a', 'x \uFFFD y') });
+    assert.deepStrictEqual(r.findings, []);
+  });
+});

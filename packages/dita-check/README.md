@@ -32,7 +32,9 @@ Everything the completeness check of the VS Code DITA Viewer does by default (br
 **duplicate topic ids** and **duplicate keys**, which a build wants and the defaults leave off. Two things core
 leaves out are checked too: a `conkeyref` whose key resolves to a file but whose element id (`key/id` or
 `key/topic/id`) is not in it is an `invalid-id-reference` error, and a `@longdescref` or `<longdescref href>` whose
-file is not there is a `missing-resource` error. The category of each finding is in square brackets.
+file is not there is a `missing-resource` error. A map or topic that is not UTF-8 (a GBK or UTF-16 file) is a
+`non-utf8-file` warning: a build may read it, but `dita-text`, `dita-search` and `dita-corpus` leave its text out and
+`dita-fix` does not rewrite it. It does not fail the run unless `--fail-on warning` is given. The category of each finding is in square brackets.
 
 Any of these checks can be switched on or off in the [config file](#the-config-file). It checks references and consistency. It does **not** validate against a schema or a DTD: keep DITA-OT or a
 RELAX NG validator in the build for that.
@@ -42,7 +44,7 @@ After the count, the report says what it looked at, so that `no issues` is not r
 ```
 no issues
 checked: 2 DITA files, starting from 1 map
-looked for: missing topics and maps, undefined keys, images and other files, the spelling and form of references, XML and DITA structure, links to topics in no map, table layout, duplicate topic ids, duplicate keys
+looked for: missing topics and maps, undefined keys, files that are not UTF-8, images and other files, the spelling and form of references, XML and DITA structure, links to topics in no map, table layout, duplicate topic ids, duplicate keys
 not checked: schema validity; topics no map reaches (set "orphans" in dita-check.json)
 ```
 
@@ -306,7 +308,7 @@ language of the machine.
 | `--ditaval applies to one map` | Several maps were named. | Give each map its own `ditaval` in `dita-check.json`. |
 | `does not match any key definition` | No map that was read defines the key for this use. | Start from the root map that defines the key, and check that no DITAVAL leaves the definition out. |
 | `orphan-scan-incomplete` | A folder could not be read, so its topics were not checked for being unreferenced. | Give yourself read access to the folder, or list it in `orphans.ignore`. |
-| Nothing about a GBK file that other tools refuse | This check does not report the encoding of a file. | Run `dita-text` on the same maps: it names each file that is not UTF-8. |
+| `is not valid UTF-8` | A map or topic is in another encoding, GBK or UTF-16 for one. | Save the file as UTF-8 and change the `encoding` in its XML declaration to match. |
 
 ## Not in this version
 

@@ -140,3 +140,32 @@ describe('the checks dita-check adds to core', () => {
     assert.ok(duplicates(one).some((d) => /duplicate-id$/.test(d)), duplicates(one).join(' | '));
   });
 });
+
+// 测试 in GBK.
+const GBK = Buffer.from([0xb2, 0xe2, 0xca, 0xd4]);
+const HEAD = '<?xml version="1.0" encoding="UTF-8"?>\n';
+const topic = (id: string, title: Buffer | string, encoding = 'UTF-8'): Buffer =>
+  Buffer.concat([
+    Buffer.from(`<?xml version="1.0" encoding="${encoding}"?>\n<topic class="- topic/topic " id="${id}"><title class="- topic/title ">`),
+    Buffer.from(title),
+    Buffer.from('</title></topic>\n'),
+  ]);
+const mapOf = (...hrefs: string[]): string =>
+  `${HEAD}<map class="- map/map "><title class="- topic/title ">G</title>\n${hrefs.map((h) => `<topicref class="- map/topicref " href="${h}"/>`).join('\n')}\n</map>\n`;
+const temporary = (files: Record<string, Buffer | string>): string => {
+  const dir = mkdtempSync(join(tmpdir(), 'dita-encoding-'));
+  for (const [name, content] of Object.entries(files)) writeFileSync(join(dir, name), content);
+  return dir;
+};
+
+describe('a file that is not UTF-8', () => {
+  it('is warned about as dita-check warns about it', async () => {
+    const dir = temporary({ 'g.ditamap': mapOf('a.dita', 'b.dita'), 'a.dita': topic('a', GBK, 'GBK'), 'b.dita': topic('b', 'x \uFFFD y') });
+    try {
+      const r = await checkMaps([{ map: join(dir, 'g.ditamap') }], { root: dir });
+      assert.deepStrictEqual(r.findings.map((f) => `${f.file}:${f.line} ${f.severity} ${f.category}`), ['a.dita:1 warning non-utf8-file']);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

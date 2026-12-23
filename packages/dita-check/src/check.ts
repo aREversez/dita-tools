@@ -16,14 +16,14 @@ import {
   type IssueCategory,
 } from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
-import { asOnDisk, enforceRoots, exactCase, findRoot, readCrawlFilter, reportPath } from 'dita-project';
+import { asOnDisk, decodedWithoutLoss, enforceRoots, exactCase, findRoot, readCrawlFilter, reportPath } from 'dita-project';
 import type { Severity } from './exitCodes';
 import { byCode } from './order';
-import { conkeyrefIssues, longdescrefIssues, normPath, publicationDuplicateFilter } from './extra';
+import { conkeyrefIssues, ENCODING_CATEGORY, ENCODING_MESSAGE, longdescrefIssues, normPath, publicationDuplicateFilter } from './extra';
 import { findOrphans, ORPHAN_CATEGORY, ORPHAN_SCAN_CATEGORY, type OrphanOptions } from './orphans';
 
 /** What a finding is about: a category of core's checks, or one that dita-check adds. */
-export type FindingCategory = IssueCategory | typeof ORPHAN_CATEGORY | typeof ORPHAN_SCAN_CATEGORY;
+export type FindingCategory = IssueCategory | typeof ENCODING_CATEGORY | typeof ORPHAN_CATEGORY | typeof ORPHAN_SCAN_CATEGORY;
 
 export interface Finding {
   /** Relative to the root, with "/". */
@@ -187,6 +187,8 @@ export async function checkMaps(
   setReadRoots([root]);
   try {
     const found = new Map<string, Finding>();
+    // Asked of what the crawl reads, not of what it parsed: a UTF-16 file does not parse and is still to be named.
+    const notUtf8 = new Set<string>();
     const read = new Set<string>();
     const crawls: Array<Awaited<ReturnType<typeof crawlMaps>>> = [];
     for (const run of runs.values()) {
@@ -197,6 +199,7 @@ export async function checkMaps(
         ...boundary.host,
         readFile: async (path: string): Promise<string> => {
           const text = await boundary.host.readFile(path);
+          if (!decodedWithoutLoss(text, path)) notUtf8.add(path);
           if (/longdescref/i.test(text)) longdescTexts.set(normPath(path, boundary.host.path.caseSensitive), text);
           return text;
         },
@@ -226,6 +229,10 @@ export async function checkMaps(
         const f: Finding = { file: reportPath(root, i.file), line: i.line, severity: i.severity, category: i.category, message: i.message };
         found.set(JSON.stringify([f.file, f.line, f.severity, f.category, f.message]), f);
       }
+    }
+    for (const path of notUtf8) {
+      const f: Finding = { file: reportPath(root, path), line: 1, severity: 'warning', category: ENCODING_CATEGORY, message: ENCODING_MESSAGE };
+      found.set(JSON.stringify([f.file, f.line, f.severity, f.category, f.message]), f);
     }
     if (options.orphans !== undefined) {
       const reached = new Set<string>();

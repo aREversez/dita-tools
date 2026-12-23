@@ -3,13 +3,12 @@
 // error with its message, not a dead server: the next call still works.
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { IssueCategory } from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
 import { z } from 'zod';
 import { isAbsolute } from 'node:path';
 import { UsageError } from './args';
 import { confine, readCeiling } from './ceiling';
-import { checkProject } from './check';
+import { checkProject, type FindingCategory } from './check';
 import type { Config } from './config';
 import { samePath, spellingOnDisk } from 'dita-project';
 import { keyLookup, listKeys } from './keys';
@@ -172,7 +171,7 @@ export function createServer(options: ServerOptions): McpServer {
     (args) =>
       call(async () =>
         checkProject(
-          { ...(await scopeOf(args)), severity: args.severity, category: args.category as IssueCategory | undefined, filePrefix: args.filePrefix, offset: args.offset, limit: args.limit },
+          { ...(await scopeOf(args)), severity: args.severity, category: args.category as FindingCategory | undefined, filePrefix: args.filePrefix, offset: args.offset, limit: args.limit },
           options.config,
           options.cwd,
         ),

@@ -119,9 +119,9 @@ replaces it.
 ### `check`
 
 Runs the completeness checks of core on the project's maps and every map and topic they reach: broken
-references, undefined keys, duplicate ids and keys, unreferenced links and the rest. It also reports the two things
-`dita-check` adds to core, a `conkeyref` whose element id the key target does not hold and a `longdescref` whose file
-is not there, and judges duplicate ids and keys per publication (two maps that no root map reaches together do not
+references, undefined keys, duplicate ids and keys, unreferenced links and the rest. It also reports what
+`dita-check` adds to core (a `conkeyref` whose element id the key target does not hold, a `longdescref` whose file is
+not there, a `non-utf8-file` warning for a map or topic in another encoding), and judges duplicate ids and keys per publication (two maps that no root map reaches together do not
 report the same id or key). The `checks` of `dita-check.json` switch them, so the answer matches what CI sees.
 
 ```json
@@ -299,7 +299,7 @@ rewritten for their new place; the target must not exist.
 | `no map: find the .ditamap` | No call, option or config file names a map. | Pass `maps`, start with `--map`, or list them in `dita-check.json`. |
 | `the maps use different DITAVAL files` | One crawl takes one DITAVAL. | Name only maps that share it. |
 | `could not be read, so their text is not searched` | `search` left those topics out, for one because a file is not UTF-8. | Save the file as UTF-8 and change the `encoding` in its XML declaration to match. |
-| `is not valid UTF-8` | A file is neither searched for references nor rewritten. | Save the file as UTF-8 and change the `encoding` in its XML declaration to match. |
+| `is not valid UTF-8` | A file is in another encoding: `check` warns of it, and it is neither searched for references nor rewritten. | Save the file as UTF-8 and change the `encoding` in its XML declaration to match. |
 | `changed since the preview` | A file or the plan is no longer what the digest was made from. | Run the preview again, read the new plan, then apply it. |
 | `there is nothing to repair now` | The broken links the preview showed are gone. | Nothing: run `links_preview` to confirm. |
 

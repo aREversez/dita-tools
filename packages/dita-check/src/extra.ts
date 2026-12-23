@@ -13,6 +13,9 @@
 //    publication: an English map and its Chinese translation legitimately use the same topic ids and key names, and
 //    two independent root maps have key spaces of their own. Core reports a duplicate over the whole crawl; here a
 //    finding stays only when at least one root map of the run reaches two of the items.
+//  - A map or topic that is not UTF-8 (a GBK file, say) parses when every byte that matters to XML is ASCII, so core
+//    passes it, while dita-text, dita-search and dita-corpus leave its text out and dita-fix will not rewrite it. It
+//    is reported here, as a warning: a file that declares its encoding is valid XML, and a build reads it.
 
 import {
   collectRefEntries,
@@ -28,6 +31,9 @@ import {
   type DitavalFilter,
   type Issue,
 } from '@dita-viewer/core';
+
+export const ENCODING_CATEGORY = 'non-utf8-file';
+export const ENCODING_MESSAGE = 'File is not valid UTF-8 (a GBK or UTF-16 file, perhaps), so the other dita tools neither read its text nor rewrite it';
 
 const REFERENCE_EXTENSIONS = /\.(dita|ditamap|bookmap|xml)$/i;
 
