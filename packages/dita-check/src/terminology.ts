@@ -97,6 +97,12 @@ export function parseTerms(text: string, file: string): TermRule[] {
       return fail(`${where}.severity must be "warning" or "error"`);
     }
     const severity: TermSeverity = raw.severity === 'error' ? 'error' : 'warning';
+    const exact = raw.case === true;
+    forbidden.forEach((form, j) => {
+      if (normalizePhrase(form, exact) !== normalizePhrase(use, exact)) return;
+      const hint = !exact && form !== use ? '; set "case": true to forbid only this spelling' : '';
+      fail(`${where}.forbidden[${j}] matches "use" itself, so correct text would be reported${hint}`);
+    });
     return { lang: lang.trim(), forbidden, use, case: raw.case === true, allow, severity };
   });
 }
@@ -147,7 +153,10 @@ const compile = (rules: readonly TermRule[]): CompiledRule[] =>
       seen.add(match);
       forms.push({ match, label });
     }
-    const allow = [...new Set(rule.allow.map((phrase) => normalizePhrase(phrase, rule.case)).filter((phrase) => phrase !== ''))];
+    const right = normalizePhrase(rule.use, rule.case);
+    // A replacement that holds a forbidden form ("log in" for "log") is right where it is written.
+    const own = forms.some((form) => right !== form.match && right.includes(form.match)) ? [rule.use] : [];
+    const allow = [...new Set([...rule.allow, ...own].map((phrase) => normalizePhrase(phrase, rule.case)).filter((phrase) => phrase !== ''))];
     return { rule, forms, allow };
   });
 

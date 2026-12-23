@@ -22,7 +22,8 @@ Until 1.0.0 a minor release may also change the command line or the config file;
 - The check reads the project through `dita-text`, so keys are filled in, reused content is reported once where it is
   written, a DITAVAL is applied, and code blocks and the code-like inline elements `codeph`, `filepath`, `cmdname`,
   `varname`, `apiname` and `option` are left out. URLs in prose are skipped; `uicontrol` is checked. Text and terms are
-  NFKC-normalised; Han terms match as substrings with `allow`, and other terms as whole words. Repeated matches of a
+  NFKC-normalised; Han terms match as substrings with `allow`, and other terms as whole words. A replacement that holds a forbidden form is not reported, a form that matches its own replacement is
+  an error, and overlapping forms count once. Repeated matches of a
   rule in one block are one finding with the count in the message only when above one. Map titles are not checked and
   the report's not-checked line says so. No default term list is shipped.
 - All five readers of `dita-check.json` accept `terms` and check its shape, so the same config works in CI and in

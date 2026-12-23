@@ -234,3 +234,17 @@ describe('overlapping matches', () => {
     assert.strictEqual(matchTerms([record('ba a a')], [rule({ forbidden: ['a a'], use: 'x' })]).length, 1);
   });
 });
+
+describe('a rule and its replacement', () => {
+  it('does not report a replacement that holds the forbidden form', () => {
+    const rules = [rule({ forbidden: ['log'], use: 'log in' })];
+    assert.deepStrictEqual(matchTerms([record('Please log in.')], rules), []);
+    assert.strictEqual(matchTerms([record('Please log now.')], rules).length, 1);
+  });
+
+  it('rejects a forbidden form that matches the replacement', () => {
+    const text = (extra: object) => JSON.stringify([{ lang: 'en', forbidden: 'Javascript', use: 'JavaScript', ...extra }]);
+    assert.throws(() => parseTerms(text({}), file), /matches "use" itself.*"case": true/);
+    assert.strictEqual(parseTerms(text({ case: true }), file).length, 1);
+  });
+});
