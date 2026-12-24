@@ -1,7 +1,7 @@
 [
   {"lang": "zh", "forbidden": ["登陆"], "use": "登录", "allow": ["登陆舰", "登陆作战", "登陆艇", "登陆点"], "severity": "error"},
   {"lang": "zh", "forbidden": ["帐号"], "use": "账号", "severity": "error"},
-  {"lang": "zh", "forbidden": ["帐户"], "use": "账户", "severity": "error"},
+  {"lang": "zh", "forbidden": ["帐户"], "use": "账号", "severity": "error"},
   {"lang": "zh", "forbidden": ["其它"], "use": "其他", "severity": "error"},
   {"lang": "zh", "forbidden": ["阀值"], "use": "阈值", "severity": "error"},
   {"lang": "zh", "forbidden": ["缺省"], "use": "默认", "severity": "error"},
