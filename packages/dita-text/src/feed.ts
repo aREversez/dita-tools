@@ -7,7 +7,7 @@
 
 import { extname } from 'node:path';
 import { buildKeyMapFromMap, parseDita, preprocessEntities, resolveTopicXml, setReadRoots, type DitavalFilter, type ResolvedNode } from '@dita-viewer/core';
-import { navigationPaths, pathKeyOf, topicTitleOf } from './breadcrumb';
+import { anchorKeyOf, navigationPaths, pathKeyOf, topicTitleOf, type NavPath } from './breadcrumb';
 import { crawlProject } from './crawl';
 import { extractBlocks, type TextBlock } from './extract';
 import { byCode } from './order';
@@ -111,7 +111,7 @@ export interface ReadNavigation {
   /** Filled with each topic's title, so that a path needs no second read of a topic. */
   titles: Map<string, string>;
   /** Given the navigation paths of one map, keyed by the topic's path relative to the root. */
-  onMap: (mapFile: string, byTopic: Map<string, string[][]>) => void;
+  onMap: (mapFile: string, byTopic: Map<string, NavPath[]>) => void;
 }
 
 export async function readTopics(
@@ -189,7 +189,16 @@ export async function readTopics(
         }
         topicFiles.add(topic);
         const keyText = (key: string): string | undefined => keyMap.get(key);
-        navigation?.titles.set(pathKeyOf(host, topic), topicTitleOf(resolved.root, keyText));
+        if (navigation !== undefined) {
+          const fileKey = pathKeyOf(host, topic);
+          navigation.titles.set(fileKey, topicTitleOf(resolved.root, keyText));
+          const noteTitles = (node: ResolvedNode): void => {
+            const id = node.attributes?.id;
+            if (node.baseType === 'topic/topic' && id !== undefined) navigation.titles.set(anchorKeyOf(fileKey, id), topicTitleOf(node, keyText));
+            for (const child of node.children) noteTitles(child);
+          };
+          noteTitles(resolved.root);
+        }
         const hidden = filter === undefined ? undefined : excludedRefs(resolved.root, filter);
         for (const ref of resolved.unresolved) {
           if (hidden?.has(refKey(ref.file, ref.line, ref.kind, ref.value))) continue;
@@ -207,7 +216,7 @@ export async function readTopics(
       }
       if (navigation !== undefined) {
         const paths = await navigationPaths(entry.map, host, filter, keyMap, crawl.keyDefs, navigation.titles);
-        const byTopic = new Map<string, string[][]>();
+        const byTopic = new Map<string, NavPath[]>();
         for (const topic of topics) {
           const found = paths.get(pathKeyOf(host, topic));
           if (found !== undefined) byTopic.set(reportPath(scope.root, topic), found);

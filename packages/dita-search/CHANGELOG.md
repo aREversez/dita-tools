@@ -9,7 +9,8 @@ All notable changes to `dita-search`.
 - Hits have `breadcrumbs`: every publication path that reaches the topic, as `{ map, path }`, from the map's title down
   to the topic. A topic published by two maps or referenced in two places has one entry for each; the section stays in
   `section` and the topic title in `topic`. The command prints one indented path line under each hit.
-- `SearchIndex.build` accepts `breadcrumbs` on a block; the saved index stores them per document.
+- Hits have `outerTopics`, the number of leading `section` entries that are topics around `topic`.
+- `SearchIndex.build` accepts `breadcrumbs` and `outerTopics` on a block; the saved index stores them per document.
 
 ### Changed
 

@@ -41,6 +41,57 @@ describe('the search blocks of a project', () => {
       ]);
     });
 
+    const nested = `${TOPIC_HEAD}<topic id="a"><title>Outer</title><body><p>In the outer one.</p></body><topic id="b"><title>Inner</title><body><section><title>Sec</title><p>In the inner one.</p></section></body></topic></topic>\n`;
+    const crumbsOf = (list: SearchBlock[], text: string): string[][][] => where(list, text).map((b) => b.breadcrumbs);
+
+    it('adds no path for what a resource-only mapref brings in', async () => {
+      const list = await blocksOf(
+        {
+          'guide.ditamap': mapWith('<topicref href="saving.dita"/>\n<mapref href="lib.ditamap" processing-role="resource-only"/>'),
+          'lib.ditamap': `${MAP_HEAD}<map><title>Reuse Library</title><topicref href="saving.dita"/></map>\n`,
+          'saving.dita': saving(),
+        },
+        'guide.ditamap',
+      );
+      assert.deepStrictEqual(crumbsOf(list, 'Save the file.'), [[['User Guide', 'Saving documents']]]);
+    });
+
+    it('carries the path down to a nested topic and counts the outer topics of its section', async () => {
+      const list = await blocksOf({ 'guide.ditamap': mapWith('<topicref href="a.dita"/>'), 'a.dita': nested });
+      const [inner] = where(list, 'In the inner one.');
+      assert.deepStrictEqual(inner.breadcrumbs, [['User Guide', 'Outer', 'Inner']]);
+      assert.deepStrictEqual(inner.section, ['Outer', 'Sec']);
+      assert.strictEqual(inner.outerTopics, 1);
+      assert.deepStrictEqual(crumbsOf(list, 'In the outer one.'), [[['User Guide', 'Outer']]]);
+    });
+
+    it('labels a reference to a nested topic with that topic, and reaches no other with it', async () => {
+      const list = await blocksOf({ 'guide.ditamap': mapWith('<topicref href="a.dita#b"/>'), 'a.dita': nested });
+      assert.deepStrictEqual(crumbsOf(list, 'In the inner one.'), [[['User Guide', 'Inner']]]);
+      assert.deepStrictEqual(crumbsOf(list, 'In the outer one.'), [[]]);
+    });
+
+    it('resolves a keyref in the key scope of the reference, on a group or across a mapref', async () => {
+      const b = `${TOPIC_HEAD}<topic id="b"><title>Beta</title><body><p>Beta text.</p></body></topic>\n`;
+      const list = await blocksOf(
+        {
+          'guide.ditamap': mapWith(
+            [
+              '<topicgroup keyscope="s1"><keydef keys="k" href="saving.dita"/><topicref keyref="k"/></topicgroup>',
+              '<mapref href="sub.ditamap" keyscope="s2"/>',
+              '<topicref keyref="s2.k" navtitle="From outside"/>',
+            ].join('\n'),
+          ),
+          'sub.ditamap': `${MAP_HEAD}<map><title>Sub</title><keydef keys="k" href="b.dita"/><topicref keyref="k"/></map>\n`,
+          'saving.dita': saving(),
+          'b.dita': b,
+        },
+        'guide.ditamap',
+      );
+      assert.deepStrictEqual(crumbsOf(list, 'Save the file.'), [[['User Guide', 'Saving documents']]]);
+      assert.deepStrictEqual(crumbsOf(list, 'Beta text.'), [[['User Guide', 'Sub', 'Beta'], ['User Guide', 'From outside']]]);
+    });
+
     it('uses the topic title when the map reference has none, and follows mapref into the referenced map', async () => {
       const files = {
         'guide.ditamap': mapWith('<topicref href="saving.dita"/>\n<mapref href="sub.ditamap"/>'),
@@ -301,7 +352,7 @@ describe('the search blocks of a project', () => {
 
   it('gives each block the fields in a fixed order, and leaves out what it does not have', async () => {
     const [first] = await blocksOf({ 'guide.ditamap': `${MAP_HEAD}<map><title>G</title><topicref href="a.dita"/></map>\n`, 'a.dita': t('<p>x</p>', 'a') });
-    assert.deepStrictEqual(Object.keys(first), ['file', 'line', 'element', 'lang', 'kind', 'text', 'topic', 'section', 'breadcrumbs', 'map']);
+    assert.deepStrictEqual(Object.keys(first), ['file', 'line', 'element', 'lang', 'kind', 'text', 'topic', 'section', 'outerTopics', 'breadcrumbs', 'map']);
   });
 });
 

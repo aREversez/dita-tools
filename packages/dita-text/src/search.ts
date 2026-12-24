@@ -7,6 +7,7 @@
 
 import { reportPath } from 'dita-project';
 import type { ResolvedNode } from '@dita-viewer/core';
+import { pathsTo, type NavPath, type TopicStep } from './breadcrumb';
 import { extractBlocks, type BlockContext } from './extract';
 import { readTopics, type Feed } from './feed';
 import { byCode } from './order';
@@ -34,7 +35,9 @@ export interface SearchBlock {
   topic: { id?: string; title: string };
   /** Titles of what encloses the block below the file's root, outermost first: outer topics, then sections and examples. Empty at the top of a body. */
   section: string[];
-  /** The navigation paths of the map that reach the topic: titles from the map down to the topic, outermost first. One path for each place in the map that references the topic; empty when no navigation element reaches it. */
+  /** How many of the first entries of `section` are titles of topics around this one; the rest are sections and examples. */
+  outerTopics: number;
+  /** The navigation paths of the map that reach the topic: titles from the map down to the topic, outermost first. One path for each place in the map that references the topic, or a topic around it; empty when no navigation element reaches it. */
   breadcrumbs: string[][];
   /** The nearest table, list, steps or definition list; `line` is its identity, counted as `line` is. */
   /** `item` tells the rows, list items, steps and definition entries of the group apart; absent for its title and the like. */
@@ -87,7 +90,8 @@ const lineOf = (node: ResolvedNode): number => (node.reusedAt ?? node.sourceRang
 export async function buildBlocks(scope: Scope, options: BlocksOptions = {}): Promise<Blocks> {
   const blocks: SearchBlock[] = [];
   const rel = (path: string): string => reportPath(scope.root, path);
-  const pathsByMap = new Map<string, Map<string, string[][]>>();
+  const pathsByMap = new Map<string, Map<string, NavPath[]>>();
+  const chains = new Map<SearchBlock, { chain: TopicStep[]; rootIsTopic: boolean }>();
 
   const report = await readTopics(scope, options.lang ?? null, ({ map, root, language, filter, published, keyAt }) => {
     // What is only reused from is met in the topics that reuse it; a block of its own would be a second hit no reader has.
@@ -106,6 +110,8 @@ export async function buildBlocks(scope: Scope, options: BlocksOptions = {}): Pr
       return title;
     };
 
+    // The topics around each block, by the `topic` object `context` hands to it.
+    const around = new WeakMap<SearchBlock['topic'], { chain: TopicStep[]; outerTopics: number }>();
     const found = extractBlocks(root, {
       defaultLang: language,
       filter,
@@ -119,11 +125,18 @@ export async function buildBlocks(scope: Scope, options: BlocksOptions = {}): Pr
         });
         const topicNode = c.ancestors[nearest];
         const section: string[] = [];
+        const chain: TopicStep[] = [];
+        let outerTopics = 0;
+        c.ancestors.forEach((a) => {
+          if (a.baseType === 'topic/topic') chain.push({ id: a.attributes?.id, title: titleOf(a, c) });
+        });
         c.ancestors.forEach((a, i) => {
           if (i === nearest) return;
           if (a.baseType !== 'topic/topic' && a.baseType !== 'topic/section' && a.baseType !== 'topic/example') return;
           const title = titleOf(a, c);
-          if (title !== '') section.push(title);
+          if (title === '') return;
+          section.push(title);
+          if (a.baseType === 'topic/topic') outerTopics++;
         });
         let group: SearchBlock['group'];
         for (let i = c.ancestors.length - 1; i >= 0 && group === undefined; i--) {
@@ -141,9 +154,11 @@ export async function buildBlocks(scope: Scope, options: BlocksOptions = {}): Pr
           return at === undefined ? [] : [{ ...span, file: rel(at.file), line: at.line }];
         });
         const topicId = topicNode?.attributes?.id;
+        const topic = { ...(topicId === undefined || topicId === '' ? {} : { id: topicId }), title: topicNode === undefined ? '' : titleOf(topicNode, c) };
+        around.set(topic, { chain, outerTopics });
         return {
           kind: c.kind,
-          topic: { ...(topicId === undefined || topicId === '' ? {} : { id: topicId }), title: topicNode === undefined ? '' : titleOf(topicNode, c) },
+          topic,
           section,
           ...(group === undefined ? {} : { group }),
           ...(c.reuse === undefined ? {} : { reuse: { file: rel(c.reuse.file), line: c.reuse.line } }),
@@ -152,8 +167,9 @@ export async function buildBlocks(scope: Scope, options: BlocksOptions = {}): Pr
       },
     });
     for (const b of found) {
+      const at = around.get(b.topic);
       // Field order is the order of the output.
-      blocks.push({
+      const block: SearchBlock = {
         file: rel(b.file),
         line: b.line,
         element: b.element,
@@ -164,12 +180,15 @@ export async function buildBlocks(scope: Scope, options: BlocksOptions = {}): Pr
         ...(b.keys === undefined ? {} : { keys: b.keys }),
         topic: b.topic,
         section: b.section,
+        outerTopics: at?.outerTopics ?? 0,
         breadcrumbs: [],
         ...(b.group === undefined ? {} : { group: b.group }),
         ...(b.reuse === undefined ? {} : { reuse: b.reuse }),
         ...(b.keyed === undefined ? {} : { keyed: b.keyed }),
         map: mapPath,
-      });
+      };
+      blocks.push(block);
+      chains.set(block, { chain: at?.chain ?? [], rootIsTopic: root.baseType === 'topic/topic' });
     }
   }, {
     keySources: true,
@@ -178,7 +197,8 @@ export async function buildBlocks(scope: Scope, options: BlocksOptions = {}): Pr
   // The breadcrumbs are read after the topics, from their titles, so no topic is parsed a second time.
   for (const b of blocks) {
     const paths = pathsByMap.get(b.map)?.get(b.file);
-    if (paths !== undefined) b.breadcrumbs = paths.map((path) => [...path]);
+    const at = chains.get(b);
+    if (paths !== undefined && at !== undefined) b.breadcrumbs = pathsTo(paths, at.chain, at.rootIsTopic);
   }
   // Maps were read one after the other; order by path, and the stable sort keeps a file's text in the order it appears.
   blocks.sort((a, b) => byCode(a.file, b.file));

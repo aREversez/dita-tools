@@ -28,6 +28,8 @@ export interface IndexBlock {
   reuse?: { file: string; line: number };
   /** Where the words of each key are in `text`, and where the key is defined. */
   keyed?: readonly KeyedSpan[];
+  /** How many of the first entries of `section` are titles of outer topics; none when absent. */
+  outerTopics?: number;
   /** The navigation paths of `map` that reach the topic: titles from the map down to the topic, outermost first. */
   breadcrumbs?: readonly (readonly string[])[];
   map: string;
@@ -60,6 +62,8 @@ interface Doc {
   section: string[];
   maps: string[];
   breadcrumbs: Breadcrumb[];
+  /** Only on a document in a nested topic. */
+  outerTopics?: number;
   reuse: { file: string; line: number } | null;
   /** Only on a document with text a key supplied; an index saved before has none. */
   keyed?: KeyedSpan[];
@@ -115,6 +119,8 @@ export interface Hit {
   /** Where the words that matched are in `snippet`, as offsets, end excluded. */
   matches: Span[];
   maps: string[];
+  /** How many of the first entries of `section` are titles of topics around `topic`. */
+  outerTopics: number;
   /** Every place the topic is published that reaches this topic. A topic in two maps has one for each map; one referenced more than once has one for each place. */
   breadcrumbs: Breadcrumb[];
   /**
@@ -237,6 +243,7 @@ export class SearchIndex {
         section: [...b.section],
         maps: [b.map],
         breadcrumbs,
+        ...(b.outerTopics ? { outerTopics: b.outerTopics } : {}),
         reuse: b.reuse === undefined ? null : { file: b.reuse.file, line: b.reuse.line },
         ...(b.keyed === undefined ? {} : { keyed: b.keyed.map((k) => ({ ...k })) }),
       });
@@ -279,6 +286,7 @@ export class SearchIndex {
         typeof d === 'object' && d !== null && typeof d.file === 'string' && typeof d.line === 'number' && typeof d.element === 'string' &&
         (d.kind === 'prose' || d.kind === 'code') && (d.lang === null || typeof d.lang === 'string') && typeof d.text === 'string' &&
         typeof d.topic === 'string' && strings(d.section) && strings(d.maps) && Array.isArray(d.breadcrumbs) && d.breadcrumbs.every(breadcrumb) && at(d.reuse) &&
+        (d.outerTopics === undefined || typeof d.outerTopics === 'number') &&
         (d.keyed === undefined || (Array.isArray(d.keyed) && d.keyed.every(span)));
       if (!ok) throw new Error(`${INDEX_FORMAT}: document ${i} is not what an index holds`);
     });
@@ -438,6 +446,7 @@ export class SearchIndex {
         snippet: snippet.text,
         matches: snippet.matches,
         maps: doc.maps,
+        outerTopics: doc.outerTopics ?? 0,
         breadcrumbs: doc.breadcrumbs.map((b) => ({ map: b.map, path: [...b.path] })),
         reuse: reuseOf(doc, spans),
         keys: keysOf(doc),

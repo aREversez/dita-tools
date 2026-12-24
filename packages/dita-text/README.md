@@ -133,9 +133,9 @@ unresolved, notes }`, with the other rules of "What a block is" unchanged, and t
   indentation; the rest are `kind: "prose"`.
 - Each block says what it sits in: `topic` (`id` and `title` of the nearest topic), `section` (the titles of what
   encloses it below the file's root topic, outermost first: outer topics, then sections and examples; empty at the top
-  of a body), `breadcrumbs` (the navigation paths of the map that reach the topic, one for each place the map
+  of a body), `outerTopics` (how many of the first entries of `section` are those outer topics), `breadcrumbs` (the navigation paths of the map that reach the topic, one for each place the map
   references it: the map's title when it has one, then the `topichead`/`topicref` labels down to the topic, taking
-  the topic's own title where a reference gives none; `mapref` is followed and a DITAVAL branch or a `resource-only`
+  the topic's own title where a reference gives none, and going on through the outer topics to a nested one; `mapref` is followed and a DITAVAL branch or a `resource-only`
   reference adds no path), `group` (the nearest table, simple table, list, steps or definition list: `kind` and the
   `line` it is at, which is the same for every block of that group, and `item`, a number that tells its rows or items
   apart), and `map` (the root map whose crawl reached the topic).

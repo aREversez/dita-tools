@@ -127,7 +127,7 @@ const line = (hit: Hit): string => {
   const places = hit.breadcrumbs.map(({ path }) => {
     const trail = [...path];
     if (hit.topic !== '' && trail[trail.length - 1] !== hit.topic) trail.push(hit.topic);
-    for (const section of hit.section) if (trail[trail.length - 1] !== section) trail.push(section);
+    for (const section of hit.section.slice(hit.outerTopics)) if (trail[trail.length - 1] !== section) trail.push(section);
     return trail.length === 0 ? '' : `  ${trail.join(' > ')}`;
   }).filter((text) => text !== '');
   return [first, ...places].join('\n');

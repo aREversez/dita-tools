@@ -30,6 +30,14 @@ describe('dita-search', () => {
     assert.match(own.out, /^topics\/install\.dita:\d+: Back up your files before you install\.\n  Guide > Installing > Install the product > Procedure\n$/);
   });
 
+  it('prints the topics of a nested hit outermost first, each once', () => {
+    const dir = guide({
+      'topics/install.dita': '<?xml version="1.0" encoding="UTF-8"?>\n<topic id="a"><title>Outer</title><topic id="b"><title>Inner</title><body><section><title>Sec</title><p>Find the needle.</p></section></body></topic></topic>\n',
+    });
+    const r = run(dir, 'query', 'needle', '--map', 'guide.ditamap');
+    assert.match(r.out, /\n  Guide > Outer > Inner > Sec\n$/);
+  });
+
   it('prints JSON with --json', () => {
     const r = run(guide(), 'query', 'installer', '--map', 'guide.ditamap', '--json');
     const result = JSON.parse(r.out) as { total: number; hits: { file: string; maps: string[] }[] };

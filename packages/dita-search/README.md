@@ -158,7 +158,7 @@ topics that could not be read; when it is not empty the index lacks their text.
 
 Hits carry `file`, `line`, `element`, `kind`, `score`, `topic`, `section`, `snippet`, `matches` (offsets into the
 snippet), `maps`, `breadcrumbs` (`{ map, path }` entries, one for each publication path that reaches the topic),
-`reuse` and `keys` (each key that supplied text of the block: `key`, `file`, `line`). `SearchIndex.build(blocks)` takes
+`outerTopics` (how many of the first entries of `section` are topics around this one), `reuse` and `keys` (each key that supplied text of the block: `key`, `file`, `line`). `SearchIndex.build(blocks)` takes
 the blocks of `dita-text`'s `buildBlocks` too; a hand-made `IndexBlock` may name its `breadcrumbs` as `string[][]`.
 
 The saved index holds the blocks, not the terms, and has a format record, `{"format":"dita-search-index","version":3}`.
@@ -193,6 +193,6 @@ whatever has happened to the topics, maps or DITAVAL files since. Build it again
 - `C++` and `C#` are tokenized as `c`.
 - Chinese has no word weights: a character counts as a term, so a rare character and a common one weigh as they are
   rare and common in the project, and a Chinese block is longer, in terms, than an English one of as many words.
-- Breadcrumbs follow the navigation tree of the maps. A `keyref` target is resolved by its bare key name, so a key
-  that is shadowed inside a `keyscope` may leave a topic without a path; a topic reached only through a relationship
-  table has no breadcrumb either (its text is still found). A map with no title starts a path at its first label.
+- Breadcrumbs follow the navigation tree of the maps. A topic reached only through a relationship table has no
+  breadcrumb (its text is still found), and neither does a topic of a file when every reference to the file names
+  another topic of it by id. A map with no title starts a path at its first label.
