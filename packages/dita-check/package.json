@@ -8,7 +8,8 @@
     "ci",
     "lint",
     "documentation",
-    "xml"
+    "xml",
+    "dita-tools"
   ],
   "homepage": "https://github.com/aREversez/dita-tools/tree/main/packages/dita-check#readme",
   "bugs": {

@@ -1,5 +1,8 @@
 # dita-text
 
+> Part of [dita-tools](https://github.com/aREversez/dita-tools#which-tool-do-i-need), a set of command-line and agent
+> tools for DITA projects.
+
 A command that prints the text of a DITA project, built on [`@dita-viewer/core`](https://www.npmjs.com/package/@dita-viewer/core).
 It reads, and writes nothing but the feed. It is the one place that reads DITA for the tools that work on its text:
 a terminology check, a translation-memory leverage report, a bilingual corpus.

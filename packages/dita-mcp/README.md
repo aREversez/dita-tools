@@ -1,5 +1,8 @@
 # dita-mcp
 
+> Part of [dita-tools](https://github.com/aREversez/dita-tools#which-tool-do-i-need), a set of command-line and agent
+> tools for DITA projects.
+
 An [MCP](https://modelcontextprotocol.io) server for a DITA project, built on
 [`@dita-viewer/core`](https://www.npmjs.com/package/@dita-viewer/core). It answers the questions an AI agent
 has while editing documentation:

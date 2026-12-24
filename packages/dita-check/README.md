@@ -1,5 +1,8 @@
 # dita-check
 
+> Part of [dita-tools](https://github.com/aREversez/dita-tools#which-tool-do-i-need), a set of command-line and agent
+> tools for DITA projects.
+
 Fails a build when a DITA map is broken. It runs the completeness checks of
 [`@dita-viewer/core`](https://www.npmjs.com/package/@dita-viewer/core) on a map and on every map and topic it
 reaches, and exits with a code a CI job can act on.

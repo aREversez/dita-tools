@@ -8,7 +8,8 @@
     "documentation",
     "chinese",
     "retrieval",
-    "xml"
+    "xml",
+    "dita-tools"
   ],
   "homepage": "https://github.com/aREversez/dita-tools/tree/main/packages/dita-search#readme",
   "bugs": {

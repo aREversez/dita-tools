@@ -1,5 +1,8 @@
 # dita-search
 
+> Part of [dita-tools](https://github.com/aREversez/dita-tools#which-tool-do-i-need), a set of command-line and agent
+> tools for DITA projects.
+
 Keyword search over the text of a DITA project as a reader meets it: conrefs and keys filled in, DITAVAL applied, in
 English and Chinese. Every hit is a block of text with the file and the line where it appears.
 

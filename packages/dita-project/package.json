@@ -5,7 +5,8 @@
   "keywords": [
     "dita",
     "documentation",
-    "xml"
+    "xml",
+    "dita-tools"
   ],
   "homepage": "https://github.com/aREversez/dita-tools/tree/main/packages/dita-project#readme",
   "bugs": {

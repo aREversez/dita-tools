@@ -9,7 +9,8 @@
     "localization",
     "translation",
     "documentation",
-    "xml"
+    "xml",
+    "dita-tools"
   ],
   "homepage": "https://github.com/aREversez/dita-tools/tree/main/packages/dita-text#readme",
   "bugs": {
