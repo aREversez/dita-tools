@@ -34,6 +34,8 @@ export interface DiagnosticsOptions {
   /** The read ceiling of the server (`--root` or the config root); a call may not leave it. */
   ceiling?: string;
   listFolder?: ListFolder;
+  /** The client's workspace folders, when there are several and so none of them was taken as the root. */
+  workspaceFolders?: readonly string[];
 }
 
 export type DiagnosticStatus = 'analyzed' | 'skipped' | 'failed';
@@ -315,6 +317,14 @@ async function projectDiagnosticsIn(
   const mapsArg = args.maps !== undefined && args.maps.length > 0 ? args.maps : undefined;
   if (config === undefined) {
     addIssue('config-absent', 'info', 'No dita-check.json is in use; maps and check defaults come from the call or command line.');
+  }
+
+  if (options.workspaceFolders !== undefined) {
+    addIssue(
+      'several-workspace-folders',
+      'warning',
+      `The client has several workspace folders, so none was taken as the project; call again with "root" set to one of: ${options.workspaceFolders.join(', ')}`,
+    );
   }
 
   let root: string | undefined;

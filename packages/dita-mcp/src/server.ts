@@ -5,7 +5,9 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { nodePlatform } from '@dita-viewer/core/node';
 import { z } from 'zod';
-import { isAbsolute } from 'node:path';
+import { existsSync, statSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, isAbsolute } from 'node:path';
 import { UsageError } from './args';
 import { confine, readCeiling } from './ceiling';
 import { checkProject, type FindingCategory } from './check';
@@ -67,6 +69,12 @@ const limitArg = z.number().int().min(1).max(MAX_LIMIT).optional().describe(`How
 function scopeFromArgs(args: { root?: string; maps?: string[]; ditaval?: string }, options: ServerOptions): ScopeArgs {
   const maps = args.maps !== undefined && args.maps.length > 0 ? args.maps : options.defaults.maps.length > 0 ? options.defaults.maps : undefined;
   return { root: args.root ?? options.defaults.root, maps, ditaval: args.ditaval };
+}
+
+/** A folder that can be scanned as a project: it is there, and it is not a whole disk or a home folder. */
+function isProjectFolder(folder: string): boolean {
+  if (dirname(folder) === folder || samePath(folder, homedir(), nodePlatform.path.caseSensitive)) return false;
+  return existsSync(folder) && statSync(folder).isDirectory();
 }
 
 async function call(work: () => Promise<unknown>) {
@@ -190,9 +198,17 @@ export function createServer(options: ServerOptions): McpServer {
     },
     (args) =>
       call(async () => {
-        const requested = await placed(scopeFromArgs(args, options));
+        let requested = await placed(scopeFromArgs(args, options));
+        // With no root or map from anywhere, the client's workspace is a better place to look than the folder the
+        // server happens to run in. One folder is used; among several there is no telling which is meant.
+        const unnamed = requested.root === undefined && requested.maps === undefined && options.config?.root === undefined && !options.config?.maps?.length;
+        const folders = unnamed ? (await workspaceFolders()).folders.filter(isProjectFolder) : [];
+        if (folders.length === 1) requested = { ...requested, root: folders[0] };
         const fitted = await fitRoot(requested, options.config, options.cwd);
-        return projectDiagnostics(fitted, options.config, options.cwd, ceiling === undefined ? {} : { ceiling });
+        return projectDiagnostics(fitted, options.config, options.cwd, {
+          ...(ceiling === undefined ? {} : { ceiling }),
+          ...(folders.length > 1 ? { workspaceFolders: folders } : {}),
+        });
       }),
   );
 

@@ -152,7 +152,10 @@ it, and `filePrefix` keeps findings under a file or folder of the root.
 ### `project_diagnostics`
 
 A concise first look at an unfamiliar project, read-only, with no paging. It works with or without a map or
-`dita-check.json`; with no map it scans the root for candidate maps and reports that checks were not run.
+`dita-check.json`; with no map it scans the root for candidate maps and reports that checks were not run. When
+neither the call nor the server names a root or a map, the root is the client's workspace folder if it has exactly
+one, else the folder the server runs in. Pass `root` to choose another. A `dita-check.json` in the workspace folder
+is not loaded this way: the config is the one the server started with.
 
 ```json
 { "root": "/path/to/project" }
@@ -363,6 +366,8 @@ though the baseline is not rewritten.
   file is not seen. `project_diagnostics` runs `check`'s crawls (one per DITAVAL group), plus one unfiltered crawl
   when a DITAVAL is used to judge unreferenced files, plus one bounded directory walk; it never calls other tools
   internally.
+- Outside a repository, with no root named, every tool that takes a map first crawls the maps up to three times to
+  work out the root. Naming the root (`--root`, `root` in `dita-check.json` or in the call) avoids that.
 - `project_diagnostics` is an overview, not a full report: examples are capped at three, it does not run terminology
   (that is `dita-check`'s), and it does not apply a baseline or `orphans.ignore`.
 - One crawl is one DITAVAL. Maps under different DITAVAL files cannot share the crawl that `where_used`,

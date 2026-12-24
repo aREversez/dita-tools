@@ -1,10 +1,12 @@
 import * as assert from 'node:assert';
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { cpSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { nodePlatform } from '@dita-viewer/core/node';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { ListRootsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { TOOL_NAMES } from '../src/server';
 import { projectDir } from './fixtures';
 
@@ -304,5 +306,43 @@ describe('a project outside a repository, with no root named', () => {
     const body = JSON.parse(answer.content[0]?.text ?? '') as { issues: Array<{ code: string }>; analysis: { status: string } };
     assert.ok(body.issues.some((i) => i.code === 'ditaval-invalid'));
     assert.strictEqual(body.analysis.status, 'partial');
+  });
+});
+
+describe('project diagnostics with nothing naming a project', () => {
+  /** A client that tells the server its workspace folders; the server itself runs somewhere else. */
+  const ask = async (folders: string[], args: Record<string, unknown> = {}): Promise<{ root: string; issues: Array<{ code: string }> }> => {
+    const elsewhere = mkdtempSync(join(tmpdir(), 'dita-mcp-elsewhere-'));
+    const client = new Client({ name: 'dita-mcp-test', version: '0.0.0' }, { capabilities: { roots: {} } });
+    client.setRequestHandler(ListRootsRequestSchema, async () => ({ roots: folders.map((f) => ({ uri: pathToFileURL(f).href })) }));
+    try {
+      await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli], cwd: elsewhere }));
+      const answer = (await client.callTool({ name: 'project_diagnostics', arguments: args })) as Answer;
+      assert.notStrictEqual(answer.isError, true, answer.content[0]?.text);
+      const body = JSON.parse(answer.content[0]?.text ?? '') as { root: string; issues: Array<{ code: string }> };
+      return { ...body, root: body.root === realpathSync(elsewhere) || body.root === elsewhere ? 'server folder' : body.root };
+    } finally {
+      await client.close();
+      rmSync(elsewhere, { recursive: true, force: true });
+    }
+  };
+
+  it('looks at the one workspace folder of the client, not the folder the server runs in', async () => {
+    assert.strictEqual((await ask([projectDir])).root, projectDir);
+  });
+
+  it('takes the root a call names over the workspace folder', async () => {
+    const other = resolve(projectDir, '..', 'scoped');
+    assert.strictEqual((await ask([projectDir], { root: other })).root, other);
+  });
+
+  it('does not pick among several workspace folders, and says so', async () => {
+    const result = await ask([projectDir, resolve(projectDir, '..', 'scoped')]);
+    assert.strictEqual(result.root, 'server folder');
+    assert.ok(result.issues.some((i) => i.code === 'several-workspace-folders'));
+  });
+
+  it('does not take the home folder for a project', async () => {
+    assert.strictEqual((await ask([homedir()])).root, 'server folder');
   });
 });

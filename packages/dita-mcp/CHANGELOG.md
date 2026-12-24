@@ -23,7 +23,8 @@ All notable changes to `dita-mcp`.
   with a few examples, refused and unreadable files, partial-analysis indicators, and next MCP tool suggestions.
   Works without a configured map; missing/broken map and DITAVAL entries are reported in `issues` instead of
   failing the call. Terminology is reported as not checked here. `check` and `project_diagnostics` share one
-  internal analysis pass.
+  internal analysis pass. With no root or map named anywhere, it looks at the client's workspace folder when there
+  is exactly one.
 
 ## 0.10.0 - 2026-12-24
 
