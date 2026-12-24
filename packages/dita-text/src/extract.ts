@@ -167,7 +167,8 @@ const isCode = (node: ResolvedNode): boolean => node.baseType !== undefined && C
 /** U+FFFC, the object replacement character: stands for inline code that was left out. */
 const OMITTED = '\uFFFC';
 
-const normalize = (text: string): string => text.replace(/\s+/g, ' ').trim();
+/** U+FEFF goes first: `\s` matches it, so a word it was pasted into would be split in two. */
+const normalize = (text: string): string => text.replace(/\uFEFF/g, '').replace(/\s+/g, ' ').trim();
 
 /** A piece of a block's text as it is gathered, with the key that supplied it. */
 interface Part {
