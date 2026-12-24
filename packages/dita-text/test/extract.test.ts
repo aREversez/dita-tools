@@ -160,3 +160,10 @@ describe('the blocks of a topic', () => {
     });
   });
 });
+
+describe('literal values written inline', () => {
+  it('are omitted with the other code-like elements', () => {
+    const list = blocks('<topic id="t"><title>T</title><body><p>Set <parmname>a</parmname>, type <userinput>b</userinput>, read <systemoutput>c</systemoutput>.</p></body></topic>', { inlineCode: 'omit' });
+    assert.deepStrictEqual(texts(list).slice(1), ['p: Set \uFFFC, type \uFFFC, read \uFFFC.']);
+  });
+});

@@ -164,7 +164,7 @@ term the project has retired; it does not compare a translation with its source.
   Han characters matches inside a run of characters (Chinese has no spaces between words), which is why `allow`
   exists. Any other term matches only as a whole word; Han neighbours do not count as part of a Latin word.
 - **What is left out.** Code blocks and the code-like inline elements `codeph`, `filepath`, `cmdname`, `varname`,
-  `apiname` and `option` are not checked, so a file name, command name or option name is not taken for prose.
+  `apiname`, `option`, `parmname`, `userinput` and `systemoutput` are not checked, so a file name, command name or option name is not taken for prose.
   `uicontrol` is checked. A replacement that holds a forbidden form (`log in` for `log`) is not reported, and
   overlapping forms count once. URLs in running text are skipped too, including link text without a scheme, such as
   `github.com/dita-ot/ext-plugins`.

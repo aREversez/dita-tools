@@ -129,6 +129,9 @@ const INLINE_CODE: ReadonlySet<string> = new Set([
   'topic/varname',
   'topic/apiname',
   'topic/option',
+  'topic/parmname',
+  'topic/userinput',
+  'topic/systemoutput',
 ]);
 
 /** Base types whose whole subtree is not prose, and not code either. */
