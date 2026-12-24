@@ -1,6 +1,6 @@
 {
   "name": "dita-corpus",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Pairs the blocks of text of two language versions of a DITA project, for a bilingual corpus: by id where there is one, by position where the two sides have the same run of elements, and nothing else.",
   "keywords": [
     "dita",
@@ -49,7 +49,7 @@
     "check:pack": "node scripts/check-pack.cjs"
   },
   "dependencies": {
-    "dita-text": "0.5.0"
+    "dita-text": "0.6.0"
   },
   "publishConfig": {
     "access": "public"

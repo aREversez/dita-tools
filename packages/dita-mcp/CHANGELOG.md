@@ -2,7 +2,7 @@
 
 All notable changes to `dita-mcp`.
 
-## Unreleased
+## 0.8.0 - 2026-12-24
 
 ### Added
 
@@ -14,6 +14,10 @@ All notable changes to `dita-mcp`.
 - `rename_preview` and `rename_apply` warn when the baseline in `dita-check.json` lists findings under the renamed
   file or folder, which `dita-check` would report as new afterwards. `rename_apply` returns the warning in
   `warnings`; the baseline is not rewritten.
+
+### Changed
+
+- `dita-search` 0.3.0 and `dita-refactor` 0.5.0.
 
 ## 0.7.0 - 2026-12-23
 

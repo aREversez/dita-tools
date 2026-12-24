@@ -10,7 +10,7 @@ never in a patch release. A project that keeps a baseline should read that entry
 
 Until 1.0.0 a minor release may also change the command line or the config file; the entry says so under "Changed".
 
-## Unreleased
+## 0.10.0 - 2026-12-24
 
 ### Added
 
@@ -30,7 +30,7 @@ Until 1.0.0 a minor release may also change the command line or the config file;
   the report's not-checked line says so. No default term list is shipped.
 - All five readers of `dita-check.json` accept `terms` and check its shape, so the same config works in CI and in
   `dita-fix`, `dita-text`, `dita-search` and `dita-mcp` (release those readers first or with this package).
-- Depends on `dita-text` 0.5.0; the project is read a second time for the feed only when `terms` is set.
+- Depends on `dita-text` 0.6.0; the project is read a second time for the feed only when `terms` is set.
 
 ## 0.9.0 - 2026-12-23
 

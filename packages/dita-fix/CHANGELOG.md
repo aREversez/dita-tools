@@ -2,7 +2,7 @@
 
 All notable changes to `dita-fix`.
 
-## Unreleased
+## 0.6.0 - 2026-12-24
 
 ### Added
 
@@ -15,6 +15,10 @@ All notable changes to `dita-fix`.
   to read; the config is not rewritten, as for the other paths it names.
 - `rename` warns when the baseline in `dita-check.json` lists findings under the renamed file or folder, which
   `dita-check` would report as new afterwards.
+
+### Changed
+
+- `dita-refactor` 0.5.0: a rename warns when the baseline lists findings under the renamed path.
 
 ## 0.5.1 - 2026-12-23
 

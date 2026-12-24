@@ -2,6 +2,12 @@
 
 All notable changes to `dita-corpus`.
 
+## 0.2.1 - 2026-12-24
+
+### Changed
+
+- `dita-text` 0.6.0. The pairs do not change: `dita-corpus` reads the feed with code-like inline elements kept.
+
 ## 0.2.0 - 2026-12-23
 
 ### Fixed
