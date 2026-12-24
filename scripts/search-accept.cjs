@@ -105,8 +105,16 @@ function measure(args, work) {
     const topic = topics.findIndex((f) => wanted.includes(f)) + 1;
     const hit = result.hits.findIndex((h) => wanted.includes(h.file)) + 1;
     for (const h of result.hits.slice(0, 5)) if (h.reuse !== null) reused.set(`${h.file}:${h.line}`, h);
-    return { query, wanted, topic, hit, total: result.total };
+    const top = result.hits.slice(0, 5).map((h) => ({ file: h.file, line: h.line, score: h.score, topic: h.topic, section: h.section, breadcrumbs: h.breadcrumbs }));
+    return { query, wanted, topic, hit, total: result.total, top };
   });
+  const code = (text) => `\`${String(text).replace(/`/g, "'")}\``;
+  const place = (h) => {
+    const trails = (h.breadcrumbs ?? []).map((b) => [...b.path, ...h.section].join(' > '));
+    if (trails.length === 0) return [h.topic, ...h.section].join(' > ');
+    return [...new Set(trails)].join(' | ');
+  };
+  const failures = rows.filter((r) => r.topic === 0 || r.topic > 5);
 
   const recall = rows.filter((r) => r.topic > 0 && r.topic <= 5).length / rows.length;
   const mrr = rows.reduce((sum, r) => sum + (r.topic > 0 ? 1 / r.topic : 0), 0) / rows.length;
@@ -128,6 +136,22 @@ function measure(args, work) {
     '| Query | Wanted | Topic rank | Hit rank | Hits |',
     '| --- | --- | --- | --- | --- |',
     ...rows.map((r) => `| ${cell(r.query)} | ${cell(r.wanted.join(', '))} | ${r.topic || 'not found'} | ${r.hit || 'not found'} | ${r.total} |`),
+    '',
+    '## Failures to look at',
+    '',
+    'Phrases whose wanted topic did not come in the first five. The top hits say what came instead and where each sits:',
+    'a synonym or a word form that did not match shows text that is near but not there, a long block that ranks low is',
+    'below a shorter block with the query word, single-character Chinese noise is unrelated blocks that share one',
+    'character, and a wrong publication is the same text under another map or place (the breadcrumb says which).',
+    '',
+    ...(failures.length === 0
+      ? ['None.']
+      : failures.flatMap((r) => [
+          `- ${code(r.query)} — wanted ${code(r.wanted.join(', '))}, topic rank ${r.topic || 'not found'}.`,
+          ...(r.top.length === 0
+            ? ['  - no hits']
+            : r.top.map((h) => `  - ${code(`${h.file}:${h.line}`)} score ${h.score}: ${cell(place(h))}`)),
+        ])),
     '',
     '## Index',
     '',

@@ -1,5 +1,8 @@
 # dita-text
 
+> Part of [dita-tools](https://github.com/aREversez/dita-tools#which-tool-do-i-need), a set of command-line and agent
+> tools for DITA projects.
+
 A command that prints the text of a DITA project, built on [`@dita-viewer/core`](https://www.npmjs.com/package/@dita-viewer/core).
 It reads, and writes nothing but the feed. It is the one place that reads DITA for the tools that work on its text:
 a terminology check, a translation-memory leverage report, a bilingual corpus.
@@ -133,8 +136,12 @@ unresolved, notes }`, with the other rules of "What a block is" unchanged, and t
   indentation; the rest are `kind: "prose"`.
 - Each block says what it sits in: `topic` (`id` and `title` of the nearest topic), `section` (the titles of what
   encloses it below the file's root topic, outermost first: outer topics, then sections and examples; empty at the top
-  of a body), `group` (the nearest table, simple table, list, steps or definition list: `kind` and the `line` it is at,
-  which is the same for every block of that group, and `item`, a number that tells its rows or items apart), and `map` (the root map whose crawl reached the topic).
+  of a body), `outerTopics` (how many of the first entries of `section` are those outer topics), `breadcrumbs` (the navigation paths of the map that reach the topic, one for each place the map
+  references it: the map's title when it has one, then the `topichead`/`topicref` labels down to the topic, taking
+  the topic's own title where a reference gives none, and going on through the outer topics to a nested one; `mapref` is followed and a DITAVAL branch or a `resource-only`
+  reference adds no path), `group` (the nearest table, simple table, list, steps or definition list: `kind` and the
+  `line` it is at, which is the same for every block of that group, and `item`, a number that tells its rows or items
+  apart), and `map` (the root map whose crawl reached the topic).
 
 A topic that two maps publish is read once per map, with that map's keys and DITAVAL, and its blocks are **not** folded:
 each says its `map`. The blocks are in the order of the paths. This is not the feed's format and is not frozen: it is

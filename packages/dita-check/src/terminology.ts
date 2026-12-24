@@ -136,13 +136,13 @@ interface CompiledRule {
 }
 
 /**
- * NFKC, soft hyphens dropped, typographic apostrophes made plain, white space collapsed, and none between two Han
+ * NFKC, soft hyphens and zero-width characters dropped, typographic apostrophes made plain, white space collapsed, and none between two Han
  * characters: a wrapped source line must not split a word.
  */
 const normalizeText = (text: string): string =>
   text
     .normalize('NFKC')
-    .replace(/\u00AD/g, '')
+    .replace(/[\u00AD\u200B-\u200D\uFEFF]/g, '')
     .replace(/[\u2018\u2019\u02BC]/g, "'")
     .replace(/\s+/g, ' ')
     .replace(/(?<=\p{Script=Han}) (?=\p{Script=Han})/gu, '')
@@ -228,7 +228,7 @@ function urlRanges(text: string): Array<[number, number]> {
   return found;
 }
 
-/** Every occurrence of an allowed phrase in a text, as ranges. */
+/** Every occurrence of an allowed phrase in a text, as ranges. A Latin edge must be a word edge, as for a term. */
 function allowRanges(text: string, phrases: readonly string[]): Array<[number, number]> {
   const found: Array<[number, number]> = [];
   for (const phrase of phrases) {
@@ -237,7 +237,7 @@ function allowRanges(text: string, phrases: readonly string[]): Array<[number, n
     while (from <= text.length) {
       const at = text.indexOf(phrase, from);
       if (at < 0) break;
-      found.push([at, at + phrase.length]);
+      if (boundariesOk(text, at, at + phrase.length, phrase)) found.push([at, at + phrase.length]);
       from = at + 1;
     }
   }

@@ -1,5 +1,8 @@
 # dita-check
 
+> Part of [dita-tools](https://github.com/aREversez/dita-tools#which-tool-do-i-need), a set of command-line and agent
+> tools for DITA projects.
+
 Fails a build when a DITA map is broken. It runs the completeness checks of
 [`@dita-viewer/core`](https://www.npmjs.com/package/@dita-viewer/core) on a map and on every map and topic it
 reaches, and exits with a code a CI job can act on.
@@ -161,9 +164,12 @@ term the project has retired; it does not compare a translation with its source.
 | `allow` | A phrase or a list of longer phrases that contain the forbidden term and are right; the term is not reported inside one. A phrase that is only the forbidden term is an error, because it would turn that form off. |
 | `severity` | `"warning"` (the default) or `"error"`. The default does not fail a build that passed, unless `failOn` is `warning`. |
 
-- **Matching.** Text and terms are NFKC-normalised, so fullwidth and halfwidth forms are one word. A term written in
+- **Matching.** Text and terms are NFKC-normalised, so fullwidth and halfwidth forms are one word. Soft hyphens and
+  zero-width characters (U+200B to U+200D, U+FEFF) are dropped first. A term written in
   Han characters matches inside a run of characters (Chinese has no spaces between words), which is why `allow`
   exists. Any other term matches only as a whole word; Han neighbours do not count as part of a Latin word.
+  `allow` phrases follow the same rule: `to click` does not cover `auto click`, and each form to be allowed, such as a
+  plural, has to be listed. A Han edge has no such limit, so an allowed `可点击` also covers the text `许可点击`.
   White space between two Han characters is ignored. Japanese, Korean and Thai are not supported: a term followed by
   a particle or written without spaces is usually missed.
 - **What is left out.** Code blocks and the code-like inline elements `codeph`, `filepath`, `cmdname`, `varname`,
@@ -213,6 +219,9 @@ note: 41 known issues are in the baseline
   after a rename.
 - **The file:** one entry per line, sorted, with no line numbers, so refreshing it after an unrelated edit changes
   nothing and a real change shows in a review. It is JSON; commit it.
+- **Counts in messages:** a terminology message ends in `(N times)` when a rule matches more than once in a block, and
+  the message is part of what the baseline knows a finding by. A change of the count, a partial fix included, therefore
+  reports the finding as new, so that what is left is looked at again.
 - **Clean-up:** when issues are fixed, the baseline still lists them and the report says so (`note: 3 known issues in
   the baseline no longer occur`). `--update-baseline` rewrites the file from the current run, including findings of
   every severity, and exits 0. Do that in the same commit as the fixes.
@@ -273,9 +282,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: aREversez/dita-tools/packages/dita-check@dita-check-0.11.0
+      - uses: aREversez/dita-tools/packages/dita-check@dita-check-0.12.0
         with:
-          version: 0.11.0
+          version: 0.12.0
           maps: |
             docs/guide.ditamap
             docs/admin.ditamap
@@ -285,7 +294,7 @@ jobs:
 The action is used by a tag of this repository, `dita-check-<version>`, which is also the tag that publishes that
 version to npm. Inputs: `maps` (one per line; leave it out to take them from the config file), `config`, `root`, `ditaval`, `baseline`,
 `fail-on`, `working-directory` and `version`. They are passed to the command as arguments, never as script text.
-Without the action, `npx dita-check@0.11.0 docs/guide.ditamap --format github` does the same.
+Without the action, `npx dita-check@0.12.0 docs/guide.ditamap --format github` does the same.
 
 ### GitLab
 
@@ -293,7 +302,7 @@ Without the action, `npx dita-check@0.11.0 docs/guide.ditamap --format github` d
 dita-check:
   image: node:22
   script:
-    - npx dita-check@0.11.0 docs/guide.ditamap --format gitlab --output gl-code-quality-report.json
+    - npx dita-check@0.12.0 docs/guide.ditamap --format gitlab --output gl-code-quality-report.json
   artifacts:
     when: always
     reports:
@@ -352,7 +361,9 @@ Paths in every report are relative to the root and use `/`, on every operating s
 }
 ```
 
-`maps` are the maps that were checked, relative to the root. With a baseline, `findings` holds only the new ones, and a `baseline` key with `known` and `stale` counts comes after `maps`. `line` starts at 1. Findings are sorted by file, line and category, comparing character codes, so the order does not depend on the
+`maps` are the maps that were checked, relative to the root. With a baseline, `findings` holds only the new ones, and a `baseline` key with `known` and `stale` counts comes after `maps`. `scope` says how far the run looked: `files` (DITA files read), `filtered` (by a DITAVAL), `orphans` and
+`orphansSkipped` (folders that search could not read), `terms` (the terminology check was on) and `termsSkipped`
+(blocks with no `xml:lang`, which no rule was matched against). `line` starts at 1. Findings are sorted by file, line and category, comparing character codes, so the order does not depend on the
 language of the machine.
 
 ## Troubleshooting

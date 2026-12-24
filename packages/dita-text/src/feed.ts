@@ -7,6 +7,7 @@
 
 import { extname } from 'node:path';
 import { buildKeyMapFromMap, parseDita, preprocessEntities, resolveTopicXml, setReadRoots, type DitavalFilter, type ResolvedNode } from '@dita-viewer/core';
+import { anchorKeyOf, navigationPaths, pathKeyOf, topicTitleOf, type NavPath } from './breadcrumb';
 import { crawlProject } from './crawl';
 import { extractBlocks, type TextBlock } from './extract';
 import { byCode } from './order';
@@ -106,7 +107,19 @@ export type ReadReport = Pick<Feed, 'topics' | 'skipped' | 'unresolved' | 'notes
  * Both the feed and the search blocks are made of this, so they read the same files in the same keys and under the same
  * DITAVAL. `visit` is called once per topic and map.
  */
-export async function readTopics(scope: Scope, lang: string | null, visit: (topic: ReadTopic) => void, { keySources = false } = {}): Promise<ReadReport> {
+export interface ReadNavigation {
+  /** Filled with each topic's title, so that a path needs no second read of a topic. */
+  titles: Map<string, string>;
+  /** Given the navigation paths of one map, keyed by the topic's path relative to the root. */
+  onMap: (mapFile: string, byTopic: Map<string, NavPath[]>) => void;
+}
+
+export async function readTopics(
+  scope: Scope,
+  lang: string | null,
+  visit: (topic: ReadTopic) => void,
+  { keySources = false, navigation }: { keySources?: boolean; navigation?: ReadNavigation } = {},
+): Promise<ReadReport> {
   const skipped: string[] = [];
   const unresolved = new Set<string>();
   const topicFiles = new Set<string>();
@@ -175,12 +188,40 @@ export async function readTopics(scope: Scope, lang: string | null, visit: (topi
           continue;
         }
         topicFiles.add(topic);
+        const keyText = (key: string): string | undefined => keyMap.get(key);
+        if (navigation !== undefined) {
+          const fileKey = pathKeyOf(host, topic);
+          navigation.titles.set(fileKey, topicTitleOf(resolved.root, keyText));
+          const noteTitles = (node: ResolvedNode): void => {
+            const id = node.attributes?.id;
+            if (node.baseType === 'topic/topic' && id !== undefined) navigation.titles.set(anchorKeyOf(fileKey, id), topicTitleOf(node, keyText));
+            for (const child of node.children) noteTitles(child);
+          };
+          noteTitles(resolved.root);
+        }
         const hidden = filter === undefined ? undefined : excludedRefs(resolved.root, filter);
         for (const ref of resolved.unresolved) {
           if (hidden?.has(refKey(ref.file, ref.line, ref.kind, ref.value))) continue;
           unresolved.add(`${reportPath(scope.root, ref.file)}:${ref.line}: ${ref.kind} "${ref.value}" filled in nothing (${ref.reason})`);
         }
-        visit({ map: entry.map, file: topic, root: resolved.root, language, filter, published: published.has(topic), keyAt });
+        visit({
+          map: entry.map,
+          file: topic,
+          root: resolved.root,
+          language,
+          filter,
+          published: published.has(topic),
+          keyAt,
+        });
+      }
+      if (navigation !== undefined) {
+        const paths = await navigationPaths(entry.map, host, filter, keyMap, crawl.keyDefs, navigation.titles);
+        const byTopic = new Map<string, NavPath[]>();
+        for (const topic of topics) {
+          const found = paths.get(pathKeyOf(host, topic));
+          if (found !== undefined) byTopic.set(reportPath(scope.root, topic), found);
+        }
+        navigation.onMap(entry.map, byTopic);
       }
     } finally {
       setReadRoots(undefined);

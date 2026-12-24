@@ -108,10 +108,26 @@ node scripts/search-accept.cjs --phrases phrases.tsv --map en/guide.ditamap --ou
 ```
 
 The report has the rank of the wanted topic for each phrase, recall at 5 and mean reciprocal rank, the time and size of
-the index, and the chunk sizes. It holds your phrases and file names, so keep both files out of this repository.
+the index, the chunk sizes, and under "Failures to look at" the top hits of every phrase whose wanted topic was not in
+the first five. It holds your phrases and file names, so keep both files out of this repository.
 
 A term that many topics use has more than one right answer: give each of them, separated with `|`, or choose a phrase
 that belongs to one topic. Otherwise the rank says more about the choice of the wanted topic than about the search.
+
+**Collecting real failures before changing ranking.** When a real user reports a search that missed, add the query and
+the topic they expected (or should have found) as a row of `phrases.tsv`, and note it in a local failure log with what
+came back instead and which of these it looks like:
+
+| What you see | What it suggests | Not yet a reason to change |
+| --- | --- | --- |
+| a synonym returns near text that says another word | missing synonym | embedding or a thesaurus is a later decision |
+| `synchronize` misses `synchronization`, `安装` misses `安装程序` | word forms | a trailing `*` already covers prefixes; stemming would not help Chinese |
+| the answer is in a long paragraph that ranks below a short block | length normalization | lowering `b` cost recall at 5 in the 0.92 baseline |
+| one Chinese character returns unrelated blocks | single-character terms | quoting `"..."` requires the characters together |
+| the same text appears under several maps or places | publication ambiguity | `breadcrumbs` now shows each publication path; use `--map` or the breadcrumb to tell them apart |
+
+Run the script again after adding the case: it now counts the miss, and its "Failures to look at" section keeps the top
+hits beside the wanted topic so the next change to BM25 can be judged against the same evidence.
 
 Then do the part a script cannot: open the hits listed under "Reused text to check by hand", and check that the first
 place is where the *reader* sees the text and `reuse` is where the *writer* wrote it.

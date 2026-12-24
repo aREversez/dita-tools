@@ -282,3 +282,25 @@ describe('blocks with no language', () => {
     assert.match(report.join('\n'), /not checked: .*terms in 2 blocks with no xml:lang/);
   });
 });
+
+describe('invisible characters', () => {
+  it('do not hide a forbidden term', () => {
+    for (const hidden of ['\u00AD', '\u200B', '\u200C', '\u200D', '\uFEFF']) {
+      assert.strictEqual(matchTerms([record(`Cli${hidden}ck on OK.`)], [rule()]).length, 1);
+      assert.strictEqual(matchTerms([record(`请登${hidden}陆。`, 'zh-CN')], [rule({ lang: 'zh', forbidden: ['登陆'], use: '登录' })]).length, 1);
+    }
+  });
+});
+
+describe('word edges of an allowed phrase', () => {
+  it('does not let a Latin phrase cover a term from inside another word', () => {
+    const rules = [rule({ forbidden: ['click'], use: 'select', allow: ['to click'] })];
+    assert.strictEqual(matchTerms([record('An auto click happens.')], rules).length, 1);
+    assert.deepStrictEqual(matchTerms([record('Press to click.')], rules), []);
+  });
+
+  it('still covers a Han phrase inside a run of characters', () => {
+    const rules = [rule({ lang: 'zh', forbidden: ['登陆'], use: '登录', allow: ['登陆舰'] })];
+    assert.deepStrictEqual(matchTerms([record('在登陆舰上', 'zh-CN')], rules), []);
+  });
+});

@@ -1,5 +1,8 @@
 # dita-refactor
 
+> Part of [dita-tools](https://github.com/aREversez/dita-tools#which-tool-do-i-need), a set of command-line and agent
+> tools for DITA projects.
+
 A library, not a command. It holds what [`dita-fix`](https://www.npmjs.com/package/dita-fix) and `dita-mcp` share to
 change a DITA project: the plan of a link repair or a rename, which references change and to what, and the write of
 that plan inside the project root, replacing each file atomically. A failure puts back the files already written; a

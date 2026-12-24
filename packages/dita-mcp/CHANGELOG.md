@@ -2,6 +2,19 @@
 
 All notable changes to `dita-mcp`.
 
+## 0.10.0 - 2026-12-24
+
+### Added
+
+- `search` hits carry `breadcrumbs`: every publication path that reaches the topic, one for each map and place in a map,
+  from the map's title down to the topic (from `dita-search`).
+
+### Changed
+
+- `@dita-viewer/core` 1.7.0, `dita-project` 0.2.1, `dita-refactor` 0.6.1 and `dita-search` 0.4.0. A
+  `resource-only` reference to a map now applies to the whole map, in what `check` reports and `search` finds.
+- The description of the `check` tool says that it does not check terminology.
+
 ## 0.9.0 - 2026-12-24
 
 ### Fixed

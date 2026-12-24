@@ -1,5 +1,5 @@
 {
- "version": 2,
+ "version": 3,
  "docs": [
   {
    "file": "a.dita",
@@ -13,6 +13,22 @@
    "maps": [
     "one.ditamap",
     "two.ditamap"
+   ],
+   "breadcrumbs": [
+    {
+     "map": "one.ditamap",
+     "path": [
+      "Guide",
+      "Title of a"
+     ]
+    },
+    {
+     "map": "two.ditamap",
+     "path": [
+      "Guide",
+      "Title of a"
+     ]
+    }
    ],
    "reuse": null
   },
@@ -29,6 +45,22 @@
     "one.ditamap",
     "two.ditamap"
    ],
+   "breadcrumbs": [
+    {
+     "map": "one.ditamap",
+     "path": [
+      "Guide",
+      "Title of a"
+     ]
+    },
+    {
+     "map": "two.ditamap",
+     "path": [
+      "Guide",
+      "Title of a"
+     ]
+    }
+   ],
    "reuse": null
   },
   {
@@ -43,6 +75,22 @@
    "maps": [
     "one.ditamap",
     "two.ditamap"
+   ],
+   "breadcrumbs": [
+    {
+     "map": "one.ditamap",
+     "path": [
+      "Guide",
+      "Title of a"
+     ]
+    },
+    {
+     "map": "two.ditamap",
+     "path": [
+      "Guide",
+      "Title of a"
+     ]
+    }
    ],
    "reuse": {
     "file": "one.ditamap",
@@ -71,6 +119,22 @@
     "one.ditamap",
     "two.ditamap"
    ],
+   "breadcrumbs": [
+    {
+     "map": "one.ditamap",
+     "path": [
+      "Guide",
+      "Title of a"
+     ]
+    },
+    {
+     "map": "two.ditamap",
+     "path": [
+      "Guide",
+      "Title of a"
+     ]
+    }
+   ],
    "reuse": {
     "file": "shared.dita",
     "line": 5
@@ -91,6 +155,22 @@
     "one.ditamap",
     "two.ditamap"
    ],
+   "breadcrumbs": [
+    {
+     "map": "one.ditamap",
+     "path": [
+      "Guide",
+      "Title of a"
+     ]
+    },
+    {
+     "map": "two.ditamap",
+     "path": [
+      "Guide",
+      "Title of a"
+     ]
+    }
+   ],
    "reuse": null
   },
   {
@@ -107,6 +187,22 @@
    "maps": [
     "one.ditamap",
     "two.ditamap"
+   ],
+   "breadcrumbs": [
+    {
+     "map": "one.ditamap",
+     "path": [
+      "Guide",
+      "Title of a"
+     ]
+    },
+    {
+     "map": "two.ditamap",
+     "path": [
+      "Guide",
+      "Title of a"
+     ]
+    }
    ],
    "reuse": null
   },
@@ -125,6 +221,22 @@
     "one.ditamap",
     "two.ditamap"
    ],
+   "breadcrumbs": [
+    {
+     "map": "one.ditamap",
+     "path": [
+      "Guide",
+      "Title of a"
+     ]
+    },
+    {
+     "map": "two.ditamap",
+     "path": [
+      "Guide",
+      "Title of a"
+     ]
+    }
+   ],
    "reuse": null
   },
   {
@@ -139,6 +251,22 @@
    "maps": [
     "one.ditamap",
     "two.ditamap"
+   ],
+   "breadcrumbs": [
+    {
+     "map": "one.ditamap",
+     "path": [
+      "Guide",
+      "Title of a"
+     ]
+    },
+    {
+     "map": "two.ditamap",
+     "path": [
+      "Guide",
+      "Title of a"
+     ]
+    }
    ],
    "reuse": null
   },
@@ -155,6 +283,22 @@
     "one.ditamap",
     "two.ditamap"
    ],
+   "breadcrumbs": [
+    {
+     "map": "one.ditamap",
+     "path": [
+      "Guide",
+      "Title of a"
+     ]
+    },
+    {
+     "map": "two.ditamap",
+     "path": [
+      "Guide",
+      "Title of a"
+     ]
+    }
+   ],
    "reuse": null
   },
   {
@@ -170,6 +314,22 @@
     "one.ditamap",
     "two.ditamap"
    ],
+   "breadcrumbs": [
+    {
+     "map": "one.ditamap",
+     "path": [
+      "Guide",
+      "Title of a"
+     ]
+    },
+    {
+     "map": "two.ditamap",
+     "path": [
+      "Guide",
+      "Title of a"
+     ]
+    }
+   ],
    "reuse": null
   },
   {
@@ -184,6 +344,22 @@
    "maps": [
     "one.ditamap",
     "two.ditamap"
+   ],
+   "breadcrumbs": [
+    {
+     "map": "one.ditamap",
+     "path": [
+      "Guide",
+      "Title of a"
+     ]
+    },
+    {
+     "map": "two.ditamap",
+     "path": [
+      "Guide",
+      "Title of a"
+     ]
+    }
    ],
    "reuse": null
   }

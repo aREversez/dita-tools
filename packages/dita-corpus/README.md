@@ -1,5 +1,8 @@
 # dita-corpus
 
+> Part of [dita-tools](https://github.com/aREversez/dita-tools#which-tool-do-i-need), a set of command-line and agent
+> tools for DITA projects.
+
 Pairs the text of two language versions of a DITA project, for a bilingual corpus (translation memory).
 
 ```

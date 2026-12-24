@@ -136,6 +136,22 @@ describe('the search index', () => {
       const { total, hits } = index.query('same');
       assert.strictEqual(total, 2);
       assert.deepStrictEqual(hits.map((h) => [h.file, h.maps]), [['a.dita', ['a.ditamap', 'b.ditamap']], ['other.dita', ['a.ditamap']]]);
+      assert.deepStrictEqual(hits[0].breadcrumbs, []);
+    });
+
+    it('keeps one breadcrumb for each map and each place in a map that reaches the topic, in a stable order', () => {
+      const index = SearchIndex.build([
+        block('Same text', { map: 'b.ditamap', breadcrumbs: [['B Guide', 'Saving']] }),
+        block('Same text', { map: 'a.ditamap', breadcrumbs: [['A Guide', 'Appendix', 'Saving'], ['A Guide', 'Managing', 'Saving']] }),
+      ]);
+      const [hit] = index.query('same').hits;
+      assert.deepStrictEqual(hit.breadcrumbs, [
+        { map: 'a.ditamap', path: ['A Guide', 'Appendix', 'Saving'] },
+        { map: 'a.ditamap', path: ['A Guide', 'Managing', 'Saving'] },
+        { map: 'b.ditamap', path: ['B Guide', 'Saving'] },
+      ]);
+      const again = SearchIndex.fromJSON(JSON.parse(JSON.stringify(index)));
+      assert.deepStrictEqual(again.query('same').hits, index.query('same').hits);
     });
 
     it('keeps blocks whose text differs by map apart, and finds each by its own words', () => {
@@ -256,8 +272,10 @@ describe('the search index', () => {
       assert.throws(() => SearchIndex.fromJSON(null), /not a dita-search-index file/);
       assert.throws(() => SearchIndex.fromJSON({ format: 'other' }), /not a dita-search-index file/);
       assert.throws(() => SearchIndex.fromJSON({ format: 'dita-search-index', version: 1, docs: [] }), /version 1 .*build the index again/);
-      assert.throws(() => SearchIndex.fromJSON({ format: 'dita-search-index', version: 2, built: { search: '1' }, docs: [] }), /build record/);
-      assert.throws(() => SearchIndex.fromJSON({ format: 'dita-search-index', version: 2, docs: [{ file: 1 }] }), /document 0/);
+      assert.throws(() => SearchIndex.fromJSON({ format: 'dita-search-index', version: 3, built: { search: '1' }, docs: [] }), /build record/);
+      assert.throws(() => SearchIndex.fromJSON({ format: 'dita-search-index', version: 3, docs: [{ file: 1 }] }), /document 0/);
+      const ok = { file: 'a.dita', line: 1, element: 'p', kind: 'prose', lang: null, text: 'x', topic: 'T', section: [], maps: ['m.ditamap'], breadcrumbs: [], reuse: null };
+      assert.throws(() => SearchIndex.fromJSON({ format: 'dita-search-index', version: 3, docs: [{ ...ok, breadcrumbs: [{ map: 'm.ditamap', path: [1] }] }] }), /document 0/);
     });
 
     it('is an empty index that finds nothing, when there are no blocks', () => {

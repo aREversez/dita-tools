@@ -11,6 +11,17 @@ terminology and translation work. The tools share one way of loading and changin
 other about what a project contains. They are built on
 [`@dita-viewer/core`](https://www.npmjs.com/package/@dita-viewer/core), run on Node 20 or later and need no editor.
 
+## Which tool do I need?
+
+| I want to | Use |
+| --- | --- |
+| Fail CI on broken references, undefined keys, duplicate IDs or forbidden terms | [`dita-check`](packages/dita-check) |
+| Repair broken links, or rename and move files without breaking them | [`dita-fix`](packages/dita-fix) |
+| Let an AI agent inspect and change a DITA project | [`dita-mcp`](packages/dita-mcp) |
+| Find where something is said, or cut the text into chunks for retrieval | [`dita-search`](packages/dita-search) |
+| Get the text out for terminology or translation work | [`dita-text`](packages/dita-text) |
+| Pair two language versions for a translation memory | [`dita-corpus`](packages/dita-corpus) |
+
 ## Tools
 
 | Package | What it does | npm |

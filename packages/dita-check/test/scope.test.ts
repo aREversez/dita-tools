@@ -30,6 +30,13 @@ describe('what a report says was checked', () => {
   it('ends the text report, and stays out of the JSON', async () => {
     const result = await check(map, { root: dir });
     assert.deepStrictEqual(formatText(result).slice(-3), scopeLines(result));
-    assert.ok(!('scope' in JSON.parse(formatJson(result))));
+    assert.deepStrictEqual(JSON.parse(formatJson(result)).scope, {
+      files: result.scope?.files,
+      filtered: false,
+      orphans: false,
+      orphansSkipped: 0,
+      terms: false,
+      termsSkipped: 0,
+    });
   });
 });

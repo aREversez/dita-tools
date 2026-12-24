@@ -85,14 +85,25 @@ try {
   check(installed.version === manifest.dependencies['dita-text'], `dita-text ${manifest.dependencies['dita-text']} is what was installed with it (${installed.version})`);
 
   const installer = hits(['query', 'installer', '--map', 'guide.ditamap']);
-  check(installer.status === 0 && installer.lines.length === 1 && /^topics\/install\.dita:\d+: Run the installer, then restart\.$/.test(installer.lines[0]), 'a query prints file:line: snippet');
+  check(
+    installer.status === 0 &&
+      installer.lines.length === 2 &&
+      /^topics\/install\.dita:\d+: Run the installer, then restart\.$/.test(installer.lines[0]) &&
+      installer.lines[1] === '  Guide > Install the product',
+    'a query prints file:line: snippet, then the breadcrumb of its topic',
+  );
   check(/^1 hit$/m.test(installer.stderr), 'and the count goes to standard error');
 
   const reused = hits(['query', 'back up', '--map', 'guide.ditamap', '--in', 'topics/cn']);
-  check(reused.lines.length === 1 && /^topics\/cn\.dita:\d+: Back up your files before you install\.  \(written at topics\/install\.dita:\d+\)$/.test(reused.lines[0]), 'text a conref brings in is found where it appears, and says where it is written');
+  check(
+    reused.lines.length === 2 &&
+      /^topics\/cn\.dita:\d+: Back up your files before you install\.  \(written at topics\/install\.dita:\d+\)$/.test(reused.lines[0]) &&
+      reused.lines[1] === '  Guide > 安装产品',
+    'text a conref brings in is found where it appears, says where it is written, and keeps its breadcrumb',
+  );
 
-  check(hits(['query', '重新启动', '--map', 'guide.ditamap']).lines.length === 1, 'Chinese text is found by a word of it');
-  check(hits(['query', 'silent', '--map', 'guide.ditamap', '--kind', 'code']).lines.length === 1, 'code is searched when asked for');
+  check(hits(['query', '重新启动', '--map', 'guide.ditamap']).lines.length === 2, 'Chinese text is found by a word of it');
+  check(hits(['query', 'silent', '--map', 'guide.ditamap', '--kind', 'code']).lines.length === 2, 'code is searched when asked for');
   check(hits(['query', 'nonexistentword', '--map', 'guide.ditamap']).status === 0, 'a query that finds nothing exits 0');
 
   const written = run(['index', '--map', 'guide.ditamap', '--out', 'search-index.json']);

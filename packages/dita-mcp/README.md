@@ -1,5 +1,8 @@
 # dita-mcp
 
+> Part of [dita-tools](https://github.com/aREversez/dita-tools#which-tool-do-i-need), a set of command-line and agent
+> tools for DITA projects.
+
 An [MCP](https://modelcontextprotocol.io) server for a DITA project, built on
 [`@dita-viewer/core`](https://www.npmjs.com/package/@dita-viewer/core). It answers the questions an AI agent
 has while editing documentation:
@@ -92,6 +95,11 @@ two definitions of it. `failOn` and `orphans` are dita-check's; they are accepte
 ignored here. `baseline` is read by the rename tools only to warn when a rename leaves its entries behind; it is
 not rewritten. The rename tools also say which keys still name a renamed path. The file is
 read strictly, as dita-check reads it: an unknown key or check name is an error, not a silent default.
+
+The config file is read once, when the server starts: the one `--config` names, else `dita-check.json` in the folder the
+server starts in. The `root` or `maps` of a later call do not load another. When that folder is not the project, as with
+several projects or worktrees, pass `--config`; otherwise `rename_preview` cannot warn about what the project's config
+and baseline name. Restart the server after editing the file.
 
 Precedence for a call: what the call names, then the command line, then `dita-check.json`, then the repository
 of the first map.
@@ -226,7 +234,9 @@ ending in `*` is a prefix. There is no OR and no NOT. `in` (a path prefix), `kin
 
 Answers `{ root, maps, builtAt, rebuilt, blocks, hits, notRead, warnings }`. `hits` is a page of blocks, each with `file`,
 `line`, `element`, `kind`, `score`, `topic` (its title), `section` (the titles it sits under), a `snippet` with `matches`
-(offsets into the snippet), `maps` (the root maps that publish it) and `reuse`, which says where the text is written when
+(offsets into the snippet), `maps` (the root maps that publish it), `breadcrumbs` (every publication path that reaches
+the topic: `{ map, path }`, from the map's title down to the topic, one for each map and each place in a map, so a topic
+published in two maps or referenced twice has several) and `reuse`, which says where the text is written when
 a conref brought it in: the hit is at the topic that reuses it, the `reuse` is the writer's place. For a hit with text a
 key supplied, `reuse` is the definition of the key that supplied a matched word (of the block's first key when the match
 is in other text), and `keys` lists every key of the block with where each is defined.

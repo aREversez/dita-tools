@@ -73,9 +73,11 @@ chunks options:
   -h, --help        print this text
   -v, --version     print the version
 
-A hit is printed as file:line: snippet. The line is where the text appears; text
-a conref brings in is at the topic that reuses it, with where it is written, and
-a hit with a key in it says where the key is defined.
+A hit is printed as file:line: snippet, then one line for each place the topic
+is published, as titles from the map down to the section: "  Guide > Saving >
+Procedure". The line is where the text appears; text a conref brings in is at
+the topic that reuses it, with where it is written, and a hit with a key in it
+says where the key is defined.
 
 exit code: 0 done (nothing found is done), 1 a topic could not be read (the
 index or the chunks lack its text), 2 the tool failed`;
@@ -120,7 +122,16 @@ async function load(args: Args, cwd: string): Promise<{ index: SearchIndex; inco
   return { index: built.index, incomplete: built.skipped.length > 0 };
 }
 
-const line = (hit: Hit): string => `${hit.file}:${hit.line}: ${hit.snippet}${hit.reuse === null ? '' : `  (written at ${hit.reuse.file}:${hit.reuse.line})`}`;
+const line = (hit: Hit): string => {
+  const first = `${hit.file}:${hit.line}: ${hit.snippet}${hit.reuse === null ? '' : `  (written at ${hit.reuse.file}:${hit.reuse.line})`}`;
+  const places = hit.breadcrumbs.map(({ path }) => {
+    const trail = [...path];
+    if (hit.topic !== '' && trail[trail.length - 1] !== hit.topic) trail.push(hit.topic);
+    for (const section of hit.section.slice(hit.outerTopics)) if (trail[trail.length - 1] !== section) trail.push(section);
+    return trail.length === 0 ? '' : `  ${trail.join(' > ')}`;
+  }).filter((text) => text !== '');
+  return [first, ...places].join('\n');
+};
 
 async function main(argv: string[]): Promise<number> {
   const args = parseArgs(argv);

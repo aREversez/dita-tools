@@ -1,11 +1,12 @@
 {
   "name": "dita-project",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "What dita-check, dita-fix, dita-mcp and dita-text share to load a DITA project: the root, the read boundary, DITAVAL, paths and file-name case. A library for those tools, not a command.",
   "keywords": [
     "dita",
     "documentation",
-    "xml"
+    "xml",
+    "dita-tools"
   ],
   "homepage": "https://github.com/aREversez/dita-tools/tree/main/packages/dita-project#readme",
   "bugs": {
@@ -43,7 +44,7 @@
     "check:pack": "node scripts/check-pack.cjs"
   },
   "dependencies": {
-    "@dita-viewer/core": "1.6.0"
+    "@dita-viewer/core": "1.7.0"
   },
   "publishConfig": {
     "access": "public"

@@ -100,11 +100,20 @@ export function formatText(result: CheckResult, baseline?: BaselineSummary, repa
 
 /**
  * What `--json` prints: the maps checked, the findings (only the new ones when a baseline is used, with its
- * counts) and the files that were refused; nothing that depends on the machine.
+ * counts), the files that were refused and, under `scope`, how far the run looked; nothing that depends on the machine.
  */
 export function formatJson(result: CheckResult, baseline?: BaselineSummary): string {
+  const s = result.scope;
+  const scope = s && {
+    files: s.files,
+    filtered: s.filtered,
+    orphans: s.orphans,
+    orphansSkipped: s.orphansSkipped ?? 0,
+    terms: s.terms === true,
+    termsSkipped: s.termsSkipped ?? 0,
+  };
   return JSON.stringify(
-    { maps: result.maps, ...(baseline ? { baseline: { known: baseline.known, stale: baseline.stale } } : {}), findings: result.findings, refused: result.refused },
+    { maps: result.maps, ...(baseline ? { baseline: { known: baseline.known, stale: baseline.stale } } : {}), findings: result.findings, refused: result.refused, ...(scope ? { scope } : {}) },
     null,
     2,
   );

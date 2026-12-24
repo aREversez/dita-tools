@@ -2,6 +2,22 @@
 
 All notable changes to `dita-search`.
 
+## 0.4.0 - 2026-12-24
+
+### Added
+
+- Hits have `breadcrumbs`: every publication path that reaches the topic, as `{ map, path }`, from the map's title down
+  to the topic. A topic published by two maps or referenced in two places has one entry for each; the section stays in
+  `section` and the topic title in `topic`. The command prints one indented path line under each hit.
+- Hits have `outerTopics`, the number of leading `section` entries that are topics around `topic`.
+- `SearchIndex.build` accepts `breadcrumbs` and `outerTopics` on a block; the saved index stores them per document.
+
+### Changed
+
+- **A saved index of an earlier version is refused; build it again.** The index version is now 3 for the breadcrumbs.
+- `dita-text` 0.7.0, for the `breadcrumbs` of its search blocks. A U+FEFF inside a word no longer splits it.
+- `@dita-viewer/core` 1.7.0. A topic that only a map referenced as `resource-only` reaches is no longer found.
+
 ## 0.3.0 - 2026-12-24
 
 ### Added

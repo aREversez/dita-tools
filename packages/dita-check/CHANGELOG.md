@@ -10,6 +10,25 @@ never in a patch release. A project that keeps a baseline should read that entry
 
 Until 1.0.0 a minor release may also change the command line or the config file; the entry says so under "Changed".
 
+## 0.12.0 - 2026-12-24
+
+### Added
+
+- The JSON report has `scope`, which says how far the run looked: `files`, `filtered`, `orphans`, `orphansSkipped`,
+  `terms` and `termsSkipped`.
+
+### Output
+
+- An `allow` entry of a term rule now matches on word edges in Latin text, as a forbidden form does: "to click" no
+  longer silences "auto click". Han text is unchanged.
+- A forbidden term split by a zero-width character (U+200B, U+200C, U+200D, U+FEFF) is now found.
+- `processing-role="resource-only"` on a reference to a map now applies to the whole referenced map (core 1.7.0), so
+  links into its topics are reported as `resource-only-target`, and unused elements in them as unreferenced.
+
+### Changed
+
+- `@dita-viewer/core` 1.7.0, `dita-project` 0.2.1 and `dita-text` 0.7.0.
+
 ## 0.11.0 - 2026-12-24
 
 ### Changed

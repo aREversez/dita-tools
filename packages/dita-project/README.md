@@ -1,5 +1,8 @@
 # dita-project
 
+> Part of [dita-tools](https://github.com/aREversez/dita-tools#which-tool-do-i-need), a set of command-line and agent
+> tools for DITA projects.
+
 A library, not a command. It holds what [`dita-check`](https://www.npmjs.com/package/dita-check),
 `dita-fix`, `dita-mcp` and `dita-text` share to load a DITA project, built on
 [`@dita-viewer/core`](https://www.npmjs.com/package/@dita-viewer/core). If you want a tool, install one of those.

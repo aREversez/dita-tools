@@ -134,3 +134,14 @@ describe('the terminology check through dita-check.json', () => {
     assert.match(wrong.stderr, /terms\.json: rules\[0\]: unknown key "typo"/);
   });
 });
+
+describe('invisible characters in a project', () => {
+  it('do not hide a forbidden term on the way through the feed', async () => {
+    const hidden = ['\u00AD', '\u200B', '\u200C', '\u200D', '\uFEFF'];
+    const body = hidden.map((c) => `<p class="- topic/p ">Please cli${c}ck on it.</p>\n`).join('');
+    const dir = project({ 'guide.ditamap': MAP, 'en.dita': EN.replace(/<p [\s\S]*(?=<\/body>)/, body), 'zh.dita': ZH });
+    const r = await check(join(dir, 'guide.ditamap'), { root: dir, terms: RULES });
+    const lines = r.findings.filter((f) => f.category === 'terminology' && f.file === 'en.dita' && f.line > 3).map((f) => f.line);
+    assert.deepStrictEqual(lines, [5, 6, 7, 8, 9]);
+  });
+});

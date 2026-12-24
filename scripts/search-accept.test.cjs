@@ -37,6 +37,8 @@ test('reports the topic ranks, recall at 5 and the mean reciprocal rank', () => 
   assert.match(r.stdout, /\| mesh \| b\.dita \| 2 \| 2 \| 2 \|/);
   assert.match(r.stdout, /\| absent \| a\.dita \| not found \| not found \| 0 \|/);
   assert.match(r.stdout, /## Chunks\n\n\d+ chunks;/);
+  assert.match(r.stdout, /## Failures to look at/);
+  assert.match(r.stdout, /`absent` — wanted `a\.dita`, topic rank not found\.\n  - no hits/);
 });
 
 test('refuses a wanted file that the index does not have, so that a typing error is not counted as a miss', () => {

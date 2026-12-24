@@ -1,5 +1,8 @@
 # dita-fix
 
+> Part of [dita-tools](https://github.com/aREversez/dita-tools#which-tool-do-i-need), a set of command-line and agent
+> tools for DITA projects.
+
 A command that repairs a DITA project, built on [`@dita-viewer/core`](https://www.npmjs.com/package/@dita-viewer/core).
 It writes files, so it **shows what it would change and writes nothing unless you pass `--write`**.
 

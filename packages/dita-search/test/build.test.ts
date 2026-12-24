@@ -22,6 +22,21 @@ describe('buildSearchIndex', () => {
     assert.deepStrictEqual(index.query('重新启动').hits.map((h) => h.file), ['topics/cn.dita']);
   });
 
+  it('gives each hit its breadcrumbs for every map that publishes it, with the section alongside', async () => {
+    const dir = project({
+      'guide.ditamap': map('topics/a.dita'),
+      'admin.ditamap': map('topics/a.dita'),
+      'topics/a.dita': topic('a', 'Saving documents', '<section><title>Procedure</title><p>Select Save.</p></section>'),
+    });
+    const scope = resolveScope({ maps: [resolve(dir, 'guide.ditamap'), resolve(dir, 'admin.ditamap')], root: dir }, undefined, dir);
+    const [hit] = (await buildSearchIndex(scope)).index.query('select save').hits;
+    assert.deepStrictEqual(hit.breadcrumbs, [
+      { map: 'admin.ditamap', path: ['Guide', 'Saving documents'] },
+      { map: 'guide.ditamap', path: ['Guide', 'Saving documents'] },
+    ]);
+    assert.deepStrictEqual(hit.section, ['Procedure']);
+  });
+
   it('gives the language of text that names none the one it is told', async () => {
     const dir = project({ 'guide.ditamap': map('a.dita'), 'a.dita': topic('a', 'Plain', '<p>No language here.</p>') });
     assert.deepStrictEqual((await buildSearchIndex(scopeOf(dir))).index.query('here', { lang: 'en' }).hits, []);
