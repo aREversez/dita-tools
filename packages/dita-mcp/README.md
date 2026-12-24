@@ -93,6 +93,11 @@ ignored here. `baseline` is read by the rename tools only to warn when a rename 
 not rewritten. The rename tools also say which keys still name a renamed path. The file is
 read strictly, as dita-check reads it: an unknown key or check name is an error, not a silent default.
 
+The config file is read once, when the server starts: the one `--config` names, else `dita-check.json` in the folder the
+server starts in. The `root` or `maps` of a later call do not load another. When that folder is not the project, as with
+several projects or worktrees, pass `--config`; otherwise `rename_preview` cannot warn about what the project's config
+and baseline name. Restart the server after editing the file.
+
 Precedence for a call: what the call names, then the command line, then `dita-check.json`, then the repository
 of the first map.
 
