@@ -61,7 +61,7 @@ export interface CheckResult {
    * map, which may be narrower than the project. Absent otherwise.
    */
   rootGuessed?: boolean;
-  /** What the run looked at, so that a report can say it; `--json` does not carry it. */
+  /** What the run looked at, so that a report can say it; `--json` carries its counts and flags. */
   scope?: Scope;
 }
 

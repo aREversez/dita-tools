@@ -355,7 +355,9 @@ Paths in every report are relative to the root and use `/`, on every operating s
 }
 ```
 
-`maps` are the maps that were checked, relative to the root. With a baseline, `findings` holds only the new ones, and a `baseline` key with `known` and `stale` counts comes after `maps`. `line` starts at 1. Findings are sorted by file, line and category, comparing character codes, so the order does not depend on the
+`maps` are the maps that were checked, relative to the root. With a baseline, `findings` holds only the new ones, and a `baseline` key with `known` and `stale` counts comes after `maps`. `scope` says how far the run looked: `files` (DITA files read), `filtered` (by a DITAVAL), `orphans` and
+`orphansSkipped` (folders that search could not read), `terms` (the terminology check was on) and `termsSkipped`
+(blocks with no `xml:lang`, which no rule was matched against). `line` starts at 1. Findings are sorted by file, line and category, comparing character codes, so the order does not depend on the
 language of the machine.
 
 ## Troubleshooting

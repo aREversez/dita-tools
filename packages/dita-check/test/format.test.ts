@@ -84,3 +84,10 @@ describe('formatJson', () => {
     assert.deepStrictEqual(json, { maps: ['docs/g.ditamap'], findings: [], refused: ['../x.dita'] });
   });
 });
+
+describe('formatJson scope', () => {
+  it('says how many blocks the terminology check skipped', () => {
+    const scope = { files: 3, checks: {} as never, orphans: false, filtered: false, terms: true, termsSkipped: 2 };
+    assert.strictEqual(JSON.parse(formatJson(result({ scope }))).scope.termsSkipped, 2);
+  });
+});
