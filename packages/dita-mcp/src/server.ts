@@ -152,7 +152,7 @@ export function createServer(options: ServerOptions): McpServer {
     {
       title: 'Check a DITA project',
       description:
-        'Run the completeness checks of @dita-viewer/core on the project\'s maps and everything they reach: broken references, undefined keys, duplicate ids and keys, unreferenced links and the rest. Returns findings with file, line, severity, category and message, filtered and paged. Read-only.',
+        'Run the completeness checks of @dita-viewer/core on the project\'s maps and everything they reach: broken references, undefined keys, duplicate ids and keys, unreferenced links and the rest. Returns findings with file, line, severity, category and message, filtered and paged. Terminology is not checked, even with "terms" in dita-check.json: terminology findings are dita-check\'s alone. Read-only.',
       inputSchema: {
         root: rootArg,
         maps: mapsArg,
