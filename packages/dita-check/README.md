@@ -48,7 +48,8 @@ looked for: missing topics and maps, undefined keys, files that are not UTF-8, i
 not checked: schema validity; topics no map reaches (set "orphans" in dita-check.json)
 ```
 
-With `"terms"` set, the looked-for line adds `forbidden terms` and the not-checked line adds `terms in map titles`. Blocks with no\n`xml:lang` match no rule, and that line says how many there were.
+With `"terms"` set, the looked-for line adds `forbidden terms` and the not-checked line adds `terms in map titles`. Blocks with no
+`xml:lang` match no rule, and that line says how many there were.
 
 ## Several maps
 
@@ -172,7 +173,8 @@ term the project has retired; it does not compare a translation with its source.
   `github.com/dita-ot/ext-plugins`.
 - **Repeats and baselines.** A rule that matches several times in one block is one finding, with the count in the
   message only when it is above one. A finding has the category `terminology` and the message `Use "click" instead of
-  "click on"`, with no path or line, so the baseline keeps it known when it moves and counts it per line: the same message from two\n  blocks on one line is one finding.
+  "click on"`, with no path or line, so the baseline keeps it known when it moves and counts it per line: the same message from two
+  blocks on one line is one finding.
 - **Map titles.** Map titles (`topicmeta`) are not in the feed and are not checked in this version; the report's
   "not checked" line says `terms in map titles`.
 - **No list is built in.** The check ships no default terms: each project brings its own list, because a house style

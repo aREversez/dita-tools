@@ -41,7 +41,8 @@ the topic files' paths and then of the text in each file.
   is a block when its `@class` is written in the file (`- topic/p my/foo `). A block inside a block is a record of
   its own, after the one it is in; the outer block keeps only the text it holds directly.
 - **Inline elements** (`b`, `ph`, `codeph`, `uicontrol`, `xref`, ...) are part of the sentence they are in. Code-like
-  inline elements (`codeph`, `filepath`, `cmdname`, `varname`, `apiname`, `option`, `parmname`, `userinput`,\n  `systemoutput`) stay in by default; `buildFeed(scope,
+  inline elements (`codeph`, `filepath`, `cmdname`, `varname`, `apiname`, `option`, `parmname`, `userinput`,
+  `systemoutput`) stay in by default; `buildFeed(scope,
   { inlineCode: 'omit' })` leaves them out, with U+FFFC where each one was, as code blocks are, for a term check that would otherwise read a file name,
   command name or option name as prose. The command's feed keeps them.
 - **A `menucascade`** is joined with ` > ` between its items (`设置 > 系统 > 恢复出厂`), so the steps of a menu path
