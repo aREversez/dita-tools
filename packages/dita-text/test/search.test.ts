@@ -92,6 +92,18 @@ describe('the search blocks of a project', () => {
       assert.deepStrictEqual(crumbsOf(list, 'Beta text.'), [[['User Guide', 'Sub', 'Beta'], ['User Guide', 'From outside']]]);
     });
 
+    it('reads no topic that only a resource-only submap references, and keeps one it resets to normal', async () => {
+      const topicOf = (id: string, text: string): string => `${TOPIC_HEAD}<topic id="${id}"><title>${id}</title><body><p>${text}</p></body></topic>\n`;
+      const list = await blocksOf({
+        'guide.ditamap': mapWith('<mapref href="lib.ditamap" processing-role="resource-only"/>'),
+        'lib.ditamap': `${MAP_HEAD}<map><topicref href="hidden.dita"/><topicref href="shown.dita" processing-role="normal"/></map>\n`,
+        'hidden.dita': topicOf('hidden', 'Hidden text.'),
+        'shown.dita': topicOf('shown', 'Shown text.'),
+      });
+      assert.deepStrictEqual(where(list, 'Hidden text.'), []);
+      assert.strictEqual(where(list, 'Shown text.').length, 1);
+    });
+
     it('uses the topic title when the map reference has none, and follows mapref into the referenced map', async () => {
       const files = {
         'guide.ditamap': mapWith('<topicref href="saving.dita"/>\n<mapref href="sub.ditamap"/>'),
