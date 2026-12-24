@@ -90,7 +90,7 @@ root of a call that names none. A client that enables writing names it in the ar
 `maps` (each with an optional `ditaval`) and `checks`. An agent and a CI job then look at one project instead of
 two definitions of it. `failOn` and `orphans` are dita-check's; they are accepted, checked for their shape and
 ignored here. `baseline` is read by the rename tools only to warn when a rename leaves its entries behind; it is
-not rewritten. The file is
+not rewritten. The rename tools also say which keys still name a renamed path. The file is
 read strictly, as dita-check reads it: an unknown key or check name is an error, not a silent default.
 
 Precedence for a call: what the call names, then the command line, then `dita-check.json`, then the repository
@@ -250,7 +250,8 @@ the `newText`, and `after`, the new path of a file that is itself renamed. Colum
 units, as an editor does. A file that is already missing is not read; a broken reference is a finding of
 `check`, not a warning here. `warnings` also names the files under the root that the maps of the run did not reach
 and that hold references the rename would change: they are not rewritten, and naming the maps that reach them rewrites
-them. With a `baseline` in `dita-check.json`, `warnings` also says when entries under a renamed file or folder will
+them. When `dita-check.json` names a renamed path (a map, a DITAVAL, the baseline, an ignored folder or a term file),
+`warnings` says under which key; the file is not rewritten. With a `baseline` in `dita-check.json`, `warnings` also says when entries under a renamed file or folder will
 count as new in `dita-check`; the baseline is not rewritten.
 
 

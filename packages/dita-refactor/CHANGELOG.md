@@ -2,6 +2,13 @@
 
 All notable changes to `dita-refactor`.
 
+## Unreleased
+
+### Added
+
+- `configWarnings(root, config, oldPath)`: the warnings a rename plan prints when `dita-check.json` names a path under
+  the renamed one.
+
 ## 0.5.0 - 2026-12-24
 
 ### Added

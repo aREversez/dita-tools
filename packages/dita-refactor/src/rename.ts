@@ -37,10 +37,11 @@ export interface RenamePlan {
 }
 
 /** The paths in the config file that the rename moves. The file is JSON that a person keeps; it is not rewritten here. */
-function configWarnings(scope: RefactorScope, oldPath: string, rel: (path: string) => string): string[] {
-  if (scope.config === undefined) return [];
-  const file = rel(scope.config.file);
-  return scope.config.paths
+export function configWarnings(root: string, config: RefactorScope['config'], oldPath: string): string[] {
+  if (config === undefined) return [];
+  const rel = (path: string): string => reportPath(root, path);
+  const file = rel(config.file);
+  return config.paths
     .filter((p) => p.path === oldPath || isPathInside(oldPath, p.path))
     .map((p) => `${file} names ${rel(p.path)} (${p.key}); it is not changed, so edit it to the new path`);
 }
@@ -108,7 +109,7 @@ export async function planRename<Scope extends RefactorScope>(
         : []),
       ...(filtered ? ['the DITAVAL was not applied: a rename changes the source of every build, so references in content it leaves out are rewritten too'] : []),
       ...unscannedRenameWarnings(scope.root, project.texts, [rename]),
-      ...configWarnings(scope, oldPath, rel),
+      ...configWarnings(scope.root, scope.config, oldPath),
       ...(scope.config?.paths ?? []).filter((p) => p.key === 'baseline').flatMap((p) => baselineWarnings(scope.root, p.path, [rename])),
       ...(project.texts.size === 0 ? ['no file of the project was found to hold references'] : []),
     ],

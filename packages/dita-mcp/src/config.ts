@@ -26,6 +26,10 @@ export interface Config {
   checks?: ChecksOverride;
   /** Absolute. Only read by a rename, to say which of its entries the rename leaves behind. */
   baseline?: string;
+  /** Absolute. Not used by dita-mcp; kept so that a rename can say when it moves a file the config names. */
+  orphansIgnore?: string[];
+  /** Absolute. As above. */
+  terms?: string[];
 }
 
 const TOP_LEVEL_KEYS = ['root', 'failOn', 'baseline', 'maps', 'checks', 'orphans', 'terms'];
@@ -133,17 +137,16 @@ export function parseConfig(text: string, file: string): Config {
     if (ignore !== undefined && (!Array.isArray(ignore) || ignore.some((p) => typeof p !== 'string' || p === ''))) {
       fail('orphans.ignore must be a list of paths');
     }
+    if (Array.isArray(ignore)) config.orphansIgnore = (ignore as string[]).map((p, i) => path(p, `orphans.ignore[${i}]`));
   }
 
   if (data.terms !== undefined) {
     const terms = data.terms;
     if (typeof terms === 'string') {
-      if (terms === '') fail('terms must be a path, as a string');
+      config.terms = [path(terms, 'terms')];
     } else if (Array.isArray(terms)) {
       if (terms.length === 0) fail('terms is empty; leave it out to skip the terminology check');
-      for (let i = 0; i < terms.length; i++) {
-        if (typeof terms[i] !== 'string' || terms[i] === '') fail(`terms[${i}] must be a path, as a string`);
-      }
+      config.terms = terms.map((p, i) => path(p, `terms[${i}]`));
     } else {
       fail('terms must be a path, or a list of paths');
     }

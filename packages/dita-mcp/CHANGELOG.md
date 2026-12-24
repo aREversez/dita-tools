@@ -2,6 +2,13 @@
 
 All notable changes to `dita-mcp`.
 
+## Unreleased
+
+### Fixed
+
+- `rename_preview` and `rename_apply` warn when `dita-check.json` names the renamed file or folder, or one inside it,
+  and say under which key, as `dita-fix rename` does. The config file is not rewritten.
+
 ## 0.8.0 - 2026-12-24
 
 ### Added

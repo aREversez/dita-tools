@@ -5,7 +5,7 @@
 // the root warning in.
 
 export { planLinks, type LinkFix, type LinkLeft, type LinksOptions, type LinksPlan } from './links';
-export { planRename, type RenamePlan } from './rename';
+export { configWarnings, planRename, type RenamePlan } from './rename';
 export { loadProject, REFERENCE_EXTENSIONS, type LoadedProject, type ProjectCrawl, type RefactorScope, type RefactorTools } from './project';
 export { applyEdits, describeEdits, planEdits, type EditLine, type FilePlan, type Rename, type SourceText, type TextEdit } from './edits';
 export { landsInside, writePlan, type Written } from './apply';
