@@ -216,6 +216,9 @@ note: 41 known issues are in the baseline
   after a rename.
 - **The file:** one entry per line, sorted, with no line numbers, so refreshing it after an unrelated edit changes
   nothing and a real change shows in a review. It is JSON; commit it.
+- **Counts in messages:** a terminology message ends in `(N times)` when a rule matches more than once in a block, and
+  the message is part of what the baseline knows a finding by. A change of the count, a partial fix included, therefore
+  reports the finding as new, so that what is left is looked at again.
 - **Clean-up:** when issues are fixed, the baseline still lists them and the report says so (`note: 3 known issues in
   the baseline no longer occur`). `--update-baseline` rewrites the file from the current run, including findings of
   every severity, and exits 0. Do that in the same commit as the fixes.
