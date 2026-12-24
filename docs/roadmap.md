@@ -11,11 +11,11 @@ Update this file in the commit that changes an item's state. The design of a sin
 | Package | Released | State |
 | --- | --- | --- |
 | `dita-project` | 0.2.0 | Shared project loading |
-| `dita-refactor` | 0.5.0 | Shared repair and rename |
+| `dita-refactor` | 0.6.0 | Shared repair and rename |
 | `dita-text` | 0.6.0 | Text feed and search blocks |
-| `dita-check` | 0.10.0 | CI check |
-| `dita-fix` | 0.6.0 | Repair and rename command |
-| `dita-mcp` | 0.8.0 | Agent interface |
+| `dita-check` | 0.11.0 | CI check |
+| `dita-fix` | 0.6.1 | Repair and rename command |
+| `dita-mcp` | 0.9.0 | Agent interface |
 | `dita-search` | 0.3.0 | Keyword search and chunks; tried on a real project, findings closed, baseline recorded |
 | `dita-corpus` | 0.2.1 | Bilingual pairs; on a real project, all 223 pairs made by position were right |
 
@@ -34,11 +34,7 @@ it. Each release workflow still runs `check:pack` from the registry's dependenci
 
 ## Now: trust what is released
 
-**Open:** nothing to build. On `dev` and not released, to go out with the next release that is worth making:
-
-- `dita-check` refuses a term rule whose `allow` is a forbidden form (a config change, so a minor release).
-- `rename_preview` and `rename_apply` of `dita-mcp` name the `dita-check.json` keys a rename leaves behind. Release
-  `dita-refactor` first, for `configWarnings`, then move its pin.
+**Open:** nothing to build.
 
 N6, stale documentation, is closed: the root README, the status of the two plans and the
 runbook's note on `laelaps` describe what is released.

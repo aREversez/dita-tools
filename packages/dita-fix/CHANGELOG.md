@@ -2,6 +2,12 @@
 
 All notable changes to `dita-fix`.
 
+## 0.6.1 - 2026-12-24
+
+### Changed
+
+- `dita-refactor` 0.6.0. What `dita-fix` does and prints is the same.
+
 ## 0.6.0 - 2026-12-24
 
 ### Added

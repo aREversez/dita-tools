@@ -2,7 +2,7 @@
 
 All notable changes to `dita-refactor`.
 
-## Unreleased
+## 0.6.0 - 2026-12-24
 
 ### Added
 
