@@ -11,16 +11,23 @@ const run = (cwd: string, ...args: string[]): { code: number | null; out: string
 const BROKEN = { 'topics/cn.dita': '<topic id="cn"><title>坏' };
 
 describe('dita-search', () => {
-  it('prints a hit as file:line: snippet, best first, and a count to standard error', () => {
+  it('prints a hit as file:line: snippet, then each publication path, best first, and a count to standard error', () => {
     const r = run(guide(), 'query', 'installer', '--map', 'guide.ditamap');
     assert.strictEqual(r.code, 0, r.err);
-    assert.match(r.out, /^topics\/install\.dita:\d+: Run the installer, then restart\.\n$/);
+    assert.match(r.out, /^topics\/install\.dita:\d+: Run the installer, then restart\.\n  Guide > Install the product\n$/);
     assert.match(r.err, /^1 hit$/m);
   });
 
-  it('says where reused text is written', () => {
-    const r = run(guide(), 'query', 'back up', '--map', 'guide.ditamap', '--in', 'topics/cn');
-    assert.match(r.out, /^topics\/cn\.dita:\d+: Back up your files before you install\.  \(written at topics\/install\.dita:\d+\)\n$/);
+  it('prints the section after the topic and says where reused text is written', () => {
+    const dir = guide({
+      'topics/install.dita': topic('install', 'Install the product', '<section><title>Procedure</title><p id="warn">Back up your files before you install.</p></section>'),
+      'topics/cn.dita': topic('cn', '安装产品', '<p conref="install.dita#install/warn"/><p>运行安装程序，然后重新启动。</p>', 'zh-CN'),
+      'guide.ditamap': '<?xml version="1.0" encoding="UTF-8"?>\n<map><title>Guide</title><topicref href="topics/install.dita" navtitle="Installing"/><topicref href="topics/cn.dita" navtitle="安装"/></map>\n',
+    });
+    const r = run(dir, 'query', 'back up', '--map', 'guide.ditamap', '--in', 'topics/cn');
+    assert.match(r.out, /^topics\/cn\.dita:\d+: Back up your files before you install\.  \(written at topics\/install\.dita:\d+\)\n  Guide > 安装 > 安装产品\n$/);
+    const own = run(dir, 'query', 'back up', '--map', 'guide.ditamap', '--in', 'topics/install');
+    assert.match(own.out, /^topics\/install\.dita:\d+: Back up your files before you install\.\n  Guide > Installing > Install the product > Procedure\n$/);
   });
 
   it('prints JSON with --json', () => {
@@ -33,16 +40,18 @@ describe('dita-search', () => {
   it('filters, limits and pages', () => {
     const dir = guide();
     const base = ['query', 'install*', '--map', 'guide.ditamap'];
-    const all = run(dir, ...base).out.trim().split('\n');
+    const hitLines = (out: string): string[] => out.split('\n').filter((l) => l !== '' && !l.startsWith('  '));
+    const all = hitLines(run(dir, ...base).out);
     assert.ok(all.length >= 3, all.join('\n'));
-    assert.strictEqual(run(dir, ...base, '--limit', '1').out.trim().split('\n').length, 1);
+    assert.strictEqual(hitLines(run(dir, ...base, '--limit', '1').out).length, 1);
     assert.match(run(dir, ...base, '--limit', '1').err, /, 1 shown/);
-    assert.strictEqual(run(dir, ...base, '--offset', '1').out.trim().split('\n')[0], all[1]);
+    assert.strictEqual(hitLines(run(dir, ...base, '--offset', '1').out)[0], all[1]);
     assert.ok(run(dir, ...base, '--kind', 'code').out === '', 'no code has install*');
     assert.match(run(dir, 'query', 'silent', '--map', 'guide.ditamap', '--kind', 'code').out, /setup --silent/);
-    assert.ok(run(dir, ...base, '--in', 'topics/cn').out.split('\n').every((l) => l === '' || l.startsWith('topics/cn.dita')));
-    assert.ok(run(dir, ...base, '--lang', 'zh').out.split('\n').every((l) => l === '' || l.startsWith('topics/cn.dita')));
-    assert.ok(run(dir, ...base, '--element', 'title').out.trim().split('\n').length < all.length);
+    const onlyCn = (out: string): boolean => out.split('\n').every((l) => l === '' || l.startsWith('topics/cn.dita') || l.startsWith('  '));
+    assert.ok(onlyCn(run(dir, ...base, '--in', 'topics/cn').out));
+    assert.ok(onlyCn(run(dir, ...base, '--lang', 'zh').out));
+    assert.ok(hitLines(run(dir, ...base, '--element', 'title').out).length < all.length);
   });
 
   it('finds nothing with exit code 0', () => {

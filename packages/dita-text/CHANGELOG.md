@@ -2,6 +2,15 @@
 
 All notable changes to `dita-text`.
 
+## Unreleased
+
+### Added
+
+- Search blocks have `breadcrumbs`: the navigation paths of the map that reach the topic, one for each place the map
+  references it, from the map's title down to the topic (following `mapref`, `topichead`/`topicref` labels, `keyref`
+  targets and the topic's title when a reference gives none; DITAVAL-excluded and `resource-only` branches add none).
+  The feed is unchanged.
+
 ## 0.6.0 - 2026-12-24
 
 ### Added

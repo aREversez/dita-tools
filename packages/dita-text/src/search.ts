@@ -34,6 +34,8 @@ export interface SearchBlock {
   topic: { id?: string; title: string };
   /** Titles of what encloses the block below the file's root, outermost first: outer topics, then sections and examples. Empty at the top of a body. */
   section: string[];
+  /** The navigation paths of the map that reach the topic: titles from the map down to the topic, outermost first. One path for each place in the map that references the topic; empty when no navigation element reaches it. */
+  breadcrumbs: string[][];
   /** The nearest table, list, steps or definition list; `line` is its identity, counted as `line` is. */
   /** `item` tells the rows, list items, steps and definition entries of the group apart; absent for its title and the like. */
   group?: { kind: GroupKind; line: number; item?: number };
@@ -85,6 +87,7 @@ const lineOf = (node: ResolvedNode): number => (node.reusedAt ?? node.sourceRang
 export async function buildBlocks(scope: Scope, options: BlocksOptions = {}): Promise<Blocks> {
   const blocks: SearchBlock[] = [];
   const rel = (path: string): string => reportPath(scope.root, path);
+  const pathsByMap = new Map<string, Map<string, string[][]>>();
 
   const report = await readTopics(scope, options.lang ?? null, ({ map, root, language, filter, published, keyAt }) => {
     // What is only reused from is met in the topics that reuse it; a block of its own would be a second hit no reader has.
@@ -161,13 +164,22 @@ export async function buildBlocks(scope: Scope, options: BlocksOptions = {}): Pr
         ...(b.keys === undefined ? {} : { keys: b.keys }),
         topic: b.topic,
         section: b.section,
+        breadcrumbs: [],
         ...(b.group === undefined ? {} : { group: b.group }),
         ...(b.reuse === undefined ? {} : { reuse: b.reuse }),
         ...(b.keyed === undefined ? {} : { keyed: b.keyed }),
         map: mapPath,
       });
     }
-  }, { keySources: true });
+  }, {
+    keySources: true,
+    navigation: { titles: new Map(), onMap: (mapFile, byTopic) => pathsByMap.set(rel(mapFile), byTopic) },
+  });
+  // The breadcrumbs are read after the topics, from their titles, so no topic is parsed a second time.
+  for (const b of blocks) {
+    const paths = pathsByMap.get(b.map)?.get(b.file);
+    if (paths !== undefined) b.breadcrumbs = paths.map((path) => [...path]);
+  }
   // Maps were read one after the other; order by path, and the stable sort keeps a file's text in the order it appears.
   blocks.sort((a, b) => byCode(a.file, b.file));
   return { blocks, ...report };

@@ -226,7 +226,9 @@ ending in `*` is a prefix. There is no OR and no NOT. `in` (a path prefix), `kin
 
 Answers `{ root, maps, builtAt, rebuilt, blocks, hits, notRead, warnings }`. `hits` is a page of blocks, each with `file`,
 `line`, `element`, `kind`, `score`, `topic` (its title), `section` (the titles it sits under), a `snippet` with `matches`
-(offsets into the snippet), `maps` (the root maps that publish it) and `reuse`, which says where the text is written when
+(offsets into the snippet), `maps` (the root maps that publish it), `breadcrumbs` (every publication path that reaches
+the topic: `{ map, path }`, from the map's title down to the topic, one for each map and each place in a map, so a topic
+published in two maps or referenced twice has several) and `reuse`, which says where the text is written when
 a conref brought it in: the hit is at the topic that reuses it, the `reuse` is the writer's place. For a hit with text a
 key supplied, `reuse` is the definition of the key that supplied a matched word (of the block's first key when the match
 is in other text), and `keys` lists every key of the block with where each is defined.

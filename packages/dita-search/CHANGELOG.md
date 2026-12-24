@@ -2,6 +2,20 @@
 
 All notable changes to `dita-search`.
 
+## Unreleased
+
+### Added
+
+- Hits have `breadcrumbs`: every publication path that reaches the topic, as `{ map, path }`, from the map's title down
+  to the topic. A topic published by two maps or referenced in two places has one entry for each; the section stays in
+  `section` and the topic title in `topic`. The command prints one indented path line under each hit.
+- `SearchIndex.build` accepts `breadcrumbs` on a block; the saved index stores them per document.
+
+### Changed
+
+- **A saved index of an earlier version is refused; build it again.** The index version is now 3 for the breadcrumbs.
+- Uses the `breadcrumbs` of `dita-text`'s search blocks.
+
 ## 0.3.0 - 2026-12-24
 
 ### Added

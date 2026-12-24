@@ -16,6 +16,73 @@ const where = (list: SearchBlock[], text: string): SearchBlock[] => list.filter(
 const t = (body: string, id = 't'): string => `${TOPIC_HEAD}<topic id="${id}"><title>${id}</title><body>${body}</body></topic>\n`;
 
 describe('the search blocks of a project', () => {
+  describe('breadcrumbs', () => {
+    const mapWith = (body: string): string => `${MAP_HEAD}<map><title>User Guide</title>\n${body}\n</map>\n`;
+    const saving = (): string => `${TOPIC_HEAD}<topic id="saving"><title>Saving documents</title><body><p>Save the file.</p></body></topic>\n`;
+
+    it('gives the path from the map title down to the topic, one for each place the map reaches it', async () => {
+      const files = {
+        'guide.ditamap': mapWith(
+          [
+            '<topichead navtitle="Managing Documents">',
+            '  <topicref href="saving.dita"><topicmeta><navtitle>Saving Documents</navtitle></topicmeta></topicref>',
+            '</topichead>',
+            '<topicref href="saving.dita" navtitle="Saving (again)"/>',
+          ].join('\n'),
+        ),
+        'saving.dita': saving(),
+      };
+      const list = await blocksOf(files);
+      assert.deepStrictEqual(where(list, 'Save the file.').map((b) => b.breadcrumbs), [
+        [
+          ['User Guide', 'Managing Documents', 'Saving Documents'],
+          ['User Guide', 'Saving (again)'],
+        ],
+      ]);
+    });
+
+    it('uses the topic title when the map reference has none, and follows mapref into the referenced map', async () => {
+      const files = {
+        'guide.ditamap': mapWith('<topicref href="saving.dita"/>\n<mapref href="sub.ditamap"/>'),
+        'sub.ditamap': `${MAP_HEAD}<map><title>Sub Guide</title><topichead navtitle="Managing"><topicref href="saving.dita"/></topichead></map>\n`,
+        'saving.dita': saving(),
+      };
+      const list = await blocksOf(files, 'guide.ditamap');
+      assert.deepStrictEqual(where(list, 'Save the file.').map((b) => b.breadcrumbs), [
+        [
+          ['User Guide', 'Saving documents'],
+          ['User Guide', 'Sub Guide', 'Managing', 'Saving documents'],
+        ],
+      ]);
+    });
+
+    it('resolves a keyref navigation target, leaves out resource-only branches and follows the DITAVAL', async () => {
+      const files = {
+        'guide.ditamap': mapWith(
+          [
+            '<keydef keys="save-topic" href="saving.dita"/>',
+            '<topicref keyref="save-topic" navtitle="By key"/>',
+            '<topicref href="saving.dita" processing-role="resource-only" navtitle="Hidden"/>',
+            '<topicref href="saving.dita" navtitle="Admin only" audience="admin"/>',
+          ].join('\n'),
+        ),
+        'saving.dita': saving(),
+        'user.ditaval': '<val><prop att="audience" val="admin" action="exclude"/></val>',
+      };
+      const plain = await blocksOf(files);
+      assert.deepStrictEqual(where(plain, 'Save the file.').map((b) => b.breadcrumbs), [
+        [
+          ['User Guide', 'By key'],
+          ['User Guide', 'Admin only'],
+        ],
+      ]);
+      const dir = project(files);
+      const scope = resolveScope({ root: dir, maps: [join(dir, 'guide.ditamap')], ditaval: join(dir, 'user.ditaval') }, undefined, dir);
+      const filtered = (await buildBlocks(scope)).blocks;
+      assert.deepStrictEqual(where(filtered, 'Save the file.').map((b) => b.breadcrumbs), [[['User Guide', 'By key']]]);
+    });
+  });
+
   describe('reused text', () => {
     it('is reported where it appears, and says where it is written; the feed reports it where it is written only', async () => {
       const list = await blocksOf(FIXTURE);
@@ -234,7 +301,7 @@ describe('the search blocks of a project', () => {
 
   it('gives each block the fields in a fixed order, and leaves out what it does not have', async () => {
     const [first] = await blocksOf({ 'guide.ditamap': `${MAP_HEAD}<map><title>G</title><topicref href="a.dita"/></map>\n`, 'a.dita': t('<p>x</p>', 'a') });
-    assert.deepStrictEqual(Object.keys(first), ['file', 'line', 'element', 'lang', 'kind', 'text', 'topic', 'section', 'map']);
+    assert.deepStrictEqual(Object.keys(first), ['file', 'line', 'element', 'lang', 'kind', 'text', 'topic', 'section', 'breadcrumbs', 'map']);
   });
 });
 

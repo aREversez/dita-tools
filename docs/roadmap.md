@@ -34,7 +34,8 @@ it. Each release workflow still runs `check:pack` from the registry's dependenci
 
 ## Now: trust what is released
 
-**Open:** nothing to build.
+**Unreleased:** a breadcrumb in search hits (multiple publication paths per topic, see [search plan](search-plan.md)
+section 5.3) is implemented in `dita-text`, `dita-search` and `dita-mcp`; it does not change ranking.
 
 N6, stale documentation, is closed: the root README, the status of the two plans and the
 runbook's note on `laelaps` describe what is released.
@@ -92,9 +93,9 @@ project needs it.
 - **Review viewer or in-app help.** The largest item. Start from `renderSiteXml` and the `browser-app` example of
   `@dita-viewer/core`, as its own product; no second renderer here.
 - **Embeddings and hybrid retrieval.** In `laelaps` or a local model stack, over `dita-search chunks`, and only if
-  ranking on the real-project baseline shows that keyword search is not enough.
+  ranking on the real-project baseline shows that keyword search is not enough. Collect real failure cases first
+  (synonyms, word forms, long blocks, Chinese single-character noise, telling publications apart) before changing BM25.
 - **A persistent index.** Only if a real project takes over 10 s to build or over 1 GB.
-- **A breadcrumb in search hits.**
 
 ## Outside this repository
 

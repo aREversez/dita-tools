@@ -2,6 +2,13 @@
 
 All notable changes to `dita-mcp`.
 
+## Unreleased
+
+### Added
+
+- `search` hits carry `breadcrumbs`: every publication path that reaches the topic, one for each map and place in a map,
+  from the map's title down to the topic (from `dita-search`).
+
 ## 0.9.0 - 2026-12-24
 
 ### Fixed

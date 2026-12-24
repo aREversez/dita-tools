@@ -46,8 +46,9 @@ in the project's folder, or give absolute paths.
 | `--limit <n>`, `--offset <n>` | Page through the hits; the default limit is 20. |
 | `--json` | Print `{"total": n, "hits": [...]}` instead of lines. |
 
-A hit is printed as `file:line: snippet`, so an editor can open it. A hit whose text a conref brought in ends with
-`(written at file:line)`. The count goes to standard error.
+A hit is printed as `file:line: snippet`, so an editor can open it, followed by one indented line for each publication
+path that reaches the topic: the map title, the titles on the way down to the topic, then the section. A hit whose text
+a conref brought in ends with `(written at file:line)`. The count goes to standard error.
 
 `index` writes the index to `--out`. `chunks` writes the chunk feed (below) to standard output, or to `--out`, and takes
 `--max-chars <n>` (default 1200). Those two files are all the command ever writes.
@@ -130,6 +131,14 @@ Hits are ranked by BM25 over blocks. A topic title counts three times, a section
 code 0.7, and the words of the query next to each other add a bonus. Equal scores are ordered by file and line, so the
 same project gives the same order every time.
 
+Each hit also carries `breadcrumbs`: every place the topic is published, as `{ "map": "guide.ditamap", "path":
+["User Guide", "Managing Documents", "Saving documents"] }`, outermost first. A topic that two maps publish has one
+for each map, and a topic a map references in two places has two for that map; the paths are sorted by map and path.
+The map's own title starts a path when it has one, each `topichead`/`topicref` label comes next (the topic's title
+when the reference gives none), `mapref` is followed, and a DITAVAL-excluded or `resource-only` branch adds no path.
+The hit's `topic` and `section` are the rest of the trail inside the topic, so a reader can show
+`Guide > Managing Documents > Saving documents > Procedure`.
+
 ## The library
 
 ```ts
@@ -148,9 +157,11 @@ const again = SearchIndex.fromJSON(JSON.parse(fs.readFileSync('search-index.json
 topics that could not be read; when it is not empty the index lacks their text.
 
 Hits carry `file`, `line`, `element`, `kind`, `score`, `topic`, `section`, `snippet`, `matches` (offsets into the
-snippet), `maps`, `reuse` and `keys` (each key that supplied text of the block: `key`, `file`, `line`). `SearchIndex.build(blocks)` takes the blocks of `dita-text`'s `buildBlocks` too.
+snippet), `maps`, `breadcrumbs` (`{ map, path }` entries, one for each publication path that reaches the topic),
+`reuse` and `keys` (each key that supplied text of the block: `key`, `file`, `line`). `SearchIndex.build(blocks)` takes
+the blocks of `dita-text`'s `buildBlocks` too; a hand-made `IndexBlock` may name its `breadcrumbs` as `string[][]`.
 
-The saved index holds the blocks, not the terms, and has a format record, `{"format":"dita-search-index","version":2}`.
+The saved index holds the blocks, not the terms, and has a format record, `{"format":"dita-search-index","version":3}`.
 The terms are made when it is loaded, so a file saved by one version of Node is searched with the words of the version
 that asks.
 
@@ -182,4 +193,6 @@ whatever has happened to the topics, maps or DITAVAL files since. Build it again
 - `C++` and `C#` are tokenized as `c`.
 - Chinese has no word weights: a character counts as a term, so a rare character and a common one weigh as they are
   rare and common in the project, and a Chinese block is longer, in terms, than an English one of as many words.
-- A hit says its topic and its sections, not its place in the map: there is no breadcrumb yet.
+- Breadcrumbs follow the navigation tree of the maps. A `keyref` target is resolved by its bare key name, so a key
+  that is shadowed inside a `keyscope` may leave a topic without a path; a topic reached only through a relationship
+  table has no breadcrumb either (its text is still found). A map with no title starts a path at its first label.

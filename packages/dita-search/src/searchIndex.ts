@@ -28,7 +28,16 @@ export interface IndexBlock {
   reuse?: { file: string; line: number };
   /** Where the words of each key are in `text`, and where the key is defined. */
   keyed?: readonly KeyedSpan[];
+  /** The navigation paths of `map` that reach the topic: titles from the map down to the topic, outermost first. */
+  breadcrumbs?: readonly (readonly string[])[];
   map: string;
+}
+
+/** One place a topic is published: the root map and the navigation titles from it down to the topic. */
+export interface Breadcrumb {
+  map: string;
+  /** Titles outermost first: the map's own title when it has one, then the topichead or topicref labels, the topic's last. */
+  path: string[];
 }
 
 /** The words a key supplied: offsets into the text, end excluded, and the place of the key's definition. */
@@ -50,6 +59,7 @@ interface Doc {
   topic: string;
   section: string[];
   maps: string[];
+  breadcrumbs: Breadcrumb[];
   reuse: { file: string; line: number } | null;
   /** Only on a document with text a key supplied; an index saved before has none. */
   keyed?: KeyedSpan[];
@@ -57,7 +67,7 @@ interface Doc {
 
 export const INDEX_FORMAT = 'dita-search-index';
 /** Goes up when the saved form changes, or what is extracted into it does (`test/indexContent.test.ts` holds that). */
-export const INDEX_VERSION = 2;
+export const INDEX_VERSION = 3;
 
 /** What built an index: the versions of `dita-search`, `dita-text` and `@dita-viewer/core`, and the time (ISO 8601). */
 export interface IndexBuild {
@@ -105,6 +115,8 @@ export interface Hit {
   /** Where the words that matched are in `snippet`, as offsets, end excluded. */
   matches: Span[];
   maps: string[];
+  /** Every place the topic is published that reaches this topic. A topic in two maps has one for each map; one referenced more than once has one for each place. */
+  breadcrumbs: Breadcrumb[];
   /**
    * Where the text is written, when that is not where it appears. For text keys supplied: the definition of the key of
    * the first matched word a key supplied, else of the first key in the block.
@@ -123,6 +135,27 @@ export interface QueryResult {
 const DEFAULT_LIMIT = 20;
 const slashes = (path: string): string => path.replace(/\\/g, '/').replace(/^\.\//, '');
 const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+const comparePath = (a: readonly string[], b: readonly string[]): number => {
+  for (let i = 0; i < Math.min(a.length, b.length); i++) {
+    const order = compare(a[i], b[i]);
+    if (order !== 0) return order;
+  }
+  return a.length - b.length;
+};
+
+const compareBreadcrumb = (a: Breadcrumb, b: Breadcrumb): number => compare(a.map, b.map) || comparePath(a.path, b.path);
+
+const sameBreadcrumb = (a: Breadcrumb, b: Breadcrumb): boolean => a.map === b.map && comparePath(a.path, b.path) === 0;
+
+/** Adds the paths a block has in its map to the list, once each. */
+function addBreadcrumbs(into: Breadcrumb[], map: string, paths: readonly (readonly string[])[]): void {
+  for (const path of paths) {
+    if (path.length === 0) continue;
+    const crumb: Breadcrumb = { map, path: [...path] };
+    if (!into.some((have) => sameBreadcrumb(have, crumb))) into.push(crumb);
+  }
+}
 
 /**
  * Where to send the reader of a hit. A conref says where the sentence is written and stays. A `reuse` that is the
@@ -188,8 +221,11 @@ export class SearchIndex {
       const at = folded.get(key);
       if (at !== undefined) {
         if (!at.maps.includes(b.map)) at.maps.push(b.map);
+        addBreadcrumbs(at.breadcrumbs, b.map, b.breadcrumbs ?? []);
         continue;
       }
+      const breadcrumbs: Breadcrumb[] = [];
+      addBreadcrumbs(breadcrumbs, b.map, b.breadcrumbs ?? []);
       folded.set(key, {
         file: b.file,
         line: b.line,
@@ -200,13 +236,17 @@ export class SearchIndex {
         topic: b.topic.title,
         section: [...b.section],
         maps: [b.map],
+        breadcrumbs,
         reuse: b.reuse === undefined ? null : { file: b.reuse.file, line: b.reuse.line },
         ...(b.keyed === undefined ? {} : { keyed: b.keyed.map((k) => ({ ...k })) }),
       });
     }
     // The same blocks give the same index, whatever order they came in.
     const docs = [...folded.values()].sort((a, b) => compare(a.file, b.file) || a.line - b.line || compare(a.text, b.text));
-    for (const d of docs) d.maps.sort(compare);
+    for (const d of docs) {
+      d.maps.sort(compare);
+      d.breadcrumbs.sort(compareBreadcrumb);
+    }
     return new SearchIndex(docs, built);
   }
 
@@ -226,6 +266,10 @@ export class SearchIndex {
       const k = v as Partial<KeyedSpan> | null;
       return typeof k === 'object' && k !== null && typeof k.key === 'string' && typeof k.file === 'string' && typeof k.line === 'number' && typeof k.start === 'number' && typeof k.end === 'number';
     };
+    const breadcrumb = (v: unknown): boolean => {
+      const b = v as Partial<Breadcrumb> | null;
+      return typeof b === 'object' && b !== null && typeof b.map === 'string' && strings(b.path);
+    };
     const built = file.built as Partial<IndexBuild> | undefined;
     if (built !== undefined && !(typeof built === 'object' && built !== null && strings([built.search, built.text, built.core, built.at]))) {
       throw new Error(`${INDEX_FORMAT}: the build record is not one`);
@@ -234,7 +278,7 @@ export class SearchIndex {
       const ok =
         typeof d === 'object' && d !== null && typeof d.file === 'string' && typeof d.line === 'number' && typeof d.element === 'string' &&
         (d.kind === 'prose' || d.kind === 'code') && (d.lang === null || typeof d.lang === 'string') && typeof d.text === 'string' &&
-        typeof d.topic === 'string' && strings(d.section) && strings(d.maps) && at(d.reuse) &&
+        typeof d.topic === 'string' && strings(d.section) && strings(d.maps) && Array.isArray(d.breadcrumbs) && d.breadcrumbs.every(breadcrumb) && at(d.reuse) &&
         (d.keyed === undefined || (Array.isArray(d.keyed) && d.keyed.every(span)));
       if (!ok) throw new Error(`${INDEX_FORMAT}: document ${i} is not what an index holds`);
     });
@@ -394,6 +438,7 @@ export class SearchIndex {
         snippet: snippet.text,
         matches: snippet.matches,
         maps: doc.maps,
+        breadcrumbs: doc.breadcrumbs.map((b) => ({ map: b.map, path: [...b.path] })),
         reuse: reuseOf(doc, spans),
         keys: keysOf(doc),
       };
