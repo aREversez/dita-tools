@@ -96,11 +96,6 @@ project needs it.
   (synonyms, word forms, long blocks, Chinese single-character noise, telling publications apart) before changing BM25.
 - **A persistent index.** Only if a real project takes over 10 s to build or over 1 GB.
 
-## Outside this repository
-
-- VS Code DITA Viewer: the preview appears to build keys without the DITAVAL chosen in its Filter panel (read in
-  the code, not tested).
-
 ## Not planned
 
 New packages or merged packages without a concrete need, a database, a model dependency in these packages, a DITA
