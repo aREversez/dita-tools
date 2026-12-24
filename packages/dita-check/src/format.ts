@@ -83,6 +83,7 @@ export function scopeLines(result: CheckResult): string[] {
   if (scope.terms) looked.push('forbidden terms');
   const not = ['schema validity', ...LOOKED_FOR.filter(([flag]) => USUAL.has(flag) && !scope.checks[flag]).map(([, words]) => `${words} (switched off)`)];
   if (scope.terms) not.push('terms in map titles');
+  if (scope.termsSkipped) not.push(`terms in ${scope.termsSkipped} ${scope.termsSkipped === 1 ? 'block' : 'blocks'} with no xml:lang`);
   if (!scope.orphans) not.push('topics no map reaches (set "orphans" in dita-check.json)');
   const filtered = scope.filtered ? ', filtered by DITAVAL' : '';
   return [

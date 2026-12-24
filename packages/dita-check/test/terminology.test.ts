@@ -1,4 +1,5 @@
 import * as assert from 'node:assert';
+import { CHECK_OPTIONS } from '../src/check';
 import { resolve } from 'node:path';
 import type { FeedRecord } from 'dita-text';
 import type { CheckResult, Finding } from '../src/check';
@@ -257,5 +258,13 @@ describe('characters that look the same', () => {
 
   it('ignores a soft hyphen', () => {
     assert.strictEqual(matchTerms([record('web\u00ADsite')], [rule({ forbidden: ['website'], use: 'site' })]).length, 1);
+  });
+});
+
+describe('blocks with no language', () => {
+  it('are counted in the report', () => {
+    const scope = { files: 1, checks: CHECK_OPTIONS, orphans: false, filtered: false, terms: true, termsSkipped: 2 };
+    const report = formatText({ root: '/r', maps: ['m.ditamap'], findings: [], refused: [], scope });
+    assert.match(report.join('\n'), /not checked: .*terms in 2 blocks with no xml:lang/);
   });
 });

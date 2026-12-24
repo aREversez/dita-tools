@@ -48,7 +48,7 @@ looked for: missing topics and maps, undefined keys, files that are not UTF-8, i
 not checked: schema validity; topics no map reaches (set "orphans" in dita-check.json)
 ```
 
-With `"terms"` set, the looked-for line adds `forbidden terms` and the not-checked line adds `terms in map titles`.
+With `"terms"` set, the looked-for line adds `forbidden terms` and the not-checked line adds `terms in map titles`. Blocks with no\n`xml:lang` match no rule, and that line says how many there were.
 
 ## Several maps
 

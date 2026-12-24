@@ -77,6 +77,8 @@ export interface Scope {
   filtered: boolean;
   /** True when the terminology check was on. */
   terms?: boolean;
+  /** With `terms`: how many blocks have no language, so that no rule was matched against them. Absent when none. */
+  termsSkipped?: number;
 }
 
 /**
@@ -250,6 +252,7 @@ export async function checkMaps(
       }
       for (const f of findOrphans(root, reached, options.orphans)) found.set(JSON.stringify([f.file, f.line, f.severity, f.category, f.message]), f);
     }
+    let termsSkipped = 0;
     if (options.terms !== undefined && options.terms.length > 0) {
       // The same project read a second time, through the one place that reads DITA for its text. The term check
       // leaves code-like inline elements out, so a file name or command name is not taken for prose.
@@ -261,6 +264,7 @@ export async function checkMaps(
         },
         { inlineCode: 'omit' },
       );
+      termsSkipped = feed.records.filter((r) => r.lang === null).length;
       for (const term of matchTerms(feed.records, options.terms)) {
         const f: Finding = { file: term.file, line: term.line, severity: term.severity, category: term.category, message: term.message };
         found.set(JSON.stringify([f.file, f.line, f.severity, f.category, f.message]), f);
@@ -276,6 +280,7 @@ export async function checkMaps(
       ...(orphansSkipped > 0 ? { orphansSkipped } : {}),
       filtered: filters.size > 0,
       ...(options.terms === undefined ? {} : { terms: true }),
+      ...(termsSkipped > 0 ? { termsSkipped } : {}),
     };
     return { root, maps, findings, refused: boundary.refused().map((p) => reportPath(root, p)), ...(rootGuessed ? { rootGuessed } : {}), scope };
   } finally {
