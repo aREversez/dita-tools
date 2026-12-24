@@ -34,14 +34,11 @@ it. Each release workflow still runs `check:pack` from the registry's dependenci
 
 ## Now: trust what is released
 
-**Open:**
+**Open:** nothing to build. On `dev` and not released, to go out with the next release that is worth making:
 
-- **`dita-mcp` does not warn when a rename moves a path that `dita-check.json` names.** Reproduced at `b78d04b`:
-  `rename_preview` of a map listed in `maps` returns no warning, where `dita-fix rename` names the key to edit. Both
-  should say the same, from one function in `dita-refactor`.
-- **The baseline warning is not released.** `rename` and the `dita-mcp` rename tools now say when baseline entries are
-  left behind (`6e208f9`, `b78d04b`). Release `dita-refactor` first, then move its pin in `dita-fix` and `dita-mcp`:
-  0.4.1 has no `baselineWarnings`.
+- `dita-check` refuses a term rule whose `allow` is a forbidden form (a config change, so a minor release).
+- `rename_preview` and `rename_apply` of `dita-mcp` name the `dita-check.json` keys a rename leaves behind. Release
+  `dita-refactor` first, for `configWarnings`, then move its pin.
 
 N6, stale documentation, is closed: the root README, the status of the two plans and the
 runbook's note on `laelaps` describe what is released.
@@ -64,15 +61,15 @@ recall at 5 of 0.92 and mean reciprocal rank of 0.795.
 
 ## Next
 
-- **One-language term check**, in `dita-check`: built on `dev`, not released (see the status in
+- **One-language term check**, in `dita-check`: released in 0.10.0 and tried on a real project (see the status in
   [terminology-plan](terminology-plan.md)). Step 0 ran a draft 27-rule list over the DITA-OT documentation; it found
   no default list should ship, and that code-like inline elements and URLs must be skipped. With `option` omitted
   too, the built check on that project reported 104 findings, all prose in a spot check. A 32-rule Chinese draft on
   the zh-CN manual in `vs-code-dita-viewer` gave 45
   findings (48 matches): 7 worth reviewing for consistency and 41 house-style or word-sense mismatches, with no
   matcher change needed; `allow` shielded the wake word `你好小星`. `dita-fix rename` warns when it moves a `terms`
-  path in `dita-check.json`. Release `dita-text` first, then `dita-check`, `dita-search`, `dita-fix` and `dita-mcp`
-  with the `terms` key accepted in their readers.
+  path in `dita-check.json`. A scope that leaves UI elements
+  (`uicontrol`, `wintitle`) out waits for a project with a word that is wrong in prose and required in labels.
 
 X4 is closed: `tmtool leverage` and `quote` ran through the `laelaps` reader on a TM with real project source text and an
 AI-translated target subset (a constructed TM, not a human production one); the acceptance side holds the result.

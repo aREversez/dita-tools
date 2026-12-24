@@ -1,7 +1,7 @@
 # One-language terminology check — design plan
 
 Baseline: `dev` at `b78d04b`. Step 0 was run on a draft term list and the DITA-OT documentation, and the check is
-built on `dev` (unreleased); what step 0 found is in section 1a and the status is at the end. The decisions in
+released in `dita-check` 0.10.0; what step 0 found is in section 1a and the status is at the end. The decisions in
 section 3 were confirmed or changed by that run.
 
 ## 1. What it is for
@@ -95,7 +95,7 @@ Target-language or pair checks, stemming, suggestions applied by `dita-fix`, mod
 
 ## 7. Status
 
-Steps 2–5 are built on `dev` and unreleased: all five config readers accept `terms`; `dita-text` has the
+Steps 2–5 are released (`dita-check` 0.10.0): all five config readers accept `terms`; `dita-text` has the
 `inlineCode: 'omit'` option with its feed unchanged by default; the matcher and the `dita-check` wiring, reports and
 baseline are tested; the term file is in the README of `dita-check`; `npm run perf` has a `dita-check terms` run.
 The term check runs only when `terms` is set, and `dita-fix rename` warns when it moves a path named by that key.
@@ -118,4 +118,5 @@ plug-in), `复位`→`重置` 7 (hardware reset and `复位键`, a Han substring
 `账户与数据`. No matcher or feed change follows; it confirms no default list should ship and shows the
 `uicontrol` and word-sense caveats.
 
-Release order: `dita-text` first, then `dita-check`, `dita-search`, `dita-fix` and `dita-mcp`.
+A trial on a real single-source Chinese project (756 files, 3 maps with DITAVAL, 14 rules) passed on 2026-12-24.
+Dropping a word the UI itself uses and refining one `allow` took 123 findings to 83.
