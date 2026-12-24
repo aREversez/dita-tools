@@ -161,7 +161,8 @@ term the project has retired; it does not compare a translation with its source.
 | `allow` | A phrase or a list of longer phrases that contain the forbidden term and are right; the term is not reported inside one. A phrase that is only the forbidden term is an error, because it would turn that form off. |
 | `severity` | `"warning"` (the default) or `"error"`. The default does not fail a build that passed, unless `failOn` is `warning`. |
 
-- **Matching.** Text and terms are NFKC-normalised, so fullwidth and halfwidth forms are one word. A term written in
+- **Matching.** Text and terms are NFKC-normalised, so fullwidth and halfwidth forms are one word. Soft hyphens and
+  zero-width characters (U+200B to U+200D, U+FEFF) are dropped first. A term written in
   Han characters matches inside a run of characters (Chinese has no spaces between words), which is why `allow`
   exists. Any other term matches only as a whole word; Han neighbours do not count as part of a Latin word.
   White space between two Han characters is ignored. Japanese, Korean and Thai are not supported: a term followed by

@@ -282,3 +282,12 @@ describe('blocks with no language', () => {
     assert.match(report.join('\n'), /not checked: .*terms in 2 blocks with no xml:lang/);
   });
 });
+
+describe('invisible characters', () => {
+  it('do not hide a forbidden term', () => {
+    for (const hidden of ['\u00AD', '\u200B', '\u200C', '\u200D', '\uFEFF']) {
+      assert.strictEqual(matchTerms([record(`Cli${hidden}ck on OK.`)], [rule()]).length, 1);
+      assert.strictEqual(matchTerms([record(`请登${hidden}陆。`, 'zh-CN')], [rule({ lang: 'zh', forbidden: ['登陆'], use: '登录' })]).length, 1);
+    }
+  });
+});
