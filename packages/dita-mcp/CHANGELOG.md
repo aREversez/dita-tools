@@ -8,6 +8,9 @@ All notable changes to `dita-mcp`.
 
 - Outside a repository, with no root named, maps under different DITAVAL files no longer fail with "a crawl takes
   one". The root is now worked out without a DITAVAL, so a reference a filter excludes can widen it too.
+- `project_diagnostics` no longer lists as unreferenced the files of a map that was skipped or failed. When part of
+  what the maps reach cannot be followed (a map that cannot be opened, a file that cannot be read or parsed, a DITA
+  file outside the root), `inventory.unreferenced` is left out and `warnings` says why.
 
 ### Added
 

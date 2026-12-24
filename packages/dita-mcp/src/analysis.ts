@@ -121,6 +121,8 @@ export interface ReachOutcome {
   reachable: string[];
   topics: string[];
   maps: string[];
+  /** Files that are not well-formed XML: what they point at is not known. Absolute. */
+  unparsed: string[];
 }
 
 export interface RunOutcome extends ReachOutcome {
@@ -169,7 +171,8 @@ function reachOf(crawl: CrawlResult, caseSensitive: boolean): ReachOutcome {
   const maps = new Set<string>();
   for (const path of crawl.rootMaps) maps.add(key(path));
   for (const path of crawl.maps) maps.add(key(path));
-  return { reachable: [...reachable].sort(byCode), topics: [...topics].sort(byCode), maps: [...maps].sort(byCode) };
+  const unparsed = crawl.fileIssues.filter((issue) => issue.msg.code === 'val.xml').map((issue) => issue.file);
+  return { reachable: [...reachable].sort(byCode), topics: [...topics].sort(byCode), maps: [...maps].sort(byCode), unparsed };
 }
 
 /**

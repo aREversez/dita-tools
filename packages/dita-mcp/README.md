@@ -165,7 +165,8 @@ Answers `{ root, config, maps, inventory, analysis, issues, notChecked, warnings
 - `inventory.project` counts files by extension from one bounded walk (no hidden folders, links, `node_modules` or
   top-level build output); `inventory.reachable` counts files reached by the unfiltered maps; `inventory.unreferenced`
   gives the total and up to three examples using the default filters of `unreferenced` (which include non-content
-  files such as `dita-check.json` that the defaults keep).
+  files such as `dita-check.json` that the defaults keep). `unreferenced` is left out, with the reason in
+  `warnings`, when a map cannot be opened, or a file the maps reach cannot be read or parsed or is outside the root.
 - `analysis` runs the same checks as `check`: maps sharing a DITAVAL are crawled together, maps with different
   DITAVALs separately. It gives `status` (`"complete"`, `"partial"` or `"not_run"`), one entry per run, findings
   counted by severity and category with at most three examples, and `refused`/`unreadable` counts with examples.

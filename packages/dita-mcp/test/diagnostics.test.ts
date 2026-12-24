@@ -6,6 +6,7 @@ import { dirname, join, resolve } from 'node:path';
 import type { ListFolder } from 'dita-refactor';
 import { loadConfig, type Config } from '../src/config';
 import { projectDiagnostics } from '../src/diagnostics';
+import { findUnreferenced, type UnreferencedArgs } from '../src/unreferenced';
 import { fixture, projectConfig, projectDir } from './fixtures';
 
 const HEAD = '<?xml version="1.0" encoding="UTF-8"?>\n';
@@ -426,6 +427,58 @@ describe('the project diagnostics tool', () => {
       assert.ok((result.analysis.findings?.total ?? 0) >= 12);
       assert.strictEqual(result.analysis.findings?.examples.length, 3);
       assert.ok((result.analysis.findings?.bySeverity.error ?? 0) >= 12);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('counts what a skipped map reaches, so that its files are not called unreferenced', async () => {
+    const dir = project(
+      {
+        'a.ditamap': map(ref('a.dita')),
+        'b.ditamap': map(ref('b.dita')),
+        'a.dita': topic('a'),
+        'b.dita': topic('b'),
+        'spare.png': 'x',
+        'bad.ditaval': '<val><prop',
+      },
+      { root: '.', maps: ['a.ditamap', { map: 'b.ditamap', ditaval: 'bad.ditaval' }] },
+    );
+    try {
+      const config = loadConfig(join(dir, 'dita-check.json'));
+      const result = await projectDiagnostics({}, config, dir);
+      assert.deepStrictEqual(result.inventory.unreferenced?.examples, ['dita-check.json', 'spare.png']);
+      const next = result.next.find((n) => n.tool === 'unreferenced');
+      assert.ok(next);
+      const listed = await findUnreferenced(next.args as UnreferencedArgs, config, dir);
+      assert.deepStrictEqual(listed.unreferenced.items, ['dita-check.json', 'spare.png']);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('leaves unreferenced out when part of what the maps reach could not be followed', async () => {
+    const cases: Array<[string, Record<string, string>, string[]]> = [
+      ['a map that is not there', {}, ['g.ditamap', 'gone.ditamap']],
+      ['a topic that does not parse', { 'broken.dita': '<topic id="x"><xref href="child.dita">' }, ['g.ditamap', 'h.ditamap']],
+    ];
+    for (const [what, extra, maps] of cases) {
+      const dir = project({ 'g.ditamap': map(ref('a.dita')), 'h.ditamap': map(ref('broken.dita')), 'a.dita': topic('a'), 'child.dita': topic('c'), ...extra });
+      try {
+        const result = await projectDiagnostics({ root: dir, maps }, undefined, dir);
+        assert.strictEqual(result.inventory.unreferenced, undefined, what);
+        assert.ok(!result.next.some((n) => n.tool === 'unreferenced'), what);
+        assert.ok(result.warnings?.some((w) => /inventory\.unreferenced is left out/.test(w)), what);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }
+
+    const dir = project({ 'g.ditamap': map(ref('bad.dita')), 'child.dita': topic('c') });
+    mkdirSync(join(dir, 'bad.dita'));
+    try {
+      const result = await projectDiagnostics({ root: dir, maps: ['g.ditamap'] }, undefined, dir);
+      assert.strictEqual(result.inventory.unreferenced, undefined, 'a topic that cannot be read');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

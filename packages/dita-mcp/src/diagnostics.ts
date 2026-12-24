@@ -20,6 +20,7 @@ import {
   sortFindings,
   type AnalysisRun,
   type Finding,
+  type ReachOutcome,
   type Severity,
 } from './analysis';
 import type { Config } from './config';
@@ -188,6 +189,14 @@ const glob = (pattern: string): RegExp =>
 const UNREFERENCED_EXCLUDE_FILES = ['.DS_Store', '.gitignore', '.hgignore', '*.ditaval', '*.xpr'].map(glob);
 const UNREFERENCED_EXCLUDE_FOLDERS = new Set(['CVS', '.svn', '_svn', '.git', '.hg', 'temp', 'out'].map((f) => f.toLowerCase()));
 const MAP_EXTENSIONS = new Set(['.ditamap', '.bookmap']);
+
+/** Files that can point at other files, so that not reading one leaves reachability unknown. */
+const REFERRING_EXTENSIONS = new Set(['.dita', '.xml', ...MAP_EXTENSIONS]);
+
+/** The maps that are there to be crawled, each once, whatever became of their checks. */
+const readableMaps = (entries: readonly PlannedEntry[]): Array<{ map: string; given: string }> => [
+  ...new Map(entries.flatMap((e) => (e.map === undefined ? [] : [[e.map, { map: e.map, given: e.given }] as const]))).values(),
+];
 
 const severityRank = (s: Severity): number => (s === 'error' ? 2 : s === 'warning' ? 1 : 0);
 
@@ -579,7 +588,7 @@ async function projectDiagnosticsIn(
 
   const found = new Map<string, Finding>();
   const unreadableAbs = new Set<string>();
-  let reachable: { reachable: string[]; topics: string[]; maps: string[] } | undefined;
+  let reachable: ReachOutcome | undefined;
   let refusedAbs: string[] = [];
   const anyDitaval = runs.some((run) => run.ditaval !== undefined);
   let successful = 0;
@@ -589,7 +598,6 @@ async function projectDiagnosticsIn(
     setReadRoots([root]);
     try {
       const notUtf8 = new Set<string>();
-      const reachMaps: Array<{ map: string; given: string }> = [];
       for (const run of runs) {
         if (run.status !== 'pending') continue;
         const input: AnalysisRun = {
@@ -605,8 +613,7 @@ async function projectDiagnosticsIn(
           for (const path of outcome.notUtf8) notUtf8.add(path);
           for (const path of outcome.unreadable) unreadableAbs.add(path);
           for (const entry of run.entries) entry.status = 'analyzed';
-          for (const map of input.maps) reachMaps.push(map);
-          if (!anyDitaval) reachable = { reachable: outcome.reachable, topics: outcome.topics, maps: outcome.maps };
+          if (!anyDitaval) reachable = outcome;
         } catch (err) {
           run.status = 'failed';
           run.findings = 0;
@@ -615,11 +622,13 @@ async function projectDiagnosticsIn(
           addIssue(/not a DITA map/.test(message) ? 'not-a-dita-map' : 'run-failed', 'error', message);
         }
       }
-      if (anyDitaval && reachMaps.length > 0) {
-        const distinct = [...new Map(reachMaps.map((m) => [m.map, m])).values()];
+      // What a map points at does not depend on its DITAVAL or on its checks having run: a map that was skipped or
+      // failed still has to count here, or the files only it uses would be listed as unused.
+      if (anyDitaval || entries.some((entry) => entry.map !== undefined && entry.status !== 'analyzed')) {
+        reachable = undefined;
         try {
-          const outcome = await reachRun({ maps: distinct }, boundary.host);
-          reachable = { reachable: outcome.reachable, topics: outcome.topics, maps: outcome.maps };
+          const outcome = await reachRun({ maps: readableMaps(entries) }, boundary.host);
+          reachable = outcome;
           for (const path of outcome.unreadable) unreadableAbs.add(path);
         } catch (err) {
           addIssue(
@@ -680,8 +689,24 @@ async function projectDiagnosticsIn(
         return { files: reached.length, topics, maps, resources };
       })();
 
+  // "Unreferenced" is a claim that nothing uses a file, and an agent may delete on it. With part of what the maps
+  // reach unread, it cannot be made.
+  const gaps: string[] = [];
+  const unopened = entries.filter((entry) => entry.map === undefined).length;
+  const unparsed = reachable?.unparsed.length ?? 0;
+  const outside = refusedAbs.filter((p) => REFERRING_EXTENSIONS.has(extname(p).toLowerCase()) && existsSync(p)).length;
+  if (unopened > 0) gaps.push(`${unopened} map${unopened === 1 ? '' : 's'} could not be opened`);
+  if (unreadableAbs.size > 0) gaps.push(`${unreadableAbs.size} file${unreadableAbs.size === 1 ? '' : 's'} could not be read`);
+  if (unparsed > 0) gaps.push(`${unparsed} file${unparsed === 1 ? ' is' : 's are'} not well-formed XML`);
+  if (outside > 0) gaps.push(`${outside} file${outside === 1 ? '' : 's'} outside the root ${outside === 1 ? 'was' : 'were'} not read`);
+  if (reachable !== undefined && gaps.length > 0) {
+    warnings.push(
+      `inventory.unreferenced is left out, and inventory.reachable may be too low: ${gaps.join(', ')}, so a file used only from there would be listed as unused`,
+    );
+  }
+
   let unreferenced: DiagnosticsUnreferenced | undefined;
-  if (scan !== undefined && reachable !== undefined) {
+  if (scan !== undefined && reachable !== undefined && gaps.length === 0) {
     const reachKeys = new Set(reachable.reachable);
     const unref = scan.files
       .filter((file) => unreferencedCandidate(root, file) && !reachKeys.has(normPath(file, true)))
@@ -752,10 +777,17 @@ async function projectDiagnosticsIn(
           : `List the ${findings.total} finding${findings.total === 1 ? '' : 's'} with file and line.`,
     });
   }
-  if (unreferenced !== undefined && unreferenced.total > 0 && analyzedMaps.length > 0) {
+  // The suggested call has to start from every map counted here, and resolves each map's config DITAVAL, so one that
+  // is not there would make it fail.
+  const reachedFrom = readableMaps(entries).map((m) => m.map);
+  const callable = reachedFrom.every((map) => {
+    const ditaval = configured.find((c) => samePath(c.map, map, caseSensitive))?.ditaval;
+    return ditaval === undefined || (isPathInside(root, ditaval) && existsSync(ditaval) && statSync(ditaval).isFile());
+  });
+  if (unreferenced !== undefined && unreferenced.total > 0 && analyzedMaps.length > 0 && callable) {
     next.push({
       tool: 'unreferenced',
-      args: { root, maps: analyzedMaps },
+      args: { root, maps: reachedFrom },
       why: `List the ${unreferenced.total} file${unreferenced.total === 1 ? '' : 's'} no map reaches.`,
     });
   }
