@@ -291,3 +291,16 @@ describe('invisible characters', () => {
     }
   });
 });
+
+describe('word edges of an allowed phrase', () => {
+  it('does not let a Latin phrase cover a term from inside another word', () => {
+    const rules = [rule({ forbidden: ['click'], use: 'select', allow: ['to click'] })];
+    assert.strictEqual(matchTerms([record('An auto click happens.')], rules).length, 1);
+    assert.deepStrictEqual(matchTerms([record('Press to click.')], rules), []);
+  });
+
+  it('still covers a Han phrase inside a run of characters', () => {
+    const rules = [rule({ lang: 'zh', forbidden: ['登陆'], use: '登录', allow: ['登陆舰'] })];
+    assert.deepStrictEqual(matchTerms([record('在登陆舰上', 'zh-CN')], rules), []);
+  });
+});

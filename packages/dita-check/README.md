@@ -165,6 +165,8 @@ term the project has retired; it does not compare a translation with its source.
   zero-width characters (U+200B to U+200D, U+FEFF) are dropped first. A term written in
   Han characters matches inside a run of characters (Chinese has no spaces between words), which is why `allow`
   exists. Any other term matches only as a whole word; Han neighbours do not count as part of a Latin word.
+  `allow` phrases follow the same rule: `to click` does not cover `auto click`, and each form to be allowed, such as a
+  plural, has to be listed. A Han edge has no such limit, so an allowed `可点击` also covers the text `许可点击`.
   White space between two Han characters is ignored. Japanese, Korean and Thai are not supported: a term followed by
   a particle or written without spaces is usually missed.
 - **What is left out.** Code blocks and the code-like inline elements `codeph`, `filepath`, `cmdname`, `varname`,
