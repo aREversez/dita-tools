@@ -103,7 +103,12 @@ export function parseTerms(text: string, file: string): TermRule[] {
       const hint = !exact && form !== use ? '; set "case": true to forbid only this spelling' : '';
       fail(`${where}.forbidden[${j}] matches "use" itself, so correct text would be reported${hint}`);
     });
-    return { lang: lang.trim(), forbidden, use, case: raw.case === true, allow, severity };
+    // An allowed phrase that is only the forbidden form covers every place it is written.
+    allow.forEach((phrase, k) => {
+      const j = forbidden.findIndex((form) => normalizePhrase(form, exact) === normalizePhrase(phrase, exact));
+      if (j >= 0) fail(`${where}.allow[${k}] matches forbidden[${j}] itself, so that form would never be reported`);
+    });
+    return { lang: lang.trim(), forbidden, use, case: exact, allow, severity };
   });
 }
 

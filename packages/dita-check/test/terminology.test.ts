@@ -70,6 +70,20 @@ describe('parseTerms', () => {
   });
 });
 
+describe('an allowed phrase that is the forbidden form', () => {
+  const load = (over: Record<string, unknown>): TermRule[] => parseTerms(JSON.stringify([{ lang: 'en', use: 'select', ...over }]), file);
+
+  it('is an error, since the form would never be reported', () => {
+    assert.throws(() => load({ forbidden: 'choose', allow: 'choose' }), /rules\[0\]\.allow\[0\] matches forbidden\[0\] itself/);
+    assert.throws(() => load({ forbidden: ['pick', 'Choose'], allow: ['choose wisely', 'CHOOSE'] }), /allow\[1\] matches forbidden\[1\]/);
+  });
+
+  it('is kept when it is longer, or another spelling under "case": true', () => {
+    assert.strictEqual(load({ forbidden: 'choose', allow: 'choose wisely' }).length, 1);
+    assert.strictEqual(load({ forbidden: 'choose', allow: 'Choose', case: true }).length, 1);
+  });
+});
+
 describe('matchTerms', () => {
   it('ignores case by default, matches whole words, and names the rule and replacement', () => {
     const rules = [rule({ forbidden: ['click on', 'clicks on', 'clicking on'] })];

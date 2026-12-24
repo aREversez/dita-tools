@@ -10,6 +10,13 @@ never in a patch release. A project that keeps a baseline should read that entry
 
 Until 1.0.0 a minor release may also change the command line or the config file; the entry says so under "Changed".
 
+## Unreleased
+
+### Changed
+
+- A term rule whose `allow` holds one of its own `forbidden` forms is now an error that exits with 2. It loaded before,
+  and that form was never reported.
+
 ## 0.10.0 - 2026-12-24
 
 ### Added

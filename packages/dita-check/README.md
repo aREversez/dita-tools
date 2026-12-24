@@ -158,7 +158,7 @@ term the project has retired; it does not compare a translation with its source.
 | `forbidden` | A phrase, or a list of phrases: every form the rule forbids. There is no stemming, so a rule lists each form it means. |
 | `use` | The phrase to use instead, named in the finding. |
 | `case` | `true` matches exactly; the default ignores case. Use `true` for names such as `iOS` or `JavaScript`. |
-| `allow` | A phrase or a list of longer phrases that contain the forbidden term and are right; the term is not reported inside one. |
+| `allow` | A phrase or a list of longer phrases that contain the forbidden term and are right; the term is not reported inside one. A phrase that is only the forbidden term is an error, because it would turn that form off. |
 | `severity` | `"warning"` (the default) or `"error"`. The default does not fail a build that passed, unless `failOn` is `warning`. |
 
 - **Matching.** Text and terms are NFKC-normalised, so fullwidth and halfwidth forms are one word. A term written in
@@ -168,7 +168,8 @@ term the project has retired; it does not compare a translation with its source.
   a particle or written without spaces is usually missed.
 - **What is left out.** Code blocks and the code-like inline elements `codeph`, `filepath`, `cmdname`, `varname`,
   `apiname`, `option`, `parmname`, `userinput` and `systemoutput` are not checked, so a file name, command name or option name is not taken for prose.
-  `uicontrol` is checked. A replacement that holds a forbidden form (`log in` for `log`) is not reported, and
+  `uicontrol` is checked, so a forbidden term that is also a real UI label is reported where the label is quoted. `allow`
+  can exempt a longer phrase that holds it, not the label on its own; if the label cannot change, drop the rule. A replacement that holds a forbidden form (`log in` for `log`) is not reported, and
   overlapping forms count once. URLs in running text are skipped too, including link text without a scheme, such as
   `github.com/dita-ot/ext-plugins`.
 - **Repeats and baselines.** A rule that matches several times in one block is one finding, with the count in the
