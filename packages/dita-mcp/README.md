@@ -138,8 +138,9 @@ report the same id or key). The `checks` of `dita-check.json` switch them, so th
 { "maps": ["docs/guide.ditamap"], "root": "/path/to/docs", "limit": 50, "offset": 0 }
 ```
 
-Answers `{ root, maps, findings, refused }`, where each finding has `file`, `line`, `severity`, `category` and
-`message`. Three filters narrow the run before it is paged, so `total` counts what was asked for:
+Answers `{ root, maps, findings, refused, unreadable }`, where each finding has `file`, `line`, `severity`,
+`category` and `message`. `unreadable` lists the files that are there but could not be read: nothing in them was
+checked, so `warnings` says so too. Three filters narrow the run before it is paged, so `total` counts what was asked for:
 
 ```json
 { "severity": "error", "category": "missing-reference", "filePrefix": "docs/admin" }

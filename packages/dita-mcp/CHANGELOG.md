@@ -6,6 +6,8 @@ All notable changes to `dita-mcp`.
 
 ### Fixed
 
+- `check` lists files it could not read in `unreadable` and says so in `warnings`. Before, such a file gave no
+  finding and no notice.
 - Outside a repository, with no root named, maps under different DITAVAL files no longer fail with "a crawl takes
   one". The root is now worked out without a DITAVAL, so a reference a filter excludes can widen it too.
 - `project_diagnostics` no longer lists as unreferenced the files of a map that was skipped or failed. When part of

@@ -51,6 +51,8 @@ export interface CheckResult {
   findings: Finding[];
   /** What the analysis tried to read outside the root and was refused, relative to the root. */
   refused: string[];
+  /** Files that are there and could not be read, so that nothing in them was checked, relative to the root. */
+  unreadable: string[];
 }
 
 /**

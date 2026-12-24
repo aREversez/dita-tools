@@ -24,6 +24,7 @@ import {
 } from './analysis';
 import type { Config } from './config';
 import { exclusive } from './exclusive';
+import { byCode } from './order';
 import { pageOf, type Page } from './paging';
 import { resolveScope, type ScopeArgs } from './project';
 import { rootNote } from './rootNote';
@@ -104,6 +105,7 @@ async function checkMapsIn(entries: readonly MapEntry[], options: { root?: strin
     const found = new Map<string, Finding>();
     // Asked of what the crawl reads, not of what it parsed: a UTF-16 file does not parse and is still to be named.
     const notUtf8 = new Set<string>();
+    const unreadable = new Set<string>();
     for (const run of runs.values()) {
       const input: AnalysisRun = {
         maps: [...run.maps].map(([map, given]) => ({ map, given })),
@@ -112,6 +114,7 @@ async function checkMapsIn(entries: readonly MapEntry[], options: { root?: strin
       const outcome = await analyzeRun(input, root, boundary.host, options.checks);
       for (const f of outcome.findings) addFinding(found, f);
       for (const path of outcome.notUtf8) notUtf8.add(path);
+      for (const path of outcome.unreadable) unreadable.add(path);
     }
     for (const path of notUtf8) addFinding(found, encodingFinding(root, path));
     return {
@@ -119,6 +122,7 @@ async function checkMapsIn(entries: readonly MapEntry[], options: { root?: strin
       maps: [...new Set(wanted.map((w) => reportPath(root, w.map)))],
       findings: sortFindings(found.values()),
       refused: boundary.refused().map((p) => reportPath(root, p)),
+      unreadable: [...unreadable].map((p) => reportPath(root, p)).sort(byCode),
     };
   } finally {
     setReadRoots(undefined);
@@ -146,9 +150,11 @@ export interface CheckToolResult {
   findings: Page<Finding>;
   /** What the analysis tried to read outside the root and was refused, relative to the root. */
   refused: string[];
+  /** Files that could not be read, so that nothing in them was checked, relative to the root. */
+  unreadable: string[];
   /**
-   * Why this answer may be incomplete: a root guessed from the map kept the crawl from files the project names.
-   * Absent when there is nothing to say.
+   * Why this answer may be incomplete: a file could not be read, or a root guessed from the map kept the crawl from
+   * files the project names. Absent when there is nothing to say.
    */
   warnings?: string[];
 }
@@ -168,9 +174,15 @@ export async function checkProject(args: CheckToolArgs, config: Config | undefin
       (args.category === undefined || f.category === args.category) &&
       (prefix === undefined || prefix === '' || f.file === prefix || f.file.startsWith(`${prefix}/`)),
   );
-  const out: CheckToolResult = { root: result.root, maps: result.maps, findings: pageOf(kept, args.offset, args.limit), refused: result.refused };
+  const out: CheckToolResult = { root: result.root, maps: result.maps, findings: pageOf(kept, args.offset, args.limit), refused: result.refused, unreadable: result.unreadable };
   // `refused` is relative to the root, and the note names files from their absolute paths.
   const warnings = rootNote(scope, result.refused.map((p) => resolve(scope.root, p)));
+  const unread = result.unreadable.length;
+  if (unread > 0) {
+    warnings.push(
+      `${unread} file${unread === 1 ? '' : 's'} could not be read, so nothing in ${unread === 1 ? 'it' : 'them'} was checked: see "unreadable"`,
+    );
+  }
   if (warnings.length > 0) out.warnings = warnings;
   return out;
 }
