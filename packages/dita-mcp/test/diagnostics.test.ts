@@ -483,4 +483,26 @@ describe('the project diagnostics tool', () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it('counts the same unreferenced files as the call it suggests', async () => {
+    const hidden = { 'node_modules/p/i.js': 'x', '.github/w.yml': 'x', '.editorconfig': 'x', 'temp/t.html': 'x' };
+    const cases: Array<[string, Record<string, string>, string[]]> = [
+      ['top-level build output', { 'dist/o.html': 'x', 'build/o.html': 'x' }, ['spare.png']],
+      // A folder of that name further down is content, and the call cannot leave out the top one alone.
+      ['a nested folder of the same name', { 'build/o.html': 'x', 'topics/build/b.dita': topic('b') }, ['build/o.html', 'spare.png', 'topics/build/b.dita']],
+    ];
+    for (const [what, extra, expected] of cases) {
+      const dir = project({ 'g.ditamap': map(ref('a.dita')), 'a.dita': topic('a'), 'spare.png': 'x', ...hidden, ...extra });
+      try {
+        const result = await projectDiagnostics({ root: dir, maps: ['g.ditamap'] }, undefined, dir);
+        const next = result.next.find((n) => n.tool === 'unreferenced');
+        assert.ok(next, what);
+        const listed = await findUnreferenced(next.args as UnreferencedArgs, undefined, dir);
+        assert.deepStrictEqual(listed.unreferenced.items, expected, what);
+        assert.strictEqual(result.inventory.unreferenced?.total, expected.length, what);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }
+  });
 });

@@ -11,6 +11,8 @@ All notable changes to `dita-mcp`.
 - `project_diagnostics` no longer lists as unreferenced the files of a map that was skipped or failed. When part of
   what the maps reach cannot be followed (a map that cannot be opened, a file that cannot be read or parsed, a DITA
   file outside the root), `inventory.unreferenced` is left out and `warnings` says why.
+- The `unreferenced` call that `project_diagnostics` suggests now carries the filters the count was made with, so it
+  lists the same files.
 
 ### Added
 

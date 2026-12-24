@@ -5,7 +5,7 @@
 
 import { existsSync, readdirSync, statSync, type Dirent } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, extname, isAbsolute, resolve } from 'node:path';
+import { basename, dirname, extname, isAbsolute, join, resolve } from 'node:path';
 import { isPathInside, setReadRoots, type DitavalFilter } from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
 import { MAX_INDEXED_FILES, OUTPUT_FOLDERS, unreadableCodes, unreadableNames, walkFiles, type ListFolder } from 'dita-refactor';
@@ -176,7 +176,7 @@ interface PlannedRun {
   findings: number;
 }
 
-/** A file name pattern of the default unreferenced filters (`*` any run, `?` one character, no case). */
+/** A name pattern of the unreferenced filters (`*` any run, `?` one character, no case). */
 const glob = (pattern: string): RegExp =>
   new RegExp(
     `^${pattern
@@ -186,8 +186,13 @@ const glob = (pattern: string): RegExp =>
     'i',
   );
 
-const UNREFERENCED_EXCLUDE_FILES = ['.DS_Store', '.gitignore', '.hgignore', '*.ditaval', '*.xpr'].map(glob);
-const UNREFERENCED_EXCLUDE_FOLDERS = new Set(['CVS', '.svn', '_svn', '.git', '.hg', 'temp', 'out'].map((f) => f.toLowerCase()));
+// What the inventory walk leaves out, written as filters of the `unreferenced` tool, so that the count here and the
+// list the suggested call returns are of the same files. They replace that tool's defaults, so they repeat them:
+// `.*` covers hidden files and the folders of version control.
+const UNREFERENCED_EXCLUDE_FILES = ['.*', '*.ditaval', '*.xpr'];
+const UNREFERENCED_EXCLUDE_FOLDERS = ['.*', 'CVS', '_svn', 'temp', 'out', 'node_modules'];
+/** Build output the walk skips at the top of the root only; a filter of the tool matches a folder name anywhere. */
+const TOP_BUILD_FOLDERS = ['dist', 'build'];
 const MAP_EXTENSIONS = new Set(['.ditamap', '.bookmap']);
 
 /** Files that can point at other files, so that not reading one leaves reachability unknown. */
@@ -211,13 +216,30 @@ function configShown(root: string, path: string): string {
   return rel === '..' || rel.startsWith('../') || isAbsolute(rel) ? path : rel;
 }
 
-/** Whether a project file is a candidate of the default unreferenced search. */
-function unreferencedCandidate(root: string, file: string): boolean {
-  const rel = reportPath(root, file);
-  const parts = rel.split('/');
-  const name = parts[parts.length - 1] ?? '';
-  for (const folder of parts.slice(0, -1)) if (UNREFERENCED_EXCLUDE_FOLDERS.has(folder.toLowerCase())) return false;
-  return !UNREFERENCED_EXCLUDE_FILES.some((re) => re.test(name));
+/**
+ * The files the unreferenced count is taken over, and the folder filter that makes `unreferenced` look at the same
+ * ones. A top-level `dist` or `build` is left out by name, unless a folder further down has that name too: the filter
+ * would drop that content with it, so the top one is counted instead.
+ */
+function unreferencedScope(root: string, scan: ProjectScan, listFolder?: ListFolder): { candidates: string[]; excludeFolders: string[] } {
+  const folders = (file: string): string[] => reportPath(root, file).split('/').slice(0, -1);
+  const excludeFolders = [...UNREFERENCED_EXCLUDE_FOLDERS];
+  const files = [...scan.files];
+  const nested = new Set(scan.files.flatMap((file) => folders(file).slice(1)).map((name) => name.toLowerCase()));
+  for (const name of TOP_BUILD_FOLDERS) {
+    const top = join(root, name);
+    if (!existsSync(top) || !statSync(top).isDirectory()) continue;
+    if (nested.has(name)) files.push(...walkFiles(top, MAX_INDEXED_FILES, new Set(), visibleFolder(listFolder)).paths);
+    else excludeFolders.push(name);
+  }
+  const skippedFolders = excludeFolders.map(glob);
+  const skippedFiles = UNREFERENCED_EXCLUDE_FILES.map(glob);
+  const candidates = files.filter(
+    (file) =>
+      !folders(file).some((folder) => skippedFolders.some((re) => re.test(folder))) &&
+      !skippedFiles.some((re) => re.test(basename(file))),
+  );
+  return { candidates, excludeFolders };
 }
 
 function compareSeverityThenOrder(findings: readonly Finding[]): Finding[] {
@@ -251,11 +273,15 @@ interface ProjectScan {
   unreadable: Array<{ folder: string; code: string }>;
 }
 
+/** A folder lister that leaves hidden entries out. */
+function visibleFolder(listFolder?: ListFolder): ListFolder {
+  const list: ListFolder = listFolder ?? ((dir) => readdirSync(dir, { withFileTypes: true }));
+  return (dir): Dirent[] => list(dir).filter((entry) => !entry.name.startsWith('.'));
+}
+
 /** One bounded walk of the project: no hidden folders, no links, no node_modules, no top-level build output. */
 function scanProject(root: string, listFolder?: ListFolder): ProjectScan {
-  const list: ListFolder = listFolder ?? ((dir) => readdirSync(dir, { withFileTypes: true }));
-  const visible: ListFolder = (dir): Dirent[] => list(dir).filter((entry) => !entry.name.startsWith('.'));
-  const walked = walkFiles(root, MAX_INDEXED_FILES, OUTPUT_FOLDERS, visible);
+  const walked = walkFiles(root, MAX_INDEXED_FILES, OUTPUT_FOLDERS, visibleFolder(listFolder));
   return { files: walked.paths, complete: walked.complete && walked.unreadable.length === 0, unreadable: walked.unreadable };
 }
 
@@ -706,10 +732,13 @@ async function projectDiagnosticsIn(
   }
 
   let unreferenced: DiagnosticsUnreferenced | undefined;
+  let excludeFolders: string[] = [];
   if (scan !== undefined && reachable !== undefined && gaps.length === 0) {
     const reachKeys = new Set(reachable.reachable);
-    const unref = scan.files
-      .filter((file) => unreferencedCandidate(root, file) && !reachKeys.has(normPath(file, true)))
+    const searched = unreferencedScope(root, scan, options.listFolder);
+    excludeFolders = searched.excludeFolders;
+    const unref = searched.candidates
+      .filter((file) => !reachKeys.has(normPath(file, true)))
       .map((file) => shownPath(root, file))
       .sort(byCode);
     unreferenced = { total: unref.length, examples: unref.slice(0, EXAMPLE_LIMIT) };
@@ -787,7 +816,7 @@ async function projectDiagnosticsIn(
   if (unreferenced !== undefined && unreferenced.total > 0 && analyzedMaps.length > 0 && callable) {
     next.push({
       tool: 'unreferenced',
-      args: { root, maps: reachedFrom },
+      args: { root, maps: reachedFrom, exclude: UNREFERENCED_EXCLUDE_FILES.join(','), excludeFolders: excludeFolders.join(',') },
       why: `List the ${unreferenced.total} file${unreferenced.total === 1 ? '' : 's'} no map reaches.`,
     });
   }

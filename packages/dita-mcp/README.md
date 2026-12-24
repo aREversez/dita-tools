@@ -164,8 +164,9 @@ Answers `{ root, config, maps, inventory, analysis, issues, notChecked, warnings
   `maps.discovered` gives a bounded extension scan of `.ditamap`/`.bookmap` files under the root.
 - `inventory.project` counts files by extension from one bounded walk (no hidden folders, links, `node_modules` or
   top-level build output); `inventory.reachable` counts files reached by the unfiltered maps; `inventory.unreferenced`
-  gives the total and up to three examples using the default filters of `unreferenced` (which include non-content
-  files such as `dita-check.json` that the defaults keep). `unreferenced` is left out, with the reason in
+  gives the total and up to three examples. It leaves out hidden files and folders, `node_modules` and build output
+  as well as what `unreferenced` leaves out by default, and the suggested `unreferenced` call carries the same filters,
+  so it lists the files counted. Non-content files such as `dita-check.json` are still counted. `unreferenced` is left out, with the reason in
   `warnings`, when a map cannot be opened, or a file the maps reach cannot be read or parsed or is outside the root.
 - `analysis` runs the same checks as `check`: maps sharing a DITAVAL are crawled together, maps with different
   DITAVALs separately. It gives `status` (`"complete"`, `"partial"` or `"not_run"`), one entry per run, findings
