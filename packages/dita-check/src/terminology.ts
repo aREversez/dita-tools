@@ -130,10 +130,15 @@ interface CompiledRule {
   allow: string[];
 }
 
-/** NFKC, white space collapsed, and none between two Han characters: a wrapped source line must not split a word. */
+/**
+ * NFKC, soft hyphens dropped, typographic apostrophes made plain, white space collapsed, and none between two Han
+ * characters: a wrapped source line must not split a word.
+ */
 const normalizeText = (text: string): string =>
   text
     .normalize('NFKC')
+    .replace(/\u00AD/g, '')
+    .replace(/[\u2018\u2019\u02BC]/g, "'")
     .replace(/\s+/g, ' ')
     .replace(/(?<=\p{Script=Han}) (?=\p{Script=Han})/gu, '')
     .trim();

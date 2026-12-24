@@ -248,3 +248,14 @@ describe('a rule and its replacement', () => {
     assert.strictEqual(parseTerms(text({ case: true }), file).length, 1);
   });
 });
+
+describe('characters that look the same', () => {
+  it('reads a typographic apostrophe as a plain one, in text and in terms', () => {
+    assert.strictEqual(matchTerms([record('don\u2019t do it')], [rule({ forbidden: ["don't"], use: 'do not' })]).length, 1);
+    assert.strictEqual(matchTerms([record("don't do it")], [rule({ forbidden: ['don\u2019t'], use: 'do not' })]).length, 1);
+  });
+
+  it('ignores a soft hyphen', () => {
+    assert.strictEqual(matchTerms([record('web\u00ADsite')], [rule({ forbidden: ['website'], use: 'site' })]).length, 1);
+  });
+});
