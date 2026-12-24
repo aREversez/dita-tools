@@ -4,12 +4,16 @@
 [![License: MIT](https://img.shields.io/github/license/aREversez/dita-tools)](LICENSE)
 ![Node](https://img.shields.io/node/v/dita-check)
 
+**English** | [简体中文](README.zh-CN.md)
+
 **A developer toolkit for working with DITA projects.**
 
 Check a project in CI, let an AI agent inspect it, repair it, rename things in it safely, or pull its text out for
 terminology and translation work. The tools share one way of loading and changing a project, so they agree with each
 other about what a project contains. They are built on
 [`@dita-viewer/core`](https://www.npmjs.com/package/@dita-viewer/core), run on Node 20 or later and need no editor.
+
+For a longer, task-oriented walk through every tool, see the [user manual](docs/manual/README.md).
 
 ## Which tool do I need?
 
@@ -22,6 +26,236 @@ other about what a project contains. They are built on
 | Get the text out for terminology or translation work | [`dita-text`](packages/dita-text) |
 | Pair two language versions for a translation memory | [`dita-corpus`](packages/dita-corpus) |
 
+## How the tools are used
+
+The tools are small on their own, and they are meant to be picked up for a job you already have: a broken link found
+in review, a topic that has to move, a translator asking for a bilingual corpus, a term everyone writes differently.
+Each section below starts from such a job and shows the command and what it prints. They use one small project:
+
+```
+acme-docs/
+  dita-check.json          # one config the tools share
+  terms.json               # house style rules
+  maps/guide.ditamap
+  topics/welcome.dita
+  topics/setup/installation.dita
+```
+
+### One config, every tool (optional)
+
+A config file is not required: every command takes `--map` and the other options on its own. Putting a
+`dita-check.json` in the project folder is how you stop repeating them. Everything reads the same file, so a CI job,
+an edit in your editor and an AI agent look at the same project, the same maps and the same DITAVAL.
+
+```json
+{
+  "root": ".",
+  "maps": ["maps/guide.ditamap"],
+  "terms": ["terms.json"],
+  "orphans": { "ignore": ["templates"] }
+}
+```
+
+`root` is what may be read and written (the repository is used when it is left out), `maps` is where a crawl starts,
+`terms` is the house style list, and `orphans` also looks for topics no map reaches. The commands below assume this
+file is present; without it, pass `--map maps/guide.ditamap` (and `--root` when needed) on each call.
+
+### Fail the build on a broken map
+
+`dita-check` is the CI gate. It starts from the maps and follows every reference, key and conref, and exits non-zero
+when something is broken:
+
+```
+dita-check
+```
+
+```
+topics/welcome.dita:6: warning: Use "click" instead of "click on" [terminology]
+topics/welcome.dita:7: error: Referenced topic not found: installation.dita [missing-reference]
+topics/welcome.dita:7: warning: Link target is not referenced in any map: installation.dita [unreferenced-link]
+3 issues: 1 error, 2 warnings
+note: 1 finding is a broken file reference that dita-fix links may be able to repair
+  see what it would change: dita-fix links   (--write makes the changes)
+checked: 3 DITA files, starting from 1 map
+...
+```
+
+- **Exit codes:** `0` clean, `1` issues at or above the failing severity, `2` the tool could not run (a wrong path, a
+  bad config). `--format github` and `--format gitlab` annotate a pull request or fill a Code Quality report; see
+  [dita-check](packages/dita-check#in-ci) for the workflow snippets.
+- **An existing project:** record today's issues once and fail only on new ones. The baseline is a file you commit,
+  so an old issue that stays old does not block the team.
+
+  ```
+  dita-check --baseline dita-check-baseline.json --update-baseline   # once
+  dita-check --baseline dita-check-baseline.json                     # in CI from then on
+  ```
+
+- **House style:** `terms.json` holds the words the project has retired, per language, with the replacement to use:
+
+  ```json
+  [
+    { "lang": "en", "forbidden": ["click on"], "use": "click" },
+    { "lang": "zh", "forbidden": ["登陆"], "use": "登录", "allow": ["登陆舰"] }
+  ]
+  ```
+
+  It reads the text as a reader meets it (keys filled in, reused content counted once, code blocks and option names
+  left alone), so a rule fails the build only on prose.
+
+### Repair broken links instead of hunting them by hand
+
+When a topic was moved or a file was renamed and the map was not updated, `dita-fix links` finds the missing files in
+the project and rewrites the references. It shows its plan and writes nothing until you pass `--write`:
+
+```
+dita-fix links
+```
+
+```
+3 files read; 1 reference to 1 missing file.
+
+Would repair 1 missing file, 1 reference:
+  topics/installation.dita -> topics/setup/installation.dita  (1 reference)
+
+Edits:
+  topics/welcome.dita:7:24  installation.dita -> setup/installation.dita
+
+Dry run: nothing was written. Run again with --write to apply.
+```
+
+It repairs a reference only when there is exactly one file of that name; several candidates, a name that differs only
+in case, or a name that is gone are listed for a person (exit code `1`). `--write` applies the plan, and
+`dita-check` can turn green again:
+
+```
+dita-fix links --write
+```
+
+The edits are minimal: only the reference text changes, the rest of the file stays byte for byte. A file that changed
+since it was read is refused, and a failed write is rolled back.
+
+### Move or rename a file or folder without breaking anything
+
+`dita-fix rename` does the move and rewrites every reference to the old path, including `keydef`, `xref` and `conref`,
+and the relative references inside the moved file:
+
+```
+dita-fix rename topics/setup/installation.dita topics/installation.dita
+```
+
+```
+Would rename file topics/setup/installation.dita -> topics/installation.dita
+3 files read; 3 references in 2 files to rewrite.
+
+Edits:
+  maps/guide.ditamap:11:19  ../topics/setup/installation.dita -> ../topics/installation.dita
+  topics/welcome.dita:7:24  setup/installation.dita -> installation.dita
+  topics/welcome.dita:8:16  setup/installation.dita#installation/warn -> installation.dita#installation/warn
+
+Dry run: nothing was written. Run again with --write to apply.
+```
+
+It refuses to overwrite an existing target, and warns when `dita-check.json` or a baseline still names the old path.
+A file that the named maps do not reach and that would keep pointing at the old path is named in a warning, so the
+move does not silently break a second bookmap or a translation. Add `--write` to apply.
+
+### Let an AI agent work in the project
+
+`dita-mcp` is an MCP server. Add it to the client's configuration and the agent can ask the project itself instead of
+grepping XML:
+
+```json
+{
+  "mcpServers": {
+    "dita": {
+      "command": "npx",
+      "args": ["-y", "dita-mcp"]
+    }
+  }
+}
+```
+
+It can check the project, show what uses a file before deleting it, explain what a key means in a given map, outline
+a map, find text as readers see it, and preview a rename or a link repair as exact text edits. Every tool is
+read-only by default. To let the agent also apply a rename or a link repair, start it with `--allow-write --root
+/path/to/project`: the agent must take a preview and send back its digest, and the server refuses if anything changed
+in between. Because it reads the same `dita-check.json`, its answers match what CI checks.
+
+### Build a translation memory or a bilingual corpus
+
+`dita-text` turns a project into a JSON Lines feed, one record per block of text with its file, line, element and
+language. Keys are filled in, reused content is reported once where it is written, and code blocks are left out:
+
+```
+dita-text --out feed.jsonl
+```
+
+```jsonl
+{"format":"dita-text","version":1}
+{"file":"topics/setup/installation.dita","line":4,"element":"title","lang":"en-US","text":"Setting up Acme Solver","keys":["product"]}
+{"file":"topics/setup/installation.dita","line":6,"element":"p","id":"warn","lang":"en-US","text":"Do not remove the cover while the device is on."}
+{"file":"topics/welcome.dita","line":4,"element":"title","lang":"en-US","text":"Welcome to Acme Solver","keys":["product"]}
+{"file":"topics/welcome.dita","line":6,"element":"p","lang":"en-US","text":"Click on Start to open the application."}
+```
+
+That feed is what the term check reads, and the input of `dita-corpus`, which pairs two language versions for a
+translation memory: files by path, blocks by id or position only where the evidence is exact, everything else left in
+a CSV report with the reason. It never guesses a pair:
+
+```
+dita-corpus --src-map en/guide.ditamap --src-root en --src-lang en-US \
+            --tgt-map zh/guide.ditamap --tgt-root zh --tgt-lang zh-CN \
+            --out pairs.jsonl --report unmatched.csv
+```
+
+`pairs.jsonl` is a scored, flag-carrying pairs feed that [`laelaps`](https://github.com/aREversez/laelaps) turns into
+TMX, SDLTM or CSV; nothing here embeds a model or calls Python.
+
+### Search the docs, or feed a retrieval system
+
+`dita-search` searches the text as a reader meets it: keys filled in, conrefs expanded in place, DITAVAL applied,
+English and Chinese. Each hit is a block with its file and line, the publication path that reaches it, and a note
+when the text is reused:
+
+```
+dita-search query "click start"
+```
+
+```
+topics/welcome.dita:6: Click on Start to open the application.
+  Acme Solver User Guide > Welcome to Acme Solver
+1 hit
+```
+
+```
+dita-search query "cover"
+```
+
+```
+topics/setup/installation.dita:6: Do not remove the cover while the device is on.
+  Acme Solver User Guide > Setting up Acme Solver
+topics/welcome.dita:8: Do not remove the cover while the device is on.  (written at topics/setup/installation.dita:6)
+  Acme Solver User Guide > Welcome to Acme Solver
+2 hits
+```
+
+Chinese queries work too: `dita-search query 工作区权限` matches on characters, and `"同步失败"` in quotes requires the
+exact string. A saved index answers without reading the project — build it again after editing:
+
+```
+dita-search index --out search-index.json
+dita-search query installer --index search-index.json
+```
+
+For a retrieval system (embeddings, a vector store, an answer engine), `dita-search chunks` cuts the text at section
+and block boundaries into JSON Lines with stable ids, heading paths and language, so embeddings stay outside the
+toolkit:
+
+```
+dita-search chunks --out chunks.jsonl
+```
+
 ## Tools
 
 | Package | What it does | npm |
@@ -32,6 +266,8 @@ other about what a project contains. They are built on
 | [`dita-text`](packages/dita-text) | Prints the text of a DITA project as JSON Lines, one record per block of text with its file, line, element and language: reused content once where it is written, keys filled in, code blocks left out. The feed for terminology checks, translation-memory reports and corpora. | [![npm](https://img.shields.io/npm/v/dita-text)](https://www.npmjs.com/package/dita-text) |
 | [`dita-corpus`](packages/dita-corpus) | Pairs the text of two language versions of a project, for a translation memory: files by path, blocks by id where both sides have the same one, by position where both have the same elements in the same order, and everything else listed with its reason. Writes the pairs as JSON Lines and the rest as a CSV report. | [![npm](https://img.shields.io/npm/v/dita-corpus)](https://www.npmjs.com/package/dita-corpus) |
 | [`dita-search`](packages/dita-search) | Keyword search over the text of a project as a reader meets it: conrefs and keys filled in, DITAVAL applied, English and Chinese words. Every hit is a block with its file and line, and says where reused text is written. Queries a project directly or a saved index, and cuts the text into chunks (JSON Lines) for a retrieval system. | [![npm](https://img.shields.io/npm/v/dita-search)](https://www.npmjs.com/package/dita-search) |
+
+Each package's README has the full options, output formats, limits and a troubleshooting table.
 
 ## Libraries
 
