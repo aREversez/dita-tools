@@ -5,10 +5,11 @@
 // the root warning in.
 
 export { planLinks, type LinkFix, type LinkLeft, type LinksOptions, type LinksPlan } from './links';
-export { planRename, type RenamePlan } from './rename';
+export { configWarnings, planRename, type RenamePlan } from './rename';
 export { loadProject, REFERENCE_EXTENSIONS, type LoadedProject, type ProjectCrawl, type RefactorScope, type RefactorTools } from './project';
 export { applyEdits, describeEdits, planEdits, type EditLine, type FilePlan, type Rename, type SourceText, type TextEdit } from './edits';
 export { landsInside, writePlan, type Written } from './apply';
 export { MAX_INDEXED_FILES, OUTPUT_FOLDERS, isCaseOnlyRename, sameEntry, unreadableCodes, unreadableNames, walkFiles, type FileList, type ListFolder, type UnreadableFolder } from './files';
 export { conditionalRefs, type ConditionalRefs } from './conditional';
+export { baselineWarnings } from './baseline';
 export { findUnscannedReferences, unscannedRenameWarnings, type UnscannedReferences } from './unscanned';

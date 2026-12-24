@@ -418,3 +418,77 @@ describe('the opt-in rename apply operation', () => {
     }
   });
 });
+
+describe('the rename tools and the paths dita-check.json names', () => {
+  it('say which key still names the old path, in the preview and the apply', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'dita-mcp-named-'));
+    try {
+      writeFileSync(join(dir, 'guide.ditamap'), '<map><topicref href="a.dita"/></map>');
+      writeFileSync(join(dir, 'a.dita'), '<topic id="a"><title>A</title></topic>');
+      writeFileSync(join(dir, 'terms.json'), '[]');
+      mkdirSync(join(dir, 'drafts'));
+      writeFileSync(join(dir, 'dita-check.json'), JSON.stringify({ maps: ['guide.ditamap'], orphans: { ignore: ['drafts'] }, terms: 'terms.json' }));
+      const config = loadConfig(join(dir, 'dita-check.json'));
+      const named = (name: string, key: string): string => `dita-check.json names ${name} (${key}); it is not changed, so edit it to the new path`;
+      const about = (warnings: string[]): string[] => warnings.filter((w) => w.startsWith('dita-check.json names'));
+
+      const several = await renamePreview(
+        { root: dir, maps: ['guide.ditamap'], renames: [{ from: 'drafts', to: 'old' }, { from: 'terms.json', to: 'words.json' }] },
+        config,
+        dir,
+      );
+      assert.deepStrictEqual(about(several.warnings), [named('drafts', 'orphans.ignore[0]'), named('terms.json', 'terms[0]')]);
+
+      const preview = await renamePreview({ root: dir, renames: [{ from: 'guide.ditamap', to: 'manual.ditamap' }] }, config, dir);
+      assert.deepStrictEqual(about(preview.warnings), [named('guide.ditamap', 'maps[0]')]);
+      const applied = await renameApply({ root: dir, from: 'guide.ditamap', to: 'manual.ditamap', planDigest: preview.planDigest! }, config, dir);
+      assert.deepStrictEqual(applied.warnings, [named('guide.ditamap', 'maps[0]')]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+    }
+  });
+});
+
+describe('the rename tools with a baseline', () => {
+  it('warns that the findings of the renamed file will count as new in the preview and the apply', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'dita-mcp-baseline-'));
+    try {
+      writeFileSync(join(dir, 'guide.ditamap'), '<map><topicref href="a.dita"/></map>');
+      writeFileSync(join(dir, 'a.dita'), '<topic id="a"><title>A</title></topic>');
+      writeFileSync(join(dir, 'dita-check.json'), JSON.stringify({ maps: ['guide.ditamap'], baseline: 'baseline.json' }));
+      writeFileSync(join(dir, 'baseline.json'), JSON.stringify({ version: 1, findings: [{ file: 'a.dita', category: 'c', message: 'm', count: 1 }] }));
+      const config = loadConfig(join(dir, 'dita-check.json'));
+      const expected = [
+        'baseline.json lists 1 finding under a.dita; it is not changed, so dita-check will report it as new until that entry names the new path',
+      ];
+      const preview = await renamePreview({ root: dir, renames: [{ from: 'a.dita', to: 'b.dita' }] }, config, dir);
+      assert.deepStrictEqual(preview.warnings.filter((w) => w.startsWith('baseline.json')), expected);
+      const applied = await renameApply({ root: dir, from: 'a.dita', to: 'b.dita', planDigest: preview.planDigest! }, config, dir);
+      assert.deepStrictEqual(applied.warnings, expected);
+      assert.ok(existsSync(join(dir, 'b.dita')));
+    } finally {
+      rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+    }
+  });
+
+  it('reads a baseline inside the renamed folder before the folder moves', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'dita-mcp-baseline-'));
+    try {
+      writeFileSync(join(dir, 'guide.ditamap'), '<map><topicref href="docs/a.dita"/></map>');
+      mkdirSync(join(dir, 'docs'));
+      writeFileSync(join(dir, 'docs', 'a.dita'), '<topic id="a"><title>A</title></topic>');
+      writeFileSync(join(dir, 'docs', 'baseline.json'), JSON.stringify({ version: 1, findings: [{ file: 'docs/a.dita', category: 'c', message: 'm', count: 2 }] }));
+      writeFileSync(join(dir, 'dita-check.json'), JSON.stringify({ maps: ['guide.ditamap'], baseline: 'docs/baseline.json' }));
+      const config = loadConfig(join(dir, 'dita-check.json'));
+      const preview = await renamePreview({ root: dir, renames: [{ from: 'docs', to: 'manual' }] }, config, dir);
+      const applied = await renameApply({ root: dir, from: 'docs', to: 'manual', planDigest: preview.planDigest! }, config, dir);
+      assert.deepStrictEqual(applied.warnings, [
+        'dita-check.json names docs/baseline.json (baseline); it is not changed, so edit it to the new path',
+        'docs/baseline.json lists 2 findings under docs; it is not changed, so dita-check will report them as new until those entries name the new path',
+      ]);
+      assert.ok(!existsSync(join(dir, 'docs')) && existsSync(join(dir, 'manual', 'baseline.json')));
+    } finally {
+      rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+    }
+  });
+});

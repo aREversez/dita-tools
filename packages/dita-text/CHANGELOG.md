@@ -2,6 +2,18 @@
 
 All notable changes to `dita-text`.
 
+## 0.6.0 - 2026-12-24
+
+### Added
+
+- `buildFeed(scope, { inlineCode: 'omit' })` leaves out the code-like inline elements `codeph`, `filepath`,
+  `cmdname`, `varname`, `apiname`, `option`,
+  `parmname`, `userinput` and `systemoutput`, as code blocks are left out, so a term check does not read a file
+  name, command name or option name as prose. U+FFFC marks where each one was, so the words around it are not
+  read as one phrase. The default is `keep`, so the feed and its golden files are unchanged.
+- Accepts `"terms"` in `dita-check.json`, used by `dita-check`'s terminology check, and checks its shape like the
+  other readers of that file. Before, a config with it exited 2 as an unknown key.
+
 ## 0.5.0 - 2026-12-23
 
 ### Added

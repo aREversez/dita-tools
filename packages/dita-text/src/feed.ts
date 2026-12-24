@@ -17,6 +17,12 @@ import type { Scope } from './scope';
 export interface FeedOptions {
   /** The language of text that no `@xml:lang` of the topic or its map covers. */
   lang?: string;
+  /**
+   * `keep` (the default): code-like inline elements (`codeph`, `filepath`, `cmdname`, `varname`, `apiname`, `option`)
+   * are part of the sentence. `omit`: they are left out, as code blocks are, for a term check that would otherwise
+   * read a file name, command name or option name as prose. The feed's default does not change.
+   */
+  inlineCode?: 'keep' | 'omit';
 }
 
 /** A block as it is reported: the file is relative to the root and written with "/". */
@@ -187,7 +193,7 @@ export async function buildFeed(scope: Scope, options: FeedOptions = {}): Promis
   const records: FeedRecord[] = [];
   const seen = new Set<string>();
   const report = await readTopics(scope, options.lang ?? null, ({ root, language, filter }) => {
-    for (const block of extractBlocks(root, { defaultLang: language, filter })) {
+    for (const block of extractBlocks(root, { defaultLang: language, filter, ...(options.inlineCode === undefined ? {} : { inlineCode: options.inlineCode }) })) {
       const record: FeedRecord = { ...block, file: reportPath(scope.root, block.file) };
       const key = JSON.stringify(record);
       if (seen.has(key)) continue;

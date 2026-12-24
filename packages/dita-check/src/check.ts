@@ -16,14 +16,16 @@ import {
   type IssueCategory,
 } from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
+import { buildFeed } from 'dita-text';
 import { asOnDisk, decodedWithoutLoss, enforceRoots, exactCase, findRoot, readCrawlFilter, reportPath } from 'dita-project';
 import type { Severity } from './exitCodes';
 import { byCode } from './order';
 import { conkeyrefIssues, ENCODING_CATEGORY, ENCODING_MESSAGE, longdescrefIssues, normPath, publicationDuplicateFilter } from './extra';
 import { findOrphans, ORPHAN_CATEGORY, ORPHAN_SCAN_CATEGORY, type OrphanOptions } from './orphans';
+import { matchTerms, TERMINOLOGY_CATEGORY, type TermRule } from './terminology';
 
 /** What a finding is about: a category of core's checks, or one that dita-check adds. */
-export type FindingCategory = IssueCategory | typeof ENCODING_CATEGORY | typeof ORPHAN_CATEGORY | typeof ORPHAN_SCAN_CATEGORY;
+export type FindingCategory = IssueCategory | typeof ENCODING_CATEGORY | typeof ORPHAN_CATEGORY | typeof ORPHAN_SCAN_CATEGORY | typeof TERMINOLOGY_CATEGORY;
 
 export interface Finding {
   /** Relative to the root, with "/". */
@@ -42,6 +44,8 @@ export interface CheckOptions {
   ditaval?: string;
   /** What the analysis may read. Default: the repository the map is in, or the map's folder. */
   root?: string;
+  /** Rules of the terminology check; absent: no terminology check. */
+  terms?: readonly TermRule[];
 }
 
 export interface CheckResult {
@@ -71,6 +75,10 @@ export interface Scope {
   orphansSkipped?: number;
   /** True when a DITAVAL filtered one of the runs. */
   filtered: boolean;
+  /** True when the terminology check was on. */
+  terms?: boolean;
+  /** With `terms`: how many blocks have no language, so that no rule was matched against them. Absent when none. */
+  termsSkipped?: number;
 }
 
 /**
@@ -137,7 +145,7 @@ export interface MapEntry {
  */
 export async function checkMaps(
   entries: readonly MapEntry[],
-  options: { root?: string; checks?: ChecksOverride; orphans?: OrphanOptions } = {},
+  options: { root?: string; checks?: ChecksOverride; orphans?: OrphanOptions; terms?: readonly TermRule[] } = {},
 ): Promise<CheckResult> {
   if (entries.length === 0) throw new Error('no map given');
   const wanted = entries.map((e) => ({
@@ -244,6 +252,24 @@ export async function checkMaps(
       }
       for (const f of findOrphans(root, reached, options.orphans)) found.set(JSON.stringify([f.file, f.line, f.severity, f.category, f.message]), f);
     }
+    let termsSkipped = 0;
+    if (options.terms !== undefined && options.terms.length > 0) {
+      // The same project read a second time, through the one place that reads DITA for its text. The term check
+      // leaves code-like inline elements out, so a file name or command name is not taken for prose.
+      const feed = await buildFeed(
+        {
+          root,
+          entries: wanted.map((w) => ({ map: w.map, ...(w.ditaval === undefined ? {} : { ditaval: w.ditaval }) })),
+          rootGuessed,
+        },
+        { inlineCode: 'omit' },
+      );
+      termsSkipped = feed.records.filter((r) => r.lang === null).length;
+      for (const term of matchTerms(feed.records, options.terms)) {
+        const f: Finding = { file: term.file, line: term.line, severity: term.severity, category: term.category, message: term.message };
+        found.set(JSON.stringify([f.file, f.line, f.severity, f.category, f.message]), f);
+      }
+    }
     const findings = [...found.values()].sort((a, b) => byCode(a.file, b.file) || a.line - b.line || byCode(a.category, b.category) || byCode(a.message, b.message));
     const maps = [...new Set(wanted.map((w) => reportPath(root, w.map)))];
     const orphansSkipped = findings.filter((f) => f.category === ORPHAN_SCAN_CATEGORY).length;
@@ -253,6 +279,8 @@ export async function checkMaps(
       orphans: options.orphans !== undefined,
       ...(orphansSkipped > 0 ? { orphansSkipped } : {}),
       filtered: filters.size > 0,
+      ...(options.terms === undefined ? {} : { terms: true }),
+      ...(termsSkipped > 0 ? { termsSkipped } : {}),
     };
     return { root, maps, findings, refused: boundary.refused().map((p) => reportPath(root, p)), ...(rootGuessed ? { rootGuessed } : {}), scope };
   } finally {
@@ -261,5 +289,5 @@ export async function checkMaps(
 }
 
 export async function check(mapPath: string, options: CheckOptions = {}): Promise<CheckResult> {
-  return checkMaps([{ map: mapPath, ditaval: options.ditaval }], { root: options.root, checks: options.checks });
+  return checkMaps([{ map: mapPath, ditaval: options.ditaval }], { root: options.root, checks: options.checks, terms: options.terms });
 }

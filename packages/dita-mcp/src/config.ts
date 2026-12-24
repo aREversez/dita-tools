@@ -4,7 +4,8 @@
 //
 // It is read the same way dita-check reads it: strictly, so a key or a check name it does not know is an error
 // and not ignored, because a typo would otherwise leave a check on that someone meant to turn off. "failOn",
-// "baseline" and "orphans" are dita-check's alone; they are accepted, checked for their shape and not used.
+// "baseline" is read only by a rename; "orphans" and "terms" are dita-check's alone, accepted and checked for
+// their shape.
 
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -23,9 +24,15 @@ export interface Config {
   /** Absolute paths. */
   maps?: MapEntry[];
   checks?: ChecksOverride;
+  /** Absolute. Only read by a rename, to say which of its entries the rename leaves behind. */
+  baseline?: string;
+  /** Absolute. Not used by dita-mcp; kept so that a rename can say when it moves a file the config names. */
+  orphansIgnore?: string[];
+  /** Absolute. As above. */
+  terms?: string[];
 }
 
-const TOP_LEVEL_KEYS = ['root', 'failOn', 'baseline', 'maps', 'checks', 'orphans'];
+const TOP_LEVEL_KEYS = ['root', 'failOn', 'baseline', 'maps', 'checks', 'orphans', 'terms'];
 const MAP_KEYS = ['map', 'ditaval'];
 const ORPHAN_KEYS = ['ignore'];
 const FAIL_ON_VALUES = ['error', 'warning'];
@@ -82,6 +89,7 @@ export function parseConfig(text: string, file: string): Config {
   if (data.baseline !== undefined && (typeof data.baseline !== 'string' || data.baseline === '')) {
     fail('baseline must be a path, as a string');
   }
+  if (data.baseline !== undefined) config.baseline = path(data.baseline, 'baseline');
 
   if (data.maps !== undefined) {
     if (!Array.isArray(data.maps)) fail('maps must be a list');
@@ -128,6 +136,19 @@ export function parseConfig(text: string, file: string): Config {
     const ignore = orphans.ignore;
     if (ignore !== undefined && (!Array.isArray(ignore) || ignore.some((p) => typeof p !== 'string' || p === ''))) {
       fail('orphans.ignore must be a list of paths');
+    }
+    if (Array.isArray(ignore)) config.orphansIgnore = (ignore as string[]).map((p, i) => path(p, `orphans.ignore[${i}]`));
+  }
+
+  if (data.terms !== undefined) {
+    const terms = data.terms;
+    if (typeof terms === 'string') {
+      config.terms = [path(terms, 'terms')];
+    } else if (Array.isArray(terms)) {
+      if (terms.length === 0) fail('terms is empty; leave it out to skip the terminology check');
+      config.terms = terms.map((p, i) => path(p, `terms[${i}]`));
+    } else {
+      fail('terms must be a path, or a list of paths');
     }
   }
   return config;

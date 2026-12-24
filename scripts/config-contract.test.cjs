@@ -74,6 +74,7 @@ test('a file that uses every key is accepted by all five', () => {
     maps: ['guide.ditamap', { map: 'other.ditamap', ditaval: 'web.ditaval' }],
     checks: { ...Object.fromEntries(SWITCHABLE.map((id) => [id, false])), includeRemote: false },
     orphans: { ignore: ['drafts'] },
+    terms: ['terms.json'],
   };
   // the file must really use every key dita-check lists, or a new key would never be tried here
   const listed = listIn(sourceOf('dita-check'), 'TOP_LEVEL_KEYS');
@@ -90,6 +91,8 @@ const CASES = [
   ['a map with a DITAVAL', { maps: [{ map: 'a.ditamap', ditaval: 'a.ditaval' }] }, true],
   ['failOn error', { failOn: 'error' }, true],
   ['orphans switched on or off', { orphans: true }, true],
+  ['terms as one path', { terms: 'terms.json' }, true],
+  ['terms as a list of paths', { terms: ['terms.json', 'more-terms.json'] }, true],
   ['includeRemote false, which says what is true', { checks: { includeRemote: false } }, true],
 
   ['an unknown top-level key', { foo: 1 }, false],
@@ -108,6 +111,10 @@ const CASES = [
   ['includeRemote true, since web links are not tested', { checks: { includeRemote: true } }, false],
   ['an unknown key under orphans', { orphans: { skip: [] } }, false],
   ['orphans.ignore that is not a list of paths', { orphans: { ignore: [''] } }, false],
+  ['terms that is not a path or a list', { terms: 5 }, false],
+  ['terms that is an empty path', { terms: '' }, false],
+  ['terms that is an empty list', { terms: [] }, false],
+  ['a term path that is empty', { terms: ['terms.json', ''] }, false],
 ];
 
 test('all five accept a file that starts with a byte order mark', () => {

@@ -14,6 +14,7 @@ import { formatJson, formatText } from './format';
 import { formatGithub, formatGitlab } from './report';
 import { plan } from './plan';
 import { repairLines } from './repair';
+import { loadTerms } from './terminology';
 
 const USAGE = `usage: dita-check [<map>...] [options]
 
@@ -57,8 +58,9 @@ async function main(argv: string[]): Promise<number> {
   const baselineFile = run.baseline === undefined ? undefined : resolve(run.baseline);
   // Read before the check, so that a missing or wrong baseline fails at once and not after a long run.
   const baseline = baselineFile !== undefined && !run.updateBaseline ? readBaseline(baselineFile) : undefined;
+  const termRules = run.terms === undefined ? undefined : run.terms.flatMap((file) => loadTerms(file));
 
-  const result = await checkMaps(run.entries, { root: run.root, checks: run.checks, orphans: run.orphans });
+  const result = await checkMaps(run.entries, { root: run.root, checks: run.checks, orphans: run.orphans, terms: termRules });
 
   if (run.updateBaseline && baselineFile !== undefined) {
     const written = createBaseline(result.findings);

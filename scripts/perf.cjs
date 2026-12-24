@@ -101,6 +101,26 @@ function main() {
     // The note of dita-check about dita-fix counts the same references that dita-fix counts below.
     expect('dita-check repair note', (/^note: (\d+) findings? (?:is|are) a? ?broken file references?/m.exec(check.out) ?? [])[1], String(broken));
 
+    // dita-check with terms: the project is read a second time for the feed, and the findings are unchanged because
+    // these synthetic rules match none of the generated prose.
+    const termsFile = path.join(work, 'terms.json');
+    const termsConfig = path.join(work, 'check-terms.json');
+    fs.writeFileSync(
+      termsFile,
+      JSON.stringify(Array.from({ length: 20 }, (_, i) => ({ lang: 'en', forbidden: [`unused term ${i}`], use: 'preferred term' }))),
+    );
+    fs.writeFileSync(termsConfig, JSON.stringify({ root: dir, maps: [path.join(dir, 'main.ditamap')], terms: [termsFile] }));
+    const checkTerms = run('dita-check', ['--config', termsConfig], work);
+    times.push(['dita-check terms', checkTerms.seconds, 'checkTerms']);
+    expect('dita-check with terms exit code', checkTerms.code, 1);
+    const countTerms = {};
+    for (const line of checkTerms.out.split('\n')) {
+      const found = /^(\S+?):\d+: (?:error|warning|info): .* \[([a-z-]+)\]$/.exec(line);
+      if (found) countTerms[found[2]] = (countTerms[found[2]] ?? 0) + 1;
+    }
+    expect('dita-check with terms findings by category', byKey(countTerms), byKey(count));
+    expect('dita-check with terms report', /looked for: .*forbidden terms/.test(checkTerms.out) && /not checked: .*terms in map titles/.test(checkTerms.out), true);
+
     // dita-text: one record per block of text, the same feed on every run.
     const text = run('dita-text', ['--map', 'main.ditamap', '--root', '.'], dir);
     times.push(['dita-text', text.seconds, 'text']);

@@ -8,7 +8,7 @@
 import { isPathInside, offsetToLineCol } from '@dita-viewer/core';
 import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
-import { isCaseOnlyRename, landsInside, loadProject, planEdits, unscannedRenameWarnings, walkFiles, writePlan, type FilePlan, type RefactorTools } from 'dita-refactor';
+import { baselineWarnings, configWarnings, isCaseOnlyRename, landsInside, loadProject, planEdits, unscannedRenameWarnings, walkFiles, writePlan, type FilePlan, type RefactorTools } from 'dita-refactor';
 import type { Config } from './config';
 import { crawlProject } from './crawl';
 import { byCode } from './order';
@@ -136,6 +136,24 @@ function carried(oldPath: string): string[] {
   return isFolder(oldPath) ? walkFiles(oldPath).paths : [];
 }
 
+/** What dita-check.json still says about the old paths: the keys that name them, and the baseline's entries under them. */
+function namedByConfig(root: string, config: Config | undefined, renames: ReadonlyArray<{ oldPath: string; newPath: string }>): string[] {
+  if (config === undefined) return [];
+  const paths = [
+    ...(config.maps ?? []).flatMap((m, i) => [
+      { key: `maps[${i}]`, path: m.map },
+      ...(m.ditaval === undefined ? [] : [{ key: `maps[${i}].ditaval`, path: m.ditaval }]),
+    ]),
+    ...(config.baseline === undefined ? [] : [{ key: 'baseline', path: config.baseline }]),
+    ...(config.orphansIgnore ?? []).map((path, i) => ({ key: `orphans.ignore[${i}]`, path })),
+    ...(config.terms ?? []).map((path, i) => ({ key: `terms[${i}]`, path })),
+  ];
+  return [
+    ...renames.flatMap((r) => configWarnings(root, { file: config.file, paths }, r.oldPath)),
+    ...(config.baseline === undefined ? [] : baselineWarnings(root, config.baseline, renames)),
+  ];
+}
+
 export async function renamePreview(args: RenameArgs, config: Config | undefined, cwd: string): Promise<RenamePreview> {
   const scope = resolveScope(args, config, cwd);
   const warnings: string[] = [];
@@ -164,6 +182,7 @@ export async function renamePreview(args: RenameArgs, config: Config | undefined
   const project = await loadProject(scope, tools, renames.flatMap((r) => carried(r.oldPath)));
   warnings.push(...project.warnings);
   warnings.push(...unscannedRenameWarnings(scope.root, project.texts, renames));
+  warnings.push(...namedByConfig(scope.root, config, renames));
 
   const edits: RenameEdit[] = [];
   const files = planEdits(project.texts, renames);
@@ -253,7 +272,9 @@ export async function renameApply(args: RenameApplyArgs, config: Config | undefi
       const bom = taken.source.startsWith('\uFEFF');
       guardedFiles = [...files, { path: oldPath, source: { text: bom ? taken.source.slice(1) : taken.source, bom }, edits: [], validateOnly: true }];
     }
+    // Read before the write: a path inside a renamed folder is gone from its old place afterwards.
+    const warnings = namedByConfig(scope.root, config, renames);
     const written = writePlan(scope.root, guardedFiles, renames[0]);
-    return { root: scope.root, from: args.from, to: args.to, ...written, planDigest: snapshot.digest };
+    return { root: scope.root, from: args.from, to: args.to, ...written, planDigest: snapshot.digest, warnings };
   });
 }

@@ -48,6 +48,9 @@ looked for: missing topics and maps, undefined keys, files that are not UTF-8, i
 not checked: schema validity; topics no map reaches (set "orphans" in dita-check.json)
 ```
 
+With `"terms"` set, the looked-for line adds `forbidden terms` and the not-checked line adds `terms in map titles`. Blocks with no
+`xml:lang` match no rule, and that line says how many there were.
+
 ## Several maps
 
 `dita-check a.ditamap b.ditamap` checks both in one run, in one crawl: a topic that `a` links to and only `b`
@@ -77,7 +80,8 @@ file `--config` names:
     { "map": "docs/admin.ditamap", "ditaval": "docs/admin.ditaval" }
   ],
   "checks": { "reportUnreferencedLinks": false, "reportMultipleRefs": true },
-  "orphans": { "ignore": ["docs/templates"] }
+  "orphans": { "ignore": ["docs/templates"] },
+  "terms": ["terms.json"]
 }
 ```
 
@@ -89,6 +93,7 @@ file `--config` names:
 | `maps` | A path, or an object with a `map` and the `ditaval` that applies to it. |
 | `checks` | `true` or `false` per check; what is not named keeps its default. |
 | `orphans` | `true`, or an object with `ignore`: look for topics no map reaches; see [Topics no map reaches](#topics-no-map-reaches). Off unless set. |
+| `terms` | A path, or a list of paths, to term files; see [Terms](#terms). Off unless set. |
 
 Paths are relative to the folder of the config file. The names under `checks` are the ones `@dita-viewer/core` uses: `batchValidate`, `checkNonDita`, `reportOutsideMapFolder`, `reportUnreferencedLinks`,
 `reportMultipleRefs`, `checkDuplicateTopicIds`, `reportDuplicateKeys`, `reportUnreferencedKeys`,
@@ -96,8 +101,9 @@ Paths are relative to the folder of the config file. The names under `checks` ar
 Web links are not tested and nothing reaches the network. Core's switch for that, `includeRemote`, is refused when
 it is `true`.
 
-The file is read strictly. A key or a check name it does not know, an empty `maps`, or a value of the wrong type exits
-with 2 and names the file and the key, because a typo would otherwise leave a check on that you meant to turn off.
+The file is read strictly. A key or a check name it does not know, an empty `maps` or `terms`, or a value of the
+wrong type exits with 2 and names the file and the key, because a typo would otherwise leave a check on that you
+meant to turn off.
 
 The command line wins over the file, and the file over the defaults: `--fail-on`, `--root` and `--config` override
 what the file says, and maps on the command line **replace** the file's list (they are not added to it). A map named
@@ -129,6 +135,57 @@ not reported. When the root itself cannot be read there is no search, and the ru
 - Only `.dita` files are searched. Folders whose name starts with a dot, `node_modules` and symbolic links are skipped.
 - "Reached" means by the maps of this run. With several maps in one run, a file that any of them reaches is reached; a
   file that only a map you did not name uses is reported.
+
+## Terms
+
+With `"terms"` in `dita-check.json`, `dita-check` also checks the prose of the project for forbidden words and
+phrases, and reports the replacement to use. It reads the text through `dita-text`, so keys are filled in, reused
+content is reported once where it is written, and content a DITAVAL excludes is left out. Each rule has one
+language and is matched against blocks of that language. The check is there to fail a build when a writer uses a
+term the project has retired; it does not compare a translation with its source.
+
+```json
+[
+  { "lang": "en", "forbidden": ["click on", "clicks on"], "use": "click" },
+  { "lang": "en", "forbidden": ["Javascript"], "use": "JavaScript", "case": true },
+  { "lang": "zh", "forbidden": ["登陆"], "use": "登录", "allow": ["登陆舰"], "severity": "error" }
+]
+```
+
+| Field | Meaning |
+| --- | --- |
+| `lang` | The language code of the rule. `en` matches blocks whose language is `en`, `en-US` or another `en-*` tag. Blocks with no language are not checked. |
+| `forbidden` | A phrase, or a list of phrases: every form the rule forbids. There is no stemming, so a rule lists each form it means. |
+| `use` | The phrase to use instead, named in the finding. |
+| `case` | `true` matches exactly; the default ignores case. Use `true` for names such as `iOS` or `JavaScript`. |
+| `allow` | A phrase or a list of longer phrases that contain the forbidden term and are right; the term is not reported inside one. A phrase that is only the forbidden term is an error, because it would turn that form off. |
+| `severity` | `"warning"` (the default) or `"error"`. The default does not fail a build that passed, unless `failOn` is `warning`. |
+
+- **Matching.** Text and terms are NFKC-normalised, so fullwidth and halfwidth forms are one word. A term written in
+  Han characters matches inside a run of characters (Chinese has no spaces between words), which is why `allow`
+  exists. Any other term matches only as a whole word; Han neighbours do not count as part of a Latin word.
+  White space between two Han characters is ignored. Japanese, Korean and Thai are not supported: a term followed by
+  a particle or written without spaces is usually missed.
+- **What is left out.** Code blocks and the code-like inline elements `codeph`, `filepath`, `cmdname`, `varname`,
+  `apiname`, `option`, `parmname`, `userinput` and `systemoutput` are not checked, so a file name, command name or option name is not taken for prose.
+  `uicontrol` is checked, so a forbidden term that is also a real UI label is reported where the label is quoted. `allow`
+  can exempt a longer phrase that holds it, not the label on its own; if the label cannot change, drop the rule. A replacement that holds a forbidden form (`log in` for `log`) is not reported, and
+  overlapping forms count once. URLs in running text are skipped too, including link text without a scheme, such as
+  `github.com/dita-ot/ext-plugins`.
+- **Repeats and baselines.** A rule that matches several times in one block is one finding, with the count in the
+  message only when it is above one. A finding has the category `terminology` and the message `Use "click" instead of
+  "click on"`, with no path or line, so the baseline keeps it known when it moves and counts it per line: the same message from two
+  blocks on one line is one finding.
+- **Map titles.** Map titles (`topicmeta`) are not in the feed and are not checked in this version; the report's
+  "not checked" line says `terms in map titles`.
+- **No list is built in.** The check ships no default terms: each project brings its own list, because a house style
+  that forbids `plug-in` or `via` is a choice, not a rule every project shares.
+
+When `terms` is set, `dita-check` reads the project a second time for the feed. The term file is read before the
+check, like the baseline, and is read strictly: a file that is not JSON, a value of
+the wrong type, an unknown key or a malformed rule makes the run exit with 2 and names the file and the rule. All
+the tools that read `dita-check.json` accept the `terms` key, so the same config works in CI and in `dita-fix`,
+`dita-text`, `dita-search` and `dita-mcp`.
 
 ## The baseline
 
@@ -216,9 +273,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: aREversez/dita-tools/packages/dita-check@dita-check-0.9.0
+      - uses: aREversez/dita-tools/packages/dita-check@dita-check-0.11.0
         with:
-          version: 0.9.0
+          version: 0.11.0
           maps: |
             docs/guide.ditamap
             docs/admin.ditamap
@@ -228,7 +285,7 @@ jobs:
 The action is used by a tag of this repository, `dita-check-<version>`, which is also the tag that publishes that
 version to npm. Inputs: `maps` (one per line; leave it out to take them from the config file), `config`, `root`, `ditaval`, `baseline`,
 `fail-on`, `working-directory` and `version`. They are passed to the command as arguments, never as script text.
-Without the action, `npx dita-check@0.9.0 docs/guide.ditamap --format github` does the same.
+Without the action, `npx dita-check@0.11.0 docs/guide.ditamap --format github` does the same.
 
 ### GitLab
 
@@ -236,7 +293,7 @@ Without the action, `npx dita-check@0.9.0 docs/guide.ditamap --format github` do
 dita-check:
   image: node:22
   script:
-    - npx dita-check@0.9.0 docs/guide.ditamap --format gitlab --output gl-code-quality-report.json
+    - npx dita-check@0.11.0 docs/guide.ditamap --format gitlab --output gl-code-quality-report.json
   artifacts:
     when: always
     reports:

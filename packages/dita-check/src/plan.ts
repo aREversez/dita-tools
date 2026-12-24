@@ -15,6 +15,8 @@ export interface Plan {
   checks?: ChecksOverride;
   /** Look for files no map reaches. */
   orphans?: OrphanOptions;
+  /** Absolute paths to the term files; absent: no terminology check. */
+  terms?: string[];
   /** As given on the command line (relative to where it runs) or absolute from the config file. */
   baseline?: string;
   updateBaseline: boolean;
@@ -52,6 +54,7 @@ export function plan(args: Args, config: Config | undefined, cwd: string = proce
     failOn: args.failOn ?? config?.failOn ?? 'error',
     checks: config?.checks,
     ...(config?.orphans === undefined ? {} : { orphans: config.orphans }),
+    ...(config?.terms === undefined ? {} : { terms: config.terms }),
     baseline,
     updateBaseline: args.updateBaseline,
   };

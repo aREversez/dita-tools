@@ -62,8 +62,10 @@ above `<to>`. Missing folders above `<to>` are created.
 
 A DITAVAL is not applied to a rename, though it is to `links`: a rename changes the source of every build, so a
 reference in content that one DITAVAL leaves out is rewritten too, and a warning says the DITAVAL was not applied.
-`dita-check.json` is not rewritten. When it names the renamed file or folder (as a map, a `ditaval`, the `baseline`
-or an `orphans.ignore` path), a warning says which key, and you edit it.
+`dita-check.json` is not rewritten. When it names the renamed file or folder (as a map, a `ditaval`, the `baseline`,
+an `orphans.ignore` path or a `terms` path), a warning says which key, and you edit it. When the `baseline` lists findings under
+the renamed file or folder, a warning says how many, because `dita-check` will report them as new until those
+entries name the new path; the baseline is not rewritten.
 
 References are rewritten in every file the maps reach, and in every file of a renamed folder. **A file that the maps
 of the run do not reach, outside the renamed folder, is not rewritten**: a reference there to the renamed file would

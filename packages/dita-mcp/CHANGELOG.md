@@ -2,6 +2,34 @@
 
 All notable changes to `dita-mcp`.
 
+## 0.9.0 - 2026-12-24
+
+### Fixed
+
+- `rename_preview` and `rename_apply` warn when `dita-check.json` names the renamed file or folder, or one inside it,
+  and say under which key, as `dita-fix rename` does. The config file is not rewritten.
+
+### Changed
+
+- `dita-refactor` 0.6.0.
+
+## 0.8.0 - 2026-12-24
+
+### Added
+
+- Accepts `"terms"` in `dita-check.json`, used by `dita-check`'s terminology check, and checks its shape like the
+  other readers of that file. Before, a config with it exited 2 as an unknown key.
+
+### Fixed
+
+- `rename_preview` and `rename_apply` warn when the baseline in `dita-check.json` lists findings under the renamed
+  file or folder, which `dita-check` would report as new afterwards. `rename_apply` returns the warning in
+  `warnings`; the baseline is not rewritten.
+
+### Changed
+
+- `dita-search` 0.3.0 and `dita-refactor` 0.5.0.
+
 ## 0.7.0 - 2026-12-23
 
 ### Changed

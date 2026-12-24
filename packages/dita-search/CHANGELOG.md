@@ -2,6 +2,17 @@
 
 All notable changes to `dita-search`.
 
+## 0.3.0 - 2026-12-24
+
+### Added
+
+- Accepts `"terms"` in `dita-check.json`, used by `dita-check`'s terminology check, and checks its shape like the
+  other readers of that file. Before, a config with it exited 2 as an unknown key.
+
+### Changed
+
+- `dita-text` 0.6.0.
+
 ## 0.2.0 - 2026-12-23
 
 ### Fixed

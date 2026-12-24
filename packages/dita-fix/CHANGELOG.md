@@ -2,6 +2,30 @@
 
 All notable changes to `dita-fix`.
 
+## 0.6.1 - 2026-12-24
+
+### Changed
+
+- `dita-refactor` 0.6.0. What `dita-fix` does and prints is the same.
+
+## 0.6.0 - 2026-12-24
+
+### Added
+
+- Accepts `"terms"` in `dita-check.json`, used by `dita-check`'s terminology check, and checks its shape like the
+  other readers of that file. Before, a config with it exited 2 as an unknown key.
+
+### Fixed
+
+- `rename` warns when it moves a term file named by `terms` in `dita-check.json`, which `dita-check` would then fail
+  to read; the config is not rewritten, as for the other paths it names.
+- `rename` warns when the baseline in `dita-check.json` lists findings under the renamed file or folder, which
+  `dita-check` would report as new afterwards.
+
+### Changed
+
+- `dita-refactor` 0.5.0: a rename warns when the baseline lists findings under the renamed path.
+
 ## 0.5.1 - 2026-12-23
 
 ### Changed
