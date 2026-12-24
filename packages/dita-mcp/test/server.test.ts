@@ -1,5 +1,5 @@
 import * as assert from 'node:assert';
-import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { nodePlatform } from '@dita-viewer/core/node';
@@ -259,5 +259,50 @@ describe('the server started with --allow-write', () => {
     } finally {
       await client.close();
     }
+  });
+});
+
+describe('a project outside a repository, with no root named', () => {
+  const HEAD = '<?xml version="1.0" encoding="UTF-8"?>\n';
+  const map = (href: string): string =>
+    `${HEAD}<map class="- map/map "><topicref class="- map/topicref " href="${href}"/></map>\n`;
+  const topic = (id: string): string => `${HEAD}<topic class="- topic/topic " id="${id}"><title class="- topic/title ">${id}</title></topic>\n`;
+
+  const ask = async (yDitaval: string, tool: string): Promise<Answer> => {
+    const dir = mkdtempSync(join(tmpdir(), 'dita-mcp-nogit-'));
+    const client = new Client({ name: 'dita-mcp-test', version: '0.0.0' });
+    try {
+      writeFileSync(join(dir, 'a.ditamap'), map('a.dita'));
+      writeFileSync(join(dir, 'b.ditamap'), map('b.dita'));
+      writeFileSync(join(dir, 'a.dita'), topic('a'));
+      writeFileSync(join(dir, 'b.dita'), topic('b'));
+      writeFileSync(join(dir, 'x.ditaval'), `${HEAD}<val/>\n`);
+      writeFileSync(join(dir, 'y.ditaval'), yDitaval);
+      const maps = [
+        { map: 'a.ditamap', ditaval: 'x.ditaval' },
+        { map: 'b.ditamap', ditaval: 'y.ditaval' },
+      ];
+      writeFileSync(join(dir, 'dita-check.json'), JSON.stringify({ maps }));
+      await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli], cwd: dir }));
+      return (await client.callTool({ name: tool, arguments: {} })) as Answer;
+    } finally {
+      await client.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+
+  for (const tool of ['check', 'project_diagnostics']) {
+    it(`answers ${tool} for maps with different DITAVALs`, async () => {
+      const answer = await ask(`${HEAD}<val/>\n`, tool);
+      assert.notStrictEqual(answer.isError, true, answer.content[0]?.text);
+    });
+  }
+
+  it('reports an invalid DITAVAL as an issue of the diagnostics', async () => {
+    const answer = await ask('<val><prop', 'project_diagnostics');
+    assert.notStrictEqual(answer.isError, true, answer.content[0]?.text);
+    const body = JSON.parse(answer.content[0]?.text ?? '') as { issues: Array<{ code: string }>; analysis: { status: string } };
+    assert.ok(body.issues.some((i) => i.code === 'ditaval-invalid'));
+    assert.strictEqual(body.analysis.status, 'partial');
   });
 });

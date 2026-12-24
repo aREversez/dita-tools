@@ -4,6 +4,11 @@ All notable changes to `dita-mcp`.
 
 ## Unreleased
 
+### Fixed
+
+- Outside a repository, with no root named, maps under different DITAVAL files no longer fail with "a crawl takes
+  one". The root is now worked out without a DITAVAL, so a reference a filter excludes can widen it too.
+
 ### Added
 
 - `project_diagnostics`, a read-only overview for an unfamiliar project: resolved root and config, configured and
