@@ -8,6 +8,7 @@ An [MCP](https://modelcontextprotocol.io) server for a DITA project, built on
 has while editing documentation:
 
 - `check` -- what is broken in the project?
+- `project_diagnostics` -- what is this project like before I open it up: root, config, maps, counts, and what to inspect next?
 - `where_used` -- what points at this file, before I change or delete it?
 - `refs_of` -- what does this file point at?
 - `unreferenced` -- which files does no map include?
@@ -146,6 +147,36 @@ Answers `{ root, maps, findings, refused }`, where each finding has `file`, `lin
 
 `severity` is a floor (`"warning"` keeps warnings and errors), `category` is one category as the findings spell
 it, and `filePrefix` keeps findings under a file or folder of the root.
+
+### `project_diagnostics`
+
+A concise first look at an unfamiliar project, read-only, with no paging. It works with or without a map or
+`dita-check.json`; with no map it scans the root for candidate maps and reports that checks were not run.
+
+```json
+{ "root": "/path/to/project" }
+```
+
+Answers `{ root, config, maps, inventory, analysis, issues, notChecked, warnings, next }`:
+
+- `config` says whether a config is loaded, its file, and any checks it switches off (findings omit those).
+- `maps.configured` lists each map with its DITAVAL and whether it was analyzed, skipped or failed;
+  `maps.discovered` gives a bounded extension scan of `.ditamap`/`.bookmap` files under the root.
+- `inventory.project` counts files by extension from one bounded walk (no hidden folders, links, `node_modules` or
+  top-level build output); `inventory.reachable` counts files reached by the unfiltered maps; `inventory.unreferenced`
+  gives the total and up to three examples using the default filters of `unreferenced` (which include non-content
+  files such as `dita-check.json` that the defaults keep).
+- `analysis` runs the same checks as `check`: maps sharing a DITAVAL are crawled together, maps with different
+  DITAVALs separately. It gives `status` (`"complete"`, `"partial"` or `"not_run"`), one entry per run, findings
+  counted by severity and category with at most three examples, and `refused`/`unreadable` counts with examples.
+  A missing map or DITAVAL, malformed DITAVAL, refused file or unreadable file makes the answer `partial` instead of
+  failing the whole overview. Invalid `dita-check.json` and unknown check names still stop the server at startup.
+- `issues` lists configuration and root problems with stable codes; `notChecked` always says terminology was not
+  checked here (and whether `terms` is configured). Terminology belongs to `dita-check`.
+- `next` suggests concrete existing MCP calls (`check`, `unreferenced`, `map_outline`) for the findings and maps in
+  this answer.
+
+`orphans.ignore` and `baseline` in `dita-check.json` are not applied; `warnings` says so when they are present.
 
 ### `where_used`
 
@@ -326,7 +357,11 @@ though the baseline is not rewritten.
 - Each call crawls the project again, except `search`, which keeps its index and builds it again when a file of the
   project has changed. That keeps an answer current; a very large project pays for the crawl on every call, and for
   the index on the first one and after each change. A change that keeps both the size and the modification time of a
-  file is not seen.
+  file is not seen. `project_diagnostics` runs `check`'s crawls (one per DITAVAL group), plus one unfiltered crawl
+  when a DITAVAL is used to judge unreferenced files, plus one bounded directory walk; it never calls other tools
+  internally.
+- `project_diagnostics` is an overview, not a full report: examples are capped at three, it does not run terminology
+  (that is `dita-check`'s), and it does not apply a baseline or `orphans.ignore`.
 - One crawl is one DITAVAL. Maps under different DITAVAL files cannot share the crawl that `where_used`,
   `key_lookup` and `rename_preview` are built on, and asking with such a set is an error rather than an answer
   about one of the two sets of content. `check` handles them, as dita-check does.

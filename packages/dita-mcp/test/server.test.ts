@@ -35,7 +35,7 @@ describe('the server over stdio', () => {
     return { isError: answer.isError === true, body: answer.isError === true ? text : JSON.parse(text) };
   };
 
-  it('offers its ten tools, every one of them read-only', async () => {
+  it('offers its eleven tools, every one of them read-only', async () => {
     const { tools } = await client.listTools();
     assert.deepStrictEqual(tools.map((t) => t.name).sort(), [...TOOL_NAMES].sort());
     for (const tool of tools) {
@@ -50,6 +50,16 @@ describe('the server over stdio', () => {
     const result = body as { known: boolean; uses: { total: number } };
     assert.strictEqual(result.known, true);
     assert.strictEqual(result.uses.total, 3);
+  });
+
+  it('answers project diagnostics from the project in dita-check.json', async () => {
+    const { isError, body } = await call('project_diagnostics', {});
+    assert.strictEqual(isError, false);
+    const result = body as { root: string; analysis: { status: string; findings: { total: number } }; next: Array<{ tool: string }> };
+    assert.strictEqual(result.root, projectDir);
+    assert.strictEqual(result.analysis.status, 'complete');
+    assert.strictEqual(result.analysis.findings.total, 2);
+    assert.strictEqual(result.next[0].tool, 'check');
   });
 
   it('answers a search from the project in dita-check.json, with file and line', async () => {

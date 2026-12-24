@@ -2,6 +2,17 @@
 
 All notable changes to `dita-mcp`.
 
+## Unreleased
+
+### Added
+
+- `project_diagnostics`, a read-only overview for an unfamiliar project: resolved root and config, configured and
+  discovered maps, bounded project/reachable/unreferenced inventory, findings summarized by severity and category
+  with a few examples, refused and unreadable files, partial-analysis indicators, and next MCP tool suggestions.
+  Works without a configured map; missing/broken map and DITAVAL entries are reported in `issues` instead of
+  failing the call. Terminology is reported as not checked here. `check` and `project_diagnostics` share one
+  internal analysis pass.
+
 ## 0.10.0 - 2026-12-24
 
 ### Added

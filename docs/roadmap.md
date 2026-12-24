@@ -36,6 +36,11 @@ it. Each release workflow still runs `check:pack` from the registry's dependenci
 
 **Open:** nothing to build.
 
+Project diagnostics is implemented on `dev` for `dita-mcp` but not yet released: one read-only
+`project_diagnostics` overview built on the same analysis pass as `check`, with tests on synthetic fixtures only.
+Terminology stays with `dita-check`; invalid `dita-check.json` remains a startup error. Real-project acceptance and
+a release version wait for approval.
+
 N6, stale documentation, is closed: the root README, the status of the two plans and the
 runbook's note on `laelaps` describe what is released.
 

@@ -10,6 +10,7 @@ import { UsageError } from './args';
 import { confine, readCeiling } from './ceiling';
 import { checkProject, type FindingCategory } from './check';
 import type { Config } from './config';
+import { projectDiagnostics } from './diagnostics';
 import { samePath, spellingOnDisk } from 'dita-project';
 import { keyLookup, listKeys } from './keys';
 import { linksApply, linksPreview } from './links';
@@ -24,7 +25,7 @@ import { whereUsed } from './whereUsed';
 import type { ScopeArgs } from './project';
 import { foldersOfRoots, NO_ROOTS_CAPABILITY, placeInBases, rootsFailed } from './workspace';
 
-export const TOOL_NAMES = ['check', 'where_used', 'refs_of', 'unreferenced', 'map_outline', 'key_lookup', 'list_keys', 'rename_preview', 'links_preview', 'search'] as const;
+export const TOOL_NAMES = ['check', 'project_diagnostics', 'where_used', 'refs_of', 'unreferenced', 'map_outline', 'key_lookup', 'list_keys', 'rename_preview', 'links_preview', 'search'] as const;
 
 export interface ServerOptions {
   /** Where the server was started; a path in a call that is not absolute is read from here. */
@@ -176,6 +177,23 @@ export function createServer(options: ServerOptions): McpServer {
           options.cwd,
         ),
       ),
+  );
+
+  server.registerTool(
+    'project_diagnostics',
+    {
+      title: 'Overview of a DITA project',
+      description:
+        'One concise overview of an unfamiliar project: resolved root and configuration, configured and discovered maps, bounded inventory and unreferenced counts, findings summarized by severity and category with a few examples, refused/unreadable files, partial-analysis indicators, and which MCP tool to call next. Works without a configured map. Terminology is not checked and is reported as not checked; full findings and file lists are left to check and unreferenced. Read-only.',
+      inputSchema: { root: rootArg, maps: mapsArg, ditaval: ditavalArg },
+      annotations: readOnly,
+    },
+    (args) =>
+      call(async () => {
+        const requested = await placed(scopeFromArgs(args, options));
+        const fitted = await fitRoot(requested, options.config, options.cwd);
+        return projectDiagnostics(fitted, options.config, options.cwd, ceiling === undefined ? {} : { ceiling });
+      }),
   );
 
   server.registerTool(
