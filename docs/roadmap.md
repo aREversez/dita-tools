@@ -10,14 +10,14 @@ Update this file in the commit that changes an item's state. The design of a sin
 
 | Package | Released | State |
 | --- | --- | --- |
-| `dita-project` | 0.2.0 | Shared project loading |
-| `dita-refactor` | 0.6.0 | Shared repair and rename |
-| `dita-text` | 0.6.0 | Text feed and search blocks |
-| `dita-check` | 0.11.0 | CI check |
-| `dita-fix` | 0.6.1 | Repair and rename command |
-| `dita-mcp` | 0.9.0 | Agent interface |
-| `dita-search` | 0.3.0 | Keyword search and chunks; tried on a real project, findings closed, baseline recorded |
-| `dita-corpus` | 0.2.1 | Bilingual pairs; on a real project, all 223 pairs made by position were right |
+| `dita-project` | 0.2.1 | Shared project loading |
+| `dita-refactor` | 0.6.1 | Shared repair and rename |
+| `dita-text` | 0.7.0 | Text feed and search blocks |
+| `dita-check` | 0.12.0 | CI check |
+| `dita-fix` | 0.6.2 | Repair and rename command |
+| `dita-mcp` | 0.10.0 | Agent interface |
+| `dita-search` | 0.4.0 | Keyword search and chunks; tried on a real project, findings closed, baseline recorded |
+| `dita-corpus` | 0.2.2 | Bilingual pairs; on a real project, all 223 pairs made by position were right |
 
 CI runs `npm run verify` on Linux, macOS and Windows with Node 20 and 22, and a `pack` job packs the workspace
 packages together and installs those tarballs in each `check:pack`, so a pin to an unreleased version does not fail
@@ -34,8 +34,7 @@ it. Each release workflow still runs `check:pack` from the registry's dependenci
 
 ## Now: trust what is released
 
-**Unreleased:** a breadcrumb in search hits (multiple publication paths per topic, see [search plan](search-plan.md)
-section 5.3) is implemented in `dita-text`, `dita-search` and `dita-mcp`; it does not change ranking.
+**Open:** nothing to build.
 
 N6, stale documentation, is closed: the root README, the status of the two plans and the
 runbook's note on `laelaps` describe what is released.

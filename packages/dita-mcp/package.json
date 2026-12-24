@@ -1,6 +1,6 @@
 {
   "name": "dita-mcp",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "An MCP server for inspecting and maintaining DITA projects, with read-only project checks, reference and key analysis, and rename and link-repair previews, plus opt-in, digest-confirmed writes for file and folder renames and broken-link repairs.",
   "keywords": [
     "dita",
@@ -45,9 +45,9 @@
   "dependencies": {
     "@dita-viewer/core": "1.7.0",
     "@modelcontextprotocol/sdk": "1.32.2",
-    "dita-project": "0.2.0",
-    "dita-refactor": "0.6.0",
-    "dita-search": "0.3.0",
+    "dita-project": "0.2.1",
+    "dita-refactor": "0.6.1",
+    "dita-search": "0.4.0",
     "zod": "4.6.7"
   },
   "publishConfig": {

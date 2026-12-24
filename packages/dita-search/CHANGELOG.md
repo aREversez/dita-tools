@@ -2,7 +2,7 @@
 
 All notable changes to `dita-search`.
 
-## Unreleased
+## 0.4.0 - 2026-12-24
 
 ### Added
 
@@ -15,7 +15,8 @@ All notable changes to `dita-search`.
 ### Changed
 
 - **A saved index of an earlier version is refused; build it again.** The index version is now 3 for the breadcrumbs.
-- Uses the `breadcrumbs` of `dita-text`'s search blocks.
+- `dita-text` 0.7.0, for the `breadcrumbs` of its search blocks. A U+FEFF inside a word no longer splits it.
+- `@dita-viewer/core` 1.7.0. A topic that only a map referenced as `resource-only` reaches is no longer found.
 
 ## 0.3.0 - 2026-12-24
 

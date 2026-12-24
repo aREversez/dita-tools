@@ -2,7 +2,7 @@
 
 All notable changes to `dita-text`.
 
-## Unreleased
+## 0.7.0 - 2026-12-24
 
 ### Added
 
@@ -10,7 +10,17 @@ All notable changes to `dita-text`.
   references it, from the map's title down to the topic (following `mapref`, `topichead`/`topicref` labels, `keyref`
   targets and the topic's title when a reference gives none; DITAVAL-excluded and `resource-only` branches add none).
   A nested topic's path goes through the topics around it, and `outerTopics` says how many entries of `section` those
-  are. A `keyref` target is resolved in the key scope of the reference. The feed is unchanged.
+  are. A `keyref` target is resolved in the key scope of the reference. The breadcrumbs are not in the feed.
+
+### Changed
+
+- `@dita-viewer/core` 1.7.0 and `dita-project` 0.2.1. A topic that only a map referenced as `resource-only` reaches is no
+  longer published: the feed marks it so, and it has no search blocks.
+
+### Fixed
+
+- A U+FEFF inside a word is dropped, in the feed and in search blocks. It was turned into a space, so the word reached
+  search and the terminology check as two.
 
 ## 0.6.0 - 2026-12-24
 

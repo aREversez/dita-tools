@@ -1,6 +1,6 @@
 {
   "name": "dita-project",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "What dita-check, dita-fix, dita-mcp and dita-text share to load a DITA project: the root, the read boundary, DITAVAL, paths and file-name case. A library for those tools, not a command.",
   "keywords": [
     "dita",

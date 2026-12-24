@@ -2,6 +2,13 @@
 
 All notable changes to `dita-corpus`.
 
+## 0.2.2 - 2026-12-24
+
+### Changed
+
+- `dita-text` 0.7.0. A U+FEFF inside a word no longer splits it in the text of a pair, and a topic that only a map
+  referenced as `resource-only` reaches is not published in its feed.
+
 ## 0.2.1 - 2026-12-24
 
 ### Changed
