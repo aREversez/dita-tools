@@ -192,8 +192,17 @@ Answers `{ root, config, maps, filters, inventory, analysis, issues, notChecked,
 
 ### Titles
 
-Where a result names a file that has a title, it gives the title too, as written in the file: without markup, with no
-key or content reference resolved and no DITAVAL applied. The field is absent when there is none.
+Where a result names a file that has a title, it gives the title too, without markup. It is the title as the
+publication of the crawl shows it: keys filled in from the key space of the root map that reaches the file, content
+references resolved, the crawl's DITAVAL applied, and for a bookmap the main book title. So one file can have another
+title under another map or DITAVAL. When one crawl has several root maps that reach a file, the first one in the order
+given names it; `check` and `project_diagnostics` crawl once per DITAVAL, and a finding takes the title of the run that
+reported it.
+
+Where the crawl has no title for a file (it did not reach or could not parse it, or nothing is left of the title), the
+title is the one written in the file, with no key or content reference resolved and no DITAVAL applied. `unreferenced`
+always gives that written title: no map reaches those files, so there is no key space to resolve them in. The field
+is absent when there is none.
 
 | Result | Field | Title of |
 | --- | --- | --- |

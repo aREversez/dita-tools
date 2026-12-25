@@ -60,7 +60,7 @@ async function main(argv: string[]): Promise<number> {
   const baseline = baselineFile !== undefined && !run.updateBaseline ? readBaseline(baselineFile) : undefined;
   const termRules = run.terms === undefined ? undefined : run.terms.flatMap((file) => loadTerms(file));
 
-  const result = await checkMaps(run.entries, { root: run.root, checks: run.checks, orphans: run.orphans, terms: termRules });
+  const result = await checkMaps(run.entries, { root: run.root, checks: run.checks, orphans: run.orphans, terms: termRules, titles: args.format === 'json' });
 
   if (run.updateBaseline && baselineFile !== undefined) {
     const written = createBaseline(result.findings);

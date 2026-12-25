@@ -133,6 +133,7 @@
 - 除 `search` 外，每次调用都会重新遍历项目；`search` 保留一份索引（文件变化时重建）。如果变化前后的文件大小和修改时间都相同，就看不到这次变化。
 - 一次遍历只使用一个 DITAVAL。`where_used`、`key_lookup` 和 `rename_preview` 遇到使用不同 DITAVAL 的一组 map 时会拒绝；`check` 和 `project_diagnostics` 会按组分别运行来处理它们。
 - 不做 schema 校验；core 只检查引用和一致性。
+- 路径旁的 `topicTitle` 是本次遍历所对应出版物中显示的标题（已填入 key、已应用 DITAVAL），因此同一文件在不同 map 或 DITAVAL 下标题可能不同。`unreferenced` 是例外：没有 map 能到达这些文件，因此给出的是文件中原样书写的标题。
 - `project_diagnostics` 是概览：检查发现的示例上限为五条，每类一条，最严重级别优先；`filters` 列出发现的 `.ditaval` 文件，但不把它们与 map 配对；不运行术语检查，也不应用 `baseline` 和 `orphans.ignore`。
 - `rename_preview` 和 `rename_apply` 会警告 `dita-check.json` 的键和基线条目仍然指向被重命名的路径；它们不会改写这些内容。
 

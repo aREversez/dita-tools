@@ -366,9 +366,11 @@ Paths in every report are relative to the root and use `/`, on every operating s
 }
 ```
 
-A finding about a topic, map or bookmap with a title also carries `topicTitle`: the title as written in the file,
-without markup, with no key or content reference resolved. It is absent when there is none, and is no part of what the
-baseline matches.
+A finding about a topic, map or bookmap with a title also carries `topicTitle`, without markup: the title as the
+publication of the run shows it, with keys filled in, content references resolved and that run's DITAVAL applied (for a
+bookmap, the main book title). When several maps of one run reach the file, the first one given names it. A file the
+run has no title for, such as a topic no map reaches, gets the title written in the file. The field is absent when there
+is none, and is no part of what the baseline matches.
 
 `maps` are the maps that were checked, relative to the root. With a baseline, `findings` holds only the new ones, and a `baseline` key with `known` and `stale` counts comes after `maps`. `scope` says how far the run looked: `files` (DITA files read), `filtered` (by a DITAVAL), `orphans` and
 `orphansSkipped` (folders that search could not read), `terms` (the terminology check was on) and `termsSkipped`

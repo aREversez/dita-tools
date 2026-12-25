@@ -103,7 +103,7 @@ export function formatText(result: CheckResult, baseline?: BaselineSummary, repa
  * What `--json` prints: the maps checked, the findings (only the new ones when a baseline is used, with its
  * counts), the files that were refused and, under `scope`, how far the run looked; nothing that depends on the machine.
  * A finding about a file with a title carries it as `topicTitle`, added here so that the baseline and the exit code
- * never see it.
+ * never see it: the title as the publication of the run shows it (`resolvedTitles`), else the raw one of the file.
  */
 export function formatJson(result: CheckResult, baseline?: BaselineSummary): string {
   const s = result.scope;
@@ -116,7 +116,10 @@ export function formatJson(result: CheckResult, baseline?: BaselineSummary): str
     termsSkipped: s.termsSkipped ?? 0,
   };
   const titled = titleAdder(result.root);
-  const findings = result.findings.map((f) => titled(f, f.file));
+  const findings = result.findings.map((f) => {
+    const title = result.resolvedTitles?.get(f);
+    return title === undefined ? titled(f, f.file) : { ...f, topicTitle: title };
+  });
   return JSON.stringify(
     { maps: result.maps, ...(baseline ? { baseline: { known: baseline.known, stale: baseline.stale } } : {}), findings, refused: result.refused, ...(scope ? { scope } : {}) },
     null,

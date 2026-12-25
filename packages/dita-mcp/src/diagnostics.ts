@@ -9,13 +9,14 @@ import { basename, dirname, extname, isAbsolute, join, resolve } from 'node:path
 import { isPathInside, setReadRoots, type DitavalFilter } from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
 import { MAX_INDEXED_FILES, OUTPUT_FOLDERS, unreadableCodes, unreadableNames, walkFiles, type ListFolder } from 'dita-refactor';
-import { asOnDisk, findRoot, readCrawlFilter, reportPath, rootNote, samePath, titleAdder } from 'dita-project';
+import { asOnDisk, findRoot, readCrawlFilter, reportPath, rootNote, samePath } from 'dita-project';
 import {
   addFinding,
   analysisBoundary,
   analyzeRun,
   CHECK_FLAGS,
   encodingFinding,
+  findingKey,
   reachRun,
   type AnalysisRun,
   type Finding,
@@ -27,6 +28,7 @@ import { exclusive } from './exclusive';
 import { normPath } from './extra';
 import { byCode } from './order';
 import type { ScopeArgs } from './project';
+import { withTitles, type TitleOf } from './titles';
 
 /** For tests: the folder lister the inventory walk uses; the default reads the disk. */
 export interface DiagnosticsOptions {
@@ -655,6 +657,8 @@ async function projectDiagnosticsIn(
   }
 
   const found = new Map<string, Finding>();
+  // By finding key: the titles of the run that reported the finding, the first one when several did.
+  const titleOf = new Map<string, TitleOf>();
   const unreadableAbs = new Set<string>();
   let reachable: ReachOutcome | undefined;
   let refusedAbs: string[] = [];
@@ -677,7 +681,10 @@ async function projectDiagnosticsIn(
           run.status = 'analyzed';
           run.findings = outcome.findings.length;
           successful++;
-          for (const f of outcome.findings) addFinding(found, f);
+          for (const f of outcome.findings) {
+            addFinding(found, f);
+            if (!titleOf.has(findingKey(f))) titleOf.set(findingKey(f), outcome.titleOf);
+          }
           for (const path of outcome.notUtf8) notUtf8.add(path);
           for (const path of outcome.unreadable) unreadableAbs.add(path);
           for (const entry of run.entries) entry.status = 'analyzed';
@@ -795,8 +802,7 @@ async function projectDiagnosticsIn(
   }
 
   const findings = summarizeFindings(found.values());
-  const titled = titleAdder(root);
-  findings.examples = findings.examples.map((f) => titled(f, f.file));
+  findings.examples = await withTitles(root, findings.examples, (f) => f.file, (f) => titleOf.get(findingKey(f)));
   const refusedRel = [...new Set(refusedAbs.map((p) => shownPath(root, p)))].sort(byCode);
   const unreadableRel = [...new Set([...unreadableAbs].map((p) => shownPath(root, p)))].sort(byCode);
 

@@ -5,7 +5,7 @@
 // The files are read and the edits planned by dita-refactor, the plan dita-fix writes; this tool brings its own
 // crawl and the words of its root warning, and shows the plan as a page of edits.
 
-import { isPathInside, offsetToLineCol } from '@dita-viewer/core';
+import { isPathInside, makeCrawlTitleResolver, offsetToLineCol } from '@dita-viewer/core';
 import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { baselineWarnings, configWarnings, isCaseOnlyRename, landsInside, loadProject, planEdits, unscannedRenameWarnings, walkFiles, writePlan, type FilePlan, type RefactorTools } from 'dita-refactor';
@@ -13,11 +13,12 @@ import type { Config } from './config';
 import { crawlProject } from './crawl';
 import { byCode } from './order';
 import { pageOf, type Page } from './paging';
-import { insideRoot, reportPath, titleAdder } from 'dita-project';
+import { insideRoot, reportPath } from 'dita-project';
 import { isAbsolute, join, relative, sep } from 'node:path';
 import { resolveScope, type Scope, type ScopeArgs } from './project';
 import { rootNote } from './rootNote';
 import { exclusive } from './exclusive';
+import { withTitles, type TitleOf } from './titles';
 
 const tools: RefactorTools<Scope> = { crawlProject, rootNote };
 
@@ -181,7 +182,16 @@ export async function renamePreview(args: RenameArgs, config: Config | undefined
 
   // The files of the project: every file the crawl opened (maps, topics and the resources they name) that can
   // hold a reference. A file nothing in the project reads is not part of what a rename here has to keep valid.
-  const project = await loadProject(scope, tools, renames.flatMap((r) => carried(r.oldPath)));
+  let titleOf: TitleOf | undefined;
+  const titledTools: RefactorTools<Scope> = {
+    ...tools,
+    crawlProject: async (s) => {
+      const found = await crawlProject(s);
+      titleOf = makeCrawlTitleResolver(found.crawl);
+      return found;
+    },
+  };
+  const project = await loadProject(scope, titledTools, renames.flatMap((r) => carried(r.oldPath)));
   warnings.push(...project.warnings);
   warnings.push(...unscannedRenameWarnings(scope.root, project.texts, renames));
   warnings.push(...namedByConfig(scope.root, config, renames));
@@ -225,14 +235,14 @@ export async function renamePreview(args: RenameArgs, config: Config | undefined
   }
 
   const page = pageOf(edits, args.offset, args.limit);
-  const titled = titleAdder(scope.root);
+  const items = await withTitles(scope.root, page.items, (e) => e.file, () => titleOf);
 
   return {
     root: scope.root,
     renames: args.renames.map((rename, i) => ({ from: reportPath(scope.root, renames[i].oldPath), to: reportPath(scope.root, renames[i].newPath) })),
     filesScanned: project.texts.size,
     filesAffected: files.length,
-    edits: { ...page, items: page.items.map((e) => titled(e, e.file)) },
+    edits: { ...page, items },
     warnings,
     ...(planDigest === undefined ? {} : { planDigest }),
   };

@@ -20,7 +20,8 @@ All notable changes to `dita-mcp`.
 
 - Results about files carry their titles: `topicTitle` on the findings of `check` and the examples of
   `project_diagnostics`, on the entries of `where_used`, `refs_of`, `rename_preview` and `links_preview`, and a
-  `topicTitles` map beside the list of `unreferenced`.
+  `topicTitles` map beside the list of `unreferenced`. The titles are those of the publication that was crawled (keys
+  filled in, content references resolved, DITAVAL applied), except for `unreferenced`, whose files no map reaches.
 - `project_diagnostics` has a `filters` section listing the `.ditaval` files found under the root by the project
   walk: count, up to twenty relative paths and a `complete` flag. It does not guess map-to-filter pairings and leaves configured
   pairs as they are.

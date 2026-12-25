@@ -14,8 +14,9 @@ Until 1.0.0 a minor release may also change the command line or the config file;
 
 ### Added
 
-- A finding in the `--json` report carries `topicTitle`, the title of its file, when the file has one. The baseline,
-  the exit code and the other formats do not change.
+- A finding in the `--json` report carries `topicTitle`, the title of its file, when the file has one: as the
+  publication of the run shows it (keys filled in, content references resolved, DITAVAL applied), else as written in
+  the file. The baseline, the exit code and the other formats do not change.
 
 ### Output
 

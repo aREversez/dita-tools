@@ -7,15 +7,16 @@
 // The plan is dita-refactor's, the plan `dita-fix links` writes; this tool brings its own crawl and the words of its
 // root warning.
 
+import { makeCrawlTitleResolver } from '@dita-viewer/core';
 import { createHash } from 'node:crypto';
 import { planLinks, writePlan, type EditLine, type LinkFix, type LinkLeft, type LinksPlan, type RefactorTools } from 'dita-refactor';
 import type { Config } from './config';
 import { crawlProject } from './crawl';
 import { exclusive } from './exclusive';
-import { titleAdder } from 'dita-project';
 import { pageOf, type Page } from './paging';
 import { resolveScope, type Scope, type ScopeArgs } from './project';
 import { rootNote } from './rootNote';
+import { withTitles, type TitleOf } from './titles';
 
 const tools: RefactorTools<Scope> = { crawlProject, rootNote };
 
@@ -55,19 +56,29 @@ function digestOf(plan: LinksPlan): string {
 
 export async function linksPreview(args: LinksArgs, config: Config | undefined, cwd: string): Promise<LinksPreview> {
   const scope = resolveScope(args, config, cwd);
-  const plan = await planLinks(scope, tools, { acceptCase: args.acceptCase });
+  let titleOf: TitleOf | undefined;
+  const titledTools: RefactorTools<Scope> = {
+    ...tools,
+    crawlProject: async (s) => {
+      const found = await crawlProject(s);
+      titleOf = makeCrawlTitleResolver(found.crawl);
+      return found;
+    },
+  };
+  const plan = await planLinks(scope, titledTools, { acceptCase: args.acceptCase });
   const fixes = pageOf(plan.fixes, args.offset, args.limit);
   const edits = pageOf(plan.edits, args.offset, args.limit);
-  const titled = titleAdder(plan.root);
+  const fixItems = await withTitles(plan.root, fixes.items, (f) => f.to, () => titleOf);
+  const editItems = await withTitles(plan.root, edits.items, (e) => e.file, () => titleOf);
   return {
     root: plan.root,
     filesScanned: plan.filesScanned,
     brokenReferences: plan.brokenReferences,
     brokenTargets: plan.brokenTargets,
-    fixes: { ...fixes, items: fixes.items.map((f) => titled(f, f.to)) },
+    fixes: { ...fixes, items: fixItems },
     left: pageOf(plan.left, args.offset, args.limit),
     filesAffected: plan.files.length,
-    edits: { ...edits, items: edits.items.map((e) => titled(e, e.file)) },
+    edits: { ...edits, items: editItems },
     warnings: plan.warnings,
     ...(plan.files.length === 0 ? {} : { planDigest: digestOf(plan) }),
   };

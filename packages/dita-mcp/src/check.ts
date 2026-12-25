@@ -8,12 +8,13 @@
 import { existsSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { isPathInside, setReadRoots, type DitavalFilter } from '@dita-viewer/core';
-import { asOnDisk, findRoot, readCrawlFilter, reportPath, titleAdder } from 'dita-project';
+import { asOnDisk, findRoot, readCrawlFilter, reportPath } from 'dita-project';
 import {
   addFinding,
   analysisBoundary,
   analyzeRun,
   encodingFinding,
+  findingKey,
   sortFindings,
   type AnalysisRun,
   type CheckResult,
@@ -28,6 +29,7 @@ import { byCode } from './order';
 import { pageOf, type Page } from './paging';
 import { resolveScope, type ScopeArgs } from './project';
 import { rootNote } from './rootNote';
+import { withTitles, type TitleOf } from './titles';
 
 export {
   CHECK_FLAGS,
@@ -44,7 +46,7 @@ export {
 
 export async function checkMaps(entries: readonly MapEntry[], options: { root?: string; checks?: ChecksOverride } = {}): Promise<CheckResult> {
   // The read roots of core are process-wide; one run at a time keeps two projects from seeing each other's.
-  return exclusive(() => checkMapsIn(entries, options));
+  return exclusive(async () => (await checkMapsIn(entries, options)).result);
 }
 
 /**
@@ -56,7 +58,10 @@ export async function checkMaps(entries: readonly MapEntry[], options: { root?: 
  * DITAVAL files cannot share a crawl (a DITAVAL changes what the crawl keeps), so each file gets a run of its
  * own and those maps do not see each other. A finding that several runs report is returned once.
  */
-async function checkMapsIn(entries: readonly MapEntry[], options: { root?: string; checks?: ChecksOverride } = {}): Promise<CheckResult> {
+async function checkMapsIn(
+  entries: readonly MapEntry[],
+  options: { root?: string; checks?: ChecksOverride } = {},
+): Promise<{ result: CheckResult; titleOf: Map<string, TitleOf> }> {
   if (entries.length === 0) throw new Error('no map given');
   const wanted = entries.map((e) => ({
     given: e.map,
@@ -103,6 +108,8 @@ async function checkMapsIn(entries: readonly MapEntry[], options: { root?: strin
   setReadRoots([root]);
   try {
     const found = new Map<string, Finding>();
+    // By finding key: the titles of the run that reported the finding, the first one when several did.
+    const titleOf = new Map<string, TitleOf>();
     // Asked of what the crawl reads, not of what it parsed: a UTF-16 file does not parse and is still to be named.
     const notUtf8 = new Set<string>();
     const unreadable = new Set<string>();
@@ -112,18 +119,22 @@ async function checkMapsIn(entries: readonly MapEntry[], options: { root?: strin
         ...(run.ditaval === undefined ? {} : { ditaval: run.ditaval, filter: filters.get(run.ditaval) }),
       };
       const outcome = await analyzeRun(input, root, boundary.host, options.checks);
-      for (const f of outcome.findings) addFinding(found, f);
+      for (const f of outcome.findings) {
+        addFinding(found, f);
+        if (!titleOf.has(findingKey(f))) titleOf.set(findingKey(f), outcome.titleOf);
+      }
       for (const path of outcome.notUtf8) notUtf8.add(path);
       for (const path of outcome.unreadable) unreadable.add(path);
     }
     for (const path of notUtf8) addFinding(found, encodingFinding(root, path));
-    return {
+    const result: CheckResult = {
       root,
       maps: [...new Set(wanted.map((w) => reportPath(root, w.map)))],
       findings: sortFindings(found.values()),
       refused: boundary.refused().map((p) => reportPath(root, p)),
       unreadable: [...unreadable].map((p) => reportPath(root, p)).sort(byCode),
     };
+    return { result, titleOf };
   } finally {
     setReadRoots(undefined);
   }
@@ -163,7 +174,7 @@ export interface CheckToolResult {
 /** The `check` tool: the project's maps, checked with the switches of its dita-check.json, filtered and paged. */
 export async function checkProject(args: CheckToolArgs, config: Config | undefined, cwd: string): Promise<CheckToolResult> {
   const scope = resolveScope(args, config, cwd);
-  const result = await checkMaps(scope.entries, { root: scope.root, checks: config?.checks });
+  const { result, titleOf } = await exclusive(() => checkMapsIn(scope.entries, { root: scope.root, checks: config?.checks }));
 
   // "At least this severe", because an agent asking for errors does not want to ask again for the warnings of
   // the same run; the page then counts what was asked for, not what was found.
@@ -177,8 +188,8 @@ export async function checkProject(args: CheckToolArgs, config: Config | undefin
   );
   // Only the findings of the page are looked up: the others are not in the answer.
   const page = pageOf(kept, args.offset, args.limit);
-  const titled = titleAdder(result.root);
-  const findings = { ...page, items: page.items.map((f) => titled(f, f.file)) };
+  const items = await withTitles(result.root, page.items, (f) => f.file, (f) => titleOf.get(findingKey(f)));
+  const findings = { ...page, items };
   const out: CheckToolResult = { root: result.root, maps: result.maps, findings, refused: result.refused, unreadable: result.unreadable };
   // `refused` is relative to the root, and the note names files from their absolute paths.
   const warnings = rootNote(scope, result.refused.map((p) => resolve(scope.root, p)));

@@ -7,6 +7,7 @@ import {
   analysisHostFromFileSystem,
   CHECK_IDS,
   crawlMaps,
+  makeCrawlTitleResolver,
   DEFAULT_COMPLETENESS_OPTIONS,
   isPathInside,
   runChecks,
@@ -63,6 +64,11 @@ export interface CheckResult {
   rootGuessed?: boolean;
   /** What the run looked at, so that a report can say it; `--json` carries its counts and flags. */
   scope?: Scope;
+  /**
+   * The title of the file of a finding as the publication of its run shows it, for the findings that have one.
+   * A label for a report only; absent entries take the raw title of the file.
+   */
+  resolvedTitles?: ReadonlyMap<Finding, string>;
 }
 
 export interface Scope {
@@ -159,7 +165,7 @@ const isUnreadable = (err: unknown): boolean => {
  */
 export async function checkMaps(
   entries: readonly MapEntry[],
-  options: { root?: string; checks?: ChecksOverride; orphans?: OrphanOptions; terms?: readonly TermRule[] } = {},
+  options: { root?: string; checks?: ChecksOverride; orphans?: OrphanOptions; terms?: readonly TermRule[]; titles?: boolean } = {},
 ): Promise<CheckResult> {
   if (entries.length === 0) throw new Error('no map given');
   const wanted = entries.map((e) => ({
@@ -223,6 +229,9 @@ export async function checkMaps(
       }
     };
     const crawls: Array<Awaited<ReturnType<typeof crawlMaps>>> = [];
+    // The titles as each run's publications show them, and by finding key the run that reported the finding first.
+    const titleSources: Array<(path: string) => string | undefined> = [];
+    const titleOf = new Map<string, (path: string) => string | undefined>();
     for (const run of runs.values()) {
       // The text of the few files that name a longdescref, kept while the crawl reads them, so that checking those
       // references does not open every file of the project a second time.
@@ -238,6 +247,8 @@ export async function checkMaps(
       };
       const crawl = await crawlMaps([...run.maps.keys()], reader, { filter: run.ditaval === undefined ? undefined : filters.get(run.ditaval) });
       crawls.push(crawl);
+      const runTitles = makeCrawlTitleResolver(crawl);
+      titleSources.push(runTitles);
       for (const f of crawl.fileRoots) read.add(f.file);
       // A topic passes every check on its own, so a wrong path in a build job would stay green. A file that
       // does not parse has no entry here and is reported as a finding.
@@ -259,7 +270,9 @@ export async function checkMaps(
       const kept = publicationDuplicateFilter(crawl, boundary.host.path.caseSensitive)([...issues, ...extra]);
       for (const i of kept) {
         const f: Finding = { file: reportPath(root, i.file), line: i.line, severity: i.severity, category: i.category, message: i.message };
-        found.set(JSON.stringify([f.file, f.line, f.severity, f.category, f.message]), f);
+        const key = JSON.stringify([f.file, f.line, f.severity, f.category, f.message]);
+        found.set(key, f);
+        if (!titleOf.has(key)) titleOf.set(key, runTitles);
       }
     }
     for (const path of notUtf8) {
@@ -318,7 +331,23 @@ export async function checkMaps(
       ...(options.terms === undefined ? {} : { terms: true }),
       ...(termsSkipped > 0 ? { termsSkipped } : {}),
     };
-    return { root, maps, findings, refused: boundary.refused().map((p) => reportPath(root, p)), ...(rootGuessed ? { rootGuessed } : {}), scope };
+    // Looked up here, while the read roots are set. Not part of a finding, so that no baseline, exit code or
+    // count can come to depend on a title.
+    const resolvedTitles = new Map<Finding, string>();
+    if (options.titles !== false) {
+      for (const f of findings) {
+        const path = resolve(root, f.file);
+        const own = titleOf.get(JSON.stringify([f.file, f.line, f.severity, f.category, f.message]));
+        // A finding that no run reported (a forbidden term, say) takes the first publication that has its file.
+        for (const lookup of own === undefined ? titleSources : [own]) {
+          const title = lookup(path);
+          if (title === undefined) continue;
+          resolvedTitles.set(f, title);
+          break;
+        }
+      }
+    }
+    return { resolvedTitles, root, maps, findings, refused: boundary.refused().map((p) => reportPath(root, p)), ...(rootGuessed ? { rootGuessed } : {}), scope };
   } finally {
     setReadRoots(undefined);
   }

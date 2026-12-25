@@ -180,6 +180,9 @@ not quietly look at different content; a `ditaval` in the call replaces it.
 - A crawl uses one DITAVAL. `where_used`, `key_lookup` and `rename_preview` refuse a set of maps with different
   DITAVALs; `check` and `project_diagnostics` handle them by running each group separately.
 - No schema validation; core checks references and consistency.
+- The `topicTitle` beside a path is the title as the publication of that crawl shows it (keys filled in, DITAVAL
+  applied), so one file can have another title under another map or DITAVAL. `unreferenced` is the exception: no map
+  reaches those files, so their titles are as written in the file.
 - `project_diagnostics` is an overview: finding examples are capped at five, one per category, worst severity first;
   `filters` lists discovered `.ditaval` files without pairing them to maps; terminology is not run, and `baseline`
   and `orphans.ignore` are not applied.

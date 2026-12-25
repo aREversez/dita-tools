@@ -7,6 +7,7 @@ import {
   CHECK_IDS,
   crawlMaps,
   DEFAULT_COMPLETENESS_OPTIONS,
+  makeCrawlTitleResolver,
   runChecks,
   type AnalysisHost,
   type CompletenessOptions,
@@ -18,6 +19,7 @@ import { nodePlatform } from '@dita-viewer/core/node';
 import { decodedWithoutLoss, enforceRoots, exactCase, reportPath, type Boundary } from 'dita-project';
 import { conkeyrefIssues, ENCODING_CATEGORY, ENCODING_MESSAGE, longdescrefIssues, normPath, publicationDuplicateFilter } from './extra';
 import { byCode } from './order';
+import type { TitleOf } from './titles';
 
 export type Severity = 'error' | 'warning' | 'info';
 
@@ -131,6 +133,8 @@ export interface RunOutcome extends ReachOutcome {
   findings: Finding[];
   notUtf8: string[];
   unreadable: string[];
+  /** The titles as the publications of this run show them; see titles.ts. */
+  titleOf: TitleOf;
 }
 
 /** The read boundary every crawl of one analysis reads through. */
@@ -254,6 +258,7 @@ export async function analyzeRun(run: AnalysisRun, root: string, host: AnalysisH
     ...reachOf(crawl, host.path.caseSensitive),
     notUtf8: [...notUtf8],
     unreadable: [...unreadable],
+    titleOf: makeCrawlTitleResolver(crawl),
   };
 }
 

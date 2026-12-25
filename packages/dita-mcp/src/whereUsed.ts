@@ -2,15 +2,16 @@
 // read backwards. Read-only: the answer is about the project as it is on disk.
 
 import { existsSync } from 'node:fs';
-import { buildReferenceGraph, isPathInside, type GraphEdge } from '@dita-viewer/core';
+import { buildReferenceGraph, isPathInside, makeCrawlTitleResolver, type GraphEdge } from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
 import type { Config } from './config';
 import { crawlProject } from './crawl';
 import { byCode } from './order';
 import { pageOf, type Page } from './paging';
-import { insideRoot, reportPath, samePath, titleAdder } from 'dita-project';
+import { insideRoot, reportPath, samePath } from 'dita-project';
 import { resolveScope, type ScopeArgs } from './project';
 import { rootNote } from './rootNote';
+import { withTitles } from './titles';
 
 export interface WhereUsedArgs extends ScopeArgs {
   /** The file to ask about; relative to the root. */
@@ -73,7 +74,8 @@ export async function whereUsed(args: WhereUsedArgs, config: Config | undefined,
     .sort((a, b) => byCode(a.file, b.file) || a.line - b.line || byCode(a.href, b.href));
 
   const page = pageOf(uses, args.offset, args.limit);
-  const titled = titleAdder(scope.root);
+  const titleOf = makeCrawlTitleResolver(crawl);
+  const items = await withTitles(scope.root, page.items, (u) => u.file, () => titleOf);
 
   const result: WhereUsedResult = {
     root: scope.root,
@@ -82,7 +84,7 @@ export async function whereUsed(args: WhereUsedArgs, config: Config | undefined,
     exists: existsSync(target),
     known: known !== undefined,
     reachable,
-    uses: { ...page, items: page.items.map((u) => titled(u, u.file)) },
+    uses: { ...page, items },
   };
   if (known !== undefined) result.kind = known.kind;
   const warnings = rootNote(scope, refused);

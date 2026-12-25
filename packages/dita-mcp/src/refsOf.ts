@@ -2,15 +2,16 @@
 // will notice this change, and what this file depends on.
 
 import { existsSync } from 'node:fs';
-import { buildReferenceGraph, isPathInside, type GraphEdge } from '@dita-viewer/core';
+import { buildReferenceGraph, isPathInside, makeCrawlTitleResolver, type GraphEdge } from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
 import type { Config } from './config';
 import { crawlProject } from './crawl';
 import { byCode } from './order';
 import { pageOf, type Page } from './paging';
-import { insideRoot, reportPath, samePath, titleAdder } from 'dita-project';
+import { insideRoot, reportPath, samePath } from 'dita-project';
 import { resolveScope, type ScopeArgs } from './project';
 import { rootNote } from './rootNote';
+import { withTitles } from './titles';
 
 export interface RefsOfArgs extends ScopeArgs {
   /** The file to ask about; relative to the root. */
@@ -73,7 +74,8 @@ export async function refsOf(args: RefsOfArgs, config: Config | undefined, cwd: 
     .sort((a, b) => a.line - b.line || byCode(a.to ?? '', b.to ?? '') || byCode(a.href, b.href));
 
   const page = pageOf(refs, args.offset, args.limit);
-  const titled = titleAdder(scope.root);
+  const titleOf = makeCrawlTitleResolver(crawl);
+  const items = await withTitles(scope.root, page.items, (r) => r.to, () => titleOf);
 
   const result: RefsOfResult = {
     root: scope.root,
@@ -81,7 +83,7 @@ export async function refsOf(args: RefsOfArgs, config: Config | undefined, cwd: 
     file: reportPath(scope.root, target),
     exists: existsSync(target),
     known: known !== undefined,
-    refs: { ...page, items: page.items.map((r) => titled(r, r.to)) },
+    refs: { ...page, items },
   };
   if (known !== undefined) result.kind = known.kind;
   const warnings = rootNote(scope, refused);
