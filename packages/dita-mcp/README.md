@@ -166,8 +166,8 @@ Answers `{ root, config, maps, filters, inventory, analysis, issues, notChecked,
 - `config` says whether a config is loaded, its file, and any checks it switches off (findings omit those).
 - `maps.configured` lists each map with its DITAVAL and whether it was analyzed, skipped or failed;
   `maps.discovered` gives a bounded extension scan of `.ditamap`/`.bookmap` files under the root.
-- `filters` lists the `.ditaval` files the same project walk found: their relative paths, count and whether the walk
-  was complete. It is a hint of what filters exist, not a pairing with maps, so no configured map/DITAVAL pair is
+- `filters` lists the `.ditaval` files the same project walk found: their count, at most twenty relative paths
+  (sorted, so `count` above the number of `paths` means some are left out) and whether the walk was complete. It is a hint of what filters exist, not a pairing with maps, so no configured map/DITAVAL pair is
   guessed or changed.
 - `inventory.project` counts files by extension from one bounded walk (no hidden folders, links, `node_modules` or
   top-level build output); `inventory.reachable` counts files reached by the unfiltered maps; `inventory.unreferenced`
@@ -177,8 +177,9 @@ Answers `{ root, config, maps, filters, inventory, analysis, issues, notChecked,
   `warnings`, when a map cannot be opened, or a file the maps reach cannot be read or parsed or is outside the root.
 - `analysis` runs the same checks as `check`: maps sharing a DITAVAL are crawled together, maps with different
   DITAVALs separately. It gives `status` (`"complete"`, `"partial"` or `"not_run"`), one entry per run, findings
-  counted by severity and category with at most five examples -- one per category, the categories with the most
-  findings first (ties by category name), the first finding of each in crawl order -- and `refused`/`unreadable`
+  counted by severity and category with at most five examples -- one per category, ordered by the category's worst
+  severity, then its number of findings, then its name; each is the first finding of that severity in crawl
+  order -- and `refused`/`unreadable`
   counts with examples.
   A missing map or DITAVAL, malformed DITAVAL, refused file or unreadable file makes the answer `partial` instead of
   failing the whole overview. Invalid `dita-check.json` and unknown check names still stop the server at startup.
@@ -374,7 +375,7 @@ though the baseline is not rewritten.
 - Outside a repository, with no root named, every tool that takes a map first crawls the maps up to three times to
   work out the root. Naming the root (`--root`, `root` in `dita-check.json` or in the call) avoids that.
 - `project_diagnostics` is an overview, not a full report: inventory and path examples are capped at three and
-  finding examples at five (one per category), it does not run terminology (that is `dita-check`'s), and it does
+  finding examples at five (one per category) and `.ditaval` paths at twenty, it does not run terminology (that is `dita-check`'s), and it does
   not apply a baseline or `orphans.ignore`.
 - One crawl is one DITAVAL. Maps under different DITAVAL files cannot share the crawl that `where_used`,
   `key_lookup` and `rename_preview` are built on, and asking with such a set is an error rather than an answer

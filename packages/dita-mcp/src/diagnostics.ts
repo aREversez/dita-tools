@@ -65,8 +65,9 @@ export interface DiagnosticsMaps {
 }
 
 export interface DiagnosticsFilters {
+  /** All that were found, also those `paths` leaves out. */
   count: number;
-  /** Relative paths of the `.ditaval` files found under the root, sorted. */
+  /** Relative paths of the `.ditaval` files found under the root, sorted, at most `FILTER_LIMIT`. */
   paths: string[];
   complete: boolean;
 }
@@ -170,6 +171,11 @@ export const EXAMPLE_LIMIT = 3;
 /** How many categories the findings examples cover at most: one example per category. */
 export const FINDING_EXAMPLE_LIMIT = 5;
 
+/** How many `.ditaval` paths the filters section lists at most. */
+export const FILTER_LIMIT = 20;
+
+const severityRank = (s: Severity): number => (s === 'error' ? 2 : s === 'warning' ? 1 : 0);
+
 interface PlannedEntry {
   given: string;
   abs: string;
@@ -270,21 +276,27 @@ function summarizeFindings(found: Iterable<Finding>): DiagnosticsFindings {
   const ordered = [...found];
   const bySeverity: Record<Severity, number> = { error: 0, warning: 0, info: 0 };
   const counts = new Map<string, number>();
-  const first = new Map<string, Finding>();
+  // Per category, the first finding in crawl order among those of its worst severity.
+  const worst = new Map<string, Finding>();
   for (const f of ordered) {
     bySeverity[f.severity]++;
     counts.set(f.category, (counts.get(f.category) ?? 0) + 1);
-    if (!first.has(f.category)) first.set(f.category, f);
+    const kept = worst.get(f.category);
+    if (kept === undefined || severityRank(f.severity) > severityRank(kept.severity)) worst.set(f.category, f);
   }
   const byCategory: Record<string, number> = {};
   for (const category of [...counts.keys()].sort(byCode)) byCategory[category] = counts.get(category) as number;
-  // One example per category, the categories that occur most first, so that a dominant category is not left out.
-  const categories = [...counts.keys()].sort((a, b) => (counts.get(b) as number) - (counts.get(a) as number) || byCode(a, b));
+  // One example per category: the worst severity first, so that errors are not crowded out by frequent warnings,
+  // then the categories that occur most, so that a dominant category is not left out.
+  const rankOf = (category: string): number => severityRank((worst.get(category) as Finding).severity);
+  const categories = [...counts.keys()].sort(
+    (a, b) => rankOf(b) - rankOf(a) || (counts.get(b) as number) - (counts.get(a) as number) || byCode(a, b),
+  );
   return {
     total: ordered.length,
     bySeverity,
     byCategory,
-    examples: categories.slice(0, FINDING_EXAMPLE_LIMIT).map((category) => first.get(category) as Finding),
+    examples: categories.slice(0, FINDING_EXAMPLE_LIMIT).map((category) => worst.get(category) as Finding),
   };
 }
 
@@ -718,7 +730,7 @@ async function projectDiagnosticsIn(
   const filterAbs = scan === undefined ? [] : scan.files.filter((file) => extname(file).toLowerCase() === '.ditaval');
   const filtersOut: DiagnosticsFilters = {
     count: filterAbs.length,
-    paths: filterAbs.map((file) => shownPath(root, file)).sort(byCode),
+    paths: filterAbs.map((file) => shownPath(root, file)).sort(byCode).slice(0, FILTER_LIMIT),
     complete: scan?.complete ?? false,
   };
 

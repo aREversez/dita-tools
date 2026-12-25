@@ -433,7 +433,7 @@ describe('the project diagnostics tool', () => {
     }
   });
 
-  it('chooses one example per category, the most frequent first, up to five', async () => {
+  it('chooses one example per category, by severity and then frequency, up to five', async () => {
     const keydef = (keys: string, href: string): string =>
       `<keydef class="+ map/topicref mapgroup-d/keydef " keys="${keys}" href="${href}"/>`;
     const dir = project({
@@ -466,8 +466,8 @@ describe('the project diagnostics tool', () => {
       });
       assert.deepStrictEqual(
         findings.examples.map((f) => f.category),
-        ['missing-reference', 'duplicate-id', 'duplicate-key', 'class-format', 'invalid-ref-topic-id'],
-        'count descending, ties by category name ascending, capped at five',
+        ['missing-reference', 'duplicate-id', 'class-format', 'invalid-ref-topic-id', 'missing-resource'],
+        'errors before warnings, then count descending, ties by category name ascending, capped at five',
       );
       assert.strictEqual(new Set(findings.examples.map((f) => f.category)).size, findings.examples.length);
       // The first finding of a category in crawl order, and the same shape as before.
@@ -496,6 +496,41 @@ describe('the project diagnostics tool', () => {
         [['z.dita', 'Referenced resource not found: missing-z.png']],
         'z.dita is crawled first even though a.dita sorts first by path',
       );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('puts a category with errors before more frequent warning categories', async () => {
+    const keydef = (keys: string): string => `<keydef class="+ map/topicref mapgroup-d/keydef " keys="${keys}" href="a.dita"/>`;
+    const dir = project({
+      'g.ditamap': map(...['k1', 'k2', 'k3', 'k4', 'k5'].flatMap((k) => [keydef(k), keydef(k)]), ref('a.dita'), ref('missing.dita')),
+      'a.dita': topic('a'),
+    });
+    try {
+      const result = await projectDiagnostics({ root: dir, maps: ['g.ditamap'] }, undefined, dir);
+      const findings = result.analysis.findings;
+      assert.ok(findings);
+      assert.deepStrictEqual(findings.byCategory, { 'duplicate-key': 10, 'missing-reference': 1 });
+      assert.deepStrictEqual(
+        findings.examples.map((f) => [f.severity, f.category]),
+        [['error', 'missing-reference'], ['warning', 'duplicate-key']],
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('counts every .ditaval file but lists at most twenty', async () => {
+    const names = Array.from({ length: 25 }, (_, i) => `f${String(i).padStart(2, '0')}.ditaval`);
+    const dir = project({
+      'g.ditamap': map(ref('a.dita')),
+      'a.dita': topic('a'),
+      ...Object.fromEntries(names.map((name) => [name, ditaval()])),
+    });
+    try {
+      const result = await projectDiagnostics({ root: dir, maps: ['g.ditamap'] }, undefined, dir);
+      assert.deepStrictEqual(result.filters, { count: 25, paths: names.slice(0, 20), complete: true });
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
