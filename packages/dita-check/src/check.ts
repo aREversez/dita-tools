@@ -20,6 +20,7 @@ import { nodePlatform } from '@dita-viewer/core/node';
 import { buildFeed } from 'dita-text';
 import { asOnDisk, decodedWithoutLoss, enforceRoots, exactCase, findRoot, readCrawlFilter, reportPath } from 'dita-project';
 import type { Severity } from './exitCodes';
+import { utf16Text, withDenied } from './diskHost';
 import { byCode } from './order';
 import { conkeyrefIssues, ENCODING_CATEGORY, ENCODING_MESSAGE, longdescrefIssues, normPath, publicationDuplicateFilter } from './extra';
 import { findOrphans, ORPHAN_CATEGORY, ORPHAN_SCAN_CATEGORY, type OrphanOptions } from './orphans';
@@ -210,6 +211,7 @@ export async function checkMaps(
   for (const run of runs.values()) if (run.ditaval !== undefined) filters.set(run.ditaval, readCrawlFilter(run.ditaval));
 
   const boundary = enforceRoots(exactCase(analysisHostFromFileSystem(nodePlatform), root), [root]);
+  const host = withDenied(boundary.host, (path) => isPathInside(root, path));
   // The renderers and resolvers of core consult this; the crawl is held by the host above. Both, so that a
   // later core that widens one cannot open the other. It is process-wide state: put it back when done.
   setReadRoots([root]);
@@ -222,7 +224,12 @@ export async function checkMaps(
     const unreadable = new Set<string>();
     const readText = async (path: string): Promise<string> => {
       try {
-        return await boundary.host.readFile(path);
+        const text = await host.readFile(path);
+        // Read first, so that the root boundary has had its say before the bytes are read again.
+        const utf16 = text.includes('\uFFFD') ? utf16Text(path) : undefined;
+        if (utf16 === undefined) return text;
+        notUtf8.add(path);
+        return utf16;
       } catch (err) {
         if (isUnreadable(err)) unreadable.add(path);
         throw err;
@@ -237,7 +244,7 @@ export async function checkMaps(
       // references does not open every file of the project a second time.
       const longdescTexts = new Map<string, string>();
       const reader = {
-        ...boundary.host,
+        ...host,
         readFile: async (path: string): Promise<string> => {
           const text = await readText(path);
           if (!decodedWithoutLoss(text, path)) notUtf8.add(path);
@@ -260,12 +267,12 @@ export async function checkMaps(
       }
       const filter = run.ditaval === undefined ? undefined : filters.get(run.ditaval);
       const runOptions = completenessOptions(options.checks, run.ditaval === undefined ? [] : [run.ditaval]);
-      const issues = await runChecks(crawl, runOptions, { host: boundary.host });
+      const issues = await runChecks(crawl, runOptions, { host });
       // What core leaves out: the element address of a conkeyref, @longdescref targets, and every duplicate whose
       // two sides do not meet in one publication of this run.
       const extra = [
         ...conkeyrefIssues(crawl, boundary.host.path.caseSensitive),
-        ...(runOptions.checkNonDita === false ? [] : await longdescrefIssues(crawl, boundary.host, filter, longdescTexts)),
+        ...(runOptions.checkNonDita === false ? [] : await longdescrefIssues(crawl, host, filter, longdescTexts)),
       ];
       const kept = publicationDuplicateFilter(crawl, boundary.host.path.caseSensitive)([...issues, ...extra]);
       for (const i of kept) {
@@ -285,7 +292,7 @@ export async function checkMaps(
       // One crawl without a filter reaches everything any map lists; the runs above already did that when none used a DITAVAL.
       const unfiltered = [...runs.values()].every((r) => r.ditaval === undefined)
         ? undefined
-        : await crawlMaps(wanted.map((w) => w.map), { ...boundary.host, readFile: readText });
+        : await crawlMaps(wanted.map((w) => w.map), { ...host, readFile: readText });
       for (const crawl of unfiltered === undefined ? crawls : [unfiltered]) {
         for (const original of crawl.visited.values()) reached.add(original);
         for (const ref of crawl.refs) if (ref.target) reached.add(ref.target);
