@@ -10,6 +10,16 @@ never in a patch release. A project that keeps a baseline should read that entry
 
 Until 1.0.0 a minor release may also change the command line or the config file; the entry says so under "Changed".
 
+## Unreleased
+
+### Output
+
+- A file that is there and cannot be read is an error, `File could not be read` (category `validation`), as it
+  already was for a root map. Before, a referenced topic that could not be opened gave no finding, and the run passed
+  without having checked it.
+- With `orphans`, there is no search for unreferenced topics when a file could not be read: what it links to is not
+  known, so those topics would be reported as unreferenced. The report says so.
+
 ## 0.12.0 - 2026-12-24
 
 ### Added

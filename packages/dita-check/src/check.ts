@@ -73,6 +73,8 @@ export interface Scope {
   orphans: boolean;
   /** With `orphans`: how many folders could not be read, so that the search for topics no map reaches is partial. Absent when none. */
   orphansSkipped?: number;
+  /** True when `orphans` was asked for and not searched, because a file could not be read; `orphans` is then false. */
+  orphansLeftOut?: boolean;
   /** True when a DITAVAL filtered one of the runs. */
   filtered: boolean;
   /** True when the terminology check was on. */
@@ -130,6 +132,15 @@ export interface MapEntry {
   ditaval?: string;
 }
 
+/** What core says of a root map it cannot read; the same words for every other file, so that it is one finding. */
+const UNREADABLE = { line: 1, severity: 'error', category: 'validation', message: 'File could not be read' } as const;
+
+const isUnreadable = (err: unknown): boolean => {
+  // A file that is not there is a finding of the reference that names it, and one outside the root is in `refused`.
+  if ((err as NodeJS.ErrnoException).code === 'ENOENT') return false;
+  return !(err instanceof Error && (err.message.startsWith('outside the read root:') || err.message.startsWith('no such file:')));
+};
+
 /**
  * Check several maps in one run, with one root.
  *
@@ -142,6 +153,9 @@ export interface MapEntry {
  * With `orphans`, the `.dita` files under the root that none of the maps reaches are reported as well. What a
  * map reaches is taken from a crawl that applies no DITAVAL: a topic that a filter leaves out of one build is
  * still part of the project, and is not an orphan.
+ *
+ * A file that is there and cannot be read is an error: nothing in it was checked. What it links to is not known
+ * either, so there is then no search for orphans.
  */
 export async function checkMaps(
   entries: readonly MapEntry[],
@@ -198,6 +212,16 @@ export async function checkMaps(
     // Asked of what the crawl reads, not of what it parsed: a UTF-16 file does not parse and is still to be named.
     const notUtf8 = new Set<string>();
     const read = new Set<string>();
+    // Core says nothing about a referenced topic it cannot open, so that is noted where the crawls read.
+    const unreadable = new Set<string>();
+    const readText = async (path: string): Promise<string> => {
+      try {
+        return await boundary.host.readFile(path);
+      } catch (err) {
+        if (isUnreadable(err)) unreadable.add(path);
+        throw err;
+      }
+    };
     const crawls: Array<Awaited<ReturnType<typeof crawlMaps>>> = [];
     for (const run of runs.values()) {
       // The text of the few files that name a longdescref, kept while the crawl reads them, so that checking those
@@ -206,7 +230,7 @@ export async function checkMaps(
       const reader = {
         ...boundary.host,
         readFile: async (path: string): Promise<string> => {
-          const text = await boundary.host.readFile(path);
+          const text = await readText(path);
           if (!decodedWithoutLoss(text, path)) notUtf8.add(path);
           if (/longdescref/i.test(text)) longdescTexts.set(normPath(path, boundary.host.path.caseSensitive), text);
           return text;
@@ -242,15 +266,26 @@ export async function checkMaps(
       const f: Finding = { file: reportPath(root, path), line: 1, severity: 'warning', category: ENCODING_CATEGORY, message: ENCODING_MESSAGE };
       found.set(JSON.stringify([f.file, f.line, f.severity, f.category, f.message]), f);
     }
+    let searched = false;
     if (options.orphans !== undefined) {
       const reached = new Set<string>();
       // One crawl without a filter reaches everything any map lists; the runs above already did that when none used a DITAVAL.
-      const unfiltered = [...runs.values()].every((r) => r.ditaval === undefined) ? undefined : await crawlMaps(wanted.map((w) => w.map), boundary.host);
+      const unfiltered = [...runs.values()].every((r) => r.ditaval === undefined)
+        ? undefined
+        : await crawlMaps(wanted.map((w) => w.map), { ...boundary.host, readFile: readText });
       for (const crawl of unfiltered === undefined ? crawls : [unfiltered]) {
         for (const original of crawl.visited.values()) reached.add(original);
         for (const ref of crawl.refs) if (ref.target) reached.add(ref.target);
       }
-      for (const f of findOrphans(root, reached, options.orphans)) found.set(JSON.stringify([f.file, f.line, f.severity, f.category, f.message]), f);
+      // A topic that only an unread file links to would be reported as unreached, and it may be deleted on that word.
+      searched = unreadable.size === 0;
+      if (searched) {
+        for (const f of findOrphans(root, reached, options.orphans)) found.set(JSON.stringify([f.file, f.line, f.severity, f.category, f.message]), f);
+      }
+    }
+    for (const path of unreadable) {
+      const f: Finding = { file: reportPath(root, path), ...UNREADABLE };
+      found.set(JSON.stringify([f.file, f.line, f.severity, f.category, f.message]), f);
     }
     let termsSkipped = 0;
     if (options.terms !== undefined && options.terms.length > 0) {
@@ -276,8 +311,9 @@ export async function checkMaps(
     const scope: Scope = {
       files: read.size,
       checks: completenessOptions(options.checks, []),
-      orphans: options.orphans !== undefined,
+      orphans: searched,
       ...(orphansSkipped > 0 ? { orphansSkipped } : {}),
+      ...(options.orphans !== undefined && !searched ? { orphansLeftOut: true } : {}),
       filtered: filters.size > 0,
       ...(options.terms === undefined ? {} : { terms: true }),
       ...(termsSkipped > 0 ? { termsSkipped } : {}),

@@ -28,6 +28,7 @@ Every finding carries a category in square brackets. Common categories:
 | `unreferenced-file` | With `orphans`: a `.dita` file no map reaches (line 1). |
 | `invalid-id-reference` | A `conkeyref` names an element id its target does not hold. |
 | `non-utf8-file` | The file is not UTF-8. |
+| `validation`, `File could not be read` | The file is there and cannot be opened, so nothing in it was checked. |
 | `terminology` | With `terms`: a forbidden term, with the replacement in the message. |
 | `orphan-scan-incomplete` | With `orphans`: a folder could not be read, so the orphan search was partial. |
 
@@ -195,6 +196,7 @@ Details:
 - "Reached" means by the maps of this run. In a multi-map run, a file only an unnamed map uses is reported.
 - An unreadable folder under the root does not stop the search: other folders are still reported and the folder is
   reported as `orphan-scan-incomplete`.
+- An unreadable file does stop it: the topics only that file links to would look unreferenced.
 - If the root itself cannot be read, the run fails with exit 2.
 
 Run `dita-check` with orphans once before a rename or a link repair: `dita-fix` only sees files the run's maps reach.

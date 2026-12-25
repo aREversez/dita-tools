@@ -44,6 +44,7 @@ they point at different people.
 | `does not match any key definition` / `filled in nothing` | No map that was read defines the key for this use; or a DITAVAL excludes the definition. | Start from the root map that defines the key and check no DITAVAL removes it. |
 | A topic's text is missing from a feed or search | The topic is not reached by the maps; or the file is not UTF-8; or it is only referenced to reuse from. | Check `dita-check` (with `orphans`), save the file as UTF-8, or look for the text where it is reused. |
 | A reused sentence is found in only one place in `dita-text` | By design: reused content is reported once where it is written. | Look at `reuse` in `dita-search` hits for the places a reader meets it. |
+| `File could not be read` | A file the maps reach cannot be opened, so it was not checked and, with `orphans`, unreferenced topics were not looked for. | Give yourself read access to the file and run again. |
 | `is not valid UTF-8` | The file is in GBK, UTF-16 or another encoding. | Save it as UTF-8 and change the `encoding` in its XML declaration to match. The tools never transcode. |
 
 ### Config file problems

@@ -37,7 +37,9 @@ leaves out are checked too: a `conkeyref` whose key resolves to a file but whose
 `key/topic/id`) is not in it is an `invalid-id-reference` error, and a `@longdescref` or `<longdescref href>` whose
 file is not there is a `missing-resource` error. A map or topic that is not UTF-8 (a GBK or UTF-16 file) is a
 `non-utf8-file` warning: a build may read it, but `dita-text`, `dita-search` and `dita-corpus` leave its text out and
-`dita-fix` does not rewrite it. It does not fail the run unless `--fail-on warning` is given. The category of each finding is in square brackets.
+`dita-fix` does not rewrite it. It does not fail the run unless `--fail-on warning` is given. A file that is there and
+cannot be read (a permission error, say) is a `validation` error, `File could not be read`: nothing in it was checked.
+The category of each finding is in square brackets.
 
 Any of these checks can be switched on or off in the [config file](#the-config-file). It checks references and consistency. It does **not** validate against a schema or a DTD: keep DITA-OT or a
 RELAX NG validator in the build for that.
@@ -132,6 +134,9 @@ A folder under the root that cannot be read (a permission error, say) does not s
 folders are still reported, and the folder is a warning of its own, category `orphan-scan-incomplete`, so that a short
 list is not taken for the whole one. The summary then says the search was partial. A folder under an ignored path is
 not reported. When the root itself cannot be read there is no search, and the run fails with exit code 2.
+
+When a file cannot be read, there is no search at all: the topics only it links to would look unreferenced. The
+summary says that they were not looked for.
 
 - A file counts as reached when a map lists it, a reached file links to it or a key definition names it, whether or
   not it is in the build: a topic that a DITAVAL leaves out of one map is not an orphan.
