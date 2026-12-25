@@ -1,0 +1,47 @@
+# 06 测试与证据
+
+依据：`packages/*/test/`、`scripts/`、`docs/roadmap.md`、`docs/status.json`、CI 工作流（`bb2d9cc`）。
+
+## 证据级别
+
+从弱到强：读代码推断 < 单元测试 < 集成测试 < 合成项目运行 < 真实项目验证 < 用户反馈。合成结果不得表述为真实项目结论。
+
+## 自动检查
+
+| 检查 | 守住什么 | 何时运行 |
+| --- | --- | --- |
+| `packages/*/test/` | 各包行为 | `npm test`、CI |
+| `scripts/integration.test.cjs` | 工具之间结果一致 | 同上 |
+| `scripts/config-contract.test.cjs` | 五个配置读取器一致 | 同上 |
+| `scripts/build-graph.test.cjs` | 依赖与构建顺序一致 | 同上 |
+| `scripts/discovery.test.cjs`、`troubleshooting.test.cjs` | README 入口与引用的报错文字 | 同上 |
+| `scripts/docs.test.cjs` | 链接、版本号、章节、工具列表 | 同上 |
+| `npm run check:pack` | 打包后的产物能安装使用 | CI 的 `pack` 任务、发布工作流 |
+| `npm run perf` | 约 3000 个 topic 上的计数和耗时 | 手动 |
+
+CI 在 Linux、Windows（Node 20、22）和 macOS（Node 22）上运行 `npm run verify`。
+
+**`docs:check` 通过不等于文档正确。** 它按固定英文短语匹配 roadmap 中的状态表述，只能发现部分矛盾；不检查中文译文内容是否过时，也不检查 `status.json` 是否漏记功能。发布时仍需人工阅读。
+
+## 功能与证据
+
+| 功能 | 现有证据 | 真实项目记录 |
+| --- | --- | --- |
+| `dita-search` 排序 | 测试 + 真实项目基线（recall@5 0.92，MRR 0.795） | 有 |
+| `dita-corpus` 按位置配对 | 测试 + 真实项目上 223 对全部正确 | 有 |
+| 单语术语检查 | 测试 + 在 DITA-OT 文档和一套中文手册上试跑 | 有 |
+| `project_diagnostics` | 合成 fixture 测试 | 无 |
+| 出版物标题 `topicTitle` | 合成 fixture 测试 | 无 |
+
+未列出的功能：有测试，但本表没有核实它们的真实项目记录，不能据此推断有或没有。过往验收结论见 [roadmap](../roadmap.md) 的 History 一节。
+
+## 某条保证由哪个测试证明
+
+| 保证 | 测试文件 |
+| --- | --- |
+| 读取不越出 root | `dita-project/test/readBoundary.test.ts`、`dita-mcp/test/ceiling.test.ts` |
+| 写入失败可回滚、不越界 | `dita-refactor/test/apply.test.ts` |
+| Agent 写入必须匹配预览 | `dita-mcp/test/writeProtocol.test.ts` |
+| 非 UTF-8 文件不被改坏 | `dita-refactor/test/encoding.test.ts`、集成测试 |
+| 文本导出格式不变 | `dita-text/test/golden.test.ts` |
+| 语料不错配 | `dita-corpus/test/pair.test.ts` |

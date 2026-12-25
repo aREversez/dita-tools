@@ -34,9 +34,10 @@
 | `dita-check.json` 键或校验规则变化 | `packages/dita-check/README.md`、`docs/manual/02-projects-and-config.md` 与 `zh-CN` 译本、各读取工具的 README；`scripts/config-contract.test.cjs` |
 | 报错信息文字变化 | 该包 `README.md` 的 Troubleshooting 表、`docs/manual/08-troubleshooting.md` 与 `zh-CN` 译本；`scripts/troubleshooting.test.cjs` |
 | 新增/删除/重命名 package，或包依赖、构建顺序变化 | 根 README 与 `README.zh-CN.md` 的工具/库表、"How the packages fit together"、开发与发布说明；各包 `README.md`、`RELEASING.md`；`docs/plans/distribution-plan.md` 版本表；`scripts/build-graph.test.cjs`、`scripts/discovery.test.cjs` |
-| 读取边界、写入保证、回滚或 MCP 写入协议变化 | `packages/dita-refactor/README.md`、`packages/dita-mcp/README.md`；`docs/manual/04-repair-and-rename.md`、`05-ai-agent.md` 及 `zh-CN` 译本；维护者安全模型文档（建立后） |
+| 读取边界、写入保证、回滚或 MCP 写入协议变化 | `packages/dita-refactor/README.md`、`packages/dita-mcp/README.md`；`docs/manual/04-repair-and-rename.md`、`05-ai-agent.md` 及 `zh-CN` 译本；[07-safety-model.md](07-safety-model.md) |
 | 版本号升级或发布 | 各包 `CHANGELOG.md` 的带日期条目；当前使用文档（根 README、`README.zh-CN.md`、手册、包 README）中的版本固定示例；`docs/roadmap.md` 版本表**与状态叙述**；`docs/status.json` 中相关 feature 的 `released` 与证据状态；`docs/plans/distribution-plan.md` 版本表；见第 4 节发布清单 |
-| 真实项目验收结果变化 | `docs/roadmap.md` 对应条目；维护者证据文档（建立后）；不把合成 fixture 结果写成真实项目验证 |
+| 真实项目验收结果变化 | `docs/roadmap.md` 对应条目；[06-testing-and-evidence.md](06-testing-and-evidence.md)；不把合成 fixture 结果写成真实项目验证 |
+| 包职责、依赖关系、主要流程或 DITA 处理规则变化 | [维护者手册](README.md)的对应章节（[02](02-system-architecture.md)、[03](03-package-guide.md)、[04](04-dita-domain-model.md)、[05](05-workflows.md)） |
 | 新增、移动或重命名文档 | 所有链接到它的文档、README 索引、`docs/manual/README.md` 与 `zh-CN/README.md`；运行 `npm run docs:check` |
 
 ## 3. 更新规则

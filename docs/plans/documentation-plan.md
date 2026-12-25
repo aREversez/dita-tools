@@ -93,7 +93,7 @@ of how the system works today, and automation that keeps the docs from rotting.
    wrong anchor, roadmap version, roadmap release and evidence claims, manual chapter, README table, MCP tool list,
    version pin and npx example); `npm run docs:check` and `node --test scripts/docs.test.cjs` pass.
 
-### Phase 1: maintainer handbook core (`docs/maintainer/`, Chinese)
+### Phase 1: maintainer handbook core (`docs/maintainer/`, Chinese) (written 2026-12-26)
 
 | File | Question it answers | Content |
 | --- | --- | --- |
@@ -106,7 +106,7 @@ of how the system works today, and automation that keeps the docs from rotting.
 Acceptance: the maintainer can answer without reading code "which package owns a feature", "who is affected when a
 package is upgraded" and "which test proves a guarantee"; each document notes the commit it was checked against.
 
-### Phase 2: end-to-end workflows
+### Phase 2: end-to-end workflows (written 2026-12-26)
 
 Add `05-workflows.md` with two full paths; each gives commands or MCP requests, key output, why the next call
 follows, and failure branches:
@@ -119,7 +119,7 @@ follows, and failure branches:
 Run the examples on a synthetic project in a temporary folder; commands that can run automatically can later move
 into a script test so the examples do not go stale.
 
-### Phase 3: evidence, safety and decision records
+### Phase 3: evidence, safety and decision records (06 to 08 written 2026-12-26; `decisions/` open)
 
 - `06-testing-and-evidence.md`: evidence levels (source only / unit / integration / synthetic fixture / real project /
   user feedback); a table from feature to test files, scripts and real-project records; state which features have
@@ -165,5 +165,5 @@ into a script test so the examples do not go stale.
    `AGENTS.md` files may add scope-specific rules.
 4. Documentation ownership and sync rules live in `docs/maintainer/documentation-policy.md`, managed separately from
    the agent rules and the check implementation.
-5. Order: agent rules → documentation policy → documentation checks → maintainer handbook (phase 1 onward, chapter by
-   chapter, not started).
+5. Order: agent rules → documentation policy → documentation checks → maintainer handbook (chapters 01 to 08 written,
+   awaiting the maintainer's review).
