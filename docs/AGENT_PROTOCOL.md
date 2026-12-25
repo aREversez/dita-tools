@@ -42,8 +42,8 @@ a recommendation instead of guessing and editing.
    - `scripts/discovery.test.cjs`: package README opening lines and the root README tool table;
    - `scripts/troubleshooting.test.cjs`: quoted messages in the README troubleshooting tables still exist in code;
    - `scripts/integration.test.cjs`: command-line tools agree with each other;
-   - `scripts/docs.test.cjs` / `npm run docs:check`: doc links, version table, manual, MCP tool list, version pins and
-     examples.
+   - `scripts/docs.test.cjs` / `npm run docs:check`: doc links, roadmap and status data, manual, MCP tool list, version
+     pins and examples.
 4. **Assess release impact.** A shared-package version change affects the packages that depend on it. Versions and
    releases are the maintainer's decision: describe the impact, do not raise versions or publish on your own.
 

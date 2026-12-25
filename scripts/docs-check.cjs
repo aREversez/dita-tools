@@ -155,10 +155,51 @@ function checkLinks(rootDir) {
   return errors;
 }
 
+const EVIDENCE_LEVELS = ['source-only', 'unit', 'integration', 'synthetic-fixtures', 'real-project', 'user-feedback'];
+const UNRELEASED_CLAIMS = [
+  /\bnot yet released\b/i,
+  /\bunreleased\b/i,
+  /\bnot released\b/i,
+  /\bimplemented on `dev`\b/i,
+  /\bstill on `dev`\b/i,
+  /\bonly on `dev`\b/i,
+];
+const REAL_PROJECT_CLAIMS = [
+  /\breal-project acceptance (?:is|was) (?:closed|done|complete|completed)\b/i,
+  /\bverified on a real project\b/i,
+  /\bhas real-project evidence\b/i,
+];
+
+/** Paragraphs of the roadmap, with table rows as their own paragraphs so one row cannot vouch for another. */
+function roadmapParagraphs(text) {
+  const paragraphs = [];
+  let current = null;
+  const flush = () => {
+    if (current) {
+      paragraphs.push(current);
+      current = null;
+    }
+  };
+  text.split('\n').forEach((line, index) => {
+    if (line.trim() === '') {
+      flush();
+    } else if (line.trimStart().startsWith('|')) {
+      flush();
+      paragraphs.push({ line: index + 1, text: line });
+    } else {
+      if (!current) current = { line: index + 1, text: '' };
+      current.text += `${line}\n`;
+    }
+  });
+  flush();
+  return paragraphs;
+}
+
 function checkRoadmap(rootDir) {
   const file = join(rootDir, 'docs', 'roadmap.md');
   if (!existsSync(file)) return [];
-  const section = sectionOf(read(file), 'Where the project is');
+  const text = read(file);
+  const section = sectionOf(text, 'Where the project is');
   if (section === null) return ['docs/roadmap.md: missing section "## Where the project is"'];
   const rows = new Map();
   for (const match of section.matchAll(/^\|\s*`([^`]+)`\s*\|\s*([^\s|]+)\s*\|/gm)) rows.set(match[1], match[2]);
@@ -173,6 +214,74 @@ function checkRoadmap(rootDir) {
   }
   for (const name of rows.keys()) {
     if (!packages.some((pkg) => pkg.manifest.name === name)) errors.push(`docs/roadmap.md: version table lists unknown package ${name}`);
+  }
+
+  const statusFile = join(rootDir, 'docs', 'status.json');
+  if (!existsSync(statusFile)) {
+    errors.push('docs/status.json is missing');
+    return errors;
+  }
+  let status;
+  try {
+    status = JSON.parse(read(statusFile));
+  } catch (error) {
+    errors.push(`docs/status.json: invalid JSON: ${error.message}`);
+    return errors;
+  }
+  if (!Array.isArray(status.features)) {
+    errors.push('docs/status.json: "features" must be an array');
+    return errors;
+  }
+  const paragraphs = roadmapParagraphs(text);
+  const seen = new Set();
+  for (const feature of status.features) {
+    if (!feature || typeof feature !== 'object') {
+      errors.push('docs/status.json: each feature must be an object');
+      continue;
+    }
+    const name = feature.name;
+    if (typeof name !== 'string' || name.trim() === '') {
+      errors.push('docs/status.json: a feature is missing "name"');
+      continue;
+    }
+    if (seen.has(name)) errors.push(`docs/status.json: feature ${name} is listed more than once`);
+    seen.add(name);
+    const pkg = packages.find((candidate) => candidate.manifest.name === feature.package);
+    if (!pkg) errors.push(`docs/status.json: feature ${name} names unknown package ${feature.package}`);
+    if (feature.evidence !== undefined && !EVIDENCE_LEVELS.includes(feature.evidence)) {
+      errors.push(`docs/status.json: feature ${name} has unknown evidence "${feature.evidence}"`);
+    }
+    if (feature.realProjectAcceptance !== undefined && !['open', 'done'].includes(feature.realProjectAcceptance)) {
+      errors.push(`docs/status.json: feature ${name} has unknown realProjectAcceptance "${feature.realProjectAcceptance}"`);
+    }
+    const released = feature.released;
+    if (released !== null && released !== undefined) {
+      if (typeof released !== 'string') {
+        errors.push(`docs/status.json: feature ${name} has an invalid "released" value`);
+      } else if (pkg) {
+        const changelog = join(rootDir, 'packages', pkg.manifest.name, 'CHANGELOG.md');
+        const versions = existsSync(changelog)
+          ? read(changelog)
+              .split('\n')
+              .filter((line) => line.trim().startsWith('## '))
+              .map((line) => line.trim().slice(3).split(/\s+/)[0])
+          : [];
+        if (!versions.includes(released)) {
+          errors.push(`docs/status.json: feature ${name} says released ${released}, which is not a version heading in packages/${pkg.manifest.name}/CHANGELOG.md`);
+        }
+      }
+    }
+    const terms = [feature.name, feature.label].filter((term) => typeof term === 'string' && term.trim() !== '');
+    for (const paragraph of paragraphs) {
+      const haystack = paragraph.text.toLowerCase();
+      if (!terms.some((term) => haystack.includes(term.toLowerCase()))) continue;
+      if (released !== null && released !== undefined && UNRELEASED_CLAIMS.some((pattern) => pattern.test(paragraph.text))) {
+        errors.push(`docs/roadmap.md:${paragraph.line}: says ${name} is unreleased, but docs/status.json marks it released in ${released}`);
+      }
+      if ((feature.evidence !== 'real-project' || feature.realProjectAcceptance === 'open') && REAL_PROJECT_CLAIMS.some((pattern) => pattern.test(paragraph.text))) {
+        errors.push(`docs/roadmap.md:${paragraph.line}: claims real-project evidence for ${name}, but docs/status.json says evidence ${feature.evidence ?? 'unknown'} and realProjectAcceptance ${feature.realProjectAcceptance ?? 'unknown'}`);
+      }
+    }
   }
   return errors;
 }
@@ -299,10 +408,31 @@ function checkMcpTools(rootDir) {
   return errors;
 }
 
+/** Markdown files describing current usage: root READMEs, the user manual and package READMEs. Plans, changelogs and
+ *  process docs are history and may keep the versions they were written with. */
+function usageDocs(rootDir) {
+  const files = new Set();
+  for (const name of ['README.md', 'README.zh-CN.md']) {
+    const file = join(rootDir, name);
+    if (existsSync(file)) files.add(file);
+  }
+  const manual = join(rootDir, 'docs', 'manual');
+  if (existsSync(manual)) for (const file of walk(manual)) if (file.endsWith('.md')) files.add(file);
+  const packages = join(rootDir, 'packages');
+  if (existsSync(packages)) {
+    for (const entry of readdirSync(packages, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const file = join(packages, entry.name, 'README.md');
+      if (existsSync(file)) files.add(file);
+    }
+  }
+  return [...files].sort();
+}
+
 function checkExamples(rootDir) {
   const byName = new Map(packagesOf(rootDir).map((pkg) => [pkg.manifest.name, pkg]));
   const errors = [];
-  for (const file of markdownFiles(rootDir)) {
+  for (const file of usageDocs(rootDir)) {
     const text = read(file);
     const name = rel(rootDir, file);
     for (const match of text.matchAll(/([a-z][a-z0-9-]*)@(\d+\.\d+\.\d+)/g)) {
@@ -323,11 +453,11 @@ function checkExamples(rootDir) {
 
 const checks = [
   { id: 'links', name: 'Markdown links and heading anchors resolve', run: checkLinks },
-  { id: 'roadmap', name: 'Roadmap version table matches package versions', run: checkRoadmap },
+  { id: 'roadmap', name: 'Roadmap and docs/status.json agree on versions, releases and evidence', run: checkRoadmap },
   { id: 'manual', name: 'User manual chapters and Chinese translations are complete', run: checkManual },
   { id: 'readme-tables', name: 'README tool and library tables match workspace packages', run: checkReadmeTables },
   { id: 'mcp-tools', name: 'dita-mcp tool list matches server.ts and the user manual', run: checkMcpTools },
-  { id: 'examples', name: 'Version pins and npx examples in docs match workspace packages', run: checkExamples },
+  { id: 'examples', name: 'Version pins and npx examples in current usage docs match workspace packages', run: checkExamples },
 ];
 
 function runDocsChecks(rootDir = root) {
@@ -355,4 +485,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { checks, runDocsChecks, markdownFiles, headingSlugs, checkLinks, checkRoadmap, checkManual, checkReadmeTables, checkMcpTools, checkExamples };
+module.exports = { checks, runDocsChecks, markdownFiles, usageDocs, headingSlugs, checkLinks, checkRoadmap, checkManual, checkReadmeTables, checkMcpTools, checkExamples };

@@ -79,15 +79,19 @@ of how the system works today, and automation that keeps the docs from rotting.
    is in the root `package.json` `test` script, so it runs in `verify` and CI, and not in each package's tests.
    Current checks:
    - Markdown relative links and heading anchors;
-   - roadmap version table against `package.json`;
+   - roadmap version table against `package.json`, and `docs/status.json` release and evidence status against the
+     roadmap prose and package CHANGELOGs;
    - manual chapter index, English/Chinese chapter sets and Chinese `source` comments;
    - root README tool and library tables against workspace packages;
    - `dita-mcp` README tool list against `server.ts` registrations, and that the manual mentions every tool;
-   - version pins (`dita-*@x.y.z`) and `npx dita-*` examples in docs.
-3. Added the roadmap status prose and documentation policy link to the Releasing section of README and
-   `README.zh-CN.md`; the release checklist lives in `docs/maintainer/documentation-policy.md`.
-4. Acceptance: `scripts/docs.test.cjs` includes negative fixtures (broken link, wrong anchor, version mismatch);
-   `npm run docs:check` and `node --test scripts/docs.test.cjs` pass.
+   - version pins (`dita-*@x.y.z`) and `npx dita-*` examples in current usage docs (root README, manual, package
+     READMEs); historical plans and CHANGELOGs are not checked.
+3. Added `docs/status.json` for the release and evidence status of tracked features, and updated `docs/roadmap.md`
+   and the Releasing sections of README and `README.zh-CN.md` to point at the status data and documentation policy;
+   the release checklist lives in `docs/maintainer/documentation-policy.md`.
+4. Acceptance: `scripts/docs.test.cjs` includes a temporary-project negative fixture for every check (broken link,
+   wrong anchor, roadmap version, roadmap release and evidence claims, manual chapter, README table, MCP tool list,
+   version pin and npx example); `npm run docs:check` and `node --test scripts/docs.test.cjs` pass.
 
 ### Phase 1: maintainer handbook core (`docs/maintainer/`, Chinese)
 

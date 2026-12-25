@@ -1,0 +1,12 @@
+{
+  "features": [
+    {
+      "name": "project_diagnostics",
+      "label": "Project diagnostics",
+      "package": "dita-mcp",
+      "released": "0.11.0",
+      "evidence": "synthetic-fixtures",
+      "realProjectAcceptance": "open"
+    }
+  ]
+}

@@ -7,11 +7,16 @@ folder adds to these rules and must not relax them.
 
 ## Read first
 
-- Every task: this file, [docs/AGENT_PROTOCOL.md](docs/AGENT_PROTOCOL.md), [docs/roadmap.md](docs/roadmap.md).
+- Always: this file.
+- When a task changes behaviour, spans packages or updates docs: [docs/AGENT_PROTOCOL.md](docs/AGENT_PROTOCOL.md) and
+  [docs/roadmap.md](docs/roadmap.md).
 - Documentation work: the documentation policy linked above.
 - A package: `packages/<name>/README.md`, `CHANGELOG.md`, `RELEASING.md`, and the related source and tests.
 - Design history: `docs/plans/*-plan.md` and `docs/acceptance-runbook.md` (dated snapshots, not current facts; verify them
   against the code).
+
+Trivial edits (a typo, a one-line test tweak) need only this file and the files they touch; read the protocol, roadmap
+and other documents when the task calls for them.
 
 ## Rules
 
