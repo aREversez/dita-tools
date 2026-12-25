@@ -1,3 +1,5 @@
+English | [简体中文](zh-CN/05-ai-agent.md)
+
 # Working with an AI agent
 
 `dita-mcp` is an [MCP](https://modelcontextprotocol.io) server: it lets an AI agent ask a DITA project questions and,

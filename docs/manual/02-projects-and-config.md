@@ -1,3 +1,5 @@
+English | [简体中文](zh-CN/02-projects-and-config.md)
+
 # Projects, roots and configuration
 
 This chapter explains what the tools consider to be "the project", how they decide what they may read, and the config

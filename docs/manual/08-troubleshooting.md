@@ -1,3 +1,5 @@
+English | [简体中文](zh-CN/08-troubleshooting.md)
+
 # Troubleshooting and glossary
 
 This chapter collects the errors that cut across tools and the terms used in this manual. Each package README also

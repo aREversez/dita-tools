@@ -1,3 +1,5 @@
+English | [简体中文](zh-CN/README.md)
+
 # dita-tools user manual
 
 This manual explains how to use the tools in this repository on a real DITA project: what each tool is for, when to

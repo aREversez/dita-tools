@@ -1,3 +1,5 @@
+English | [简体中文](zh-CN/01-getting-started.md)
+
 # Getting started
 
 There are two ways in: set up `dita-mcp` once and ask an AI agent in chat (see [Let an agent do it](#let-an-agent-do-it)),
