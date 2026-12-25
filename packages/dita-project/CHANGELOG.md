@@ -2,11 +2,15 @@
 
 All notable changes to `dita-project`.
 
-## Unreleased
+## 0.3.0 - 2026-12-25
 
 ### Added
 
 - `topicTitle(absPath)` and `titleAdder(root)`: the raw title of a topic, map or bookmap, for labelling an answer.
+
+### Changed
+
+- `@dita-viewer/core` 1.8.0.
 
 ## 0.2.1 - 2026-12-24
 

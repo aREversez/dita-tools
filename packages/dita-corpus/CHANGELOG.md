@@ -2,6 +2,12 @@
 
 All notable changes to `dita-corpus`.
 
+## 0.2.3 - 2026-12-25
+
+### Changed
+
+- `dita-text` 0.7.1. The pairs are the same.
+
 ## 0.2.2 - 2026-12-24
 
 ### Changed

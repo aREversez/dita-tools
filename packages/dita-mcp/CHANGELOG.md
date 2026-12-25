@@ -2,7 +2,7 @@
 
 All notable changes to `dita-mcp`.
 
-## Unreleased
+## 0.11.0 - 2026-12-25
 
 ### Fixed
 
@@ -32,6 +32,10 @@ All notable changes to `dita-mcp`.
   failing the call. Terminology is reported as not checked here. `check` and `project_diagnostics` share one
   internal analysis pass. With no root or map named anywhere, it looks at the client's workspace folder when there
   is exactly one.
+
+### Changed
+
+- `@dita-viewer/core` 1.8.0, `dita-project` 0.3.0, `dita-refactor` 0.6.2 and `dita-search` 0.4.1.
 
 ## 0.10.0 - 2026-12-24
 

@@ -1,6 +1,6 @@
 {
   "name": "dita-search",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Keyword search over the text of a DITA project as a reader meets it, with conrefs and keys filled in, in English and Chinese, and a feed of chunks for a retrieval system.",
   "keywords": [
     "dita",
@@ -54,6 +54,6 @@
   },
   "dependencies": {
     "@dita-viewer/core": "1.8.0",
-    "dita-text": "0.7.0"
+    "dita-text": "0.7.1"
   }
 }

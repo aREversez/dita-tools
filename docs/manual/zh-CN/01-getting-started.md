@@ -124,7 +124,7 @@ npx dita-fix links --map maps/guide.ditamap --write
 `npx` 每次都会获取最新版本，试用时没问题，但用在 CI 里就不合适了。在 CI 中请固定您测试过的版本：
 
 - 作为文档仓库的开发依赖：`npm install --save-dev dita-check`（也可以是 `dita-fix`、`dita-text` 等）。
-- 或者在 CI 工作流里写：`npx dita-check@0.12.0 maps/guide.ditamap`，GitHub Action 则用 `dita-check-<version>` 标签。工作流片段见 [dita-check README](../../../packages/dita-check/README.md#in-ci)。
+- 或者在 CI 工作流里写：`npx dita-check@0.13.0 maps/guide.ditamap`，GitHub Action 则用 `dita-check-<version>` 标签。工作流片段见 [dita-check README](../../../packages/dita-check/README.md#in-ci)。
 
 每个包单独构建、测试和发布，并且把它依赖的其他包固定到确切版本。
 

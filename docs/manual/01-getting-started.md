@@ -147,7 +147,7 @@ argument. The file is optional; every command also works with explicit `--map`, 
 version you tested:
 
 - As a dev dependency in the docs repository: `npm install --save-dev dita-check` (or `dita-fix`, `dita-text`, ...).
-- Or in a CI workflow: `npx dita-check@0.12.0 maps/guide.ditamap`, and the GitHub Action by its `dita-check-<version>`
+- Or in a CI workflow: `npx dita-check@0.13.0 maps/guide.ditamap`, and the GitHub Action by its `dita-check-<version>`
   tag. The [dita-check README](../../packages/dita-check/README.md#in-ci) has the workflow snippets.
 
 Each package is built, tested and published on its own, and pins exactly the versions of the other packages it

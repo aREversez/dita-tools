@@ -10,14 +10,14 @@ Update this file in the commit that changes an item's state. The design of a sin
 
 | Package | Released | State |
 | --- | --- | --- |
-| `dita-project` | 0.2.1 | Shared project loading |
-| `dita-refactor` | 0.6.1 | Shared repair and rename |
-| `dita-text` | 0.7.0 | Text feed and search blocks |
-| `dita-check` | 0.12.0 | CI check |
-| `dita-fix` | 0.6.2 | Repair and rename command |
-| `dita-mcp` | 0.10.0 | Agent interface |
-| `dita-search` | 0.4.0 | Keyword search and chunks; tried on a real project, findings closed, baseline recorded |
-| `dita-corpus` | 0.2.2 | Bilingual pairs; on a real project, all 223 pairs made by position were right |
+| `dita-project` | 0.3.0 | Shared project loading |
+| `dita-refactor` | 0.6.2 | Shared repair and rename |
+| `dita-text` | 0.7.1 | Text feed and search blocks |
+| `dita-check` | 0.13.0 | CI check |
+| `dita-fix` | 0.6.3 | Repair and rename command |
+| `dita-mcp` | 0.11.0 | Agent interface |
+| `dita-search` | 0.4.1 | Keyword search and chunks; tried on a real project, findings closed, baseline recorded |
+| `dita-corpus` | 0.2.3 | Bilingual pairs; on a real project, all 223 pairs made by position were right |
 
 CI runs `npm run verify` on Linux, macOS and Windows with Node 20 and 22, and a `pack` job packs the workspace
 packages together and installs those tarballs in each `check:pack`, so a pin to an unreleased version does not fail

@@ -1,6 +1,6 @@
 {
   "name": "dita-text",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "Prints the text of a DITA project as JSON Lines, one record per block of text with its file, line, element and language, with conrefs and keys filled in and each reused text reported once, where it is written.",
   "keywords": [
     "dita",
@@ -52,7 +52,7 @@
   },
   "dependencies": {
     "@dita-viewer/core": "1.8.0",
-    "dita-project": "0.2.1"
+    "dita-project": "0.3.0"
   },
   "publishConfig": {
     "access": "public"

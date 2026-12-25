@@ -64,7 +64,7 @@ Three quirks that cost people an hour:
 2. **Editing `dita-check.json` or the server arguments seems to do nothing.** The config and the arguments are read
    once, when the server starts. Restart the MCP server or the client session after changing either.
 3. **`npx` starts a different `dita-mcp` than the one you tested.** A corporate npm mirror, a cache or a pre-installed
-   copy can resolve `dita-mcp` to another version. Pin it, for example `"args": ["-y", "dita-mcp@0.10.0"]`, or install
+   copy can resolve `dita-mcp` to another version. Pin it, for example `"args": ["-y", "dita-mcp@0.11.0"]`, or install
    it in the project and point `command`/`args` at that local copy.
 
 ## Which tool answers which question

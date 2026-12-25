@@ -10,7 +10,7 @@ never in a patch release. A project that keeps a baseline should read that entry
 
 Until 1.0.0 a minor release may also change the command line or the config file; the entry says so under "Changed".
 
-## Unreleased
+## 0.13.0 - 2026-12-25
 
 ### Added
 
@@ -25,6 +25,10 @@ Until 1.0.0 a minor release may also change the command line or the config file;
   without having checked it.
 - With `orphans`, there is no search for unreferenced topics when a file could not be read: what it links to is not
   known, so those topics would be reported as unreferenced. The report says so.
+
+### Changed
+
+- `@dita-viewer/core` 1.8.0, `dita-project` 0.3.0 and `dita-text` 0.7.1.
 
 ## 0.12.0 - 2026-12-24
 
