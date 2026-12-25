@@ -12,6 +12,7 @@ import { planLinks, writePlan, type EditLine, type LinkFix, type LinkLeft, type 
 import type { Config } from './config';
 import { crawlProject } from './crawl';
 import { exclusive } from './exclusive';
+import { titleAdder } from 'dita-project';
 import { pageOf, type Page } from './paging';
 import { resolveScope, type Scope, type ScopeArgs } from './project';
 import { rootNote } from './rootNote';
@@ -33,13 +34,14 @@ export interface LinksPreview {
   /** References to a missing file, and the distinct missing files they name. */
   brokenReferences: number;
   brokenTargets: number;
-  /** What would be repaired. */
-  fixes: Page<LinkFix>;
+  /** What would be repaired. `topicTitle` is the title of `to`. */
+  fixes: Page<LinkFix & { topicTitle?: string }>;
   /** What needs a decision, or cannot be repaired. Never written. */
   left: Page<LinkLeft>;
   /** Files that would be edited. */
   filesAffected: number;
-  edits: Page<EditLine>;
+  /** `topicTitle` is the title of `file`. */
+  edits: Page<EditLine & { topicTitle?: string }>;
   warnings: string[];
   /** SHA-256 of the complete plan and of the text of every file it changes; absent when there is nothing to write. */
   planDigest?: string;
@@ -54,15 +56,18 @@ function digestOf(plan: LinksPlan): string {
 export async function linksPreview(args: LinksArgs, config: Config | undefined, cwd: string): Promise<LinksPreview> {
   const scope = resolveScope(args, config, cwd);
   const plan = await planLinks(scope, tools, { acceptCase: args.acceptCase });
+  const fixes = pageOf(plan.fixes, args.offset, args.limit);
+  const edits = pageOf(plan.edits, args.offset, args.limit);
+  const titled = titleAdder(plan.root);
   return {
     root: plan.root,
     filesScanned: plan.filesScanned,
     brokenReferences: plan.brokenReferences,
     brokenTargets: plan.brokenTargets,
-    fixes: pageOf(plan.fixes, args.offset, args.limit),
+    fixes: { ...fixes, items: fixes.items.map((f) => titled(f, f.to)) },
     left: pageOf(plan.left, args.offset, args.limit),
     filesAffected: plan.files.length,
-    edits: pageOf(plan.edits, args.offset, args.limit),
+    edits: { ...edits, items: edits.items.map((e) => titled(e, e.file)) },
     warnings: plan.warnings,
     ...(plan.files.length === 0 ? {} : { planDigest: digestOf(plan) }),
   };

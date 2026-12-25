@@ -1,3 +1,4 @@
+import { titleAdder } from 'dita-project';
 import type { CheckResult, Finding } from './check';
 
 /** What the baseline did to a result: how many findings it covered and how many entries of it no longer occur. */
@@ -101,6 +102,8 @@ export function formatText(result: CheckResult, baseline?: BaselineSummary, repa
 /**
  * What `--json` prints: the maps checked, the findings (only the new ones when a baseline is used, with its
  * counts), the files that were refused and, under `scope`, how far the run looked; nothing that depends on the machine.
+ * A finding about a file with a title carries it as `topicTitle`, added here so that the baseline and the exit code
+ * never see it.
  */
 export function formatJson(result: CheckResult, baseline?: BaselineSummary): string {
   const s = result.scope;
@@ -112,8 +115,10 @@ export function formatJson(result: CheckResult, baseline?: BaselineSummary): str
     terms: s.terms === true,
     termsSkipped: s.termsSkipped ?? 0,
   };
+  const titled = titleAdder(result.root);
+  const findings = result.findings.map((f) => titled(f, f.file));
   return JSON.stringify(
-    { maps: result.maps, ...(baseline ? { baseline: { known: baseline.known, stale: baseline.stale } } : {}), findings: result.findings, refused: result.refused, ...(scope ? { scope } : {}) },
+    { maps: result.maps, ...(baseline ? { baseline: { known: baseline.known, stale: baseline.stale } } : {}), findings, refused: result.refused, ...(scope ? { scope } : {}) },
     null,
     2,
   );

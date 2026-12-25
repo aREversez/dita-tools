@@ -12,6 +12,11 @@ Until 1.0.0 a minor release may also change the command line or the config file;
 
 ## Unreleased
 
+### Added
+
+- A finding in the `--json` report carries `topicTitle`, the title of its file, when the file has one. The baseline,
+  the exit code and the other formats do not change.
+
 ### Output
 
 - A file that is there and cannot be read is an error, `File could not be read` (category `validation`), as it

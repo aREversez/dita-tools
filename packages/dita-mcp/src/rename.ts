@@ -13,7 +13,7 @@ import type { Config } from './config';
 import { crawlProject } from './crawl';
 import { byCode } from './order';
 import { pageOf, type Page } from './paging';
-import { insideRoot, reportPath } from 'dita-project';
+import { insideRoot, reportPath, titleAdder } from 'dita-project';
 import { isAbsolute, join, relative, sep } from 'node:path';
 import { resolveScope, type Scope, type ScopeArgs } from './project';
 import { rootNote } from './rootNote';
@@ -55,6 +55,8 @@ export interface RenameEdit {
   newText: string;
   /** Where the file itself will be after the rename, when it is one of the renamed files. */
   after?: string;
+  /** The title of `file` as it is now, when it has one. */
+  topicTitle?: string;
 }
 
 export interface RenamePreview {
@@ -222,12 +224,15 @@ export async function renamePreview(args: RenameArgs, config: Config | undefined
     }
   }
 
+  const page = pageOf(edits, args.offset, args.limit);
+  const titled = titleAdder(scope.root);
+
   return {
     root: scope.root,
     renames: args.renames.map((rename, i) => ({ from: reportPath(scope.root, renames[i].oldPath), to: reportPath(scope.root, renames[i].newPath) })),
     filesScanned: project.texts.size,
     filesAffected: files.length,
-    edits: pageOf(edits, args.offset, args.limit),
+    edits: { ...page, items: page.items.map((e) => titled(e, e.file)) },
     warnings,
     ...(planDigest === undefined ? {} : { planDigest }),
   };

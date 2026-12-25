@@ -14,7 +14,7 @@ import type { Config } from './config';
 import { exclusive } from './exclusive';
 import { byCode } from './order';
 import { pageOf, type Page } from './paging';
-import { asOnDisk, enforceRoots, exactCase, insideRoot, reportPath } from 'dita-project';
+import { asOnDisk, enforceRoots, exactCase, insideRoot, reportPath, titleAdder } from 'dita-project';
 import { resolveScope, type ScopeArgs } from './project';
 import { rootNote } from './rootNote';
 
@@ -53,6 +53,8 @@ export interface UnreferencedResult {
   scanned: number;
   /** Relative to the root, sorted. */
   unreferenced: Page<string>;
+  /** Path to title, for the files of this page that have one; absent when none has. */
+  topicTitles?: Record<string, string>;
   /** What the analysis tried to read outside the root and was refused, relative to the root. */
   refused: string[];
   /** What this search could not take into account. */
@@ -95,12 +97,21 @@ export async function findUnreferenced(args: UnreferencedArgs, config: Config | 
   warnings.push(...rootNote(scope, boundary.refused()));
 
   const unreferenced = found.unreferenced.map((p) => reportPath(scope.root, p)).sort(byCode);
+  const page = pageOf(unreferenced, args.offset, args.limit);
+  // Beside the list and not in it: the items stay the paths they were.
+  const titled = titleAdder(scope.root);
+  const titles = page.items.flatMap((file) => {
+    const { topicTitle } = titled({}, file);
+    return topicTitle === undefined ? [] : [[file, topicTitle] as const];
+  });
+
   return {
     root: scope.root,
     maps: [...new Set(scope.entries.map((e) => reportPath(scope.root, e.map)))],
     folders: folders.map((f) => reportPath(scope.root, f) || '.'),
     scanned: found.scanned,
-    unreferenced: pageOf(unreferenced, args.offset, args.limit),
+    unreferenced: page,
+    ...(titles.length === 0 ? {} : { topicTitles: Object.fromEntries(titles) }),
     refused: boundary.refused().map((p) => reportPath(scope.root, p)),
     warnings,
   };

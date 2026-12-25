@@ -8,7 +8,7 @@
 import { existsSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { isPathInside, setReadRoots, type DitavalFilter } from '@dita-viewer/core';
-import { asOnDisk, findRoot, readCrawlFilter, reportPath } from 'dita-project';
+import { asOnDisk, findRoot, readCrawlFilter, reportPath, titleAdder } from 'dita-project';
 import {
   addFinding,
   analysisBoundary,
@@ -147,7 +147,8 @@ export interface CheckToolResult {
   root: string;
   /** The maps that were checked, relative to the root. */
   maps: string[];
-  findings: Page<Finding>;
+  /** A finding about a file with a title carries it as `topicTitle`. */
+  findings: Page<Finding & { topicTitle?: string }>;
   /** What the analysis tried to read outside the root and was refused, relative to the root. */
   refused: string[];
   /** Files that could not be read, so that nothing in them was checked, relative to the root. */
@@ -174,7 +175,11 @@ export async function checkProject(args: CheckToolArgs, config: Config | undefin
       (args.category === undefined || f.category === args.category) &&
       (prefix === undefined || prefix === '' || f.file === prefix || f.file.startsWith(`${prefix}/`)),
   );
-  const out: CheckToolResult = { root: result.root, maps: result.maps, findings: pageOf(kept, args.offset, args.limit), refused: result.refused, unreadable: result.unreadable };
+  // Only the findings of the page are looked up: the others are not in the answer.
+  const page = pageOf(kept, args.offset, args.limit);
+  const titled = titleAdder(result.root);
+  const findings = { ...page, items: page.items.map((f) => titled(f, f.file)) };
+  const out: CheckToolResult = { root: result.root, maps: result.maps, findings, refused: result.refused, unreadable: result.unreadable };
   // `refused` is relative to the root, and the note names files from their absolute paths.
   const warnings = rootNote(scope, result.refused.map((p) => resolve(scope.root, p)));
   const unread = result.unreadable.length;

@@ -9,7 +9,7 @@ import { basename, dirname, extname, isAbsolute, join, resolve } from 'node:path
 import { isPathInside, setReadRoots, type DitavalFilter } from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
 import { MAX_INDEXED_FILES, OUTPUT_FOLDERS, unreadableCodes, unreadableNames, walkFiles, type ListFolder } from 'dita-refactor';
-import { asOnDisk, findRoot, readCrawlFilter, reportPath, rootNote, samePath } from 'dita-project';
+import { asOnDisk, findRoot, readCrawlFilter, reportPath, rootNote, samePath, titleAdder } from 'dita-project';
 import {
   addFinding,
   analysisBoundary,
@@ -113,7 +113,7 @@ export interface DiagnosticsFindings {
   total: number;
   bySeverity: Record<Severity, number>;
   byCategory: Record<string, number>;
-  examples: Finding[];
+  examples: Array<Finding & { topicTitle?: string }>;
 }
 
 export interface DiagnosticsPaths {
@@ -795,6 +795,8 @@ async function projectDiagnosticsIn(
   }
 
   const findings = summarizeFindings(found.values());
+  const titled = titleAdder(root);
+  findings.examples = findings.examples.map((f) => titled(f, f.file));
   const refusedRel = [...new Set(refusedAbs.map((p) => shownPath(root, p)))].sort(byCode);
   const unreadableRel = [...new Set([...unreadableAbs].map((p) => shownPath(root, p)))].sort(byCode);
 

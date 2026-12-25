@@ -190,6 +190,19 @@ Answers `{ root, config, maps, filters, inventory, analysis, issues, notChecked,
 
 `orphans.ignore` and `baseline` in `dita-check.json` are not applied; `warnings` says so when they are present.
 
+### Titles
+
+Where a result names a file that has a title, it gives the title too, as written in the file: without markup, with no
+key or content reference resolved and no DITAVAL applied. The field is absent when there is none.
+
+| Result | Field | Title of |
+| --- | --- | --- |
+| `check` findings, `project_diagnostics` examples, `where_used` uses | `topicTitle` | `file` |
+| `refs_of` refs | `topicTitle` | `to` |
+| `rename_preview` edits, `links_preview` edits | `topicTitle` | `file` |
+| `links_preview` fixes | `topicTitle` | `to` |
+| `unreferenced` | `topicTitles` (path to title, beside the list) | each file of the page |
+
 ### `where_used`
 
 ```json

@@ -71,6 +71,7 @@ describe('the project diagnostics tool', () => {
       severity: 'error',
       category: 'missing-reference',
       message: 'Referenced topic not found: missing.dita',
+      topicTitle: 'Installation',
     });
     assert.deepStrictEqual(result.analysis.refused, { total: 0, examples: [] });
     assert.deepStrictEqual(result.analysis.unreadable, { total: 0, examples: [] });
@@ -473,7 +474,7 @@ describe('the project diagnostics tool', () => {
       // The first finding of a category in crawl order, and the same shape as before.
       assert.strictEqual(findings.examples[0].message, 'Referenced topic not found: missing-1.dita');
       assert.strictEqual(findings.examples[1].file, 'a.dita');
-      assert.deepStrictEqual(Object.keys(findings.examples[0]), ['file', 'line', 'severity', 'category', 'message']);
+      assert.deepStrictEqual(Object.keys(findings.examples[0]), ['file', 'line', 'severity', 'category', 'message', 'topicTitle']);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

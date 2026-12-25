@@ -8,7 +8,7 @@ import type { Config } from './config';
 import { crawlProject } from './crawl';
 import { byCode } from './order';
 import { pageOf, type Page } from './paging';
-import { insideRoot, reportPath, samePath } from 'dita-project';
+import { insideRoot, reportPath, samePath, titleAdder } from 'dita-project';
 import { resolveScope, type ScopeArgs } from './project';
 import { rootNote } from './rootNote';
 
@@ -30,6 +30,8 @@ export interface RefsOfRef {
   via: GraphEdge['via'];
   /** External or peer scope, or an absolute URL. */
   remote: boolean;
+  /** The title of `to`, when it has one. */
+  topicTitle?: string;
 }
 
 export interface RefsOfResult {
@@ -70,13 +72,16 @@ export async function refsOf(args: RefsOfArgs, config: Config | undefined, cwd: 
     })
     .sort((a, b) => a.line - b.line || byCode(a.to ?? '', b.to ?? '') || byCode(a.href, b.href));
 
+  const page = pageOf(refs, args.offset, args.limit);
+  const titled = titleAdder(scope.root);
+
   const result: RefsOfResult = {
     root: scope.root,
     maps: [...new Set(scope.entries.map((e) => reportPath(scope.root, e.map)))],
     file: reportPath(scope.root, target),
     exists: existsSync(target),
     known: known !== undefined,
-    refs: pageOf(refs, args.offset, args.limit),
+    refs: { ...page, items: page.items.map((r) => titled(r, r.to)) },
   };
   if (known !== undefined) result.kind = known.kind;
   const warnings = rootNote(scope, refused);
