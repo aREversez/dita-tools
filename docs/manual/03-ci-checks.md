@@ -258,3 +258,49 @@ reported as unreferenced. Duplicate ids and keys are judged per publication, so 
 checked together. Maps using different DITAVAL files cannot share a crawl; each DITAVAL file gets its own run and
 those maps do not see each other. A finding reported by two runs is printed once. See
 [Projects, roots and configuration](02-projects-and-config.md#several-maps-and-ditavals) for the config shape.
+
+### Four maps, two brands: a worked example
+
+`acme-docs` ships two brands (`acme`, `oem`), each with two build targets (`web`, `pdf`). That gives four maps, paired
+with two brand DITAVAL files:
+
+- `maps/acme-web.ditamap` and `maps/acme-pdf.ditamap` use `filters/acme.ditaval`;
+- `maps/oem-web.ditamap` and `maps/oem-pdf.ditamap` use `filters/oem.ditaval`.
+
+Sharing one DITAVAL between two maps is fine, and it is what keeps the two acme targets in one run. The complete
+`dita-check.json`:
+
+```json
+{
+  "root": ".",
+  "maps": [
+    { "map": "maps/acme-web.ditamap", "ditaval": "filters/acme.ditaval" },
+    { "map": "maps/acme-pdf.ditamap", "ditaval": "filters/acme.ditaval" },
+    { "map": "maps/oem-web.ditamap", "ditaval": "filters/oem.ditaval" },
+    { "map": "maps/oem-pdf.ditamap", "ditaval": "filters/oem.ditaval" }
+  ]
+}
+```
+
+What `dita-check` does with it:
+
+- **Groups by DITAVAL.** It runs two crawls: the two acme maps together under `filters/acme.ditaval`, and the two oem
+  maps together under `filters/oem.ditaval`. The groups do not see each other's content.
+- **Judges duplicates per publication.** A duplicate id or key is reported only when one root map reaches both items,
+  so the acme and oem maps can use the same id or define the same key without a false `duplicate-id` or
+  `duplicate-key`. Within the acme run, `acme-web` and `acme-pdf` are still two publications: sharing a run does not
+  make one map's ids the other's.
+- **Prints a shared finding once.** A finding that both runs report (a topic both brands reach, for example) appears
+  once in the report.
+- **Searches for orphans without a filter.** With `orphans` set, the search reads all four maps unfiltered, so a topic
+  any map lists is not an orphan. The DITAVAL decides what each run checks, not what counts as reached.
+- **Keeps the pairing on the command line.** `dita-check maps/acme-web.ditamap` replaces the config's `maps` with
+  that one map, but the map keeps `filters/acme.ditaval` because the config pairs them. Give `--ditaval <file>` to
+  override it for that one map; `--ditaval` cannot be used with several maps on the command line.
+
+An agent sees the same picture through the same `dita-check.json`: `check` follows the grouping and applies the
+DITAVALs, and `project_diagnostics` lists each configured map with its DITAVAL and runs each group separately, with
+discovered `.ditaval` files reported under `filters` (a hint only, never a guessed pairing). Two differences remain:
+terminology is checked only by `dita-check`, and `project_diagnostics` does not apply `baseline` or `orphans.ignore`.
+See [Working with an AI agent](05-ai-agent.md#what-project_diagnostics-returns) for what its summary reports and
+[Limits to know](05-ai-agent.md#limits-to-know).

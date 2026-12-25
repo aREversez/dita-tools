@@ -32,7 +32,7 @@ The smallest read-only entry (no `--allow-write`):
 ```
 
 Most clients take this block as it is; VS Code calls the top-level key `servers` instead of `mcpServers`. Where each
-client keeps the file is in [Working with an AI agent](05-ai-agent.md#connecting-a-client).
+client keeps the file is in [Working with an AI agent](05-ai-agent.md#where-the-config-goes-per-client).
 
 If your client does not tell the server which workspace folder is open, name the project folder once with `--root`.
 Relative map paths in your questions are then read from it:

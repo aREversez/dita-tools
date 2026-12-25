@@ -36,11 +36,40 @@ Without a root, a call may name any map the server's user can read, so a documen
 path gets an answer about that path. Where that matters, pass `--root`: nothing outside it is read, and a call can
 narrow the root but not widen it.
 
+## Where the config goes, per client
+
+Clients differ in which file holds the MCP server JSON and which top-level key they expect. The locations below were
+checked against each client's official documentation in December 2026; if your client has changed since, follow its
+documentation rather than the table.
+
+| Client | Where the MCP JSON goes | Notes |
+| --- | --- | --- |
+| VS Code | Workspace: `.vscode/mcp.json` in the project. User profile: run **MCP: Open User Configuration** (and **MCP: Open Remote User Configuration** for a remote window) — see [VS Code docs](https://code.visualstudio.com/docs/copilot/customization/mcp-servers). | The top-level key is `servers`, not `mcpServers`; the server object inside is the same. |
+| Claude Desktop | macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`. Windows: `%APPDATA%\Claude\claude_desktop_config.json` — see [MCP docs](https://modelcontextprotocol.io/docs/develop/connect-local-servers). | Top-level `mcpServers`. Restart the app after editing. |
+| Cursor | Project: `.cursor/mcp.json`; global: `~/.cursor/mcp.json` — see [Cursor docs](https://cursor.com/help/customization/mcp). | Top-level `mcpServers`. The two files are merged, and the project file wins on a name clash. |
+| Qoder CN | User level: `~/.qoder-cn/mcp.json`, opened from **MCP 服务 > 我的服务 > 添加** — see [Qoder CN docs](https://docs.qoder.cn/user-guide/guide-for-using-mcp). | Top-level `mcpServers`; keep the entries already there. |
+| TRAE (CN) | Project: `.trae/mcp.json` in the project, after turning on **设置 > MCP > 启用项目级 MCP**. User level: **设置 > MCP > 添加 > 手动添加** in the IDE; no fixed file path is documented — see [TRAE docs](https://docs.trae.cn/ide/add-mcp-servers). | Top-level `mcpServers`. |
+
+For a client not listed here, check its official MCP documentation for the config file and top-level key; the server
+object (`command`, `args`) is the same everywhere.
+
+Three quirks that cost people an hour:
+
+1. **A relative map is not found in a call.** Without a root, the server looks for a relative map in the workspace
+   folders the client reports (the MCP `roots` capability), then in the folder it was started in. Many clients report
+   neither. Pass an absolute map path in the prompt or call, or set the root once — `--root <dir>` in `args`, and
+   relative map paths are then read from it, or `root` in `dita-check.json`.
+2. **Editing `dita-check.json` or the server arguments seems to do nothing.** The config and the arguments are read
+   once, when the server starts. Restart the MCP server or the client session after changing either.
+3. **`npx` starts a different `dita-mcp` than the one you tested.** A corporate npm mirror, a cache or a pre-installed
+   copy can resolve `dita-mcp` to another version. Pin it, for example `"args": ["-y", "dita-mcp@0.10.0"]`, or install
+   it in the project and point `command`/`args` at that local copy.
+
 ## Which tool answers which question
 
 | Question the agent has | Tool | Notes |
 | --- | --- | --- |
-| What does this project look like before I open it up? | `project_diagnostics` | Config, maps, file counts, issue summary, and suggested next calls. Works with or without a map. |
+| What does this project look like before I open it up? | `project_diagnostics` | Config, maps, discovered `.ditaval` files (`filters`), file counts, issue summary, and suggested next calls. Works with or without a map. |
 | What is broken? | `check` | Same checks as `dita-check`, same `dita-check.json` switches. Filters: `severity`, `category`, `filePrefix`. Paged. |
 | What points at this file before I change or delete it? | `where_used` | Each use with file, line, kind and how it refers. |
 | What does this file point at? | `refs_of` | The other direction. |
@@ -56,6 +85,23 @@ narrow the root but not widen it.
 Each list is paged: `limit` (default 50, at most 500) and `offset`; answers say `total`, `hasMore` and
 `nextOffset`. Paths in answers are relative to the root and use `/`; paths in arguments are relative to the root too
 (except `root` itself and a map when there is no root yet).
+
+### What `project_diagnostics` returns
+
+`project_diagnostics` is the first call on an unfamiliar project. Besides the resolved root, config and maps, it
+reports:
+
+- `analysis.findings`: counts by severity and category, and at most five `examples` — one per category. Categories
+  are ordered by worst severity first (so errors are not crowded out by frequent warnings), then by number of
+  findings, then by name; each example is the first finding of that severity in crawl order.
+- `filters`: the `.ditaval` files the same project walk found: `count`, at most twenty sorted relative `paths`, and
+  whether the walk was `complete`. A `count` above the number of `paths` means some were left out. It is a hint of
+  which filters exist, not a pairing with maps: no configured map/DITAVAL pair is guessed or changed.
+- `next`: concrete existing MCP calls (`check`, `unreferenced`, `map_outline`) for the findings and maps in this
+  answer.
+
+Terminology is not run here, and `baseline` and `orphans.ignore` are not applied; see
+[Limits to know](#limits-to-know).
 
 ## Sessions that work well
 
@@ -132,8 +178,9 @@ not quietly look at different content; a `ditaval` in the call replaces it.
 - A crawl uses one DITAVAL. `where_used`, `key_lookup` and `rename_preview` refuse a set of maps with different
   DITAVALs; `check` and `project_diagnostics` handle them by running each group separately.
 - No schema validation; core checks references and consistency.
-- `project_diagnostics` is an overview: examples are capped at three, terminology is not run, `baseline` and
-  `orphans.ignore` are not applied.
+- `project_diagnostics` is an overview: finding examples are capped at five, one per category, worst severity first;
+  `filters` lists discovered `.ditaval` files without pairing them to maps; terminology is not run, and `baseline`
+  and `orphans.ignore` are not applied.
 - `rename_preview` and `rename_apply` warn about `dita-check.json` keys and baseline entries that still name a
   renamed path; they do not rewrite them.
 

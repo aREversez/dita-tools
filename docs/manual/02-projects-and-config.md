@@ -64,8 +64,8 @@ larger repository, set `root` to the folder the paths in reports should be relat
 - One crawl takes one DITAVAL. Maps with different DITAVAL files are split into separate runs, and those maps do not
   see each other. A single-map tool that builds on one crawl (`where_used` in `dita-mcp`, for example) refuses a set
   of maps with different DITAVALs rather than guessing.
-- `--ditaval <file>` applies to every map of the run. If several maps need different DITAVALs, list each map as an
-  object in `dita-check.json`:
+- `--ditaval <file>` applies to the one map named with it on the command line. If several maps need different
+  DITAVALs, list each map as an object in `dita-check.json`:
 
 ```json
 {
@@ -77,7 +77,9 @@ larger repository, set `root` to the folder the paths in reports should be relat
 ```
 
 A map named on the command line that the config also lists keeps the DITAVAL the config gives it, so naming the map
-by hand does not silently check different content than CI. An explicit `--ditaval` replaces it.
+by hand does not silently check different content than CI. An explicit `--ditaval` replaces it. For a worked example
+with two brands and four maps, see
+[Checking a project in CI](03-ci-checks.md#four-maps-two-brands-a-worked-example).
 
 ## Keys are per map
 
