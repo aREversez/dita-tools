@@ -60,7 +60,7 @@ map 就是出版物。使用不同 DITAVAL 的两个 map 是两个不同的出�
 }
 ```
 
-命令行上指定的 map 如果配置文件里也列出了，会沿用配置给它的 DITAVAL，因此手动写 map 不会悄悄检查与 CI 不同的内容。显式给出的 `--ditaval` 会覆盖它。两个品牌、四个 map 的完整示例见[在 CI 中检查项目](../03-ci-checks.md#four-maps-two-brands-a-worked-example)。
+命令行上指定的 map 如果配置文件里也列出了，会沿用配置给它的 DITAVAL，因此手动写 map 不会悄悄检查与 CI 不同的内容。显式给出的 `--ditaval` 会覆盖它。两个品牌、四个 map 的完整示例见[在 CI 中检查项目](03-ci-checks.md#四个-map两个品牌完整示例)。
 
 ## key 按 map 生效
 
@@ -95,7 +95,7 @@ key 只有在定义它的 map 里才有意义。当工具询问某个 key（`dit
 | `maps` | 一个路径，或带 `map` 及其 `ditaval` 的对象。 | 所有工具 |
 | `checks` | 按核心检查名设置 `true` 或 `false`；未写出的检查保持默认。 | `dita-check`、`dita-mcp` |
 | `failOn` | `"error"`（默认）或 `"warning"`。 | `dita-check` |
-| `baseline` | 基线文件的路径（见[在 CI 中检查项目](../03-ci-checks.md#baselines)）。 | `dita-check`（读取）；`dita-mcp` 重命名工具（仅警告） |
+| `baseline` | 基线文件的路径（见[在 CI 中检查项目](03-ci-checks.md#基线)）。 | `dita-check`（读取）；`dita-mcp` 重命名工具（仅警告） |
 | `orphans` | `true` 或 `{ "ignore": [...] }`：同时查找没有任何 map 到达的主题。 | `dita-check` |
 | `terms` | 术语文件的路径或路径列表。 | `dita-check` |
 

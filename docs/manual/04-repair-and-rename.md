@@ -1,3 +1,5 @@
+English | [简体中文](zh-CN/04-repair-and-rename.md)
+
 # Repairing links and renaming files
 
 `dita-fix` changes a project: it repairs references to files that are not there, and it renames or moves a file or

@@ -1,3 +1,5 @@
+English | [简体中文](zh-CN/06-text-and-translation.md)
+
 # Text, terminology and translation
 
 Two tools work on the **text** of a project rather than its links:

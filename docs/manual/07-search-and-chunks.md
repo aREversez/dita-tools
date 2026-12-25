@@ -1,3 +1,5 @@
+English | [简体中文](zh-CN/07-search-and-chunks.md)
+
 # Search and retrieval chunks
 
 `dita-search` answers "where is this said?" the way a reader of the published topics would. It searches the text a

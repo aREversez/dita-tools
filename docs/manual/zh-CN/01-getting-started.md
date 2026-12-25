@@ -136,5 +136,5 @@ npx dita-fix links --map maps/guide.ditamap --write
 
 ## 接下来
 
-- 不先修完所有历史问题，就在 CI 中启用检查：[在 CI 中检查项目](../03-ci-checks.md#adopting-the-check-in-an-existing-project)。
+- 不先修完所有历史问题，就在 CI 中启用检查：[在 CI 中检查项目](03-ci-checks.md#在已有项目中启用检查)。
 - 判断配置文件是否适合您的仓库：[项目、根目录与配置](02-projects-and-config.md)。

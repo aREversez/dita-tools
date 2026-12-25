@@ -1,3 +1,5 @@
+English | [简体中文](zh-CN/03-ci-checks.md)
+
 # Checking a project in CI
 
 `dita-check` answers one question: is this DITA map broken? It is designed to be the step that fails a pull request
