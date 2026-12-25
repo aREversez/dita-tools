@@ -7,6 +7,7 @@
 // The plan is dita-refactor's, the plan `dita-fix links` writes; this tool brings its own crawl and the words of its
 // root warning.
 
+import { makeCrawlTitleResolver } from '@dita-viewer/core';
 import { createHash } from 'node:crypto';
 import { planLinks, writePlan, type EditLine, type LinkFix, type LinkLeft, type LinksPlan, type RefactorTools } from 'dita-refactor';
 import type { Config } from './config';
@@ -15,6 +16,7 @@ import { exclusive } from './exclusive';
 import { pageOf, type Page } from './paging';
 import { resolveScope, type Scope, type ScopeArgs } from './project';
 import { rootNote } from './rootNote';
+import { withTitles, type TitleOf } from './titles';
 
 const tools: RefactorTools<Scope> = { crawlProject, rootNote };
 
@@ -33,13 +35,14 @@ export interface LinksPreview {
   /** References to a missing file, and the distinct missing files they name. */
   brokenReferences: number;
   brokenTargets: number;
-  /** What would be repaired. */
-  fixes: Page<LinkFix>;
+  /** What would be repaired. `topicTitle` is the title of `to`. */
+  fixes: Page<LinkFix & { topicTitle?: string }>;
   /** What needs a decision, or cannot be repaired. Never written. */
   left: Page<LinkLeft>;
   /** Files that would be edited. */
   filesAffected: number;
-  edits: Page<EditLine>;
+  /** `topicTitle` is the title of `file`. */
+  edits: Page<EditLine & { topicTitle?: string }>;
   warnings: string[];
   /** SHA-256 of the complete plan and of the text of every file it changes; absent when there is nothing to write. */
   planDigest?: string;
@@ -53,16 +56,29 @@ function digestOf(plan: LinksPlan): string {
 
 export async function linksPreview(args: LinksArgs, config: Config | undefined, cwd: string): Promise<LinksPreview> {
   const scope = resolveScope(args, config, cwd);
-  const plan = await planLinks(scope, tools, { acceptCase: args.acceptCase });
+  let titleOf: TitleOf | undefined;
+  const titledTools: RefactorTools<Scope> = {
+    ...tools,
+    crawlProject: async (s) => {
+      const found = await crawlProject(s);
+      titleOf = makeCrawlTitleResolver(found.crawl);
+      return found;
+    },
+  };
+  const plan = await planLinks(scope, titledTools, { acceptCase: args.acceptCase });
+  const fixes = pageOf(plan.fixes, args.offset, args.limit);
+  const edits = pageOf(plan.edits, args.offset, args.limit);
+  const fixItems = await withTitles(plan.root, fixes.items, (f) => f.to, () => titleOf);
+  const editItems = await withTitles(plan.root, edits.items, (e) => e.file, () => titleOf);
   return {
     root: plan.root,
     filesScanned: plan.filesScanned,
     brokenReferences: plan.brokenReferences,
     brokenTargets: plan.brokenTargets,
-    fixes: pageOf(plan.fixes, args.offset, args.limit),
+    fixes: { ...fixes, items: fixItems },
     left: pageOf(plan.left, args.offset, args.limit),
     filesAffected: plan.files.length,
-    edits: pageOf(plan.edits, args.offset, args.limit),
+    edits: { ...edits, items: editItems },
     warnings: plan.warnings,
     ...(plan.files.length === 0 ? {} : { planDigest: digestOf(plan) }),
   };

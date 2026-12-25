@@ -37,7 +37,9 @@ leaves out are checked too: a `conkeyref` whose key resolves to a file but whose
 `key/topic/id`) is not in it is an `invalid-id-reference` error, and a `@longdescref` or `<longdescref href>` whose
 file is not there is a `missing-resource` error. A map or topic that is not UTF-8 (a GBK or UTF-16 file) is a
 `non-utf8-file` warning: a build may read it, but `dita-text`, `dita-search` and `dita-corpus` leave its text out and
-`dita-fix` does not rewrite it. It does not fail the run unless `--fail-on warning` is given. The category of each finding is in square brackets.
+`dita-fix` does not rewrite it. It does not fail the run unless `--fail-on warning` is given. A file that is there and
+cannot be read (a permission error, say) is a `validation` error, `File could not be read`: nothing in it was checked.
+The category of each finding is in square brackets.
 
 Any of these checks can be switched on or off in the [config file](#the-config-file). It checks references and consistency. It does **not** validate against a schema or a DTD: keep DITA-OT or a
 RELAX NG validator in the build for that.
@@ -132,6 +134,9 @@ A folder under the root that cannot be read (a permission error, say) does not s
 folders are still reported, and the folder is a warning of its own, category `orphan-scan-incomplete`, so that a short
 list is not taken for the whole one. The summary then says the search was partial. A folder under an ignored path is
 not reported. When the root itself cannot be read there is no search, and the run fails with exit code 2.
+
+When a file cannot be read, there is no search at all: the topics only it links to would look unreferenced. The
+summary says that they were not looked for.
 
 - A file counts as reached when a map lists it, a reached file links to it or a key definition names it, whether or
   not it is in the build: a topic that a DITAVAL leaves out of one map is not an orphan.
@@ -282,9 +287,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: aREversez/dita-tools/packages/dita-check@dita-check-0.12.0
+      - uses: aREversez/dita-tools/packages/dita-check@dita-check-0.13.0
         with:
-          version: 0.12.0
+          version: 0.13.0
           maps: |
             docs/guide.ditamap
             docs/admin.ditamap
@@ -294,7 +299,7 @@ jobs:
 The action is used by a tag of this repository, `dita-check-<version>`, which is also the tag that publishes that
 version to npm. Inputs: `maps` (one per line; leave it out to take them from the config file), `config`, `root`, `ditaval`, `baseline`,
 `fail-on`, `working-directory` and `version`. They are passed to the command as arguments, never as script text.
-Without the action, `npx dita-check@0.12.0 docs/guide.ditamap --format github` does the same.
+Without the action, `npx dita-check@0.13.0 docs/guide.ditamap --format github` does the same.
 
 ### GitLab
 
@@ -302,7 +307,7 @@ Without the action, `npx dita-check@0.12.0 docs/guide.ditamap --format github` d
 dita-check:
   image: node:22
   script:
-    - npx dita-check@0.12.0 docs/guide.ditamap --format gitlab --output gl-code-quality-report.json
+    - npx dita-check@0.13.0 docs/guide.ditamap --format gitlab --output gl-code-quality-report.json
   artifacts:
     when: always
     reports:
@@ -360,6 +365,12 @@ Paths in every report are relative to the root and use `/`, on every operating s
   "refused": []
 }
 ```
+
+A finding about a topic, map or bookmap with a title also carries `topicTitle`, without markup: the title as the
+publication of the run shows it, with keys filled in, content references resolved and that run's DITAVAL applied (for a
+bookmap, the main book title). When several maps of one run reach the file, the first one given names it. A file the
+run has no title for, such as a topic no map reaches, gets the title written in the file. The field is absent when there
+is none, and is no part of what the baseline matches.
 
 `maps` are the maps that were checked, relative to the root. With a baseline, `findings` holds only the new ones, and a `baseline` key with `known` and `stale` counts comes after `maps`. `scope` says how far the run looked: `files` (DITA files read), `filtered` (by a DITAVAL), `orphans` and
 `orphansSkipped` (folders that search could not read), `terms` (the terminology check was on) and `termsSkipped`

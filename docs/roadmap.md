@@ -10,14 +10,14 @@ Update this file in the commit that changes an item's state. The design of a sin
 
 | Package | Released | State |
 | --- | --- | --- |
-| `dita-project` | 0.2.1 | Shared project loading |
-| `dita-refactor` | 0.6.1 | Shared repair and rename |
-| `dita-text` | 0.7.0 | Text feed and search blocks |
-| `dita-check` | 0.12.0 | CI check |
-| `dita-fix` | 0.6.2 | Repair and rename command |
-| `dita-mcp` | 0.10.0 | Agent interface |
-| `dita-search` | 0.4.0 | Keyword search and chunks; tried on a real project, findings closed, baseline recorded |
-| `dita-corpus` | 0.2.2 | Bilingual pairs; on a real project, all 223 pairs made by position were right |
+| `dita-project` | 0.3.0 | Shared project loading |
+| `dita-refactor` | 0.6.2 | Shared repair and rename |
+| `dita-text` | 0.7.1 | Text feed and search blocks |
+| `dita-check` | 0.13.0 | CI check |
+| `dita-fix` | 0.6.3 | Repair and rename command |
+| `dita-mcp` | 0.11.0 | Agent interface |
+| `dita-search` | 0.4.1 | Keyword search and chunks; tried on a real project, findings closed, baseline recorded |
+| `dita-corpus` | 0.2.3 | Bilingual pairs; on a real project, all 223 pairs made by position were right |
 
 CI runs `npm run verify` on Linux, macOS and Windows with Node 20 and 22, and a `pack` job packs the workspace
 packages together and installs those tarballs in each `check:pack`, so a pin to an unreleased version does not fail
@@ -35,6 +35,11 @@ it. Each release workflow still runs `check:pack` from the registry's dependenci
 ## Now: trust what is released
 
 **Open:** nothing to build.
+
+Project diagnostics is implemented on `dev` for `dita-mcp` but not yet released: one read-only
+`project_diagnostics` overview built on the same analysis pass as `check`, with tests on synthetic fixtures only.
+Terminology stays with `dita-check`; invalid `dita-check.json` remains a startup error. Real-project acceptance and
+a release version wait for approval.
 
 N6, stale documentation, is closed: the root README, the status of the two plans and the
 runbook's note on `laelaps` describe what is released.
@@ -95,11 +100,6 @@ project needs it.
   ranking on the real-project baseline shows that keyword search is not enough. Collect real failure cases first
   (synonyms, word forms, long blocks, Chinese single-character noise, telling publications apart) before changing BM25.
 - **A persistent index.** Only if a real project takes over 10 s to build or over 1 GB.
-
-## Outside this repository
-
-- VS Code DITA Viewer: the preview appears to build keys without the DITAVAL chosen in its Filter panel (read in
-  the code, not tested).
 
 ## Not planned
 

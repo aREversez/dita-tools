@@ -2,6 +2,41 @@
 
 All notable changes to `dita-mcp`.
 
+## 0.11.0 - 2026-12-25
+
+### Fixed
+
+- `check` lists files it could not read in `unreadable` and says so in `warnings`. Before, such a file gave no
+  finding and no notice.
+- Outside a repository, with no root named, maps under different DITAVAL files no longer fail with "a crawl takes
+  one". The root is now worked out without a DITAVAL, so a reference a filter excludes can widen it too.
+- `project_diagnostics` no longer lists as unreferenced the files of a map that was skipped or failed. When part of
+  what the maps reach cannot be followed (a map that cannot be opened, a file that cannot be read or parsed, a DITA
+  file outside the root), `inventory.unreferenced` is left out and `warnings` says why.
+- The `unreferenced` call that `project_diagnostics` suggests now carries the filters the count was made with, so it
+  lists the same files.
+
+### Added
+
+- Results about files carry their titles: `topicTitle` on the findings of `check` and the examples of
+  `project_diagnostics`, on the entries of `where_used`, `refs_of`, `rename_preview` and `links_preview`, and a
+  `topicTitles` map beside the list of `unreferenced`. The titles are those of the publication that was crawled (keys
+  filled in, content references resolved, DITAVAL applied), except for `unreferenced`, whose files no map reaches.
+- `project_diagnostics` has a `filters` section listing the `.ditaval` files found under the root by the project
+  walk: count, up to twenty relative paths and a `complete` flag. It does not guess map-to-filter pairings and leaves configured
+  pairs as they are.
+- `project_diagnostics`, a read-only overview for an unfamiliar project: resolved root and config, configured and
+  discovered maps, bounded project/reachable/unreferenced inventory, findings summarized by severity and category
+  with up to five examples (one per category, the worst severity and then the most frequent first), refused and unreadable files, partial-analysis indicators, and next MCP tool suggestions.
+  Works without a configured map; missing/broken map and DITAVAL entries are reported in `issues` instead of
+  failing the call. Terminology is reported as not checked here. `check` and `project_diagnostics` share one
+  internal analysis pass. With no root or map named anywhere, it looks at the client's workspace folder when there
+  is exactly one.
+
+### Changed
+
+- `@dita-viewer/core` 1.8.0, `dita-project` 0.3.0, `dita-refactor` 0.6.2 and `dita-search` 0.4.1.
+
 ## 0.10.0 - 2026-12-24
 
 ### Added

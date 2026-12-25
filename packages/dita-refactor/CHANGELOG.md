@@ -2,6 +2,12 @@
 
 All notable changes to `dita-refactor`.
 
+## 0.6.2 - 2026-12-25
+
+### Changed
+
+- `@dita-viewer/core` 1.8.0 and `dita-project` 0.3.0. What a rename or a repair does is the same.
+
 ## 0.6.1 - 2026-12-24
 
 ### Changed

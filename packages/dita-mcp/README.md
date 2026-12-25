@@ -8,6 +8,7 @@ An [MCP](https://modelcontextprotocol.io) server for a DITA project, built on
 has while editing documentation:
 
 - `check` -- what is broken in the project?
+- `project_diagnostics` -- what is this project like before I open it up: root, config, maps, counts, and what to inspect next?
 - `where_used` -- what points at this file, before I change or delete it?
 - `refs_of` -- what does this file point at?
 - `unreferenced` -- which files does no map include?
@@ -137,8 +138,9 @@ report the same id or key). The `checks` of `dita-check.json` switch them, so th
 { "maps": ["docs/guide.ditamap"], "root": "/path/to/docs", "limit": 50, "offset": 0 }
 ```
 
-Answers `{ root, maps, findings, refused }`, where each finding has `file`, `line`, `severity`, `category` and
-`message`. Three filters narrow the run before it is paged, so `total` counts what was asked for:
+Answers `{ root, maps, findings, refused, unreadable }`, where each finding has `file`, `line`, `severity`,
+`category` and `message`. `unreadable` lists the files that are there but could not be read: nothing in them was
+checked, so `warnings` says so too. Three filters narrow the run before it is paged, so `total` counts what was asked for:
 
 ```json
 { "severity": "error", "category": "missing-reference", "filePrefix": "docs/admin" }
@@ -146,6 +148,69 @@ Answers `{ root, maps, findings, refused }`, where each finding has `file`, `lin
 
 `severity` is a floor (`"warning"` keeps warnings and errors), `category` is one category as the findings spell
 it, and `filePrefix` keeps findings under a file or folder of the root.
+
+### `project_diagnostics`
+
+A concise first look at an unfamiliar project, read-only, with no paging. It works with or without a map or
+`dita-check.json`; with no map it scans the root for candidate maps and reports that checks were not run. When
+neither the call nor the server names a root or a map, the root is the client's workspace folder if it has exactly
+one, else the folder the server runs in. Pass `root` to choose another. A `dita-check.json` in the workspace folder
+is not loaded this way: the config is the one the server started with.
+
+```json
+{ "root": "/path/to/project" }
+```
+
+Answers `{ root, config, maps, filters, inventory, analysis, issues, notChecked, warnings, next }`:
+
+- `config` says whether a config is loaded, its file, and any checks it switches off (findings omit those).
+- `maps.configured` lists each map with its DITAVAL and whether it was analyzed, skipped or failed;
+  `maps.discovered` gives a bounded extension scan of `.ditamap`/`.bookmap` files under the root.
+- `filters` lists the `.ditaval` files the same project walk found: their count, at most twenty relative paths
+  (sorted, so `count` above the number of `paths` means some are left out) and whether the walk was complete. It is a hint of what filters exist, not a pairing with maps, so no configured map/DITAVAL pair is
+  guessed or changed.
+- `inventory.project` counts files by extension from one bounded walk (no hidden folders, links, `node_modules` or
+  top-level build output); `inventory.reachable` counts files reached by the unfiltered maps; `inventory.unreferenced`
+  gives the total and up to three examples. It leaves out hidden files and folders, `node_modules` and build output
+  as well as what `unreferenced` leaves out by default, and the suggested `unreferenced` call carries the same filters,
+  so it lists the files counted. Non-content files such as `dita-check.json` are still counted. `unreferenced` is left out, with the reason in
+  `warnings`, when a map cannot be opened, or a file the maps reach cannot be read or parsed or is outside the root.
+- `analysis` runs the same checks as `check`: maps sharing a DITAVAL are crawled together, maps with different
+  DITAVALs separately. It gives `status` (`"complete"`, `"partial"` or `"not_run"`), one entry per run, findings
+  counted by severity and category with at most five examples -- one per category, ordered by the category's worst
+  severity, then its number of findings, then its name; each is the first finding of that severity in crawl
+  order -- and `refused`/`unreadable`
+  counts with examples.
+  A missing map or DITAVAL, malformed DITAVAL, refused file or unreadable file makes the answer `partial` instead of
+  failing the whole overview. Invalid `dita-check.json` and unknown check names still stop the server at startup.
+- `issues` lists configuration and root problems with stable codes; `notChecked` always says terminology was not
+  checked here (and whether `terms` is configured). Terminology belongs to `dita-check`.
+- `next` suggests concrete existing MCP calls (`check`, `unreferenced`, `map_outline`) for the findings and maps in
+  this answer.
+
+`orphans.ignore` and `baseline` in `dita-check.json` are not applied; `warnings` says so when they are present.
+
+### Titles
+
+Where a result names a file that has a title, it gives the title too, without markup. It is the title as the
+publication of the crawl shows it: keys filled in from the key space of the root map that reaches the file, content
+references resolved, the crawl's DITAVAL applied, and for a bookmap the main book title. So one file can have another
+title under another map or DITAVAL. When one crawl has several root maps that reach a file, the first one in the order
+given names it; `check` and `project_diagnostics` crawl once per DITAVAL, and a finding takes the title of the run that
+reported it.
+
+Where the crawl has no title for a file (it did not reach or could not parse it, or nothing is left of the title), the
+title is the one written in the file, with no key or content reference resolved and no DITAVAL applied. `unreferenced`
+always gives that written title: no map reaches those files, so there is no key space to resolve them in. The field
+is absent when there is none.
+
+| Result | Field | Title of |
+| --- | --- | --- |
+| `check` findings, `project_diagnostics` examples, `where_used` uses | `topicTitle` | `file` |
+| `refs_of` refs | `topicTitle` | `to` |
+| `rename_preview` edits, `links_preview` edits | `topicTitle` | `file` |
+| `links_preview` fixes | `topicTitle` | `to` |
+| `unreferenced` | `topicTitles` (path to title, beside the list) | each file of the page |
 
 ### `where_used`
 
@@ -326,7 +391,14 @@ though the baseline is not rewritten.
 - Each call crawls the project again, except `search`, which keeps its index and builds it again when a file of the
   project has changed. That keeps an answer current; a very large project pays for the crawl on every call, and for
   the index on the first one and after each change. A change that keeps both the size and the modification time of a
-  file is not seen.
+  file is not seen. `project_diagnostics` runs `check`'s crawls (one per DITAVAL group), plus one unfiltered crawl
+  when a DITAVAL is used to judge unreferenced files, plus one bounded directory walk; it never calls other tools
+  internally.
+- Outside a repository, with no root named, every tool that takes a map first crawls the maps up to three times to
+  work out the root. Naming the root (`--root`, `root` in `dita-check.json` or in the call) avoids that.
+- `project_diagnostics` is an overview, not a full report: inventory and path examples are capped at three and
+  finding examples at five (one per category) and `.ditaval` paths at twenty, it does not run terminology (that is `dita-check`'s), and it does
+  not apply a baseline or `orphans.ignore`.
 - One crawl is one DITAVAL. Maps under different DITAVAL files cannot share the crawl that `where_used`,
   `key_lookup` and `rename_preview` are built on, and asking with such a set is an error rather than an answer
   about one of the two sets of content. `check` handles them, as dita-check does.

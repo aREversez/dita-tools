@@ -2,7 +2,7 @@
 // read backwards. Read-only: the answer is about the project as it is on disk.
 
 import { existsSync } from 'node:fs';
-import { buildReferenceGraph, isPathInside, type GraphEdge } from '@dita-viewer/core';
+import { buildReferenceGraph, isPathInside, makeCrawlTitleResolver, type GraphEdge } from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
 import type { Config } from './config';
 import { crawlProject } from './crawl';
@@ -11,6 +11,7 @@ import { pageOf, type Page } from './paging';
 import { insideRoot, reportPath, samePath } from 'dita-project';
 import { resolveScope, type ScopeArgs } from './project';
 import { rootNote } from './rootNote';
+import { withTitles } from './titles';
 
 export interface WhereUsedArgs extends ScopeArgs {
   /** The file to ask about; relative to the root. */
@@ -30,6 +31,8 @@ export interface WhereUsedUse {
   via: GraphEdge['via'];
   /** External or peer scope, or an absolute URL. */
   remote: boolean;
+  /** The title of `file`, when it has one. */
+  topicTitle?: string;
 }
 
 export interface WhereUsedResult {
@@ -70,6 +73,10 @@ export async function whereUsed(args: WhereUsedArgs, config: Config | undefined,
     .map((e): WhereUsedUse => ({ file: reportPath(scope.root, e.from), line: e.line, href: e.href, kind: e.kind, via: e.via, remote: e.remote }))
     .sort((a, b) => byCode(a.file, b.file) || a.line - b.line || byCode(a.href, b.href));
 
+  const page = pageOf(uses, args.offset, args.limit);
+  const titleOf = makeCrawlTitleResolver(crawl);
+  const items = await withTitles(scope.root, page.items, (u) => u.file, () => titleOf);
+
   const result: WhereUsedResult = {
     root: scope.root,
     maps: [...new Set(scope.entries.map((e) => reportPath(scope.root, e.map)))],
@@ -77,7 +84,7 @@ export async function whereUsed(args: WhereUsedArgs, config: Config | undefined,
     exists: existsSync(target),
     known: known !== undefined,
     reachable,
-    uses: pageOf(uses, args.offset, args.limit),
+    uses: { ...page, items },
   };
   if (known !== undefined) result.kind = known.kind;
   const warnings = rootNote(scope, refused);

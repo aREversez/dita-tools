@@ -554,3 +554,35 @@ test('each map takes the text of its keys from the definitions its DITAVAL keeps
     );
   }
 });
+
+test('the title of a finding is the same in the JSON of dita-check and in the check tool of dita-mcp', async () => {
+  const dir = project({
+    'guide.ditamap': MAP(REF('a.dita')),
+    'a.dita': TOPIC('安装指南', XREF('gone.dita')),
+  });
+  const cli = run('dita-check', ['guide.ditamap', '--root', dir, '--json'], dir);
+  const fromCli = JSON.parse(cli.stdout).findings;
+  const { checkProject } = require(path.join(root, 'packages', 'dita-mcp', 'dist', 'check.js'));
+  const fromTool = (await checkProject({ root: dir, maps: ['guide.ditamap'] }, undefined, dir)).findings.items;
+  assert.ok(fromCli.length > 0);
+  assert.equal(fromCli[0].topicTitle, '安装指南');
+  assert.deepEqual(fromTool, fromCli);
+});
+
+test('the title of a publication is the same in the JSON of dita-check and in the check tool of dita-mcp', async () => {
+  const PRODUCT = '<ph class="- topic/ph " keyref="product"/>';
+  const dir = project({
+    'guide.ditamap': MAP(
+      '<keydef class="+ map/topicref mapgroup-d/keydef " keys="product"><topicmeta class="- map/topicmeta "><keywords class="- topic/keywords ">' +
+        '<keyword class="- topic/keyword ">云博</keyword></keywords></topicmeta></keydef>' +
+        REF('a.dita'),
+    ),
+    'a.dita': TOPIC('a', XREF('gone.dita')).replace('>a</title>', `>安装 ${PRODUCT}</title>`),
+  });
+  const cli = run('dita-check', ['guide.ditamap', '--root', dir, '--json'], dir);
+  const fromCli = JSON.parse(cli.stdout).findings;
+  const { checkProject } = require(path.join(root, 'packages', 'dita-mcp', 'dist', 'check.js'));
+  const fromTool = (await checkProject({ root: dir, maps: ['guide.ditamap'] }, undefined, dir)).findings.items;
+  assert.equal(fromCli[0].topicTitle, '安装 云博');
+  assert.deepEqual(fromTool, fromCli);
+});

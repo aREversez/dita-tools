@@ -1,10 +1,12 @@
 import * as assert from 'node:assert';
-import { cpSync, mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { cpSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { nodePlatform } from '@dita-viewer/core/node';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { ListRootsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { TOOL_NAMES } from '../src/server';
 import { projectDir } from './fixtures';
 
@@ -35,7 +37,7 @@ describe('the server over stdio', () => {
     return { isError: answer.isError === true, body: answer.isError === true ? text : JSON.parse(text) };
   };
 
-  it('offers its ten tools, every one of them read-only', async () => {
+  it('offers its eleven tools, every one of them read-only', async () => {
     const { tools } = await client.listTools();
     assert.deepStrictEqual(tools.map((t) => t.name).sort(), [...TOOL_NAMES].sort());
     for (const tool of tools) {
@@ -50,6 +52,16 @@ describe('the server over stdio', () => {
     const result = body as { known: boolean; uses: { total: number } };
     assert.strictEqual(result.known, true);
     assert.strictEqual(result.uses.total, 3);
+  });
+
+  it('answers project diagnostics from the project in dita-check.json', async () => {
+    const { isError, body } = await call('project_diagnostics', {});
+    assert.strictEqual(isError, false);
+    const result = body as { root: string; analysis: { status: string; findings: { total: number } }; next: Array<{ tool: string }> };
+    assert.strictEqual(result.root, projectDir);
+    assert.strictEqual(result.analysis.status, 'complete');
+    assert.strictEqual(result.analysis.findings.total, 2);
+    assert.strictEqual(result.next[0].tool, 'check');
   });
 
   it('answers a search from the project in dita-check.json, with file and line', async () => {
@@ -249,5 +261,88 @@ describe('the server started with --allow-write', () => {
     } finally {
       await client.close();
     }
+  });
+});
+
+describe('a project outside a repository, with no root named', () => {
+  const HEAD = '<?xml version="1.0" encoding="UTF-8"?>\n';
+  const map = (href: string): string =>
+    `${HEAD}<map class="- map/map "><topicref class="- map/topicref " href="${href}"/></map>\n`;
+  const topic = (id: string): string => `${HEAD}<topic class="- topic/topic " id="${id}"><title class="- topic/title ">${id}</title></topic>\n`;
+
+  const ask = async (yDitaval: string, tool: string): Promise<Answer> => {
+    const dir = mkdtempSync(join(tmpdir(), 'dita-mcp-nogit-'));
+    const client = new Client({ name: 'dita-mcp-test', version: '0.0.0' });
+    try {
+      writeFileSync(join(dir, 'a.ditamap'), map('a.dita'));
+      writeFileSync(join(dir, 'b.ditamap'), map('b.dita'));
+      writeFileSync(join(dir, 'a.dita'), topic('a'));
+      writeFileSync(join(dir, 'b.dita'), topic('b'));
+      writeFileSync(join(dir, 'x.ditaval'), `${HEAD}<val/>\n`);
+      writeFileSync(join(dir, 'y.ditaval'), yDitaval);
+      const maps = [
+        { map: 'a.ditamap', ditaval: 'x.ditaval' },
+        { map: 'b.ditamap', ditaval: 'y.ditaval' },
+      ];
+      writeFileSync(join(dir, 'dita-check.json'), JSON.stringify({ maps }));
+      await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli], cwd: dir }));
+      return (await client.callTool({ name: tool, arguments: {} })) as Answer;
+    } finally {
+      await client.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+
+  for (const tool of ['check', 'project_diagnostics']) {
+    it(`answers ${tool} for maps with different DITAVALs`, async () => {
+      const answer = await ask(`${HEAD}<val/>\n`, tool);
+      assert.notStrictEqual(answer.isError, true, answer.content[0]?.text);
+    });
+  }
+
+  it('reports an invalid DITAVAL as an issue of the diagnostics', async () => {
+    const answer = await ask('<val><prop', 'project_diagnostics');
+    assert.notStrictEqual(answer.isError, true, answer.content[0]?.text);
+    const body = JSON.parse(answer.content[0]?.text ?? '') as { issues: Array<{ code: string }>; analysis: { status: string } };
+    assert.ok(body.issues.some((i) => i.code === 'ditaval-invalid'));
+    assert.strictEqual(body.analysis.status, 'partial');
+  });
+});
+
+describe('project diagnostics with nothing naming a project', () => {
+  /** A client that tells the server its workspace folders; the server itself runs somewhere else. */
+  const ask = async (folders: string[], args: Record<string, unknown> = {}): Promise<{ root: string; issues: Array<{ code: string }> }> => {
+    const elsewhere = mkdtempSync(join(tmpdir(), 'dita-mcp-elsewhere-'));
+    const client = new Client({ name: 'dita-mcp-test', version: '0.0.0' }, { capabilities: { roots: {} } });
+    client.setRequestHandler(ListRootsRequestSchema, async () => ({ roots: folders.map((f) => ({ uri: pathToFileURL(f).href })) }));
+    try {
+      await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli], cwd: elsewhere }));
+      const answer = (await client.callTool({ name: 'project_diagnostics', arguments: args })) as Answer;
+      assert.notStrictEqual(answer.isError, true, answer.content[0]?.text);
+      const body = JSON.parse(answer.content[0]?.text ?? '') as { root: string; issues: Array<{ code: string }> };
+      return { ...body, root: body.root === realpathSync(elsewhere) || body.root === elsewhere ? 'server folder' : body.root };
+    } finally {
+      await client.close();
+      rmSync(elsewhere, { recursive: true, force: true });
+    }
+  };
+
+  it('looks at the one workspace folder of the client, not the folder the server runs in', async () => {
+    assert.strictEqual((await ask([projectDir])).root, projectDir);
+  });
+
+  it('takes the root a call names over the workspace folder', async () => {
+    const other = resolve(projectDir, '..', 'scoped');
+    assert.strictEqual((await ask([projectDir], { root: other })).root, other);
+  });
+
+  it('does not pick among several workspace folders, and says so', async () => {
+    const result = await ask([projectDir, resolve(projectDir, '..', 'scoped')]);
+    assert.strictEqual(result.root, 'server folder');
+    assert.ok(result.issues.some((i) => i.code === 'several-workspace-folders'));
+  });
+
+  it('does not take the home folder for a project', async () => {
+    assert.strictEqual((await ask([homedir()])).root, 'server folder');
   });
 });

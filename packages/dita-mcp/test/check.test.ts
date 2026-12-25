@@ -40,6 +40,22 @@ describe('the check tool', () => {
     assert.deepStrictEqual(result.refused, []);
   });
 
+  it('names a file it could not read, so that no findings is not taken for a clean file', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'dita-check-unreadable-'));
+    try {
+      writeFileSync(
+        join(dir, 'g.ditamap'),
+        '<map class="- map/map "><topicref class="- map/topicref " href="bad.dita"/></map>',
+      );
+      mkdirSync(join(dir, 'bad.dita'));
+      const result = await checkProject({ root: dir, maps: ['g.ditamap'] }, undefined, dir);
+      assert.deepStrictEqual(result.unreadable, ['bad.dita']);
+      assert.ok(result.warnings?.some((w) => /could not be read/.test(w)));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('keeps the analysis inside the root: a reference that leaves it is an error where it is written', async () => {
     const repo = fixture('outside-root', 'repo');
     const result = await checkMaps([{ map: join(repo, 'docs', 'guide.ditamap') }], { root: repo });

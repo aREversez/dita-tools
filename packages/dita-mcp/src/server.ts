@@ -5,11 +5,14 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { nodePlatform } from '@dita-viewer/core/node';
 import { z } from 'zod';
-import { isAbsolute } from 'node:path';
+import { existsSync, statSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, isAbsolute } from 'node:path';
 import { UsageError } from './args';
 import { confine, readCeiling } from './ceiling';
 import { checkProject, type FindingCategory } from './check';
 import type { Config } from './config';
+import { projectDiagnostics } from './diagnostics';
 import { samePath, spellingOnDisk } from 'dita-project';
 import { keyLookup, listKeys } from './keys';
 import { linksApply, linksPreview } from './links';
@@ -24,7 +27,7 @@ import { whereUsed } from './whereUsed';
 import type { ScopeArgs } from './project';
 import { foldersOfRoots, NO_ROOTS_CAPABILITY, placeInBases, rootsFailed } from './workspace';
 
-export const TOOL_NAMES = ['check', 'where_used', 'refs_of', 'unreferenced', 'map_outline', 'key_lookup', 'list_keys', 'rename_preview', 'links_preview', 'search'] as const;
+export const TOOL_NAMES = ['check', 'project_diagnostics', 'where_used', 'refs_of', 'unreferenced', 'map_outline', 'key_lookup', 'list_keys', 'rename_preview', 'links_preview', 'search'] as const;
 
 export interface ServerOptions {
   /** Where the server was started; a path in a call that is not absolute is read from here. */
@@ -66,6 +69,12 @@ const limitArg = z.number().int().min(1).max(MAX_LIMIT).optional().describe(`How
 function scopeFromArgs(args: { root?: string; maps?: string[]; ditaval?: string }, options: ServerOptions): ScopeArgs {
   const maps = args.maps !== undefined && args.maps.length > 0 ? args.maps : options.defaults.maps.length > 0 ? options.defaults.maps : undefined;
   return { root: args.root ?? options.defaults.root, maps, ditaval: args.ditaval };
+}
+
+/** A folder that can be scanned as a project: it is there, and it is not a whole disk or a home folder. */
+function isProjectFolder(folder: string): boolean {
+  if (dirname(folder) === folder || samePath(folder, homedir(), nodePlatform.path.caseSensitive)) return false;
+  return existsSync(folder) && statSync(folder).isDirectory();
 }
 
 async function call(work: () => Promise<unknown>) {
@@ -176,6 +185,31 @@ export function createServer(options: ServerOptions): McpServer {
           options.cwd,
         ),
       ),
+  );
+
+  server.registerTool(
+    'project_diagnostics',
+    {
+      title: 'Overview of a DITA project',
+      description:
+        'One concise overview of an unfamiliar project: resolved root and configuration, configured and discovered maps, a "filters" section listing the .ditaval files found under the root (count, up to 20 relative paths, and whether the walk was complete; no map-to-filter pairing is guessed), bounded inventory and unreferenced counts, findings summarized by severity and category with at most five examples chosen one per category (worst severity first, then the most frequent, ties by category name), refused/unreadable files, partial-analysis indicators, and which MCP tool to call next. Works without a configured map; configured map/DITAVAL pairs are reported as configured. Terminology is not checked and is reported as not checked; full findings and file lists are left to check and unreferenced. Read-only.',
+      inputSchema: { root: rootArg, maps: mapsArg, ditaval: ditavalArg },
+      annotations: readOnly,
+    },
+    (args) =>
+      call(async () => {
+        let requested = await placed(scopeFromArgs(args, options));
+        // With no root or map from anywhere, the client's workspace is a better place to look than the folder the
+        // server happens to run in. One folder is used; among several there is no telling which is meant.
+        const unnamed = requested.root === undefined && requested.maps === undefined && options.config?.root === undefined && !options.config?.maps?.length;
+        const folders = unnamed ? (await workspaceFolders()).folders.filter(isProjectFolder) : [];
+        if (folders.length === 1) requested = { ...requested, root: folders[0] };
+        const fitted = await fitRoot(requested, options.config, options.cwd);
+        return projectDiagnostics(fitted, options.config, options.cwd, {
+          ...(ceiling === undefined ? {} : { ceiling }),
+          ...(folders.length > 1 ? { workspaceFolders: folders } : {}),
+        });
+      }),
   );
 
   server.registerTool(

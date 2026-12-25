@@ -2,6 +2,12 @@
 
 All notable changes to `dita-fix`.
 
+## 0.6.3 - 2026-12-25
+
+### Changed
+
+- `@dita-viewer/core` 1.8.0, `dita-project` 0.3.0 and `dita-refactor` 0.6.2. What `dita-fix` does and prints is the same.
+
 ## 0.6.2 - 2026-12-24
 
 ### Changed

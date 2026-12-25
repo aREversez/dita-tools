@@ -1,6 +1,6 @@
 {
   "name": "dita-refactor",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "What dita-fix and dita-mcp share to change a DITA project: the plan of a link repair or a rename, and the write of that plan inside the project root, replacing each file atomically. A library for those tools, not a command.",
   "keywords": [
     "dita",
@@ -47,8 +47,8 @@
     "check:pack": "node scripts/check-pack.cjs"
   },
   "dependencies": {
-    "@dita-viewer/core": "1.7.0",
-    "dita-project": "0.2.1"
+    "@dita-viewer/core": "1.8.0",
+    "dita-project": "0.3.0"
   },
   "publishConfig": {
     "access": "public"
