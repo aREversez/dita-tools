@@ -30,6 +30,8 @@ would see. Reading a project lives in one place (`dita-text` and `dita-project`)
 
 ## Where to start
 
+- **You mostly work in an IDE with an AI assistant:** start with
+  [Let an agent do it](01-getting-started.md#let-an-agent-do-it) to set up read-only `dita-mcp` without a terminal.
 - **First time here:** read [Getting started](01-getting-started.md), then
   [Projects, roots and configuration](02-projects-and-config.md).
 - **You own CI for a docs repository:** [Checking a project in CI](03-ci-checks.md).

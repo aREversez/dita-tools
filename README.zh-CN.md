@@ -11,7 +11,7 @@
 在 CI 中检查项目，让 AI Agent 查看和修改项目，安全地修复引用、重命名文件和文件夹，或者把项目文本导出来做术语和翻译工作。所有工具共用同一套项目加载与修改逻辑，因此它们对“项目里有什么”的判断是一致的。这些工具基于
 [`@dita-viewer/core`](https://www.npmjs.com/package/@dita-viewer/core) 构建，需要 Node 20 或更高版本，不依赖编辑器。
 
-按任务分章、更完整的用户手册（目前为英文）见 [User manual](docs/manual/README.md)。
+按任务分章、更完整的用户手册见 [User manual](docs/manual/README.md)（核心章节已译为中文：[中文手册](docs/manual/zh-CN/README.md)）。如果你不打算敲命令，更希望让 IDE 里的 AI 助手替你查引用、key 和断链，可以直接读第 1 章的[让 Agent 来做](docs/manual/zh-CN/01-getting-started.md#让-agent-来做)一节：配置一次只读的 `dita-mcp`，之后在对话里提问就行。
 
 ## 我该用哪个工具？
 

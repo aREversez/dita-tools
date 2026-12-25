@@ -1,5 +1,8 @@
 # Getting started
 
+There are two ways in: set up `dita-mcp` once and ask an AI agent in chat (see [Let an agent do it](#let-an-agent-do-it)),
+or run the command-line tools yourself, starting with [A first run on a real map](#a-first-run-on-a-real-map).
+
 ## What you need
 
 - Node 20 or later.
@@ -9,6 +12,60 @@
 
 The tools check references and consistency. They do **not** validate against a DTD or RELAX NG schema; keep DITA-OT
 or a schema validator in your build for that.
+
+## Let an agent do it
+
+You do not have to learn any commands to get answers about a project. Add `dita-mcp` to the MCP configuration of your
+editor or AI client once, then ask questions in chat: the agent picks the tool and you read the answer.
+
+The smallest read-only entry (no `--allow-write`):
+
+```json
+{
+  "mcpServers": {
+    "dita": {
+      "command": "npx",
+      "args": ["-y", "dita-mcp"]
+    }
+  }
+}
+```
+
+Most clients take this block as it is; VS Code calls the top-level key `servers` instead of `mcpServers`. Where each
+client keeps the file is in [Working with an AI agent](05-ai-agent.md#connecting-a-client).
+
+If your client does not tell the server which workspace folder is open, name the project folder once with `--root`.
+Relative map paths in your questions are then read from it:
+
+```json
+{
+  "mcpServers": {
+    "dita": {
+      "command": "npx",
+      "args": ["-y", "dita-mcp", "--root", "/path/to/your/project"]
+    }
+  }
+}
+```
+
+Once the server is connected, ask in plain language. These three questions work as written; replace `topics/old.dita`
+and `reset a password` with your own file and task:
+
+1. **"Before we change anything on this project, can you give me the project diagnostics and tell me what is broken
+   most often, with examples."** This exercises `project_diagnostics`: a read-only overview of the root, config, maps
+   and findings. A good answer names the root and maps it used, gives the most frequent problem categories with one
+   file and line each (at most five examples, one per category, errors first), and suggests the next call.
+2. **"Before I delete topics/old.dita, use where_used to tell me what references it and whether any map publishes
+   it."** This exercises `where_used`. A good answer says whether a map reaches the file (`reachable`) and lists every
+   reference with its file, line, kind and how it refers; when nothing points at it, it says so plainly.
+3. **"Use search to find where we tell readers how to reset a password, and show me the publication breadcrumbs."**
+   This exercises `search`. A good answer quotes each block with its file and line and shows the breadcrumbs (the
+   publication path from the map title to the topic, such as `Guide > Accounts > Resetting a password`), including
+   where reused text came from.
+
+By default every tool is read-only. Without `--allow-write` the agent can read the project and answer questions, but
+it cannot modify, move or delete files. When you are ready to let it repair links or rename a file, see
+[Working with an AI agent](05-ai-agent.md) and its [write path](05-ai-agent.md#the-write-path).
 
 ## A first run on a real map
 
