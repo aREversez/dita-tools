@@ -1,10 +1,11 @@
 # Roadmap
 
-Written 2026-12-22 against `dev` at `c258ced` (`npm run verify` green on Linux). Last checked 2026-12-25 against
-`dev` at `5f9d051`. It merges the open items of the earlier tool roadmap with a review plan, keeping only what the
+Written 2026-12-22 against `dev` at `c258ced` (`npm run verify` green on Linux). Last checked 2026-12-26 against
+`dev` at `bb2d9cc`. It merges the open items of the earlier tool roadmap with a review plan, keeping only what the
 code, the tests or a real run supports.
 
-Update this file in the commit that changes an item's state. The design of a single tool stays in its own plan
+Update this file in the commit that changes an item's state. **Now**, **Next** and **Later** hold open work only; what is
+finished moves to [History](#history-closed-items). The design of a single tool stays in its own plan
 ([search](plans/search-plan.md), [bilingual corpus](plans/bilingual-corpus-plan.md), [terminology check](plans/terminology-plan.md)).
 Release and evidence status of tracked features is recorded in `docs/status.json`; `npm run docs:check` holds the
 version table, the prose here and that data to the packages and their CHANGELOGs.
@@ -16,9 +17,9 @@ version table, the prose here and that data to the packages and their CHANGELOGs
 | `dita-project` | 0.3.0 | Shared project loading |
 | `dita-refactor` | 0.6.2 | Shared repair and rename |
 | `dita-text` | 0.7.1 | Text feed and search blocks |
-| `dita-check` | 0.13.0 | CI check |
+| `dita-check` | 0.13.0 | CI check; publication titles in the `--json` report |
 | `dita-fix` | 0.6.3 | Repair and rename command |
-| `dita-mcp` | 0.11.0 | Agent interface, including `project_diagnostics` (synthetic fixtures only so far) |
+| `dita-mcp` | 0.11.0 | Agent interface; `project_diagnostics` and publication titles (synthetic fixtures only so far) |
 | `dita-search` | 0.4.1 | Keyword search and chunks; tried on a real project, findings closed, baseline recorded |
 | `dita-corpus` | 0.2.3 | Bilingual pairs; on a real project, all 223 pairs made by position were right |
 
@@ -34,14 +35,59 @@ it. Each release workflow still runs `check:pack` from the registry's dependenci
 - Public exports, command options, output formats and MCP schemas change only with a changelog entry.
 - A synthetic result is never reported as a real-project result.
 - No item is built before it is reproduced or its need is shown.
+- A change to search ranking is judged against the real-project baseline in [search-plan](plans/search-plan.md), step 9:
+  recall at 5 of 0.92 and mean reciprocal rank of 0.795.
 
-## Now: trust what is released
+## Now
 
-**Open:** nothing to build.
+No feature is being built. Two things are open:
 
-Project diagnostics is released in `dita-mcp` 0.11.0: one read-only `project_diagnostics` overview built on the same
-analysis pass as `check`, with tests on synthetic fixtures only. Terminology stays with `dita-check`; invalid
-`dita-check.json` remains a startup error. Real-project acceptance is still open.
+1. **Real-project acceptance of what `dita-mcp` 0.11.0 added.** Both rest on tests over synthetic fixtures only, and
+   `docs/status.json` records them as open.
+   - Project diagnostics: the `project_diagnostics` overview. Done when its maps, counts and findings are checked
+     against a project you know.
+   - Publication titles: `topicTitle` in the MCP answers and in the `dita-check --json` report. Done when the titles of
+     a bookmap with keys and a DITAVAL are compared with the published output.
+2. **Maintainer handbook** ([docs/maintainer/](maintainer/README.md), Chinese). Written from the code; waiting for the
+   maintainer to read it and say what is unclear.
+
+## Next
+
+- User documentation polish, phase 4 of the [documentation plan](plans/documentation-plan.md): a table of what each
+  tool cannot do, and complete scenario examples in the manual.
+- Decision records (`docs/maintainer/decisions/`), the part of phase 3 that is not written yet.
+
+## Later, each needs a definition or a demand first
+
+- **Leaving UI elements out of the term check** (`uicontrol`, `wintitle`). Waits for a project with a word that is wrong
+  in prose and required in labels.
+- **Rewriting the baseline on a rename.** An option of `dita-fix rename`, off by default. It needs a real project
+  where editing the entries by hand is a burden, and a check of finding messages that hold paths.
+- **Review viewer or in-app help.** The largest item. Start from `renderSiteXml` and the `browser-app` example of
+  `@dita-viewer/core`, as its own product; no second renderer here.
+- **Embeddings and hybrid retrieval.** In `laelaps` or a local model stack, over `dita-search chunks`, and only if
+  ranking on the real-project baseline shows that keyword search is not enough. Collect real failure cases first
+  (synonyms, word forms, long blocks, Chinese single-character noise, telling publications apart) before changing BM25.
+- **A persistent index.** Only if a real project takes over 10 s to build or over 1 GB.
+- **Reading files that are not UTF-8.** Today they are skipped with a warning, never transcoded. Added only if a real
+  project needs it.
+
+## Not planned
+
+New packages or merged packages without a concrete need, a database, a model dependency in these packages, a DITA
+CMS, a rendering engine, and timing assertions in ordinary CI.
+
+## Already in place, so not on the list
+
+Package archive checks and the release order (each `RELEASING.md`); tag and changelog checks; command line and MCP
+integration tests for repair, rename, DITAVAL, keys under a DITAVAL, non-UTF-8 files, corpus
+and search; a version and build record in the saved search index, which does not detect source changes; a
+real-project search baseline (`scripts/search-accept.cjs`); the MCP write protocol (opt-in,
+digest, lock); one project per server process; a deterministic fixture generator (`scripts/perf/generate.cjs`).
+
+## History: closed items
+
+The labels (N4 to N6, X2 to X6) are the ones commit messages and earlier notes use. Nothing here is open.
 
 N6, stale documentation, is closed: the root README, the status of the two plans and the
 runbook's note on `laelaps` describe what is released.
@@ -59,11 +105,6 @@ listed `run-differs` when the ids do not match one for one, so sides filtered di
 ids; and a similarity warning belongs in the downstream check (`laelaps` QA or the runbook's `verify_pairs.py`), not
 in `dita-corpus`, which takes no model and already documents that pairings by position are checked there.
 
-A change to ranking is judged against the real-project baseline in [search-plan](plans/search-plan.md), step 9:
-recall at 5 of 0.92 and mean reciprocal rank of 0.795.
-
-## Next
-
 - **One-language term check**, in `dita-check`: released in 0.10.0 and tried on a real project (see the status in
   [terminology-plan](plans/terminology-plan.md)). Step 0 ran a draft 27-rule list over the DITA-OT documentation; it found
   no default list should ship, and that code-like inline elements and URLs must be skipped. With `option` omitted
@@ -71,8 +112,7 @@ recall at 5 of 0.92 and mean reciprocal rank of 0.795.
   the zh-CN manual in `vs-code-dita-viewer` gave 45
   findings (48 matches): 7 worth reviewing for consistency and 41 house-style or word-sense mismatches, with no
   matcher change needed; `allow` shielded the wake word `你好小星`. `dita-fix rename` warns when it moves a `terms`
-  path in `dita-check.json`. A scope that leaves UI elements
-  (`uicontrol`, `wintitle`) out waits for a project with a word that is wrong in prose and required in labels.
+  path in `dita-check.json`.
 
 X4 is closed: `tmtool leverage` and `quote` ran through the `laelaps` reader on a TM with real project source text and an
 AI-translated target subset (a constructed TM, not a human production one); the acceptance side holds the result.
@@ -88,30 +128,3 @@ can write outside it. Read-only use still needs neither.
 X2 is closed: `writePlan` replaces each file through a temporary sibling and a rename, with a test, so a failed or
 killed write leaves no file cut; a failure puts the earlier files back. Across files it is not all or nothing, and the
 READMEs now state both guarantees apart.
-
-Files that are not UTF-8 are skipped with a warning, never transcoded. Reading them is added only if a real
-project needs it.
-
-## Later, each needs a definition or a demand first
-
-- **Rewriting the baseline on a rename.** An option of `dita-fix rename`, off by default. It needs a real project
-  where editing the entries by hand is a burden, and a check of finding messages that hold paths.
-- **Review viewer or in-app help.** The largest item. Start from `renderSiteXml` and the `browser-app` example of
-  `@dita-viewer/core`, as its own product; no second renderer here.
-- **Embeddings and hybrid retrieval.** In `laelaps` or a local model stack, over `dita-search chunks`, and only if
-  ranking on the real-project baseline shows that keyword search is not enough. Collect real failure cases first
-  (synonyms, word forms, long blocks, Chinese single-character noise, telling publications apart) before changing BM25.
-- **A persistent index.** Only if a real project takes over 10 s to build or over 1 GB.
-
-## Not planned
-
-New packages or merged packages without a concrete need, a database, a model dependency in these packages, a DITA
-CMS, a rendering engine, and timing assertions in ordinary CI.
-
-## Already in place, so not on the list
-
-Package archive checks and the release order (each `RELEASING.md`); tag and changelog checks; command line and MCP
-integration tests for repair, rename, DITAVAL, keys under a DITAVAL, non-UTF-8 files, corpus
-and search; a version and build record in the saved search index, which does not detect source changes; a
-real-project search baseline (`scripts/search-accept.cjs`); the MCP write protocol (opt-in,
-digest, lock); one project per server process; a deterministic fixture generator (`scripts/perf/generate.cjs`).
