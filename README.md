@@ -180,7 +180,9 @@ It can check the project, show what uses a file before deleting it, explain what
 a map, find text as readers see it, and preview a rename or a link repair as exact text edits. Every tool is
 read-only by default. To let the agent also apply a rename or a link repair, start it with `--allow-write --root
 /path/to/project`: the agent must take a preview and send back its digest, and the server refuses if anything changed
-in between. Because it reads the same `dita-check.json`, its answers match what CI checks.
+in between. It reads the same `dita-check.json`, so its `check` tool looks at the same maps, DITAVAL files and check switches as
+CI. It does not run the terminology check or the search for orphan files, and it does not apply the baseline or
+`failOn`; run `dita-check` for those.
 
 ### Build a translation memory or a bilingual corpus
 
@@ -307,7 +309,8 @@ by `dita-mcp --allow-write` leave the same project, byte for byte.
 
 This repository holds one package per tool or library. Each package is built, tested and published on its own; the
 `dita-check`, `dita-text`, `dita-fix`, `dita-mcp` and `dita-refactor` depend on `dita-project`, so it is published
-first; `dita-refactor` comes before `dita-fix` and `dita-mcp`, `dita-text` before `dita-corpus` and `dita-search`, and
+first; `dita-refactor` comes before `dita-fix` and `dita-mcp`, `dita-text` before `dita-check`, `dita-corpus` and
+`dita-search`, and
 `dita-search` before `dita-mcp`. Versions and changelogs live with each
 package, and the badges above always show what is on npm.
 
@@ -316,7 +319,7 @@ package, and the badges above always show what is on npm.
 Every package pins `@dita-viewer/core` to one exact version, so that what a package was tested with is what it is published with. To move all of them at once:
 
 ```
-npm run bump-core -- 1.6.0
+npm run bump-core -- 1.8.0
 npm run verify
 ```
 

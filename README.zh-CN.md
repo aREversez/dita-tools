@@ -155,7 +155,7 @@ Dry run: nothing was written. Run again with --write to apply.
 }
 ```
 
-它可以检查项目、在删除文件前说明谁引用了它、解释某个 key 在指定 map 里代表什么、列出 map 的大纲、以读者看到的文本搜索，以及把重命名或链接修复预览成精确的文本编辑。默认情况下所有工具都是只读的。如果希望 Agent 还能执行重命名或链接修复，用 `--allow-write --root /path/to/project` 启动：Agent 必须先取预览并把摘要（digest）传回来，期间发生任何变化服务器都会拒绝执行。因为它读取的是同一份 `dita-check.json`，它的回答和 CI 检查的结果一致。
+它可以检查项目、在删除文件前说明谁引用了它、解释某个 key 在指定 map 里代表什么、列出 map 的大纲、以读者看到的文本搜索，以及把重命名或链接修复预览成精确的文本编辑。默认情况下所有工具都是只读的。如果希望 Agent 还能执行重命名或链接修复，用 `--allow-write --root /path/to/project` 启动：Agent 必须先取预览并把摘要（digest）传回来，期间发生任何变化服务器都会拒绝执行。它读取同一份 `dita-check.json`，所以 `check` 工具看的是与 CI 相同的 map、DITAVAL 和检查开关；但它不做术语检查、不查找孤立文件，也不应用基线和 `failOn`，这些仍需运行 `dita-check`。
 
 ### 构建翻译记忆库或双语语料
 
@@ -268,14 +268,14 @@ dita-search    <-  dita-mcp                                       （在 Agent �
 
 ## 开发
 
-本仓库每个工具或库对应一个包。每个包独立构建、测试和发布；`dita-check`、`dita-text`、`dita-fix`、`dita-mcp` 和 `dita-refactor` 依赖 `dita-project`，所以它最先发布；`dita-refactor` 先于 `dita-fix` 和 `dita-mcp` 发布，`dita-text` 先于 `dita-corpus` 和 `dita-search` 发布，`dita-search` 先于 `dita-mcp` 发布。版本号和变更日志都在各自的包里，上面的徽章显示的始终是 npm 上的版本。
+本仓库每个工具或库对应一个包。每个包独立构建、测试和发布；`dita-check`、`dita-text`、`dita-fix`、`dita-mcp` 和 `dita-refactor` 依赖 `dita-project`，所以它最先发布；`dita-refactor` 先于 `dita-fix` 和 `dita-mcp` 发布，`dita-text` 先于 `dita-check`、`dita-corpus` 和 `dita-search` 发布，`dita-search` 先于 `dita-mcp` 发布。版本号和变更日志都在各自的包里，上面的徽章显示的始终是 npm 上的版本。
 
 ### 升级 `@dita-viewer/core`
 
 每个包都把 `@dita-viewer/core` 固定在一个确切版本上，保证测试时用的版本就是发布时的版本。要一次性全部升级：
 
 ```
-npm run bump-core -- 1.6.0
+npm run bump-core -- 1.8.0
 npm run verify
 ```
 
