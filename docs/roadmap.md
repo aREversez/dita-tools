@@ -1,10 +1,11 @@
 # Roadmap
 
-Written 2026-12-22 against `dev` at `c258ced` (`npm run verify` green on Linux). It merges the open items of the
-earlier tool roadmap with a review plan, keeping only what the code, the tests or a real run supports.
+Written 2026-12-22 against `dev` at `c258ced` (`npm run verify` green on Linux). Last checked 2026-12-25 against
+`dev` at `5f9d051`. It merges the open items of the earlier tool roadmap with a review plan, keeping only what the
+code, the tests or a real run supports.
 
 Update this file in the commit that changes an item's state. The design of a single tool stays in its own plan
-([search](search-plan.md), [bilingual corpus](bilingual-corpus-plan.md), [terminology check](terminology-plan.md)).
+([search](plans/search-plan.md), [bilingual corpus](plans/bilingual-corpus-plan.md), [terminology check](plans/terminology-plan.md)).
 
 ## Where the project is
 
@@ -15,7 +16,7 @@ Update this file in the commit that changes an item's state. The design of a sin
 | `dita-text` | 0.7.1 | Text feed and search blocks |
 | `dita-check` | 0.13.0 | CI check |
 | `dita-fix` | 0.6.3 | Repair and rename command |
-| `dita-mcp` | 0.11.0 | Agent interface |
+| `dita-mcp` | 0.11.0 | Agent interface, including `project_diagnostics` (synthetic fixtures only so far) |
 | `dita-search` | 0.4.1 | Keyword search and chunks; tried on a real project, findings closed, baseline recorded |
 | `dita-corpus` | 0.2.3 | Bilingual pairs; on a real project, all 223 pairs made by position were right |
 
@@ -36,10 +37,9 @@ it. Each release workflow still runs `check:pack` from the registry's dependenci
 
 **Open:** nothing to build.
 
-Project diagnostics is implemented on `dev` for `dita-mcp` but not yet released: one read-only
-`project_diagnostics` overview built on the same analysis pass as `check`, with tests on synthetic fixtures only.
-Terminology stays with `dita-check`; invalid `dita-check.json` remains a startup error. Real-project acceptance and
-a release version wait for approval.
+Project diagnostics is released in `dita-mcp` 0.11.0: one read-only `project_diagnostics` overview built on the same
+analysis pass as `check`, with tests on synthetic fixtures only. Terminology stays with `dita-check`; invalid
+`dita-check.json` remains a startup error. Real-project acceptance is still open.
 
 N6, stale documentation, is closed: the root README, the status of the two plans and the
 runbook's note on `laelaps` describe what is released.
@@ -57,13 +57,13 @@ listed `run-differs` when the ids do not match one for one, so sides filtered di
 ids; and a similarity warning belongs in the downstream check (`laelaps` QA or the runbook's `verify_pairs.py`), not
 in `dita-corpus`, which takes no model and already documents that pairings by position are checked there.
 
-A change to ranking is judged against the real-project baseline in [search-plan](search-plan.md), step 9:
+A change to ranking is judged against the real-project baseline in [search-plan](plans/search-plan.md), step 9:
 recall at 5 of 0.92 and mean reciprocal rank of 0.795.
 
 ## Next
 
 - **One-language term check**, in `dita-check`: released in 0.10.0 and tried on a real project (see the status in
-  [terminology-plan](terminology-plan.md)). Step 0 ran a draft 27-rule list over the DITA-OT documentation; it found
+  [terminology-plan](plans/terminology-plan.md)). Step 0 ran a draft 27-rule list over the DITA-OT documentation; it found
   no default list should ship, and that code-like inline elements and URLs must be skipped. With `option` omitted
   too, the built check on that project reported 104 findings, all prose in a spot check. A 32-rule Chinese draft on
   the zh-CN manual in `vs-code-dita-viewer` gave 45

@@ -111,4 +111,4 @@
 
 - 根 README：[English](../../../README.md) | [简体中文](../../../README.zh-CN.md)——概览、工具目录和快速开始。
 - 各包 README（完整选项及各自的故障排查表）：[dita-check](../../../packages/dita-check/README.md)、[dita-fix](../../../packages/dita-fix/README.md)、[dita-mcp](../../../packages/dita-mcp/README.md)、[dita-text](../../../packages/dita-text/README.md)、[dita-corpus](../../../packages/dita-corpus/README.md)、[dita-search](../../../packages/dita-search/README.md)、[dita-project](../../../packages/dita-project/README.md)、[dita-refactor](../../../packages/dita-refactor/README.md)。
-- 搜索、双语语料和术语检查的设计方案放在 `docs/`：`search-plan.md`、`bilingual-corpus-plan.md`、`terminology-plan.md`。
+- 搜索、双语语料和术语检查的设计方案放在 `docs/plans/`：`search-plan.md`、`bilingual-corpus-plan.md`、`terminology-plan.md`。

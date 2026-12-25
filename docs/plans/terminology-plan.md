@@ -106,7 +106,7 @@ hits: the 3 from `<option>html5-javascript</option>` are gone, and two bare-doma
 skipped as URLs. The remaining 104 were prose in a spot check.
 
 The Chinese validation used the 32-rule draft in
-[terminology-zh.validation.json](terminology-zh.validation.json) over the zh-CN manual in `vs-code-dita-viewer`
+[terminology-zh.validation.json](../terminology-zh.validation.json) over the zh-CN manual in `vs-code-dita-viewer`
 (`test-dita-file/manual`, `main.ditamap`, 56 topics): 45 findings (48 matches) in 23 files, exit 0 since all are
 warnings. 23 of the 32 rules hit nothing (including `你`→`您`, protected by `allow: ["你好", "迷你"]`: the only
 `你` in the corpus is the wake word `你好小星`, which would otherwise be one false hit). The feed reports 7 `复位`

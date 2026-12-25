@@ -1,4 +1,4 @@
-// The query language, small on purpose (docs/search-plan.md, 6.3):
+// The query language, small on purpose (docs/plans/search-plan.md, 6.3):
 //
 //   - Bare words: all of them must occur in the block (AND).
 //   - "quoted words": adjacent, in this order. Both ASCII quotes and the curly quotes of a Chinese or word-processor

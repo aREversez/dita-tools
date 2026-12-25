@@ -1,4 +1,4 @@
-// How hits are ordered (docs/search-plan.md, 6.2). The constants are here and nowhere else; the tests pin the order they
+// How hits are ordered (docs/plans/search-plan.md, 6.2). The constants are here and nowhere else; the tests pin the order they
 // give on a small fixture, not the scores.
 
 export const RANKING = {

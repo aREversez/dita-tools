@@ -324,7 +324,9 @@ The script rewrites the pin in each `packages/*/package.json` (only the version 
 
 ### Releasing
 
-Raise the versions and pins, date the changelog entries, commit and push. Then, from that commit:
+Raise the versions and pins, date the changelog entries, and update the roadmap's version table and status text; the
+[documentation policy](docs/maintainer/documentation-policy.md) lists the rest of the documentation to check. Commit
+and push, then, from that commit:
 
 ```
 npm run release -- --dry-run

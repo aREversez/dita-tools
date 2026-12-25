@@ -120,5 +120,5 @@ they point at different people.
   [dita-mcp](../../packages/dita-mcp/README.md), [dita-text](../../packages/dita-text/README.md),
   [dita-corpus](../../packages/dita-corpus/README.md), [dita-search](../../packages/dita-search/README.md),
   [dita-project](../../packages/dita-project/README.md), [dita-refactor](../../packages/dita-refactor/README.md).
-- Design plans for search, the bilingual corpus and the terminology check live in `docs/`: `search-plan.md`,
+- Design plans for search, the bilingual corpus and the terminology check live in `docs/plans/`: `search-plan.md`,
   `bilingual-corpus-plan.md`, `terminology-plan.md`.

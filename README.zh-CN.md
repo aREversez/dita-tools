@@ -283,7 +283,7 @@ npm run verify
 
 ### 发布
 
-提升版本号和依赖固定，给变更日志条目补上日期，提交并推送。然后在那个提交上执行：
+提升版本号和依赖固定，给变更日志条目补上日期，并更新 roadmap 的版本表与状态叙述；其余需要检查的文档见[文档维护策略](docs/maintainer/documentation-policy.md)。提交并推送，然后在那个提交上执行：
 
 ```
 npm run release -- --dry-run

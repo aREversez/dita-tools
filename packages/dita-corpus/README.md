@@ -11,7 +11,7 @@ dita-corpus --src-map en/guide.ditamap --src-root en --src-lang en-US \
             --out pairs.jsonl --report unmatched.csv
 ```
 
-The plan is in [`docs/bilingual-corpus-plan.md`](https://github.com/aREversez/dita-tools/blob/dev/docs/bilingual-corpus-plan.md).
+The plan is in [`docs/plans/bilingual-corpus-plan.md`](https://github.com/aREversez/dita-tools/blob/dev/docs/plans/bilingual-corpus-plan.md).
 
 A wrong pair in a translation memory costs more than a missing one, so the pairing pairs only where there is evidence,
 and lists everything else with the reason.

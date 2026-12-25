@@ -1,6 +1,6 @@
 // The index over the blocks of a project: build, query, save and load. Pure: nothing here reads a file or a DITA topic.
 //
-// One document per block (docs/search-plan.md, 5.1), so every hit is tied to a line. Blocks that two maps publish
+// One document per block (docs/plans/search-plan.md, 5.1), so every hit is tied to a line. Blocks that two maps publish
 // identically (the same file, line and text) are one document that lists its maps.
 //
 // The saved form is the documents, not the terms: the terms are made again when the file is loaded, with the tokenizer of
