@@ -15,7 +15,7 @@
 | `scripts/config-contract.test.cjs` | 五个配置读取器一致 | 同上 |
 | `scripts/build-graph.test.cjs` | 依赖与构建顺序一致 | 同上 |
 | `scripts/discovery.test.cjs`、`troubleshooting.test.cjs` | README 入口与引用的报错文字 | 同上 |
-| `scripts/docs.test.cjs` | 链接、版本号、章节、工具列表 | 同上 |
+| `scripts/docs.test.cjs` | 链接与锚点、版本与状态数据、章节、README 表格、工具列表、版本示例 | 同上 |
 | `npm run check:pack` | 打包后的产物能安装使用 | CI 的 `pack` 任务、发布工作流 |
 | `npm run perf` | 约 3000 个 topic 上的计数和耗时 | 手动 |
 

@@ -89,7 +89,7 @@ digest, lock); one project per server process; a deterministic fixture generator
 
 The labels (N4 to N6, X2 to X6) are the ones commit messages and earlier notes use. Nothing here is open.
 
-N6, stale documentation, is closed: the root README, the status of the two plans and the
+N6, stale documentation, is closed: the root README, the status sections of the plans and the
 runbook's note on `laelaps` describe what is released.
 
 N4, the search findings of the acceptance runs, is closed. The known phrase that ranks 11th is a term used across
