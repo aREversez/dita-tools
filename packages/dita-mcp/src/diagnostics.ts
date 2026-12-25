@@ -219,6 +219,19 @@ function configShown(root: string, path: string): string {
 }
 
 /**
+ * `isPathInside` follows symbolic links only for a path that exists. A file that is not there (a missing map or
+ * DITAVAL) keeps the spelling it was given, and when the root is reached through a link (macOS: /tmp and /var)
+ * that spelling is "outside" the root it is in. Such a path is judged by the folder it would be in.
+ */
+function isInsideRoot(root: string, path: string): boolean {
+  if (isPathInside(root, path)) return true;
+  if (existsSync(path)) return false;
+  let nearest = resolve(path);
+  for (let up = dirname(nearest); !existsSync(nearest) && up !== nearest; up = dirname(nearest)) nearest = up;
+  return isPathInside(root, nearest);
+}
+
+/**
  * The files the unreferenced count is taken over, and the folder filter that makes `unreferenced` look at the same
  * ones. A top-level `dist` or `build` is left out by name, unless a folder further down has that name too: the filter
  * would drop that content with it, so the top one is counted instead.
@@ -483,7 +496,7 @@ async function projectDiagnosticsIn(
   const checkOverride = (): boolean => {
     if (overrideChecked || overridePath === undefined || args.ditaval === undefined) return overrideInvalid;
     overrideChecked = true;
-    if (!isPathInside(root as string, overridePath)) {
+    if (!isInsideRoot(root as string, overridePath)) {
       overrideInvalid = true;
       addIssue('ditaval-outside-root', 'error', `${args.ditaval} is outside the root ${root}`, shownPath(root as string, overridePath));
     } else if (!existsSync(overridePath)) {
@@ -508,7 +521,7 @@ async function projectDiagnosticsIn(
   const validKeys = new Set<string>();
   for (const raw of planned) {
     let map = raw.abs;
-    if (!isPathInside(root, map)) {
+    if (!isInsideRoot(root, map)) {
       raw.status = 'skipped';
       entries.push(raw);
       addIssue('map-outside-root', 'error', `${raw.given} is outside the root ${root}`, shownPath(root, map));
@@ -552,7 +565,7 @@ async function projectDiagnosticsIn(
       raw.ditaval = callDitaval;
     } else if (raw.ditavalAbs !== undefined) {
       let ditaval = raw.ditavalAbs;
-      if (!isPathInside(root, ditaval)) {
+      if (!isInsideRoot(root, ditaval)) {
         raw.status = 'skipped';
         entries.push(raw);
         addIssue('ditaval-outside-root', 'error', `${raw.ditavalGiven ?? ditaval} is outside the root ${root}`, shownPath(root, ditaval));
