@@ -192,7 +192,7 @@ export function createServer(options: ServerOptions): McpServer {
     {
       title: 'Overview of a DITA project',
       description:
-        'One concise overview of an unfamiliar project: resolved root and configuration, configured and discovered maps, bounded inventory and unreferenced counts, findings summarized by severity and category with a few examples, refused/unreadable files, partial-analysis indicators, and which MCP tool to call next. Works without a configured map. Terminology is not checked and is reported as not checked; full findings and file lists are left to check and unreferenced. Read-only.',
+        'One concise overview of an unfamiliar project: resolved root and configuration, configured and discovered maps, a "filters" section listing the .ditaval files found under the root (relative paths, count, and whether the walk was complete; no map-to-filter pairing is guessed), bounded inventory and unreferenced counts, findings summarized by severity and category with at most five examples chosen one per category (the most frequent categories first, ties by category name), refused/unreadable files, partial-analysis indicators, and which MCP tool to call next. Works without a configured map; configured map/DITAVAL pairs are reported as configured. Terminology is not checked and is reported as not checked; full findings and file lists are left to check and unreferenced. Read-only.',
       inputSchema: { root: rootArg, maps: mapsArg, ditaval: ditavalArg },
       annotations: readOnly,
     },

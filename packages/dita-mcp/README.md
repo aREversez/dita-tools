@@ -161,11 +161,14 @@ is not loaded this way: the config is the one the server started with.
 { "root": "/path/to/project" }
 ```
 
-Answers `{ root, config, maps, inventory, analysis, issues, notChecked, warnings, next }`:
+Answers `{ root, config, maps, filters, inventory, analysis, issues, notChecked, warnings, next }`:
 
 - `config` says whether a config is loaded, its file, and any checks it switches off (findings omit those).
 - `maps.configured` lists each map with its DITAVAL and whether it was analyzed, skipped or failed;
   `maps.discovered` gives a bounded extension scan of `.ditamap`/`.bookmap` files under the root.
+- `filters` lists the `.ditaval` files the same project walk found: their relative paths, count and whether the walk
+  was complete. It is a hint of what filters exist, not a pairing with maps, so no configured map/DITAVAL pair is
+  guessed or changed.
 - `inventory.project` counts files by extension from one bounded walk (no hidden folders, links, `node_modules` or
   top-level build output); `inventory.reachable` counts files reached by the unfiltered maps; `inventory.unreferenced`
   gives the total and up to three examples. It leaves out hidden files and folders, `node_modules` and build output
@@ -174,7 +177,9 @@ Answers `{ root, config, maps, inventory, analysis, issues, notChecked, warnings
   `warnings`, when a map cannot be opened, or a file the maps reach cannot be read or parsed or is outside the root.
 - `analysis` runs the same checks as `check`: maps sharing a DITAVAL are crawled together, maps with different
   DITAVALs separately. It gives `status` (`"complete"`, `"partial"` or `"not_run"`), one entry per run, findings
-  counted by severity and category with at most three examples, and `refused`/`unreadable` counts with examples.
+  counted by severity and category with at most five examples -- one per category, the categories with the most
+  findings first (ties by category name), the first finding of each in crawl order -- and `refused`/`unreadable`
+  counts with examples.
   A missing map or DITAVAL, malformed DITAVAL, refused file or unreadable file makes the answer `partial` instead of
   failing the whole overview. Invalid `dita-check.json` and unknown check names still stop the server at startup.
 - `issues` lists configuration and root problems with stable codes; `notChecked` always says terminology was not
@@ -368,8 +373,9 @@ though the baseline is not rewritten.
   internally.
 - Outside a repository, with no root named, every tool that takes a map first crawls the maps up to three times to
   work out the root. Naming the root (`--root`, `root` in `dita-check.json` or in the call) avoids that.
-- `project_diagnostics` is an overview, not a full report: examples are capped at three, it does not run terminology
-  (that is `dita-check`'s), and it does not apply a baseline or `orphans.ignore`.
+- `project_diagnostics` is an overview, not a full report: inventory and path examples are capped at three and
+  finding examples at five (one per category), it does not run terminology (that is `dita-check`'s), and it does
+  not apply a baseline or `orphans.ignore`.
 - One crawl is one DITAVAL. Maps under different DITAVAL files cannot share the crawl that `where_used`,
   `key_lookup` and `rename_preview` are built on, and asking with such a set is an error rather than an answer
   about one of the two sets of content. `check` handles them, as dita-check does.

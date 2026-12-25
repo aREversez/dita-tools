@@ -4,6 +4,12 @@ All notable changes to `dita-mcp`.
 
 ## Unreleased
 
+### Changed
+
+- `project_diagnostics` finding examples are now one per category, the categories with the most findings first
+  (ties by name), up to five, each the first finding of its category in crawl order. Before, the first three
+  findings overall could all come from minor categories and leave the dominant one out.
+
 ### Fixed
 
 - `check` lists files it could not read in `unreadable` and says so in `warnings`. Before, such a file gave no
@@ -18,6 +24,9 @@ All notable changes to `dita-mcp`.
 
 ### Added
 
+- `project_diagnostics` has a `filters` section listing the `.ditaval` files found under the root by the project
+  walk: relative paths, count and a `complete` flag. It does not guess map-to-filter pairings and leaves configured
+  pairs as they are.
 - `project_diagnostics`, a read-only overview for an unfamiliar project: resolved root and config, configured and
   discovered maps, bounded project/reachable/unreferenced inventory, findings summarized by severity and category
   with a few examples, refused and unreadable files, partial-analysis indicators, and next MCP tool suggestions.

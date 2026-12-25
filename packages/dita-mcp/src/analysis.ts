@@ -232,9 +232,23 @@ export async function analyzeRun(run: AnalysisRun, root: string, host: AnalysisH
     ...(runOptions.checkNonDita === false ? [] : await longdescrefIssues(crawl, host, run.filter, longdescTexts)),
   ];
   const kept = publicationDuplicateFilter(crawl, host.path.caseSensitive)([...issues, ...extra]);
-  const findings = kept.map(
-    (i): Finding => ({ file: reportPath(root, i.file), line: i.line, severity: i.severity, category: i.category, message: i.message }),
-  );
+  // Crawl order: the order the crawl visited a file, then the line within it. The checks that add to core's (the
+  // conkeyref and longdescref ones) walk the files in their own order, so reorder here for callers that pick
+  // "the first finding of a category in crawl order". A finding whose file the crawl did not read keeps the order
+  // the checks reported it in, after the files it did read.
+  const visitOrder = new Map<string, number>();
+  for (const key of crawl.visited.keys()) visitOrder.set(key, visitOrder.size);
+  const findings = kept
+    .map((issue, index) => ({ issue, index, visit: visitOrder.get(normPath(issue.file, host.path.caseSensitive)) }))
+    .sort((a, b) => {
+      if (a.visit !== b.visit) {
+        if (a.visit === undefined) return 1;
+        if (b.visit === undefined) return -1;
+        return a.visit - b.visit;
+      }
+      return a.issue.line - b.issue.line || a.index - b.index;
+    })
+    .map(({ issue: i }): Finding => ({ file: reportPath(root, i.file), line: i.line, severity: i.severity, category: i.category, message: i.message }));
   return {
     findings,
     ...reachOf(crawl, host.path.caseSensitive),

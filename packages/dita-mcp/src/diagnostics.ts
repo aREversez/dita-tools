@@ -17,7 +17,6 @@ import {
   CHECK_FLAGS,
   encodingFinding,
   reachRun,
-  sortFindings,
   type AnalysisRun,
   type Finding,
   type ReachOutcome,
@@ -63,6 +62,13 @@ export interface DiagnosticsDiscovered {
 export interface DiagnosticsMaps {
   configured: DiagnosticsMapEntry[];
   discovered: DiagnosticsDiscovered;
+}
+
+export interface DiagnosticsFilters {
+  count: number;
+  /** Relative paths of the `.ditaval` files found under the root, sorted. */
+  paths: string[];
+  complete: boolean;
 }
 
 export interface DiagnosticsProjectInventory {
@@ -147,6 +153,7 @@ export interface DiagnosticsResult {
   rootGuessed?: true;
   config: DiagnosticsConfig;
   maps: DiagnosticsMaps;
+  filters: DiagnosticsFilters;
   inventory: DiagnosticsInventory;
   analysis: DiagnosticsAnalysis;
   issues: DiagnosticIssue[];
@@ -159,6 +166,9 @@ export type DiagnosticsArgs = ScopeArgs;
 
 /** How many examples a section carries at most. */
 export const EXAMPLE_LIMIT = 3;
+
+/** How many categories the findings examples cover at most: one example per category. */
+export const FINDING_EXAMPLE_LIMIT = 5;
 
 interface PlannedEntry {
   given: string;
@@ -204,8 +214,6 @@ const REFERRING_EXTENSIONS = new Set(['.dita', '.xml', ...MAP_EXTENSIONS]);
 const readableMaps = (entries: readonly PlannedEntry[]): Array<{ map: string; given: string }> => [
   ...new Map(entries.flatMap((e) => (e.map === undefined ? [] : [[e.map, { map: e.map, given: e.given }] as const]))).values(),
 ];
-
-const severityRank = (s: Severity): number => (s === 'error' ? 2 : s === 'warning' ? 1 : 0);
 
 /** The path as an answer spells it: relative to the root with "/". */
 function shownPath(root: string, path: string): string {
@@ -257,28 +265,26 @@ function unreferencedScope(root: string, scan: ProjectScan, listFolder?: ListFol
   return { candidates, excludeFolders };
 }
 
-function compareSeverityThenOrder(findings: readonly Finding[]): Finding[] {
-  return findings
-    .map((finding, index) => ({ finding, index }))
-    .sort((a, b) => severityRank(b.finding.severity) - severityRank(a.finding.severity) || a.index - b.index)
-    .map(({ finding }) => finding);
-}
-
 function summarizeFindings(found: Iterable<Finding>): DiagnosticsFindings {
-  const sorted = sortFindings(found);
+  // Crawl order: each run reports its findings in crawl order and runs are added in order, which the Map keeps.
+  const ordered = [...found];
   const bySeverity: Record<Severity, number> = { error: 0, warning: 0, info: 0 };
   const counts = new Map<string, number>();
-  for (const f of sorted) {
+  const first = new Map<string, Finding>();
+  for (const f of ordered) {
     bySeverity[f.severity]++;
     counts.set(f.category, (counts.get(f.category) ?? 0) + 1);
+    if (!first.has(f.category)) first.set(f.category, f);
   }
   const byCategory: Record<string, number> = {};
   for (const category of [...counts.keys()].sort(byCode)) byCategory[category] = counts.get(category) as number;
+  // One example per category, the categories that occur most first, so that a dominant category is not left out.
+  const categories = [...counts.keys()].sort((a, b) => (counts.get(b) as number) - (counts.get(a) as number) || byCode(a, b));
   return {
-    total: sorted.length,
+    total: ordered.length,
     bySeverity,
     byCategory,
-    examples: compareSeverityThenOrder(sorted).slice(0, EXAMPLE_LIMIT),
+    examples: categories.slice(0, FINDING_EXAMPLE_LIMIT).map((category) => first.get(category) as Finding),
   };
 }
 
@@ -468,6 +474,7 @@ async function projectDiagnosticsIn(
     ...(rootGuessed ? { rootGuessed: true as const } : {}),
     config: configInfo,
     maps: { configured: [], discovered: { count: 0, examples: [], complete: false } },
+    filters: { count: 0, paths: [], complete: false },
     inventory: {},
     analysis: { status: 'not_run' },
     issues,
@@ -707,6 +714,14 @@ async function projectDiagnosticsIn(
     complete: scan?.complete ?? false,
   };
 
+  // The `.ditaval` files the same project walk found: a hint of the filters that exist, not a pairing with maps.
+  const filterAbs = scan === undefined ? [] : scan.files.filter((file) => extname(file).toLowerCase() === '.ditaval');
+  const filtersOut: DiagnosticsFilters = {
+    count: filterAbs.length,
+    paths: filterAbs.map((file) => shownPath(root, file)).sort(byCode),
+    complete: scan?.complete ?? false,
+  };
+
   const project = scan === undefined
     ? undefined
     : {
@@ -860,6 +875,7 @@ async function projectDiagnosticsIn(
     ...(rootGuessed ? { rootGuessed: true as const } : {}),
     config: configInfo,
     maps: { configured: configuredOut, discovered },
+    filters: filtersOut,
     inventory: {
       ...(project === undefined ? {} : { project }),
       ...(reachableOut === undefined ? {} : { reachable: reachableOut }),

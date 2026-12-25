@@ -51,6 +51,7 @@ describe('the project diagnostics tool', () => {
     assert.deepStrictEqual(result.config, { status: 'loaded', file: 'dita-check.json' });
     assert.deepStrictEqual(result.maps.configured, [{ map: 'guide.ditamap', status: 'analyzed' }]);
     assert.deepStrictEqual(result.maps.discovered, { count: 2, examples: ['guide.ditamap', 'keys.ditamap'], complete: true });
+    assert.deepStrictEqual(result.filters, { count: 1, paths: ['admin.ditaval'], complete: true });
     assert.deepStrictEqual(result.inventory.project, { files: 10, dita: 4, maps: 2, other: 4, complete: true, unreadableFolders: 0 });
     assert.deepStrictEqual(result.inventory.reachable, { files: 6, topics: 3, maps: 2, resources: 1 });
     assert.deepStrictEqual(result.inventory.unreferenced, {
@@ -425,8 +426,145 @@ describe('the project diagnostics tool', () => {
     try {
       const result = await projectDiagnostics({ root: dir, maps: ['g.ditamap'] }, undefined, dir);
       assert.ok((result.analysis.findings?.total ?? 0) >= 12);
-      assert.strictEqual(result.analysis.findings?.examples.length, 3);
+      assert.deepStrictEqual(result.analysis.findings?.examples.map((f) => f.category), ['missing-reference']);
       assert.ok((result.analysis.findings?.bySeverity.error ?? 0) >= 12);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('chooses one example per category, the most frequent first, up to five', async () => {
+    const keydef = (keys: string, href: string): string =>
+      `<keydef class="+ map/topicref mapgroup-d/keydef " keys="${keys}" href="${href}"/>`;
+    const dir = project({
+      'g.ditamap': map(
+        keydef('k1', 'lib.dita'),
+        keydef('k1', 'lib.dita'),
+        ref('missing-1.dita'),
+        ref('missing-2.dita'),
+        ref('missing-3.dita'),
+        ref('a.dita'),
+        ref('b.dita'),
+        ref('lib.dita'),
+      ),
+      'lib.dita': topic('lib', '<p class="- topic/p " id="present">hi</p>'),
+      'a.dita': topic('a', '<p class="- topic/p "><xref class="- topic/xref " keyref="nope"/><image class="- topic/image " href="missing.png"/><p conref="lib.dita#missing"/></p>'),
+      'b.dita': topic('a'),
+    });
+    try {
+      const result = await projectDiagnostics({ root: dir, maps: ['g.ditamap'] }, undefined, dir);
+      const findings = result.analysis.findings;
+      assert.ok(findings);
+      assert.deepStrictEqual(findings.byCategory, {
+        'class-format': 1,
+        'duplicate-id': 2,
+        'duplicate-key': 2,
+        'invalid-ref-topic-id': 1,
+        'missing-reference': 3,
+        'missing-resource': 1,
+        'undefined-key': 1,
+      });
+      assert.deepStrictEqual(
+        findings.examples.map((f) => f.category),
+        ['missing-reference', 'duplicate-id', 'duplicate-key', 'class-format', 'invalid-ref-topic-id'],
+        'count descending, ties by category name ascending, capped at five',
+      );
+      assert.strictEqual(new Set(findings.examples.map((f) => f.category)).size, findings.examples.length);
+      // The first finding of a category in crawl order, and the same shape as before.
+      assert.strictEqual(findings.examples[0].message, 'Referenced topic not found: missing-1.dita');
+      assert.strictEqual(findings.examples[1].file, 'a.dita');
+      assert.deepStrictEqual(Object.keys(findings.examples[0]), ['file', 'line', 'severity', 'category', 'message']);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('takes the first finding of a category in crawl order, also for the checks dita-check adds', async () => {
+    const dir = project({
+      'g.ditamap': map(ref('z.dita'), ref('a.dita')),
+      'z.dita': topic('z', '<p class="- topic/p "><image class="- topic/image " href="pic.png" longdescref="missing-z.png"/></p>'),
+      'a.dita': topic('a', '<p class="- topic/p "><image class="- topic/image " href="pic.png" longdescref="missing-a.png"/></p>'),
+      'pic.png': 'x',
+    });
+    try {
+      const result = await projectDiagnostics({ root: dir, maps: ['g.ditamap'] }, undefined, dir);
+      const findings = result.analysis.findings;
+      assert.ok(findings);
+      assert.deepStrictEqual(findings.byCategory, { 'missing-resource': 2 });
+      assert.deepStrictEqual(
+        findings.examples.map((f) => [f.file, f.message]),
+        [['z.dita', 'Referenced resource not found: missing-z.png']],
+        'z.dita is crawled first even though a.dita sorts first by path',
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('lists the .ditaval files the project walk found, with and without a config', async () => {
+    const files = {
+      'g.ditamap': map(ref('a.dita')),
+      'a.dita': topic('a'),
+      'top.ditaval': ditaval(),
+      'brands/en.ditaval': ditaval('<prop att="audience" val="internal" action="exclude"/>'),
+      'brands/deep/zh.ditaval': ditaval(),
+      '.hidden/secret.ditaval': ditaval(),
+    };
+    const dir = project(files);
+    try {
+      const bare = await projectDiagnostics({ root: dir, maps: ['g.ditamap'] }, undefined, dir);
+      assert.deepStrictEqual(bare.filters, {
+        count: 3,
+        paths: ['brands/deep/zh.ditaval', 'brands/en.ditaval', 'top.ditaval'],
+        complete: true,
+      });
+      assert.deepStrictEqual(bare.maps.configured, [{ map: 'g.ditamap', status: 'analyzed' }], 'no pairing is guessed');
+      assert.strictEqual(bare.analysis.runs?.length, 1);
+      assert.strictEqual(bare.analysis.runs?.[0].ditaval, undefined);
+
+      const withConfig = project(files, { root: '.', maps: [{ map: 'g.ditamap', ditaval: 'brands/en.ditaval' }] });
+      try {
+        const configured = await projectDiagnostics({}, loadConfig(join(withConfig, 'dita-check.json')), withConfig);
+        assert.deepStrictEqual(configured.maps.configured, [
+          { map: 'g.ditamap', ditaval: 'brands/en.ditaval', status: 'analyzed' },
+        ]);
+        assert.deepStrictEqual(configured.analysis.runs?.map((r) => [r.maps[0], r.ditaval]), [['g.ditamap', 'brands/en.ditaval']]);
+        assert.deepStrictEqual(configured.filters, {
+          count: 3,
+          paths: ['brands/deep/zh.ditaval', 'brands/en.ditaval', 'top.ditaval'],
+          complete: true,
+        });
+      } finally {
+        rmSync(withConfig, { recursive: true, force: true });
+      }
+
+      const locked = join(dir, 'brands', 'deep');
+      const listFolder: ListFolder = (folder) => {
+        if (resolve(folder) === resolve(locked)) throw Object.assign(new Error('permission denied'), { code: 'EACCES' });
+        return readdirSync(folder, { withFileTypes: true });
+      };
+      const partial = await projectDiagnostics({ root: dir, maps: ['g.ditamap'] }, undefined, dir, { listFolder });
+      assert.strictEqual(partial.filters.complete, false);
+      assert.deepStrictEqual(partial.filters.paths, ['brands/en.ditaval', 'top.ditaval']);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('keeps the partial-parse warning and omission of unreferenced files', async () => {
+    const dir = project({
+      'g.ditamap': map(ref('broken.dita')),
+      'broken.dita': '<topic id="x"><xref href="child.dita">',
+      'child.dita': topic('c'),
+      'brand.ditaval': ditaval(),
+    });
+    try {
+      const result = await projectDiagnostics({ root: dir, maps: ['g.ditamap'] }, undefined, dir);
+      assert.strictEqual(result.inventory.unreferenced, undefined);
+      assert.ok(!result.next.some((n) => n.tool === 'unreferenced'));
+      assert.ok(result.warnings?.some((w) => /1 file is not well-formed XML/.test(w)));
+      assert.ok(result.warnings?.some((w) => /inventory\.unreferenced is left out/.test(w)));
+      assert.deepStrictEqual(result.filters, { count: 1, paths: ['brand.ditaval'], complete: true });
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
