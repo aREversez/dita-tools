@@ -1,9 +1,9 @@
 // The check behind the `check` tool: the completeness checks of @dita-viewer/core on a map and everything it
 // reaches, inside a read root, reported as plain findings with root-relative paths.
 //
-// Same code as packages/dita-check/src/check.ts, with the report of a run turned into a page here; what both need
-// to load a project (root, read boundary, DITAVAL, paths, file-name case) is in dita-project, and what `check`
-// shares with `project_diagnostics` is in analysis.ts.
+// What it checks is what dita-check checks, and both take it from dita-project, which also loads the project for
+// them (root, read boundary, DITAVAL, paths, file-name case). The arguments of a run and its report, here a page,
+// are this package's own; what `check` shares with `project_diagnostics` is in analysis.ts.
 
 import { existsSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';

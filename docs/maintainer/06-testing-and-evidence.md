@@ -39,6 +39,7 @@ CI 在 Linux、Windows（Node 20、22）和 macOS（Node 22）上运行 `npm run
 
 | 保证 | 测试文件 |
 | --- | --- |
+| `dita-check` 与 `dita-mcp` 的检查规则一致 | 两者调用同一份代码；`dita-project/test/checks.test.ts`、`scripts/integration.test.cjs` |
 | 读取不越出 root | `dita-project/test/readBoundary.test.ts`、`dita-mcp/test/ceiling.test.ts` |
 | 写入失败可回滚、不越界 | `dita-refactor/test/apply.test.ts` |
 | Agent 写入必须匹配预览 | `dita-mcp/test/writeProtocol.test.ts` |

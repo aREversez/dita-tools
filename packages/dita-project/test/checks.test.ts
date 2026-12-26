@@ -1,0 +1,75 @@
+import * as assert from 'node:assert';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { analysisHostFromFileSystem, crawlMaps } from '@dita-viewer/core';
+import { nodePlatform } from '@dita-viewer/core/node';
+import { assertDitaMaps, checkCrawl, completenessOptions, ENCODING_CATEGORY, notingReader } from '../src/index';
+
+const topic = (id: string, body: string): string =>
+  `<!DOCTYPE topic PUBLIC "-//OASIS//DTD DITA Topic//EN" "topic.dtd">\n<topic id="${id}"><title>T</title><body>\n${body}\n</body></topic>\n`;
+const map = (...hrefs: string[]): string =>
+  `<!DOCTYPE map PUBLIC "-//OASIS//DTD DITA Map//EN" "map.dtd">\n<map>\n${hrefs.join('\n')}\n</map>\n`;
+
+describe('the checks dita-check and dita-mcp share', () => {
+  let dir: string;
+  const write = (name: string, text: string | Buffer): string => {
+    const path = join(dir, name);
+    writeFileSync(path, text);
+    return path;
+  };
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'dita-project-checks-'));
+  });
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+  const findings = async (maps: string[], checks?: Parameters<typeof completenessOptions>[0]) => {
+    const host = analysisHostFromFileSystem(nodePlatform);
+    const longdescTexts = new Map<string, string>();
+    const crawl = await crawlMaps(maps, notingReader(host, { unreadable: new Set(), longdescTexts }), {});
+    return (await checkCrawl(crawl, { host, checks, longdescTexts })).map((i) => `${i.category}:${i.line}`);
+  };
+
+  it("adds to core's checks the element a conkeyref names and the file a longdescref names", async () => {
+    write('lib.dita', topic('lib', '<p id="there">x</p>'));
+    write('use.dita', topic('use', '<p conkeyref="lib/gone"/>\n<image href="a.png" longdescref="missing.txt"/>'));
+    write('a.png', 'x');
+    const root = write('m.ditamap', map('<keydef keys="lib" href="lib.dita"/>', '<topicref href="use.dita"/>'));
+    const found = await findings([root]);
+    assert.ok(found.includes('invalid-id-reference:3'), found.join(', '));
+    assert.ok(found.includes('missing-resource:4'), found.join(', '));
+    const off = await findings([root], { checkNonDita: false });
+    assert.ok(!off.includes('missing-resource:4'), off.join(', '));
+  });
+
+  it('keeps a duplicate topic id only where one publication has both topics', async () => {
+    write('a.dita', topic('same', ''));
+    write('b.dita', topic('same', ''));
+    const one = write('one.ditamap', map('<topicref href="a.dita"/>'));
+    const two = write('two.ditamap', map('<topicref href="b.dita"/>'));
+    const both = write('both.ditamap', map('<topicref href="a.dita"/>', '<topicref href="b.dita"/>'));
+    assert.ok(!(await findings([one, two])).some((f) => f.startsWith('duplicate-id')));
+    assert.strictEqual((await findings([both])).filter((f) => f.startsWith('duplicate-id')).length, 2);
+  });
+
+  it('refuses a topic given as a map, with the spelling the caller used', async () => {
+    const path = write('t.dita', topic('t', ''));
+    const crawl = await crawlMaps([path], analysisHostFromFileSystem(nodePlatform), {});
+    assert.throws(() => assertDitaMaps(crawl, [{ map: path, given: './t.dita' }]), /^Error: \.\/t\.dita: not a DITA map \(its root element is <topic>\)$/);
+  });
+
+  it('notes what is not UTF-8 and what could not be read, and not what is simply absent', async () => {
+    assert.strictEqual(ENCODING_CATEGORY, 'non-utf8-file');
+    const gbk = write('gbk.dita', Buffer.from('<topic id="g"><title>\xd6\xd0</title></topic>', 'latin1'));
+    const unreadable = new Set<string>();
+    const notUtf8 = new Set<string>();
+    const host = analysisHostFromFileSystem(nodePlatform);
+    const reader = notingReader(host, { unreadable, notUtf8 });
+    await reader.readFile(gbk);
+    await assert.rejects(async () => reader.readFile(join(dir, 'absent.dita')));
+    assert.deepStrictEqual([[...notUtf8], [...unreadable]], [[gbk], []]);
+    // A folder is there and cannot be read as a file.
+    await assert.rejects(async () => reader.readFile(dir));
+    assert.deepStrictEqual([...unreadable], [dir]);
+  });
+});

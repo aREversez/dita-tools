@@ -4,7 +4,8 @@
 > tools for DITA projects.
 
 A library, not a command. It holds what [`dita-check`](https://www.npmjs.com/package/dita-check),
-`dita-fix`, `dita-mcp` and `dita-text` share to load a DITA project, built on
+`dita-fix`, `dita-mcp` and `dita-text` share to load a DITA project, and what `dita-check` and `dita-mcp` share to
+check one, built on
 [`@dita-viewer/core`](https://www.npmjs.com/package/@dita-viewer/core). If you want a tool, install one of those.
 
 Each tool keeps what is its own: the configuration it reads, the crawl it runs, the scope it builds from them, the
@@ -20,6 +21,11 @@ words of its messages. What is here is the same rule in all of them.
 | `exactCase(host, root)`, `asOnDisk(root, given, path)`, `exactExists(root)`, `spellingOnDisk(path)` | File names read the way Linux reads them on every system, so a name written in another case is missing here as it is in a Linux build. |
 | `rootNote(scope, refused, consequence)` | The warning that a guessed root kept the analysis from files the project names. The tool passes the last clause. |
 | `fitRoot(args, config, cwd, tools)` | Grows a root nothing named to hold the files the maps name. The tool passes its `resolveScope` and `crawlProject`. |
+| `checkCrawl(crawl, options)` | The findings of one crawl: core's completeness checks, the element a `conkeyref` names, `@longdescref` targets, and only the duplicate ids and keys that meet in one publication. |
+| `CHECK_OPTIONS`, `CHECK_FLAGS`, `isCheckFlag`, `completenessOptions(checks, ditavalFiles)` | The default checks and the switches a caller has. |
+| `notingReader(host, notes)`, `ENCODING_CATEGORY`, `ENCODING_MESSAGE` | A host that notes the files it could not read or that are not UTF-8, and how the latter are reported. |
+| `assertDitaMaps(crawl, maps)` | Refuses a topic given as a map. |
+| `normPath(path, caseSensitive)` | The key a path is compared by. |
 
 It needs Node 20 or later. Its only dependency is `@dita-viewer/core`, at an exact version. Nothing inside the
 package can be imported except what the package exports.

@@ -1,4 +1,4 @@
-// Checks that dita-check adds on top of core's completeness checks, and the filter that keeps a duplicate finding
+// Checks that `dita-check` and `dita-mcp` add on top of core's completeness checks, and the filter that keeps a duplicate finding
 // only when the two sides meet in one publication.
 //
 //  - A `@conkeyref` names a key and, after a slash, an element (or a topic and an element) in the topic the key

@@ -2,6 +2,12 @@
 
 All notable changes to `dita-mcp`.
 
+## Unreleased
+
+### Changed
+
+- The check rules now come from `dita-project`, shared with `dita-check`. What is reported does not change.
+
 ## 0.11.0 - 2026-12-25
 
 ### Fixed

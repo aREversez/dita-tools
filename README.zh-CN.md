@@ -241,7 +241,7 @@ dita-search chunks --out chunks.jsonl
 
 | 包 | 作用 | npm |
 | --- | --- | --- |
-| [`dita-project`](packages/dita-project) | 所有工具共用的项目加载逻辑：根目录、读取边界、DITAVAL、路径和文件名大小写。 | [![npm](https://img.shields.io/npm/v/dita-project)](https://www.npmjs.com/package/dita-project) |
+| [`dita-project`](packages/dita-project) | 工具共用的项目加载逻辑（根目录、读取边界、DITAVAL、路径和文件名大小写），以及 `dita-check` 与 `dita-mcp` 共用的检查规则。 | [![npm](https://img.shields.io/npm/v/dita-project)](https://www.npmjs.com/package/dita-project) |
 | [`dita-refactor`](packages/dita-refactor) | `dita-fix` 和 `dita-mcp` 共用的项目修改逻辑：链接修复或重命名的修改计划，以及在根目录内执行该计划，逐个原子替换文件，失败时恢复已写入的文件。 | [![npm](https://img.shields.io/npm/v/dita-refactor)](https://www.npmjs.com/package/dita-refactor) |
 
 ## 快速开始
@@ -257,7 +257,7 @@ npx dita-text --map docs/guide.ditamap --out feed.jsonl # 导出项目文本，�
 ## 各包如何协作
 
 ```
-dita-project   <-  dita-check, dita-text, dita-fix, dita-mcp      （加载项目）
+dita-project   <-  dita-check, dita-text, dita-fix, dita-mcp      （加载和检查项目）
 dita-project   <-  dita-refactor                                  （加载要修改的内容）
 dita-refactor  <-  dita-fix, dita-mcp                             （修改项目）
 dita-text      <-  dita-check, dita-corpus, dita-search           （项目的文本）

@@ -65,6 +65,8 @@ try {
   const names = [
     'findRoot', 'enforceRoots', 'readCrawlFilter', 'reportPath', 'insideRoot', 'samePath',
     'asOnDisk', 'exactCase', 'exactExists', 'spellingOnDisk', 'rootNote', 'fitRoot', 'decodedWithoutLoss', 'titleAdder', 'topicTitle',
+    'assertDitaMaps', 'CHECK_FLAGS', 'CHECK_OPTIONS', 'checkCrawl', 'completenessOptions', 'isCheckFlag', 'notingReader',
+    'ENCODING_CATEGORY', 'ENCODING_MESSAGE', 'normPath',
   ];
   const exported = use(`const m = require('dita-project'); console.log(JSON.stringify(Object.keys(m).sort()))`);
   check(exported.status === 0 && exported.stdout.trim() === JSON.stringify([...names].sort()), 'it exports what the tools import, and nothing else');

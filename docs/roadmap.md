@@ -23,6 +23,10 @@ version table, the prose here and that data to the packages and their CHANGELOGs
 | `dita-search` | 0.4.1 | Keyword search and chunks; tried on a real project, findings closed, baseline recorded |
 | `dita-corpus` | 0.2.3 | Bilingual pairs; on a real project, all 223 pairs made by position were right |
 
+Not released yet: the check rules of `dita-check` and `dita-mcp` now live in `dita-project`, with no change in what
+either reports. Release `dita-project` as a minor version, with the two tools' pins raised to it, before the next
+release of either tool.
+
 CI runs `npm run verify` on Linux, macOS and Windows with Node 20 and 22, and a `pack` job packs the workspace
 packages together and installs those tarballs in each `check:pack`, so a pin to an unreleased version does not fail
 it. Each release workflow still runs `check:pack` from the registry's dependencies. There is no dependency cycle.

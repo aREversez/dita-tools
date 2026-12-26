@@ -278,7 +278,7 @@ depend on them.
 
 | Package | What it does | npm |
 | --- | --- | --- |
-| [`dita-project`](packages/dita-project) | What every tool shares to load a project: the root, the read boundary, DITAVAL, paths and file-name case. | [![npm](https://img.shields.io/npm/v/dita-project)](https://www.npmjs.com/package/dita-project) |
+| [`dita-project`](packages/dita-project) | What the tools share to load a project (the root, the read boundary, DITAVAL, paths and file-name case) and what `dita-check` and `dita-mcp` share to check one. | [![npm](https://img.shields.io/npm/v/dita-project)](https://www.npmjs.com/package/dita-project) |
 | [`dita-refactor`](packages/dita-refactor) | What `dita-fix` and `dita-mcp` share to change a project: the plan of a link repair or a rename, and the write of that plan inside the root, replacing each file atomically and putting earlier files back on failure. | [![npm](https://img.shields.io/npm/v/dita-refactor)](https://www.npmjs.com/package/dita-refactor) |
 
 ## Quick start
@@ -295,7 +295,7 @@ configuration. Each package's README has the full options.
 ## How the packages fit together
 
 ```
-dita-project   <-  dita-check, dita-text, dita-fix, dita-mcp      (load a project)
+dita-project   <-  dita-check, dita-text, dita-fix, dita-mcp      (load and check a project)
 dita-project   <-  dita-refactor                                  (load what it changes)
 dita-refactor  <-  dita-fix, dita-mcp                             (change a project)
 dita-text      <-  dita-check, dita-corpus, dita-search           (the text of a project)

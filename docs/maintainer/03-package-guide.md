@@ -4,8 +4,8 @@
 
 ## dita-project（库）
 
-- **负责**：找根目录、读取边界、DITAVAL 读取、路径写法、文件名大小写、UTF-8 判断、原始标题。
-- **改哪里**：`src/root.ts`、`readBoundary.ts`、`fitRoot.ts`、`ditaval.ts`、`exactCase.ts`、`encoding.ts`、`topicTitle.ts`。
+- **负责**：找根目录、读取边界、DITAVAL 读取、路径写法、文件名大小写、UTF-8 判断、原始标题，以及 `dita-check` 和 `dita-mcp` 共用的检查规则。
+- **改哪里**：`src/root.ts`、`readBoundary.ts`、`fitRoot.ts`、`ditaval.ts`、`exactCase.ts`、`encoding.ts`、`topicTitle.ts`；检查开关和执行在 `checks.ts`，core 之外的检查在 `checkAdditions.ts`。
 - **影响面**：几乎所有工具。改这里要跑完整的 `npm run verify`。
 
 ## dita-refactor（库）

@@ -123,7 +123,7 @@ GBK、UTF-16 或其他编码的 map 或主题会得到 `dita-check` 的 `non-utf
 
 有两个包是库而不是命令，只有在您基于它们编写自己的工具时才需要关注：
 
-- `dita-project` 提供共用的项目加载逻辑：根目录检测、读取边界、DITAVAL 读取、路径报告，以及 Linux 风格的文件名大小写。
+- `dita-project` 提供共用的项目加载逻辑：根目录检测、读取边界、DITAVAL 读取、路径报告，以及 Linux 风格的文件名大小写；`dita-check` 和 `dita-mcp` 运行的检查也在其中。
 - `dita-refactor` 提供共用的修改逻辑：链接修复或重命名的修改计划，以及在根目录内执行该计划、逐个原子替换文件、失败时恢复已写文件的写入器。
 
 两者的 README 都有说明：[dita-project](../../../packages/dita-project/README.md) 和 [dita-refactor](../../../packages/dita-refactor/README.md)。有一点值得知道：每个进程一次只能处理一个项目，因为 core 的读取根目录是进程级全局状态。

@@ -2,6 +2,14 @@
 
 All notable changes to `dita-project`.
 
+## Unreleased
+
+### Added
+
+- The checks of `dita-check` and `dita-mcp`, which each held a copy of them: `checkCrawl`, `notingReader`,
+  `assertDitaMaps`, `CHECK_OPTIONS`, `CHECK_FLAGS`, `isCheckFlag`, `completenessOptions`, `ENCODING_CATEGORY`,
+  `ENCODING_MESSAGE` and `normPath`.
+
 ## 0.3.0 - 2026-12-25
 
 ### Added

@@ -161,7 +161,7 @@ never transcode files. Save it as UTF-8 and update the `encoding` in the XML dec
 Two packages are libraries, not commands, and are only interesting if you write your own tooling on top:
 
 - `dita-project` holds the shared project loading: root detection, the read boundary, DITAVAL reading, path
-  reporting and Linux-style file-name case.
+  reporting and Linux-style file-name case, and the checks that `dita-check` and `dita-mcp` run.
 - `dita-refactor` holds the shared edits: the plan of a link repair or rename and the confined, atomic,
   rollback-aware writer.
 

@@ -5,24 +5,39 @@ import { existsSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import {
   analysisHostFromFileSystem,
-  CHECK_IDS,
   crawlMaps,
   makeCrawlTitleResolver,
-  DEFAULT_COMPLETENESS_OPTIONS,
   isPathInside,
-  runChecks,
   setReadRoots,
+  type AnalysisHost,
   type CompletenessOptions,
   type DitavalFilter,
   type IssueCategory,
 } from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
 import { buildFeed } from 'dita-text';
-import { asOnDisk, decodedWithoutLoss, enforceRoots, exactCase, findRoot, readCrawlFilter, reportPath } from 'dita-project';
+import {
+  asOnDisk,
+  assertDitaMaps,
+  CHECK_FLAGS,
+  CHECK_OPTIONS,
+  checkCrawl,
+  completenessOptions,
+  ENCODING_CATEGORY,
+  ENCODING_MESSAGE,
+  enforceRoots,
+  exactCase,
+  findRoot,
+  isCheckFlag,
+  notingReader,
+  readCrawlFilter,
+  reportPath,
+  type CheckFlag,
+  type ChecksOverride,
+} from 'dita-project';
 import type { Severity } from './exitCodes';
 import { utf16Text, withDenied } from './diskHost';
 import { byCode } from './order';
-import { conkeyrefIssues, ENCODING_CATEGORY, ENCODING_MESSAGE, longdescrefIssues, normPath, publicationDuplicateFilter } from './extra';
 import { findOrphans, ORPHAN_CATEGORY, ORPHAN_SCAN_CATEGORY, type OrphanOptions } from './orphans';
 import { matchTerms, TERMINOLOGY_CATEGORY, type TermRule } from './terminology';
 
@@ -90,48 +105,7 @@ export interface Scope {
   termsSkipped?: number;
 }
 
-/**
- * The core defaults are Oxygen's. A build also wants to know that two topics share an id and that a key is
- * defined twice, which Oxygen leaves off.
- */
-export const CHECK_OPTIONS: CompletenessOptions = {
-  ...DEFAULT_COMPLETENESS_OPTIONS,
-  checkDuplicateTopicIds: true,
-  reportDuplicateKeys: true,
-};
-
-/**
- * The checks a caller can switch: core's list less `useDitaval`, which a DITAVAL file implies, and
- * `includeRemote`, which only works when the caller gives core a way to reach the web, and this package does not.
- */
-export type CheckFlag = Exclude<(typeof CHECK_IDS)[number], 'useDitaval' | 'includeRemote'>;
-
-export const CHECK_FLAGS: readonly CheckFlag[] = CHECK_IDS.filter((id): id is CheckFlag => id !== 'useDitaval' && id !== 'includeRemote');
-
-export function isCheckFlag(name: string): name is CheckFlag {
-  return (CHECK_FLAGS as readonly string[]).includes(name);
-}
-
-/** Checks to switch on or off; what is not named keeps its default. */
-export type ChecksOverride = Partial<Record<CheckFlag, boolean>>;
-
-/**
- * The options handed to core: `CHECK_OPTIONS` with the caller's switches on top.
- */
-export function completenessOptions(checks: ChecksOverride | undefined, ditavalFiles: string[]): CompletenessOptions {
-  const o: CompletenessOptions = { ...CHECK_OPTIONS, ditavalFiles };
-  for (const flag of CHECK_FLAGS) {
-    const on = checks?.[flag];
-    if (typeof on === 'boolean') o[flag] = on; // an undefined value is "not told", not "off"
-  }
-  return o;
-}
-
-/**
- * Map roots from the OASIS shells that core 1.3.0 has no default @class for. Without this, a file that has
- * only its DOCTYPE to say what it is would be refused.
- */
-const OTHER_MAP_ROOTS = new Set(['subjectScheme', 'learningMap', 'learningBookmap']);
+export { CHECK_FLAGS, CHECK_OPTIONS, completenessOptions, isCheckFlag, type CheckFlag, type ChecksOverride };
 
 export interface MapEntry {
   map: string;
@@ -141,12 +115,6 @@ export interface MapEntry {
 
 /** What core says of a root map it cannot read; the same words for every other file, so that it is one finding. */
 const UNREADABLE = { line: 1, severity: 'error', category: 'validation', message: 'File could not be read' } as const;
-
-const isUnreadable = (err: unknown): boolean => {
-  // A file that is not there is a finding of the reference that names it, and one outside the root is in `refused`.
-  if ((err as NodeJS.ErrnoException).code === 'ENOENT') return false;
-  return !(err instanceof Error && (err.message.startsWith('outside the read root:') || err.message.startsWith('no such file:')));
-};
 
 /**
  * Check several maps in one run, with one root.
@@ -222,59 +190,33 @@ export async function checkMaps(
     const read = new Set<string>();
     // Core says nothing about a referenced topic it cannot open, so that is noted where the crawls read.
     const unreadable = new Set<string>();
-    const readText = async (path: string): Promise<string> => {
-      try {
+    // A UTF-16 file with a byte order mark is decoded and checked, and still named as not UTF-8. It is read first
+    // through the root boundary, so that the boundary has had its say before the bytes are read again.
+    const readable: AnalysisHost = {
+      ...host,
+      readFile: async (path: string): Promise<string> => {
         const text = await host.readFile(path);
-        // Read first, so that the root boundary has had its say before the bytes are read again.
         const utf16 = text.includes('\uFFFD') ? utf16Text(path) : undefined;
         if (utf16 === undefined) return text;
         notUtf8.add(path);
         return utf16;
-      } catch (err) {
-        if (isUnreadable(err)) unreadable.add(path);
-        throw err;
-      }
+      },
     };
     const crawls: Array<Awaited<ReturnType<typeof crawlMaps>>> = [];
     // The titles as each run's publications show them, and by finding key the run that reported the finding first.
     const titleSources: Array<(path: string) => string | undefined> = [];
     const titleOf = new Map<string, (path: string) => string | undefined>();
     for (const run of runs.values()) {
-      // The text of the few files that name a longdescref, kept while the crawl reads them, so that checking those
-      // references does not open every file of the project a second time.
       const longdescTexts = new Map<string, string>();
-      const reader = {
-        ...host,
-        readFile: async (path: string): Promise<string> => {
-          const text = await readText(path);
-          if (!decodedWithoutLoss(text, path)) notUtf8.add(path);
-          if (/longdescref/i.test(text)) longdescTexts.set(normPath(path, boundary.host.path.caseSensitive), text);
-          return text;
-        },
-      };
+      const reader = notingReader(readable, { unreadable, notUtf8, longdescTexts });
       const crawl = await crawlMaps([...run.maps.keys()], reader, { filter: run.ditaval === undefined ? undefined : filters.get(run.ditaval) });
       crawls.push(crawl);
       const runTitles = makeCrawlTitleResolver(crawl);
       titleSources.push(runTitles);
       for (const f of crawl.fileRoots) read.add(f.file);
-      // A topic passes every check on its own, so a wrong path in a build job would stay green. A file that
-      // does not parse has no entry here and is reported as a finding.
-      for (const [map, given] of run.maps) {
-        const top = crawl.fileRoots.find((f) => f.file === map);
-        if (top && !/\bmap\/map\b/.test(top.classValue ?? '') && !OTHER_MAP_ROOTS.has(top.tag)) {
-          throw new Error(`${given}: not a DITA map (its root element is <${top.tag}>)`);
-        }
-      }
+      assertDitaMaps(crawl, Array.from(run.maps, ([map, given]) => ({ map, given })));
       const filter = run.ditaval === undefined ? undefined : filters.get(run.ditaval);
-      const runOptions = completenessOptions(options.checks, run.ditaval === undefined ? [] : [run.ditaval]);
-      const issues = await runChecks(crawl, runOptions, { host });
-      // What core leaves out: the element address of a conkeyref, @longdescref targets, and every duplicate whose
-      // two sides do not meet in one publication of this run.
-      const extra = [
-        ...conkeyrefIssues(crawl, boundary.host.path.caseSensitive),
-        ...(runOptions.checkNonDita === false ? [] : await longdescrefIssues(crawl, host, filter, longdescTexts)),
-      ];
-      const kept = publicationDuplicateFilter(crawl, boundary.host.path.caseSensitive)([...issues, ...extra]);
+      const kept = await checkCrawl(crawl, { host, checks: options.checks, ditaval: run.ditaval, filter, longdescTexts });
       for (const i of kept) {
         const f: Finding = { file: reportPath(root, i.file), line: i.line, severity: i.severity, category: i.category, message: i.message };
         const key = JSON.stringify([f.file, f.line, f.severity, f.category, f.message]);
@@ -292,7 +234,7 @@ export async function checkMaps(
       // One crawl without a filter reaches everything any map lists; the runs above already did that when none used a DITAVAL.
       const unfiltered = [...runs.values()].every((r) => r.ditaval === undefined)
         ? undefined
-        : await crawlMaps(wanted.map((w) => w.map), { ...host, readFile: readText });
+        : await crawlMaps(wanted.map((w) => w.map), notingReader(readable, { unreadable }));
       for (const crawl of unfiltered === undefined ? crawls : [unfiltered]) {
         for (const original of crawl.visited.values()) reached.add(original);
         for (const ref of crawl.refs) if (ref.target) reached.add(ref.target);
