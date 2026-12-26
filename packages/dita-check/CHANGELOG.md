@@ -16,10 +16,12 @@ Until 1.0.0 a minor release may also change the command line or the config file;
 
 - A UTF-16 file with a byte order mark is read and checked. It is named as not UTF-8 (a warning) and no longer also reported as broken XML, which failed the run.
 - A file in a folder that may not be opened is reported as unreadable only, no longer also as missing.
+- A `conkeyref` with a `conrefend` is no longer reported as an `invalid-conref-form` error: DITA 1.3 lets either attribute name the first element of the range.
+- A link to a key whose definition has an `href` (a web page or a mail address) is no longer reported as `link-key-without-target`.
 
 ### Changed
 
-- The check rules now come from `dita-project`, shared with `dita-mcp`. What is reported does not change.
+- The check rules now come from `dita-project`, shared with `dita-mcp`.
 
 ## 0.13.0 - 2026-12-25
 

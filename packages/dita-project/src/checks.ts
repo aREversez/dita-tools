@@ -13,7 +13,7 @@ import {
   type DitavalFilter,
   type Issue,
 } from '@dita-viewer/core';
-import { conkeyrefIssues, longdescrefIssues, normPath, publicationDuplicateFilter } from './checkAdditions';
+import { conkeyrefIssues, coreFalsePositiveFilter, longdescrefIssues, normPath, publicationDuplicateFilter } from './checkAdditions';
 import { decodedWithoutLoss } from './encoding';
 
 /**
@@ -130,5 +130,6 @@ export async function checkCrawl(crawl: CrawlResult, options: CrawlCheckOptions)
     ...conkeyrefIssues(crawl, host.path.caseSensitive),
     ...(runOptions.checkNonDita === false ? [] : await longdescrefIssues(crawl, host, filter, longdescTexts)),
   ];
-  return publicationDuplicateFilter(crawl, host.path.caseSensitive)([...issues, ...extra]);
+  const kept = coreFalsePositiveFilter(crawl, host.path.caseSensitive)([...issues, ...extra]);
+  return publicationDuplicateFilter(crawl, host.path.caseSensitive)(kept);
 }

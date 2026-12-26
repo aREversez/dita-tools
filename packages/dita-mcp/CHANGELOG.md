@@ -4,9 +4,14 @@ All notable changes to `dita-mcp`.
 
 ## Unreleased
 
+### Fixed
+
+- `check` and `project_diagnostics` no longer report a `conkeyref` with a `conrefend` as `invalid-conref-form`, nor a
+  link to a key whose definition has an `href` (a web page or a mail address) as `link-key-without-target`.
+
 ### Changed
 
-- The check rules now come from `dita-project`, shared with `dita-check`. What is reported does not change.
+- The check rules now come from `dita-project`, shared with `dita-check`.
 
 ## 0.11.0 - 2026-12-25
 

@@ -4,6 +4,12 @@ All notable changes to `dita-project`.
 
 ## Unreleased
 
+### Fixed
+
+- The pinned core 1.8.0 is filtered of two findings the DITA rules do not call for: a `conkeyref` with a `conrefend`
+  no longer gives an `invalid-conref-form` error, and a link to a key whose definition has an `href` (a web page or a
+  mail address) no longer gives `link-key-without-target`.
+
 ### Added
 
 - The checks of `dita-check` and `dita-mcp`, which each held a copy of them: `checkCrawl`, `notingReader`,

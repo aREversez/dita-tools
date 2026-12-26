@@ -81,8 +81,19 @@ export function topicTitleOf(root: DitaNode, resolveKey?: (key: string) => strin
   return title === undefined ? '' : clean(extractText(title, resolveKey));
 }
 
-function mapTitle(root: DitaNode, resolveKey: (key: string) => string | undefined): string {
-  const own = clean(getMapTitleText(root, resolveKey) ?? '');
+/** The map tree without what the DITAVAL excludes, so a title reads only the branches the publication keeps. */
+function keptByFilter(node: DitaNode, filter: DitavalFilter | undefined): DitaNode {
+  if (filter === undefined) return node;
+  const children: DitaNode[] = [];
+  for (const child of node.children) {
+    if (child.type === 'element' && filter.excludes(child.attributes ?? {}) === true) continue;
+    children.push(child.type === 'element' ? keptByFilter(child, filter) : child);
+  }
+  return { ...node, children };
+}
+
+function mapTitle(root: DitaNode, resolveKey: (key: string) => string | undefined, filter: DitavalFilter | undefined): string {
+  const own = clean(getMapTitleText(keptByFilter(root, filter), resolveKey) ?? '');
   if (own !== '') return own;
   const attr = root.attributes?.title ?? root.attributes?.navtitle;
   if (attr !== undefined && clean(attr) !== '') return clean(attr);
@@ -254,7 +265,7 @@ export async function navigationPaths(
     if (root === undefined) return;
     const path = [...inherited];
     if (includeTitle && !resourceOnly) {
-      const title = mapTitle(root, resolveKey);
+      const title = mapTitle(root, resolveKey, filter);
       if (title !== '' && path[path.length - 1] !== title) path.push(title);
     }
     const nextChain = [...chain, key];

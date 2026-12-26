@@ -52,6 +52,28 @@ describe('the checks dita-check and dita-mcp share', () => {
     assert.strictEqual((await findings([both])).filter((f) => f.startsWith('duplicate-id')).length, 2);
   });
 
+  it('keeps a conrefend with a conkeyref start, and still reports a conrefend without a start', async () => {
+    write('lib.dita', topic('lib', '<p id="a">a</p>\n<p id="b">b</p>'));
+    write('use.dita', topic('use', '<p conkeyref="lib/a" conrefend="lib.dita#lib/b"/>\n<p conrefend="lib.dita#lib/b"/>'));
+    const root = write('m.ditamap', map('<keydef keys="lib" href="lib.dita"/>', '<topicref href="use.dita"/>'));
+    const found = await findings([root]);
+    assert.deepStrictEqual(found.filter((f) => f.startsWith('invalid-conref-form')), ['invalid-conref-form:4']);
+  });
+
+  it('keeps a link to a key with an href, and still reports a link to a key with no target', async () => {
+    write('use.dita', topic('use', '<p><xref keyref="ext" format="html">site</xref></p>\n<p><xref keyref="word">word</xref></p>'));
+    const root = write(
+      'm.ditamap',
+      map(
+        '<keydef keys="ext" href="https://example.com/" scope="external" format="html"/>',
+        '<keydef keys="word"><topicmeta><keywords><keyword>Word</keyword></keywords></topicmeta></keydef>',
+        '<topicref href="use.dita"/>',
+      ),
+    );
+    const found = await findings([root]);
+    assert.deepStrictEqual(found.filter((f) => f.startsWith('link-key-without-target')), ['link-key-without-target:4']);
+  });
+
   it('refuses a topic given as a map, with the spelling the caller used', async () => {
     const path = write('t.dita', topic('t', ''));
     const crawl = await crawlMaps([path], analysisHostFromFileSystem(nodePlatform), {});

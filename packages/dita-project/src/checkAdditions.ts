@@ -277,6 +277,58 @@ function reachability(crawl: CrawlResult, norm: (p: string) => string): Array<Se
   });
 }
 
+/** An argument of a core message, matched back through the template rather than its wording. */
+function messageArg(message: string, template: string, index: number): string | undefined {
+  const pieces = template.split(/\{\d+\}/);
+  const pattern = pieces.map((piece) => piece.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+?)');
+  return message.match(new RegExp(`^${pattern}$`))?.[index + 1];
+}
+
+/**
+ * Two findings of the pinned core that the DITA rules do not call for:
+ *  - `conrefend` without `conref` on an element that uses `conkeyref`: DITA 1.3 lets either attribute name the
+ *    first element of the range;
+ *  - `link-key-without-target` for a key whose definition has an `href`: a web page or a mail address is the target.
+ * A core that stops reporting them leaves this filter with nothing to remove.
+ */
+export function coreFalsePositiveFilter(crawl: CrawlResult, caseSensitive: boolean): (issues: readonly Issue[]) => Issue[] {
+  const norm = (p: string): string => normPath(p, caseSensitive);
+  const conkeyrefRanges = new Set<string>();
+  for (const shape of crawl.conrefShapes) {
+    if (shape.conrefend !== undefined && shape.conref === undefined && shape.conkeyref !== undefined) {
+      conkeyrefRanges.add(`${norm(shape.file)}\u0000${shape.line}`);
+    }
+  }
+  const defsByKey = new Map<string, Array<CrawlResult['keyDefs'][number]>>();
+  for (const def of crawl.keyDefs) {
+    for (const name of new Set([def.key, ...def.qualified])) {
+      const list = defsByKey.get(name);
+      if (list === undefined) defsByKey.set(name, [def]);
+      else if (!list.includes(def)) list.push(def);
+    }
+  }
+  const linksWithHref = new Set<string>();
+  for (const use of crawl.keyLinksWithoutTarget) {
+    const defs = defsByKey.get(use.key);
+    if (defs !== undefined && defs.length > 0 && defs.every((def) => def.href !== undefined && def.href !== '' && def.keyref === undefined)) {
+      linksWithHref.add(`${norm(use.file)}\u0000${use.line}\u0000${use.key}`);
+    }
+  }
+  const endNoStart = MESSAGE_TEMPLATES['conref.endNoStart'];
+  const linkNoTarget = MESSAGE_TEMPLATES['key.linkNoTarget'];
+  return (issues) =>
+    issues.filter((issue) => {
+      if (issue.category === 'invalid-conref-form' && messageArg(issue.message, endNoStart, 0) !== undefined) {
+        return !conkeyrefRanges.has(`${norm(issue.file)}\u0000${issue.line}`);
+      }
+      if (issue.category === 'link-key-without-target') {
+        const key = messageArg(issue.message, linkNoTarget, 0);
+        return key === undefined || !linksWithHref.has(`${norm(issue.file)}\u0000${issue.line}\u0000${key}`);
+      }
+      return true;
+    });
+}
+
 /** Parse the key out of core's duplicate-key message, with the template of the message rather than its wording. */
 function duplicateKeyOf(message: string): string | undefined {
   const template = MESSAGE_TEMPLATES['key.duplicate'];

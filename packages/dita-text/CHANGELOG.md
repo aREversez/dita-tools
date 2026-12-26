@@ -2,6 +2,14 @@
 
 All notable changes to `dita-text`.
 
+## Unreleased
+
+### Fixed
+
+- Search `breadcrumbs` read a map's title through the run's DITAVAL: a branch the DITAVAL excludes, such as a
+  `<ph>` in a bookmap's `<mainbooktitle>`, adds no text, so a title chosen by profiling attributes is no longer a
+  concatenation of every product branch.
+
 ## 0.7.1 - 2026-12-25
 
 ### Changed
