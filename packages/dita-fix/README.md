@@ -31,8 +31,8 @@ each missing file:
 
 The choice of candidate is core's (`proposeFixes`), the same one the VS Code DITA Viewer offers. A reference is
 repaired only when the answer is certain; everything else is listed, never guessed. Names are compared as Linux
-compares them, on every system, so what is repaired here is what breaks a Linux CI job. `.gitmodules` is read at
-the root for the submodule folders; a reference into one is not a reference to a same-named file of this repository,
+compares them, on every system, so what is repaired here is what breaks a Linux CI job. `.gitmodules` is read in
+every folder above the missing file, up to the top of its repository, so `--root` may be a folder below the top; a reference into one is not a reference to a same-named file of this repository,
 so it is listed with `inside a git submodule declared in .gitmodules; not repaired by name`.
 
 The search for a name covers every folder under the root, except `node_modules`, `.git` and the build folders at the

@@ -5,8 +5,8 @@
 // that exists in several places, or nowhere, is never guessed at: it is listed, with the candidates, for a person
 // to decide.
 
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { buildFileIndex, findBrokenRefs, proposeFixes, type BrokenRef, type FixKind } from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
 import { conditionalRefs } from './conditional';
@@ -39,14 +39,11 @@ export interface LinkLeft {
   references: number;
 }
 
-/**
- * The folders declared as git submodules in `.gitmodules` at the root. A file below one belongs to another
- * repository, so a broken reference into it is listed rather than repaired to a same-named file of this one.
- */
-function submoduleFolders(root: string): string[] {
+/** The folders declared as git submodules in the `.gitmodules` of one folder, relative to that folder. */
+function submoduleFolders(folder: string): string[] {
   let text: string;
   try {
-    text = readFileSync(join(root, '.gitmodules'), 'utf8').replace(/^\uFEFF/, '');
+    text = readFileSync(join(folder, '.gitmodules'), 'utf8').replace(/^\uFEFF/, '');
   } catch {
     return [];
   }
@@ -68,6 +65,34 @@ function submoduleFolders(root: string): string[] {
     if (value !== '') folders.push(value);
   }
   return folders;
+}
+
+/**
+ * Whether a path is inside a git submodule. A file there belongs to another repository, so a broken reference
+ * into it is listed rather than repaired to a same-named file of this one.
+ *
+ * Every folder above the path is asked for a `.gitmodules`, up to the top of its repository: the root of a run
+ * is often a folder below the top (`--root specification`, or one guessed from the maps). A `.git` directory
+ * marks the top. A `.git` file does not end the search: it is what a submodule or a linked worktree has.
+ */
+function submoduleTest(): (path: string) => boolean {
+  const { path: pathOps } = nodePlatform;
+  const declared = new Map<string, string[]>();
+  return (path) => {
+    for (let folder = dirname(path); ; folder = dirname(folder)) {
+      let folders = declared.get(folder);
+      if (folders === undefined) {
+        folders = submoduleFolders(folder).map((name) => pathOps.resolve(folder, name));
+        declared.set(folder, folders);
+      }
+      const inside = folders.some((submodule) => {
+        const rel = pathOps.relative(submodule, path);
+        return rel === '' || (rel !== '..' && !rel.startsWith('..' + pathOps.sep) && !pathOps.isAbsolute(rel));
+      });
+      if (inside) return true;
+      if (existsSync(join(folder, '.git', 'HEAD')) || dirname(folder) === folder) return false;
+    }
+  };
 }
 
 export interface LinksPlan {
@@ -127,13 +152,7 @@ export async function planLinks<Scope extends RefactorScope>(scope: Scope, tools
     indexComplete,
   });
 
-  const submodules = submoduleFolders(scope.root).map((folder) => pathOps.resolve(scope.root, folder));
-  const inSubmodule = (path: string): boolean =>
-    submodules.some((folder) => {
-      const rel = pathOps.relative(folder, path);
-      return rel === '' || (rel !== '..' && !rel.startsWith('..' + pathOps.sep) && !pathOps.isAbsolute(rel));
-    });
-
+  const inSubmodule = submoduleTest();
   const renames: Rename[] = [];
   const fixes: LinkFix[] = [];
   const left: LinkLeft[] = [];

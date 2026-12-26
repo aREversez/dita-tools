@@ -40,7 +40,7 @@ It looks, in every file the maps reach, at references to a file that is not ther
 
 The candidate choice comes from core (`proposeFixes`), the same one the VS Code DITA Viewer offers. A reference is
 repaired only when the answer is certain; everything else is listed, never guessed. Names are compared as Linux
-compares them, on every system. `.gitmodules` is read at the root for the submodule folders.
+compares them, on every system. `.gitmodules` is read in every folder above the missing file, up to the top of its repository, so the root of a run may be a folder below it.
 
 The search covers every folder under the root except `node_modules`, `.git`, and the build folders directly at the top
 (`out`, `dist`, `build`, `temp`). A folder that cannot be read is named in a warning, and then nothing is repaired by
