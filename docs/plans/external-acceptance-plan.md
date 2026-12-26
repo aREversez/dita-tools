@@ -1,8 +1,9 @@
 # External real-project acceptance — spec
 
-Status: draft, written 2026-12-26 against `dev` at `5a44da7`. Phase 1 (precheck) has not run; the candidates in
-section 5 come from the maintainer's proposal and are unverified until it does. Facts about this repository were read
-from the code and READMEs at that commit.
+Status: draft, written 2026-12-26 against `dev` at `5a44da7`. Phase 1 (precheck) ran on 2026-12-26 against the
+checkouts listed in `tests/external/projects.json`; the results are in
+[external-projects.md](../testing/external-projects.md). Facts about this repository were read from the code and
+READMEs at that commit.
 
 ## 1. What it is for
 
@@ -121,10 +122,10 @@ Rules:
 | --- | --- | --- |
 | `dita-techcomm` | <https://github.com/oasis-tcs/dita-techcomm> | Technical documentation project; default branch is `DITA-2.0` |
 | `dita-test-cases` | <https://github.com/dita-community/dita-test-cases> | Stress test: some errors are deliberate, so findings must be checked against the project's intent before being called defects |
-| `dita-ot-docs` | <https://github.com/dita-ot/docs> | DITA-OT documentation; used before for the term check |
+| `docs` | <https://github.com/dita-ot/docs> | DITA-OT documentation; used before for the term check |
 | `userguide` | <https://github.com/oxygenxml/userguide> | Large software user documentation |
-| `bts-manual` | <https://github.com/thesaurus-linguae-aegyptiae/BTS-Manual> | Manual project of a different size and structure |
-| `dita-mini-manual` | <https://github.com/flicstar/DITA-Mini-Manual> | Small manual project |
+| `BTS-Manual` | <https://github.com/thesaurus-linguae-aegyptiae/BTS-Manual> | Manual project of a different size and structure |
+| `DITA-Mini-Manual` | <https://github.com/flicstar/DITA-Mini-Manual> | Small manual project |
 | `dita-projects` | <https://github.com/axxepta/dita-projects> | Contains several DITA features |
 | `demo-project` | <https://github.com/dita-users/demo-project> | Demo project |
 
@@ -154,7 +155,10 @@ git checkout --detach <sha>
 git rev-parse HEAD
 ```
 
-Record which route was used.
+Record which route was used. If the project declares submodules (`submodules: true`), do not modify the read-only
+checkout: clone it into `work/<id>/<run-id>/` with the line-ending options of section 10, run
+`git submodule update --init --recursive` there, and verify the submodule commits match the checkout's pins. Record the
+submodule commits in the project notes; read-only tasks for that project run from the prepared work copy.
 
 If the checkout has a `.gitmodules`, fetch the submodules at their pinned commits
 (`git submodule update --init --recursive`) and record them. `dita-techcomm` needs its `baseSpec` submodule: without
@@ -309,8 +313,12 @@ default branch of `oasis-tcs/dita-techcomm` is `DITA-2.0`. The other candidates 
 
 ## 11. Open decisions for the maintainer
 
-1. **Bilingual coverage.** If no candidate has paired language folders, `dita-corpus` is `NOT APPLICABLE` in round 1.
-   Accept that, or add a candidate? (The roadmap records one earlier real-project run of `dita-corpus`.)
-2. **First batch.** If no preferred project covers both open items, add one.
+1. **Bilingual coverage.** Phase 1 found paired language folders in `demo-project` (German `clever-tank` / English
+   `clever-tank-en`, 63 identical source paths) and `userguide` (English `DITA-cf` / French `fr-FR`, 143 of 144 topic
+   paths). `dita-corpus` is applicable there and `NOT APPLICABLE` in the other six. Confirm using these pairs, or add
+   another candidate.
+2. **First batch.** Confirmed on 2026-12-26 as `dita-techcomm`, `docs` and `userguide`; see
+   [external-projects.md](../testing/external-projects.md). Which project is known well enough to check
+   `project_diagnostics` by hand is still open.
 3. **Document location.** English under `docs/testing/`, or Chinese under `docs/maintainer/`?
 4. **Roadmap link.** Link this plan from the roadmap's `Now` item on real-project acceptance in the same commit?

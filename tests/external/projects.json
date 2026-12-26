@@ -1,0 +1,253 @@
+{
+  "schemaVersion": 1,
+  "projects": [
+    {
+      "id": "BTS-Manual",
+      "repo": "https://github.com/thesaurus-linguae-aegyptiae/BTS-Manual",
+      "commit": "c869a7e352f319d2c4b05e5cd9daacfb34b4e479",
+      "ref": "master",
+      "submodules": false,
+      "license": "none found",
+      "size": { "maps": 1, "topics": 171, "rootMaps": ["BTS.ditamap"] },
+      "features": {
+        "keys": false,
+        "conref": false,
+        "ditaval": false,
+        "bookmap": false,
+        "terminologyConfig": false,
+        "bilingualPairs": false,
+        "catalog": false,
+        "ditaOtPlugins": null
+      },
+      "batch": 2,
+      "targets": [
+        { "package": "dita-project", "status": "applicable", "reason": "library only (no bin); covered through dita-check and dita-text", "tasks": ["project"] },
+        { "package": "dita-check", "status": "applicable", "reason": "plain map with 171 topics; no keys, conref or DITAVAL", "tasks": ["check"] },
+        { "package": "dita-text", "status": "applicable", "reason": "root map BTS.ditamap", "tasks": ["text"] },
+        { "package": "dita-search", "status": "applicable", "reason": "root map and searchable prose", "tasks": ["query", "chunks"] },
+        { "package": "dita-mcp", "status": "applicable", "reason": "root map exists; project_diagnostics without keys", "tasks": ["project_diagnostics", "map_outline"] },
+        { "package": "dita-fix", "status": "applicable", "reason": "references exist; links and rename on a copy", "tasks": ["links", "rename"] },
+        { "package": "dita-refactor", "status": "applicable", "reason": "library only (no bin); covered through dita-fix previews", "tasks": ["plan"] },
+        { "package": "dita-corpus", "status": "not-applicable", "reason": "single language; no paired language folders", "tasks": [] }
+      ],
+      "notes": "Root is the repository root; 1066 generated files under out/ and temp/ are tracked; 9 non-ASCII file names (umlauts); no xml:lang attributes; no license file found."
+    },
+    {
+      "id": "DITA-Mini-Manual",
+      "repo": "https://github.com/flicstar/DITA-Mini-Manual",
+      "commit": "35643ec23c35d0148b1a6eeb956c9f7a9a8e6946",
+      "ref": "master",
+      "submodules": false,
+      "license": "GPL-3.0 (licence.txt; map copyright)",
+      "size": { "maps": 5, "topics": 83, "rootMaps": ["map_MiniOwnerManual.ditamap", "map_AustinMini.ditamap", "map_MorrisMini.ditamap", "map_glossary.ditamap", "glossary/map_glossaryMiniManual.ditamap"] },
+      "features": {
+        "keys": true,
+        "conref": true,
+        "ditaval": false,
+        "bookmap": false,
+        "terminologyConfig": false,
+        "bilingualPairs": false,
+        "catalog": false,
+        "ditaOtPlugins": null
+      },
+      "batch": 2,
+      "targets": [
+        { "package": "dita-project", "status": "applicable", "reason": "library only (no bin); covered through dita-check and dita-text", "tasks": ["project"] },
+        { "package": "dita-check", "status": "applicable", "reason": "mapref with brand key override, keyref, conref/conkeyref and glossref", "tasks": ["check"] },
+        { "package": "dita-text", "status": "applicable", "reason": "root map map_MiniOwnerManual.ditamap and override maps", "tasks": ["text"] },
+        { "package": "dita-search", "status": "applicable", "reason": "root map and searchable prose", "tasks": ["query", "chunks"] },
+        { "package": "dita-mcp", "status": "applicable", "reason": "root map with keys and conkeyref for project_diagnostics and key_lookup", "tasks": ["project_diagnostics", "map_outline", "key_lookup"] },
+        { "package": "dita-fix", "status": "applicable", "reason": "references exist; links and rename on a copy", "tasks": ["links", "rename"] },
+        { "package": "dita-refactor", "status": "applicable", "reason": "library only (no bin); covered through dita-fix previews", "tasks": ["plan"] },
+        { "package": "dita-corpus", "status": "not-applicable", "reason": "single language; no paired language folders", "tasks": [] }
+      ],
+      "notes": "Root is the repository root. map_AustinMini and map_MorrisMini mapref map_MiniOwnerManual and override keydef brand. 36 conditional attributes but no DITAVAL file ships with the project."
+    },
+    {
+      "id": "demo-project",
+      "repo": "https://github.com/dita-users/demo-project",
+      "commit": "1557705b18531d2251dbf0ae9e6a9aaaefca1f9e",
+      "ref": "master",
+      "submodules": false,
+      "license": "none found",
+      "size": { "maps": 101, "topics": 370, "rootMaps": ["clever-tank/clevertank.ditamap", "clever-tank-en/clevertank.ditamap", "clever-tank-en-one/clevertank-one.ditamap", "clever-tank-en-two/clevertank.ditamap", "clever-tank-en-three/clevertank-three.ditamap", "clever-tank-en-scopes/clevertank-scopes.ditamap", "clever-tank-en-redesign/clevertank-redesign.ditamap"] },
+      "features": {
+        "keys": true,
+        "conref": true,
+        "ditaval": true,
+        "bookmap": false,
+        "terminologyConfig": false,
+        "bilingualPairs": true,
+        "catalog": false,
+        "ditaOtPlugins": null
+      },
+      "batch": 2,
+      "targets": [
+        { "package": "dita-project", "status": "applicable", "reason": "library only (no bin); covered through dita-check and dita-text", "tasks": ["project"] },
+        { "package": "dita-check", "status": "applicable", "reason": "keymaps, key scopes, conref, DITAVAL per product variant", "tasks": ["check"] },
+        { "package": "dita-text", "status": "applicable", "reason": "seven variant root maps", "tasks": ["text"] },
+        { "package": "dita-search", "status": "applicable", "reason": "variant maps and searchable prose", "tasks": ["query", "chunks"] },
+        { "package": "dita-mcp", "status": "applicable", "reason": "variant maps with keys and conref for project_diagnostics and key_lookup", "tasks": ["project_diagnostics", "map_outline", "key_lookup"] },
+        { "package": "dita-fix", "status": "applicable", "reason": "references exist; links and rename on a copy", "tasks": ["links", "rename"] },
+        { "package": "dita-refactor", "status": "applicable", "reason": "library only (no bin); covered through dita-fix previews", "tasks": ["plan"] },
+        { "package": "dita-corpus", "status": "applicable", "reason": "German clever-tank and English clever-tank-en share 63 identical relative source paths", "tasks": ["pairs"] }
+      ],
+      "notes": "Root is per variant directory. 368 of 370 topics use the .xml extension; 2521 generated files under each variant's out/ are tracked. DITAVALs (22) are selected per product and not referenced from maps. Bilingual pair: clever-tank/clevertank.ditamap (de-DE) with clever-tank-en/clevertank.ditamap (en-US)."
+    },
+    {
+      "id": "dita-projects",
+      "repo": "https://github.com/axxepta/dita-projects",
+      "commit": "31313861d7c27135c468cb8cd280c9a99507cd81",
+      "ref": "master",
+      "submodules": false,
+      "license": "CC BY-NC-SA 4.0 (LICENSE)",
+      "size": { "maps": 27, "topics": 66, "rootMaps": ["trello/en/trello.ditamap", "trello/en/trello-simple.ditamap", "trello/en/trello-simple-reltable.ditamap", "trello/en/trello-submaps.ditamap", "trello/en/trello-conrefs.ditamap", "trello/en/trello-filtering.ditamap", "trello/en/trello-glosskeys.ditamap", "trello/en/trello-local-keys.ditamap"] },
+      "features": {
+        "keys": true,
+        "conref": true,
+        "ditaval": true,
+        "bookmap": false,
+        "terminologyConfig": false,
+        "bilingualPairs": false,
+        "catalog": false,
+        "ditaOtPlugins": null
+      },
+      "batch": 2,
+      "targets": [
+        { "package": "dita-project", "status": "applicable", "reason": "library only (no bin); covered through dita-check and dita-text", "tasks": ["project"] },
+        { "package": "dita-check", "status": "applicable", "reason": "maps from simple to complex: maprefs, reltable, conref, keys, filtering; 3 DITAVALs", "tasks": ["check"] },
+        { "package": "dita-text", "status": "applicable", "reason": "eight trello maps in trello/en", "tasks": ["text"] },
+        { "package": "dita-search", "status": "applicable", "reason": "maps and searchable prose", "tasks": ["query", "chunks"] },
+        { "package": "dita-mcp", "status": "applicable", "reason": "maps with keys and conref for project_diagnostics and key_lookup", "tasks": ["project_diagnostics", "map_outline", "key_lookup"] },
+        { "package": "dita-fix", "status": "applicable", "reason": "references exist; links and rename on a copy", "tasks": ["links", "rename"] },
+        { "package": "dita-refactor", "status": "applicable", "reason": "library only (no bin); covered through dita-fix previews", "tasks": ["plan"] },
+        { "package": "dita-corpus", "status": "not-applicable", "reason": "single language; no paired language folders", "tasks": [] }
+      ],
+      "notes": "DITA root is trello/en; basex/ is a separate BaseX/XQuery sample (its test/resources/edge-cases/key-override.ditamap is a small edge case). DITAVALs in trello/en/ditavals/ are not referenced from maps."
+    },
+    {
+      "id": "dita-techcomm",
+      "repo": "https://github.com/oasis-tcs/dita-techcomm",
+      "commit": "e4dca2a40ba6e91744c9330f060cfd4640ca0e0e",
+      "ref": "DITA-2.0",
+      "submodules": true,
+      "license": "OASIS IPR (LICENSE.md)",
+      "size": { "maps": 73, "topics": 271, "rootMaps": ["specification/dita-2.0-technical-content-specification.ditamap"] },
+      "features": {
+        "keys": true,
+        "conref": true,
+        "ditaval": true,
+        "bookmap": true,
+        "terminologyConfig": false,
+        "bilingualPairs": false,
+        "catalog": true,
+        "ditaOtPlugins": true
+      },
+      "batch": 1,
+      "targets": [
+        { "package": "dita-project", "status": "applicable", "reason": "library only (no bin); covered through dita-check and dita-text", "tasks": ["project"] },
+        { "package": "dita-check", "status": "applicable", "reason": "bookmap with keys, conkeyref and one DITAVAL; publication titles", "tasks": ["check"] },
+        { "package": "dita-text", "status": "applicable", "reason": "main bookmap specification/dita-2.0-technical-content-specification.ditamap", "tasks": ["text"] },
+        { "package": "dita-search", "status": "applicable", "reason": "specification topics and prose", "tasks": ["query", "chunks"] },
+        { "package": "dita-mcp", "status": "applicable", "reason": "bookmap with keys for project_diagnostics, key_lookup and publication titles", "tasks": ["project_diagnostics", "map_outline", "key_lookup"] },
+        { "package": "dita-fix", "status": "applicable", "reason": "references exist; links and rename on a copy", "tasks": ["links", "rename"] },
+        { "package": "dita-refactor", "status": "applicable", "reason": "library only (no bin); covered through dita-fix previews", "tasks": ["plan"] },
+        { "package": "dita-corpus", "status": "not-applicable", "reason": "single language; no paired language folders", "tasks": [] }
+      ],
+      "notes": "Root is the repository root (maps under specification/). Submodule specification/baseSpec is declared at 1d6a5bc4bb526fc579f96f8dd20e7dc4382591c3 but not initialized; the main map maprefs baseSpec maps, so it must be initialized before phase 2. 15 bookmap-root maps: main plus review-a..review-m. DITAVAL: specification/resources/DITA2.0-tc-spec.ditaval. Build files under .github/; 8 catalog.xml files under .github/resources/ and doctypes/."
+    },
+    {
+      "id": "dita-test-cases",
+      "repo": "https://github.com/dita-community/dita-test-cases",
+      "commit": "b4ec0f4c879fc2e5076867db51a6394c573b817d",
+      "ref": "master",
+      "submodules": false,
+      "license": "Apache-2.0 (LICENSE)",
+      "size": { "maps": 59, "topics": 737, "rootMaps": ["test-case-catalog.ditamap"] },
+      "features": {
+        "keys": true,
+        "conref": true,
+        "ditaval": true,
+        "bookmap": false,
+        "terminologyConfig": false,
+        "bilingualPairs": false,
+        "catalog": false,
+        "ditaOtPlugins": null
+      },
+      "batch": 2,
+      "targets": [
+        { "package": "dita-project", "status": "applicable", "reason": "library only (no bin); covered through dita-check and dita-text", "tasks": ["project"] },
+        { "package": "dita-check", "status": "applicable", "reason": "stress test: keys, key spaces, branch filtering with ditavalref, edge cases", "tasks": ["check"] },
+        { "package": "dita-text", "status": "applicable", "reason": "test-case-catalog.ditamap and feature maps", "tasks": ["text"] },
+        { "package": "dita-search", "status": "applicable", "reason": "feature maps and topics", "tasks": ["query", "chunks"] },
+        { "package": "dita-mcp", "status": "applicable", "reason": "feature maps with keys for project_diagnostics and key_lookup", "tasks": ["project_diagnostics", "map_outline", "key_lookup"] },
+        { "package": "dita-fix", "status": "applicable", "reason": "references exist; links and rename on a copy", "tasks": ["links", "rename"] },
+        { "package": "dita-refactor", "status": "applicable", "reason": "library only (no bin); covered through dita-fix previews", "tasks": ["plan"] },
+        { "package": "dita-corpus", "status": "not-applicable", "reason": "single language; no paired language folders", "tasks": [] }
+      ],
+      "notes": "Stress test: informal DITA test-case collection; some edge or broken constructs are deliberate, so findings must be checked against intent before being called defects. 4 maps use ditavalref (18 references); 14 DITAVALs; catalog map is the entry."
+    },
+    {
+      "id": "docs",
+      "repo": "https://github.com/dita-ot/docs",
+      "commit": "d3d6f54ab4b7c1755a6d67bbaf1692826d59fc0d",
+      "ref": "develop",
+      "submodules": false,
+      "license": "Apache-2.0 (LICENSE.md)",
+      "size": { "maps": 57, "topics": 268, "rootMaps": ["userguide.ditamap", "userguide-book.ditamap", "site.ditamap"] },
+      "features": {
+        "keys": true,
+        "conref": true,
+        "ditaval": true,
+        "bookmap": true,
+        "terminologyConfig": false,
+        "bilingualPairs": false,
+        "catalog": true,
+        "ditaOtPlugins": true
+      },
+      "batch": 1,
+      "targets": [
+        { "package": "dita-project", "status": "applicable", "reason": "library only (no bin); covered through dita-check and dita-text", "tasks": ["project"] },
+        { "package": "dita-check", "status": "applicable", "reason": "bookmap, keys, conkeyref, ditavalref branch filtering, 6 DITAVALs; used before for the term check", "tasks": ["check"] },
+        { "package": "dita-text", "status": "applicable", "reason": "userguide.ditamap and userguide-book.ditamap", "tasks": ["text"] },
+        { "package": "dita-search", "status": "applicable", "reason": "userguide topics and prose", "tasks": ["query", "chunks"] },
+        { "package": "dita-mcp", "status": "applicable", "reason": "bookmap with keys for project_diagnostics, key_lookup and publication titles", "tasks": ["project_diagnostics", "map_outline", "key_lookup"] },
+        { "package": "dita-fix", "status": "applicable", "reason": "references exist; links and rename on a copy", "tasks": ["links", "rename"] },
+        { "package": "dita-refactor", "status": "applicable", "reason": "library only (no bin); covered through dita-fix previews", "tasks": ["plan"] },
+        { "package": "dita-corpus", "status": "not-applicable", "reason": "single language; no paired language folders", "tasks": [] }
+      ],
+      "notes": "Root is the repository root. Entry maps userguide.ditamap (maprefs), userguide-book.ditamap (bookmap) and site.ditamap. DITAVALs in resources/; 13 maps reference DITAVALs via ditavalref. Build: build.gradle, gradlew, DITA-OT_docs.xpr. Content English with metadata in many languages."
+    },
+    {
+      "id": "userguide",
+      "repo": "https://github.com/oxygenxml/userguide",
+      "commit": "fbb948f56348e4ba23fc3b20e9641684984c4751",
+      "ref": "master",
+      "submodules": false,
+      "license": "proprietary (Syncro Soft; DITA/license.txt)",
+      "size": { "maps": 69, "topics": 3248, "rootMaps": ["DITA/UserManual.ditamap", "DITA-addons/add-ons.ditamap", "DITA-cf/content-fusion.ditamap", "DITA-cf/i18n/fusion-cloud/fr-FR/content-fusion.ditamap"] },
+      "features": {
+        "keys": true,
+        "conref": true,
+        "ditaval": true,
+        "bookmap": true,
+        "terminologyConfig": false,
+        "bilingualPairs": true,
+        "catalog": true,
+        "ditaOtPlugins": true
+      },
+      "batch": 1,
+      "targets": [
+        { "package": "dita-project", "status": "applicable", "reason": "library only (no bin); covered through dita-check and dita-text", "tasks": ["project"] },
+        { "package": "dita-check", "status": "applicable", "reason": "large project: bookmap, keys, conkeyref, 22 DITAVALs selected per publication", "tasks": ["check"] },
+        { "package": "dita-text", "status": "applicable", "reason": "DITA/UserManual.ditamap and product maps", "tasks": ["text"] },
+        { "package": "dita-search", "status": "applicable", "reason": "large searchable project (3248 topics)", "tasks": ["query", "chunks"] },
+        { "package": "dita-mcp", "status": "applicable", "reason": "bookmap with keys for project_diagnostics, key_lookup and publication titles", "tasks": ["project_diagnostics", "map_outline", "key_lookup"] },
+        { "package": "dita-fix", "status": "applicable", "reason": "references exist; links and rename on a copy", "tasks": ["links", "rename"] },
+        { "package": "dita-refactor", "status": "applicable", "reason": "library only (no bin); covered through dita-fix previews", "tasks": ["plan"] },
+        { "package": "dita-corpus", "status": "applicable", "reason": "English DITA-cf and French DITA-cf/i18n/fusion-cloud/fr-FR share 143 of 144 topic paths", "tasks": ["pairs"] }
+      ],
+      "notes": "Root is the repository root. Main map DITA/UserManual.ditamap (bookmap); 4 bookmap-root maps. 19 DITAVALs in DITA/ditaval/ are selected per publication and not referenced from maps. Bilingual pair: DITA-cf/content-fusion.ditamap (en) with DITA-cf/i18n/fusion-cloud/fr-FR/content-fusion.ditamap (fr-FR). 122 generated files tracked under .contentfusion/templates/Template-12/out. Proprietary license: raw output stays outside the repository."
+    }
+  ]
+}
