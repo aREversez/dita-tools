@@ -74,6 +74,19 @@ No feature is being built. Two things are open:
   extraction gaps closed below (core's tag map gives `glossterm`, `pt`, `pd` and others base types of their own,
   unlike their DTD classes).
 
+- **Keyrefs to glossary entries.** `dita-text` and `dita-search` fill nothing for `<term keyref="..."/>` and
+  `<abbreviated-form keyref="..."/>` that point at a `glossref` key, and warn `noText`, because core's `resolveTopic`
+  has no text for that key. The userguide round-1 run (2026-12-26) found 138 such refs unfiltered and 98 with
+  `editor-sa.ditaval`, most of them on `term` ([results](testing/external-test-results.md)). The fix belongs in core;
+  reproduce it in a synthetic fixture there first.
+
+- **`key/elementid` keyrefs in the text feed.** `dita-text` and `dita-search` report `keyref="key/elementid"` as
+  `undefinedKey` and fill nothing even when the key is defined, because the key map looks up the whole value;
+  `dita-check` reports no `undefined-key` for them. The built `docs` round-1 run (2026-12-26) found 8 such refs
+  (`parameters-base/...`, `plugin-messages/step_create-message-xml`; [results](testing/external-test-results.md)).
+  A `dita-text` gap: reproduce it in a synthetic fixture first and decide whether to resolve the element target or
+  report a different reason.
+
 - **Leaving UI elements out of the term check** (`uicontrol`, `wintitle`). Waits for a project with a word that is wrong
   in prose and required in labels.
 - **Rewriting the baseline on a rename.** An option of `dita-fix rename`, off by default. It needs a real project
