@@ -219,6 +219,17 @@ maintainer's review; none is recorded as a tool defect yet.
    `DOCS-KEYREF-1` in the built result records. Decision (2026-12-26): treated as a `dita-text` gap; added to the
    roadmap's Later list to reproduce in a synthetic fixture before fixing.
 
+8. **Many empty `<xref>` elements have no text in the feed, mostly without a warning (documented limit).** The
+   `dita-text` README ("Limits") says the title an empty link takes from its target is not reported. Counted on core's
+   resolved trees for the files of the unfiltered feeds, `<xref>` elements left with no text: `dita-techcomm` 1079 of
+   2340, `docs` (pre-build) 139 of 526, `userguide` 1063 of 10955. Sentences such as "For more information, see ."
+   reach the feed and the search chunks. The only warnings among them are for undefined keys. Not a defect against the
+   documented behaviour; whether the limit is still acceptable at this scale is open.
+9. **Correction to observation 7 (review, 2026-12-26).** The whole-value lookup is in core's `resolveTopicXml`, not
+   only in `dita-text`, so the lookup fix belongs in core. In a synthetic fixture, `keyref="key/nope"` with a defined
+   key and no such element id gives no `dita-check` finding, while `href="file.dita#topic/nope"` gives
+   `invalid-id-reference`.
+
 ### `topicTitle` comparison — userguide with `editor-sa.ditaval` (2026-12-26)
 
 Published output: Syncro Soft SRL, *Oxygen XML Editor 29.0 User Manual*, <https://www.oxygenxml.com/doc/versions/29.0/ug-editor/>,

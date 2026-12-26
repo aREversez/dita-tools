@@ -80,12 +80,13 @@ No feature is being built. Two things are open:
   `editor-sa.ditaval`, most of them on `term` ([results](testing/external-test-results.md)). The fix belongs in core;
   reproduce it in a synthetic fixture there first.
 
-- **`key/elementid` keyrefs in the text feed.** `dita-text` and `dita-search` report `keyref="key/elementid"` as
-  `undefinedKey` and fill nothing even when the key is defined, because the key map looks up the whole value;
-  `dita-check` reports no `undefined-key` for them. The built `docs` round-1 run (2026-12-26) found 8 such refs
-  (`parameters-base/...`, `plugin-messages/step_create-message-xml`; [results](testing/external-test-results.md)).
-  A `dita-text` gap: reproduce it in a synthetic fixture first and decide whether to resolve the element target or
-  report a different reason.
+- **`key/elementid` keyrefs.** `dita-text` and `dita-search` report `keyref="key/elementid"` as `undefinedKey` even
+  when the key is defined: core's `resolveTopicXml` looks up the whole value in the key map. The built `docs` round-1
+  run (2026-12-26) found 8 such refs (`parameters-base/...`, `plugin-messages/step_create-message-xml`;
+  [results](testing/external-test-results.md)). The lookup fix belongs in core; reproduce it in a synthetic fixture
+  there first. It does not by itself put text in an empty `<xref>` (generated link text is a documented limit of the
+  feed). Separately, `dita-check` reports nothing when the key is defined and the element id does not exist, although
+  it reports the same mistake written as an `href`.
 
 - **Leaving UI elements out of the term check** (`uicontrol`, `wintitle`). Waits for a project with a word that is wrong
   in prose and required in labels.
