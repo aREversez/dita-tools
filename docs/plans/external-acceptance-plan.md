@@ -295,9 +295,10 @@ default branch of `oasis-tcs/dita-techcomm` is `DITA-2.0`. The other candidates 
 
 - Never write inside `<suite>/repositories/<id>`. After every run, read-only ones included,
   `git -C repositories/<id> status --porcelain --ignored` must print nothing; anything else fails the run.
-- Writable copies are `git clone`s of the checkout under `work/`, so that `git diff` shows the changes. Set
-  `core.autocrlf false` and `core.longpaths true` in each clone as well: a clone does not inherit the source
-  repository's local config, and Windows would otherwise convert line endings in the copy.
+- Writable copies are clones of the checkout under `work/`, so that `git diff` shows the changes:
+  `git clone -c core.autocrlf=false -c core.longpaths=true <checkout> <copy>`. The options must be on the clone
+  command: a clone does not inherit the source repository's local config, and setting it afterwards is too late, since
+  the files are already written (on Windows, with converted line endings).
 - Raw output, logs and third-party text stay in the suite directory.
 - No secrets, no large binaries, no vendored third-party files in the repository.
 - Network access is needed in phase 1 and possibly to install release tarballs; `npm test` never needs it.
