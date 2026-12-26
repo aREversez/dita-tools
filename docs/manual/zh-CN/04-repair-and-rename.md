@@ -29,7 +29,7 @@
 | 没有同名文件 | 列出它。 |
 | 位于 `.gitmodules` 声明的 git submodule 内 | 列出它和候选，从不按名称修复：submodule 之外的同名文件是另一个文件。 |
 
-候选的选择来自 core（`proposeFixes`），与 VS Code DITA Viewer 提供的是同一套。只有在答案明确时才会修复引用；其余的全部列出，从不猜测。文件名在所有系统上都按 Linux 的方式比较。查找 submodule 文件夹时，会读取缺失文件各级上层目录中的 `.gitmodules`，直到仓库顶层，因此 root 可以是仓库内的子目录。
+候选的选择来自 core（`proposeFixes`），与 VS Code DITA Viewer 提供的是同一套。只有在答案明确时才会修复引用；其余的全部列出，从不猜测。文件名在所有系统上都按 Linux 的方式比较。查找 submodule 文件夹时，会读取缺失文件各级上层目录中的 `.gitmodules`，包括 root 之上的目录，因此 root 可以是仓库内的子目录。
 
 搜索覆盖根目录下的所有文件夹，但不包括 `node_modules`、`.git`，以及直接位于顶层的构建文件夹（`out`、`dist`、`build`、`temp`）。无法读取的文件夹会在警告里点名，此时不会按名称修复任何引用：如果目录树有一部分不可见，就无法知道哪个名称是唯一的。这些引用会被列出。
 

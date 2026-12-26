@@ -85,7 +85,8 @@ Three quirks that cost people an hour:
 | Apply that rename / link repair | `rename_apply`, `links_apply` | Only with `--allow-write`; digest must still be current. |
 
 A reference into a git submodule declared in `.gitmodules` is listed in `left` with `kind: "submodule"` and its
-candidates; a same-named file outside the submodule is a different file, so it is never repaired by name.
+candidates; a same-named file outside the submodule is a different file, so it is never repaired by name. `.gitmodules`
+is looked for above the missing file, so a root below the repository top still works.
 
 Each list is paged: `limit` (default 50, at most 500) and `offset`; answers say `total`, `hasMore` and
 `nextOffset`. Paths in answers are relative to the root and use `/`; paths in arguments are relative to the root too

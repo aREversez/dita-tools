@@ -5,8 +5,8 @@
 // that exists in several places, or nowhere, is never guessed at: it is listed, with the candidates, for a person
 // to decide.
 
-import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { buildFileIndex, findBrokenRefs, proposeFixes, type BrokenRef, type FixKind } from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
 import { conditionalRefs } from './conditional';
@@ -71,15 +71,15 @@ function submoduleFolders(folder: string): string[] {
  * Whether a path is inside a git submodule. A file there belongs to another repository, so a broken reference
  * into it is listed rather than repaired to a same-named file of this one.
  *
- * Every folder above the path is asked for a `.gitmodules`, up to the top of its repository: the root of a run
- * is often a folder below the top (`--root specification`, or one guessed from the maps). A `.git` directory
- * marks the top. A `.git` file does not end the search: it is what a submodule or a linked worktree has.
+ * Every folder above the path is asked for a `.gitmodules`: the root of a run is often a folder below the top
+ * (`--root specification`, or one guessed from the maps), and a submodule whose checkout has a `.git` directory
+ * must not end the search before the `.gitmodules` of the repository that declares it is reached.
  */
 function submoduleTest(): (path: string) => boolean {
   const { path: pathOps } = nodePlatform;
   const declared = new Map<string, string[]>();
   return (path) => {
-    for (let folder = dirname(path); ; folder = dirname(folder)) {
+    for (let folder = pathOps.dirname(path); ; folder = pathOps.dirname(folder)) {
       let folders = declared.get(folder);
       if (folders === undefined) {
         folders = submoduleFolders(folder).map((name) => pathOps.resolve(folder, name));
@@ -90,7 +90,7 @@ function submoduleTest(): (path: string) => boolean {
         return rel === '' || (rel !== '..' && !rel.startsWith('..' + pathOps.sep) && !pathOps.isAbsolute(rel));
       });
       if (inside) return true;
-      if (existsSync(join(folder, '.git', 'HEAD')) || dirname(folder) === folder) return false;
+      if (pathOps.dirname(folder) === folder) return false;
     }
   };
 }

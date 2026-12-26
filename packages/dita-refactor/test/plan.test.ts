@@ -73,6 +73,20 @@ describe('the plan of a repair, with the crawl of a tool', () => {
     assert.deepStrictEqual(plan.left.map((l) => [l.target, l.kind]), [['deps/spec/terminology.dita', 'submodule']]);
   });
 
+  it('finds a submodule whose checkout has a .git directory', async () => {
+    const dir = project({
+      '.git/HEAD': 'ref: refs/heads/main\n',
+      '.gitmodules': '[submodule "spec"]\n\tpath = deps/spec\n',
+      'deps/spec/.git/HEAD': 'ref: refs/heads/main\n',
+      'guide.ditamap': map('intro.dita'),
+      'intro.dita': topic('intro', '<xref href="deps/spec/terminology.dita"/>'),
+      'specification/terminology.dita': topic('terminology'),
+    });
+    const plan = await planLinks(scopeOf(dir), tools);
+    assert.deepStrictEqual(plan.fixes, []);
+    assert.deepStrictEqual(plan.left.map((l) => [l.target, l.kind]), [['deps/spec/terminology.dita', 'submodule']]);
+  });
+
   it('uses the root warning the tool brings, in its words', async () => {
     const dir = project({ 'maps/guide.ditamap': map('../topics/a.dita'), 'topics/a.dita': topic('a') });
     const scope = { root: join(dir, 'maps'), entries: [{ map: join(dir, 'maps', 'guide.ditamap') }], rootGuessed: true };

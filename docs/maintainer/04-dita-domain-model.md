@@ -20,6 +20,8 @@ root 是允许读取和写入的范围，确定顺序：
 
 出现“大量文件缺失”时，先检查 root 是不是太窄。指定 `--root` 可避免猜测。
 
+例外：`dita-refactor` 判断断链目标是否在 git submodule 内时，会读取缺失文件各级上层目录中的 `.gitmodules`，可以超出 root（`dita-fix links`、`dita-mcp` 的 `links_preview`/`links_apply`）。
+
 ## DITAVAL
 
 - 配置里可以给每个 map 单独指定。命令行上再次点名同一个 map 时，沿用配置的 DITAVAL。

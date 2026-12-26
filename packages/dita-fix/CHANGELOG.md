@@ -8,7 +8,9 @@ All notable changes to `dita-fix`.
 
 - `links` no longer points a reference into a git submodule declared in `.gitmodules` at a same-named file of this
   repository. Such references are listed as not repaired, with the reason `inside a git submodule declared in
-  .gitmodules; not repaired by name`, and never written, even with `--accept-case`.
+  .gitmodules; not repaired by name`, and never written, even with `--accept-case`. `.gitmodules` is looked for in
+  every folder above the missing file, including above the root of the run, so `--root` may be a folder below the
+  repository top.
 
 ## 0.6.3 - 2026-12-25
 
