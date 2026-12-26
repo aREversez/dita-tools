@@ -52,6 +52,12 @@ No feature is being built. Two things are open:
      against a project you know.
    - Publication titles: `topicTitle` in the MCP answers and in the `dita-check --json` report. Done when the titles of
      a bookmap with keys and a DITAVAL are compared with the published output.
+   A baseline exists for the other tools, from a smoke run on 2026-12-26 (`5a44da7`, core 1.8.0; the fixes it led
+   to were rechecked at `e5e7976`) over userguide (`fbb948f`), DITA-OT docs (`d3d6f54`), dita-test-cases
+   (`b4ec0f4`) and techcomm with its submodule (`e4dca2a`). It is not an acceptance result under the
+   [external acceptance plan](plans/external-acceptance-plan.md): findings were only sampled. Not covered:
+   `links_apply`, real translations (`dita-corpus` paired a project with a copy of itself), comparison with Oxygen
+   or published output, non-UTF-8 files, Windows.
 2. **Maintainer handbook** ([docs/maintainer/](maintainer/README.md), Chinese). Written from the code; waiting for the
    maintainer to read it and say what is unclear.
 
@@ -63,6 +69,11 @@ No feature is being built. Two things are open:
 
 ## Later, each needs a definition or a demand first
 
+- **`topicTitle` of a glossary entry.** `dita-check --json` gave none for a `glossentry` (synthetic check,
+  2026-12-26): core's title lookup does not take `glossterm`. The fix belongs in core, as does the cause of the
+  extraction gaps closed below (core's tag map gives `glossterm`, `pt`, `pd` and others base types of their own,
+  unlike their DTD classes).
+
 - **Leaving UI elements out of the term check** (`uicontrol`, `wintitle`). Waits for a project with a word that is wrong
   in prose and required in labels.
 - **Rewriting the baseline on a rename.** An option of `dita-fix rename`, off by default. It needs a real project
@@ -72,7 +83,9 @@ No feature is being built. Two things are open:
 - **Embeddings and hybrid retrieval.** In `laelaps` or a local model stack, over `dita-search chunks`, and only if
   ranking on the real-project baseline shows that keyword search is not enough. Collect real failure cases first
   (synonyms, word forms, long blocks, Chinese single-character noise, telling publications apart) before changing BM25.
-- **A persistent index.** Only if a real project takes over 10 s to build or over 1 GB.
+- **A persistent index.** Only if a real project takes over 10 s to build or over 1 GB. The userguide took 20 to
+  25 s to build (48.7 MB index, about 7 s per command-line query) on a Linux cloud machine on 2026-12-26; measure on
+  the maintainer's machine before deciding.
 - **Reading files that are not UTF-8.** Today they are skipped with a warning, never transcoded. Added only if a real
   project needs it.
 

@@ -79,7 +79,7 @@ a project whose `commit` is not a 40-character hex SHA.
       "repo": "https://github.com/oasis-tcs/dita-techcomm",
       "commit": null,
       "ref": "DITA-2.0",
-      "submodules": false,
+      "submodules": true,
       "license": null,
       "size": { "maps": null, "topics": null, "rootMaps": [] },
       "features": {
@@ -155,6 +155,10 @@ git rev-parse HEAD
 ```
 
 Record which route was used.
+
+If the checkout has a `.gitmodules`, fetch the submodules at their pinned commits
+(`git submodule update --init --recursive`) and record them. `dita-techcomm` needs its `baseSpec` submodule: without
+it, references into it show as missing and the findings describe an incomplete project.
 
 Record whether symlinks were created (`core.symlinks`). For each candidate, `inventory.json` holds:
 
