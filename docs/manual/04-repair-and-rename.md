@@ -36,10 +36,11 @@ It looks, in every file the maps reach, at references to a file that is not ther
 | One file differing in case only | Lists it. It is a different file on Linux, so it is repaired only with `--accept-case`. |
 | Several files of that name | Lists the candidates, best first. A person chooses. |
 | Nothing of that name | Lists it. |
+| Inside a git submodule declared in `.gitmodules` | Lists it with its candidates, never repairs it by name: a same-named file outside the submodule is a different file. |
 
 The candidate choice comes from core (`proposeFixes`), the same one the VS Code DITA Viewer offers. A reference is
 repaired only when the answer is certain; everything else is listed, never guessed. Names are compared as Linux
-compares them, on every system.
+compares them, on every system. `.gitmodules` is read at the root for the submodule folders.
 
 The search covers every folder under the root except `node_modules`, `.git`, and the build folders directly at the top
 (`out`, `dist`, `build`, `temp`). A folder that cannot be read is named in a warning, and then nothing is repaired by

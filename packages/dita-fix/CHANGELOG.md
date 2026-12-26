@@ -2,6 +2,14 @@
 
 All notable changes to `dita-fix`.
 
+## Unreleased
+
+### Fixed
+
+- `links` no longer points a reference into a git submodule declared in `.gitmodules` at a same-named file of this
+  repository. Such references are listed as not repaired, with the reason `inside a git submodule declared in
+  .gitmodules; not repaired by name`, and never written, even with `--accept-case`.
+
 ## 0.6.3 - 2026-12-25
 
 ### Changed

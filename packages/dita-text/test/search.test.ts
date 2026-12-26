@@ -379,6 +379,18 @@ describe('the search blocks of a project', () => {
     });
   });
 
+  it('gives a glossary entry its term as the topic title, and keeps the term and definition as blocks', async () => {
+    const glossary = '<?xml version="1.0" encoding="UTF-8"?>\n<glossentry id="g"><glossterm>Widget</glossterm><glossdef>A small device.</glossdef></glossentry>\n';
+    const list = await blocksOf({ 'guide.ditamap': map('g.dita'), 'g.dita': glossary });
+    assert.deepStrictEqual(
+      list.map((b) => [b.element, b.text, b.topic, b.breadcrumbs]),
+      [
+        ['glossterm', 'Widget', { id: 'g', title: 'Widget' }, [['Guide', 'Widget']]],
+        ['glossdef', 'A small device.', { id: 'g', title: 'Widget' }, [['Guide', 'Widget']]],
+      ],
+    );
+  });
+
   it('keeps the language, the keys and the order of the paths of the feed', async () => {
     const list = await blocksOf(FIXTURE);
     assert.deepStrictEqual(list.find((b) => b.text.startsWith('自动'))?.lang, 'zh-CN');

@@ -7,7 +7,7 @@
 
 import { extname } from 'node:path';
 import { buildKeyMapFromMap, parseDita, preprocessEntities, resolveTopicXml, setReadRoots, type DitavalFilter, type ResolvedNode } from '@dita-viewer/core';
-import { anchorKeyOf, navigationPaths, pathKeyOf, topicTitleOf, type NavPath } from './breadcrumb';
+import { anchorKeyOf, isTopicNode, navigationPaths, pathKeyOf, topicTitleOf, type NavPath } from './breadcrumb';
 import { crawlProject } from './crawl';
 import { extractBlocks, type TextBlock } from './extract';
 import { byCode } from './order';
@@ -194,7 +194,7 @@ export async function readTopics(
           navigation.titles.set(fileKey, topicTitleOf(resolved.root, keyText));
           const noteTitles = (node: ResolvedNode): void => {
             const id = node.attributes?.id;
-            if (node.baseType === 'topic/topic' && id !== undefined) navigation.titles.set(anchorKeyOf(fileKey, id), topicTitleOf(node, keyText));
+            if (isTopicNode(node) && id !== undefined) navigation.titles.set(anchorKeyOf(fileKey, id), topicTitleOf(node, keyText));
             for (const child of node.children) noteTitles(child);
           };
           noteTitles(resolved.root);

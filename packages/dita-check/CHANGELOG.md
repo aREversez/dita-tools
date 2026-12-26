@@ -14,6 +14,8 @@ Until 1.0.0 a minor release may also change the command line or the config file;
 
 ### Output
 
+- The terms check now reads glossary terms and definitions, parameter-list terms and descriptions, and the parts of
+  hazard statements, which `dita-text` now reports as blocks.
 - A UTF-16 file with a byte order mark is read and checked. It is named as not UTF-8 (a warning) and no longer also reported as broken XML, which failed the run.
 - A file in a folder that may not be opened is reported as unreadable only, no longer also as missing.
 - A `conkeyref` with a `conrefend` is no longer reported as an `invalid-conref-form` error: DITA 1.3 lets either attribute name the first element of the range.

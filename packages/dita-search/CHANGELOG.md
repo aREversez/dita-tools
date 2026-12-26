@@ -2,6 +2,14 @@
 
 All notable changes to `dita-search`.
 
+## Unreleased
+
+### Fixed
+
+- Glossary terms and definitions, parameter-list terms and descriptions, and the parts of hazard statements are
+  now indexed from the blocks of `dita-text`, and a glossary entry's `topic` is its term instead of an empty title.
+  An index built before this change holds the old blocks; build it again.
+
 ## 0.4.1 - 2026-12-25
 
 ### Changed

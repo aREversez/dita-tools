@@ -40,6 +40,25 @@ describe('dita-fix', () => {
     assert.match(r.out, /Nothing was written: the references above need a decision first\./);
   });
 
+  it('lists a reference into a git submodule instead of pointing it at a same-named file of this repository', () => {
+    const dir = project({
+      '.gitmodules': '[submodule "spec"]\n\tpath = deps/spec\n',
+      'guide.ditamap': map('intro.dita'),
+      'intro.dita': topic('intro', '<xref href="deps/spec/terminology.dita"/>'),
+      'specification/terminology.dita': topic('terminology'),
+    });
+    const r = run(dir, 'links', '--map', 'guide.ditamap');
+    assert.strictEqual(r.code, 1);
+    assert.match(r.out, /deps\/spec\/terminology\.dita {2}\(1 reference\): inside a git submodule/);
+    assert.ok(!r.out.includes('Would repair'));
+    assert.ok(!r.out.includes('Dry run'));
+
+    const before = read(dir, 'intro.dita');
+    const w = run(dir, 'links', '--map', 'guide.ditamap', '--write');
+    assert.strictEqual(w.code, 1);
+    assert.strictEqual(read(dir, 'intro.dita'), before);
+  });
+
   it('renames with --write and prints JSON on request', () => {
     const dir = project({ 'guide.ditamap': map('a.dita'), 'a.dita': topic('a') });
     const dry = run(dir, 'rename', 'a.dita', 'b.dita', '--map', 'guide.ditamap', '--json');

@@ -5,6 +5,8 @@
 // that exists in several places, or nowhere, is never guessed at: it is listed, with the candidates, for a person
 // to decide.
 
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { buildFileIndex, findBrokenRefs, proposeFixes, type BrokenRef, type FixKind } from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
 import { conditionalRefs } from './conditional';
@@ -30,10 +32,42 @@ export interface LinkFix {
 
 export interface LinkLeft {
   target: string;
-  kind: FixKind;
+  /** `submodule` for a target inside a git submodule: a same-named file of this repository is a different file. */
+  kind: FixKind | 'submodule';
   /** Relative to the root, best first; empty when nothing of that name exists. */
   candidates: string[];
   references: number;
+}
+
+/**
+ * The folders declared as git submodules in `.gitmodules` at the root. A file below one belongs to another
+ * repository, so a broken reference into it is listed rather than repaired to a same-named file of this one.
+ */
+function submoduleFolders(root: string): string[] {
+  let text: string;
+  try {
+    text = readFileSync(join(root, '.gitmodules'), 'utf8').replace(/^\uFEFF/, '');
+  } catch {
+    return [];
+  }
+  const folders: string[] = [];
+  let inSubmodule = false;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (line === '' || line.startsWith('#') || line.startsWith(';')) continue;
+    if (line.startsWith('[')) {
+      inSubmodule = /^\[submodule\s+"/.test(line);
+      continue;
+    }
+    if (!inSubmodule) continue;
+    const match = /^path\s*=\s*(.*)$/.exec(line);
+    if (match === null) continue;
+    let value = match[1].trim();
+    if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) value = value.slice(1, -1);
+    else value = value.replace(/\s+[#;].*$/, '');
+    if (value !== '') folders.push(value);
+  }
+  return folders;
 }
 
 export interface LinksPlan {
@@ -93,6 +127,13 @@ export async function planLinks<Scope extends RefactorScope>(scope: Scope, tools
     indexComplete,
   });
 
+  const submodules = submoduleFolders(scope.root).map((folder) => pathOps.resolve(scope.root, folder));
+  const inSubmodule = (path: string): boolean =>
+    submodules.some((folder) => {
+      const rel = pathOps.relative(folder, path);
+      return rel === '' || (rel !== '..' && !rel.startsWith('..' + pathOps.sep) && !pathOps.isAbsolute(rel));
+    });
+
   const renames: Rename[] = [];
   const fixes: LinkFix[] = [];
   const left: LinkLeft[] = [];
@@ -101,7 +142,9 @@ export async function planLinks<Scope extends RefactorScope>(scope: Scope, tools
     const references = target.refs.length;
     const chosen =
       proposal.preselect ?? (options.acceptCase === true && indexComplete && proposal.kind === 'case' ? proposal.candidates[0]?.path : undefined);
-    if (chosen === undefined) {
+    if (inSubmodule(target.targetPath)) {
+      left.push({ target: rel(target.targetPath), kind: 'submodule', candidates: proposal.candidates.map((c) => rel(c.path)), references });
+    } else if (chosen === undefined) {
       left.push({ target: rel(target.targetPath), kind: proposal.kind, candidates: proposal.candidates.map((c) => rel(c.path)), references });
     } else {
       renames.push({ oldPath: target.targetPath, newPath: chosen });

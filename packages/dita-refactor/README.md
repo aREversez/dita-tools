@@ -16,7 +16,7 @@ all of them.
 
 | Export | What it is |
 | --- | --- |
-| `planLinks(scope, tools, options?)` | The repair of references to a file that is not there: each is pointed at the file of that name that exists, when there is exactly one. The rest is listed with its candidates, never guessed. |
+| `planLinks(scope, tools, options?)` | The repair of references to a file that is not there: each is pointed at the file of that name that exists, when there is exactly one. The rest is listed with its candidates, never guessed. A reference into a folder declared in `.gitmodules` is listed with `kind: 'submodule'`, because a same-named file outside the submodule is a different file. |
 | `planRename(scope, tools, from, to, cwd)` | The rename or move of a file or a folder, and every reference to it, including the references of the files that move with it. |
 | `loadProject(scope, tools, extra?)` | The files that can hold a reference, read once: those the crawl opened, plus any the caller adds. |
 | `planEdits(texts, renames)`, `applyEdits(text, edits)`, `describeEdits(root, plans)` | The edits core proposes for a set of renames, per file and with the text they were computed from; an edit applied to a text; the edits as lines a person reads. |

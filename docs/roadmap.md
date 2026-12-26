@@ -93,6 +93,13 @@ digest, lock); one project per server process; a deterministic fixture generator
 
 The labels (N4 to N6, X2 to X6) are the ones commit messages and earlier notes use. Nothing here is open.
 
+The 2026-12-26 real-project capacity test findings are closed: `dita-text` now emits glossary terms and definitions
+(`glossterm`, `glossdef`), parameter-list terms and descriptions (`pt`, `pd`) and the parts of hazard statements
+(`typeofhazard`, `consequence`, `howtoavoid`) as blocks; a glossary entry's term is its title in search; `dita-fix
+links` lists a reference into a git submodule declared in `.gitmodules` instead of repairing it by name. Covered by
+unit and CLI tests and checked on the userguide, DITA-OT docs and techcomm projects; the changes are under
+`Unreleased` in the package changelogs.
+
 N6, stale documentation, is closed: the root README, the status sections of the plans and the
 runbook's note on `laelaps` describe what is released.
 

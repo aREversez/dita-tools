@@ -39,10 +39,12 @@ the topic files' paths and then of the text in each file.
 ### What a block is
 
 - **A block is an element that holds running text**: paragraphs, titles, list items, definitions, table cells,
-  notes, short descriptions, step commands (`cmd`), the alt text of an image, and the containers that can hold
-  text beside other elements (`body`, `section`, `div`). The base type decides, not the tag, so a specialization
-  is a block when its `@class` is written in the file (`- topic/p my/foo `). A block inside a block is a record of
-  its own, after the one it is in; the outer block keeps only the text it holds directly.
+  notes, short descriptions, step commands (`cmd`), the alt text of an image, a glossary entry's term and
+  definition (`glossterm`, `glossdef`), parameter-list terms and descriptions (`pt`, `pd`), the parts of a hazard
+  statement (`typeofhazard`, `consequence`, `howtoavoid`), and the containers that can hold text beside other
+  elements (`body`, `section`, `div`). The base type decides, not the tag, so a specialization is a block when its
+  `@class` is written in the file (`- topic/p my/foo `). A block inside a block is a record of its own, after the
+  one it is in; the outer block keeps only the text it holds directly.
 - **Inline elements** (`b`, `ph`, `codeph`, `uicontrol`, `xref`, ...) are part of the sentence they are in. Code-like
   inline elements (`codeph`, `filepath`, `cmdname`, `varname`, `apiname`, `option`, `parmname`, `userinput`,
   `systemoutput`) stay in by default; `buildFeed(scope,
@@ -134,7 +136,8 @@ unresolved, notes }`, with the other rules of "What a block is" unchanged, and t
   met in the topics that reuse it, and text in it that nothing reuses is not found. The feed still reports it.
 - Code blocks (`codeblock`, `pre`, `screen`, `msgblock`) are blocks of `kind: "code"`, with their line breaks and
   indentation; the rest are `kind: "prose"`.
-- Each block says what it sits in: `topic` (`id` and `title` of the nearest topic), `section` (the titles of what
+- Each block says what it sits in: `topic` (`id` and `title` of the nearest topic; a glossary entry's title is its
+  `glossterm`), `section` (the titles of what
   encloses it below the file's root topic, outermost first: outer topics, then sections and examples; empty at the top
   of a body), `outerTopics` (how many of the first entries of `section` are those outer topics), `breadcrumbs` (the navigation paths of the map that reach the topic, one for each place the map
   references it: the map's title when it has one (read through the run's DITAVAL), then the `topichead`/`topicref` labels down to the topic, taking

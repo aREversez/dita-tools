@@ -2,6 +2,14 @@
 
 All notable changes to `dita-refactor`.
 
+## Unreleased
+
+### Fixed
+
+- `planLinks` no longer repairs a broken reference whose target is inside a git submodule declared in `.gitmodules`
+  by pointing it at a same-named file of this repository; it is listed in `left` with `kind: 'submodule'` and its
+  candidates. `LinkLeft.kind` now includes `'submodule'`.
+
 ## 0.6.2 - 2026-12-25
 
 ### Changed

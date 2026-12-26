@@ -71,6 +71,8 @@
 | 缺失的链接可以怎么修，哪些需要人工决定？ | `links_preview` | 以数据形式给出 `dita-fix links` 的计划；可写时还给 `planDigest`。 |
 | 应用那次重命名 / 链接修复 | `rename_apply`、`links_apply` | 只有在 `--allow-write` 时才注册；摘要必须仍然是最新的。 |
 
+指向 `.gitmodules` 中声明的 git submodule 的引用会以 `kind: "submodule"` 列在 `left` 里，并附上候选；submodule 之外的同名文件是另一个文件，所以从不按名称修复。
+
 每个列表都分页：`limit`（默认 50，最多 500）和 `offset`；回答里会给出 `total`、`hasMore` 和 `nextOffset`。回答中的路径相对于根目录并使用 `/`；参数中的路径也相对于根目录（`root` 本身以及尚无根目录时的 map 除外）。
 
 ### `project_diagnostics` 返回什么

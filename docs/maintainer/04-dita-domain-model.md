@@ -38,6 +38,7 @@ root 是允许读取和写入的范围，确定顺序：
 
 - **原始标题**：直接读单个文件，不解析 key，不过滤。
 - **出版物标题**（`topicTitle`）：按那次遍历的 key 和 DITAVAL 得到。同一文件在不同 map 下可以不同。
+- **术语条目**（`glossentry`）的标题取自 `glossterm`，不是 `title`；`dita-text` 的搜索块、面包屑和嵌套主题标题都按这个取。
 - `topicTitle` 字段只用于展示，不参与基线匹配和退出码。搜索使用的是 `dita-text` 输出的标题文本块，会参与匹配，并在排序中加权（topic title ×3、section title ×2）。
 
 ## 文件名与编码

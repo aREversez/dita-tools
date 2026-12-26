@@ -29,6 +29,38 @@ describe('the plan of a repair, with the crawl of a tool', () => {
     assert.strictEqual(plan.files.length, 0);
   });
 
+  describe('a broken reference into a git submodule', () => {
+    const files = (): Record<string, string> => ({
+      '.gitmodules': '[submodule "spec"]\n\tpath = deps/spec\n\turl = https://example.invalid/spec.git\n',
+      'guide.ditamap': map('intro.dita'),
+      'intro.dita': topic('intro', '<xref href="deps/spec/terminology.dita"/>'),
+      'specification/terminology.dita': topic('terminology'),
+    });
+
+    it('is listed with its candidates, not pointed at a same-named file of this repository', async () => {
+      const dir = project(files());
+      const plan = await planLinks(scopeOf(dir), tools);
+      assert.deepStrictEqual(plan.fixes, []);
+      assert.deepStrictEqual(plan.left, [
+        { target: 'deps/spec/terminology.dita', kind: 'submodule', candidates: ['specification/terminology.dita'], references: 1 },
+      ]);
+      assert.strictEqual(plan.files.length, 0);
+    });
+
+    it('is not repaired by case either, even with acceptCase', async () => {
+      const dir = project({
+        ...files(),
+        'guide.ditamap': map('intro.dita'),
+        'intro.dita': topic('intro', '<xref href="deps/spec/Terminology.dita"/>'),
+      });
+      const plan = await planLinks(scopeOf(dir), tools, { acceptCase: true });
+      assert.deepStrictEqual(plan.fixes, []);
+      assert.deepStrictEqual(plan.left.map((l) => [l.target, l.kind, l.candidates]), [
+        ['deps/spec/Terminology.dita', 'submodule', ['specification/terminology.dita']],
+      ]);
+    });
+  });
+
   it('uses the root warning the tool brings, in its words', async () => {
     const dir = project({ 'maps/guide.ditamap': map('../topics/a.dita'), 'topics/a.dita': topic('a') });
     const scope = { root: join(dir, 'maps'), entries: [{ map: join(dir, 'maps', 'guide.ditamap') }], rootGuessed: true };

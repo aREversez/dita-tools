@@ -58,8 +58,10 @@ Notice that the paragraph welcome.dita reuses with a conref does not appear a se
 What is a block:
 
 - Elements holding running text: paragraphs, titles, list items, definitions, table cells, notes, short descriptions,
-  `cmd`, image alt text, and containers that can hold text beside other elements (`body`, `section`, `div`). The base
-  type decides, not the tag, so a specialization is a block when its `@class` is written in the file.
+  `cmd`, image alt text, a glossary entry's term and definition (`glossterm`, `glossdef`), parameter-list terms and
+  descriptions (`pt`, `pd`), the parts of a hazard statement (`typeofhazard`, `consequence`, `howtoavoid`), and
+  containers that can hold text beside other elements (`body`, `section`, `div`). The base type decides, not the
+  tag, so a specialization is a block when its `@class` is written in the file.
 - A block inside a block is its own record after the outer one; the outer block keeps only text it holds directly.
 - Inline elements (`b`, `ph`, `codeph`, `uicontrol`, `xref`, ...) stay inside the sentence. In this command's feed,
   code-like inline elements stay in too; the term check asks for a variant that omits them.

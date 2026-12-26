@@ -6,6 +6,9 @@ All notable changes to `dita-mcp`.
 
 ### Fixed
 
+- `links_preview` and `links_apply` no longer repair a reference into a git submodule declared in `.gitmodules` by
+  pointing it at a same-named file of this repository. Such a reference is listed in `left` with `kind: 'submodule'`
+  and its candidates (from `dita-refactor`).
 - `check` and `project_diagnostics` no longer report a `conkeyref` with a `conrefend` as `invalid-conref-form`, nor a
   link to a key whose definition has an `href` (a web page or a mail address) as `link-key-without-target`.
 

@@ -349,7 +349,7 @@ export function createServer(options: ServerOptions): McpServer {
     {
       title: 'Preview the repair of broken links',
       description:
-        'Preview how references to files that are not there could be repaired: each is pointed at the file of that name that exists, when there is exactly one (or one that differs in case only, with acceptCase). What exists in several places, or nowhere, is listed with its candidates and never guessed at. Returns the repairs, what is left for a person, and the edits with file, line and column. Nothing is written. offset and limit page each list. Read-only.',
+        'Preview how references to files that are not there could be repaired: each is pointed at the file of that name that exists, when there is exactly one (or one that differs in case only, with acceptCase). What exists in several places, or nowhere, is listed with its candidates and never guessed at. A reference into a git submodule declared in .gitmodules is listed with kind submodule and never repaired by name. Returns the repairs, what is left for a person, and the edits with file, line and column. Nothing is written. offset and limit page each list. Read-only.',
       inputSchema: {
         acceptCase: z.boolean().optional().describe('Also repair a reference whose file differs from it in the case of its name only.'),
         root: rootArg,

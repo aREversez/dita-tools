@@ -2,6 +2,14 @@
 
 All notable changes to `dita-corpus`.
 
+## Unreleased
+
+### Fixed
+
+- The feed now includes glossary terms and definitions, parameter-list terms and descriptions, and the parts of
+  hazard statements, so they take part in pairing instead of being missing or merged into an enclosing block (from
+  `dita-text`).
+
 ## 0.2.3 - 2026-12-25
 
 ### Changed

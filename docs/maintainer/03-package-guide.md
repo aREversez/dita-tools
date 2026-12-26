@@ -25,7 +25,7 @@
 
 - **两个命令**：`links`（修断链）、`rename <from> <to>`。不加 `--write` 只预览。
 - **改哪里**：本包主要是参数和输出（`src/args.ts`、`report.ts`）和遍历（`crawl.ts`、`scope.ts`）；修改逻辑在 `dita-refactor`。
-- **限制**：只有项目里恰好一个同名文件时才自动修复。`links` 遇到不同 map 使用不同 DITAVAL 时拒绝执行。`rename` 不应用 DITAVAL（源文件改动影响所有版本）。map 够不到的文件不会被搜索引用，会给出警告。
+- **限制**：只有项目里恰好一个同名文件时才自动修复；目标在 `.gitmodules` 声明的 submodule 内时只列出候选，不按名称修复。`links` 遇到不同 map 使用不同 DITAVAL 时拒绝执行。`rename` 不应用 DITAVAL（源文件改动影响所有版本）。map 够不到的文件不会被搜索引用，会给出警告。
 
 ## dita-mcp
 
@@ -39,7 +39,7 @@
 
 - **输出**：第一行是格式声明，之后每个文本块一行 JSON。
 - **改哪里**：哪些元素算一个块、哪些跳过在 `src/extract.ts`；遍历和 key 处理在 `feed.ts`；搜索用的变体在 `search.ts`。
-- **规则**：conref 带入的内容只在书写处输出一次；代码块、注释、索引项、prolog 不输出。
+- **规则**：conref 带入的内容只在书写处输出一次；代码块、注释、索引项、prolog 不输出。术语条目（`glossterm`/`glossdef`）、参数列表（`pt`/`pd`）和危险声明（`typeofhazard`/`consequence`/`howtoavoid`）各自成块，对应 DTD 的 `topic/title`、`topic/abstract`、`topic/dt`/`topic/dd`、`topic/li`，尽管 core 的 tag map 给它们单独的基类型。
 - **限制**：只读 topic，不读 map 里的标题和简介；不输出生成文本（例如空 `xref` 处只剩 `See .`）。
 - **影响面**：术语检查、搜索、语料都依赖它。改字段要考虑 `FEED_VERSION`，`test/golden/` 固定了现有输出。
 

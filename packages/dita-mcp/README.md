@@ -341,7 +341,9 @@ count as new in `dita-check`; the baseline is not rewritten.
 What `dita-fix links` would repair. A reference to a missing file is pointed at the file of that name that exists, when
 there is exactly one; with `acceptCase`, also at a file that differs only in the case of its name, which is a different
 file on Linux. A name that exists in several places, or nowhere, is never guessed at: it is listed in `left` with its
-candidates. Answers `{ root, filesScanned, brokenReferences, brokenTargets, fixes, left, filesAffected, edits, warnings }`,
+candidates. A reference into a git submodule declared in `.gitmodules` is listed in `left` with `kind: "submodule"`
+and its candidates, never repaired by name: a same-named file outside the submodule is a different file. Answers
+`{ root, filesScanned, brokenReferences, brokenTargets, fixes, left, filesAffected, edits, warnings }`,
 and `planDigest` when there is something to write. `fixes`, `left` and `edits` are pages; `offset` and `limit` apply to
 each of them. An edit has `file`, `line`, `column`, `oldText` and `newText`.
 

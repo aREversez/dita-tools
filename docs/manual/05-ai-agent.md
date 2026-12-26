@@ -84,6 +84,9 @@ Three quirks that cost people an hour:
 | How could missing links be repaired, and which need a person? | `links_preview` | The `dita-fix links` plan as data, plus `planDigest` when writable. |
 | Apply that rename / link repair | `rename_apply`, `links_apply` | Only with `--allow-write`; digest must still be current. |
 
+A reference into a git submodule declared in `.gitmodules` is listed in `left` with `kind: "submodule"` and its
+candidates; a same-named file outside the submodule is a different file, so it is never repaired by name.
+
 Each list is paged: `limit` (default 50, at most 500) and `offset`; answers say `total`, `hasMore` and
 `nextOffset`. Paths in answers are relative to the root and use `/`; paths in arguments are relative to the root too
 (except `root` itself and a map when there is no root yet).

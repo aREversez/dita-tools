@@ -6,6 +6,12 @@ All notable changes to `dita-text`.
 
 ### Fixed
 
+- Glossary entries (`glossentry`) now yield blocks for `glossterm` and `glossdef`, parameter lists yield `pt` and
+  `pd` blocks, and hazard statements yield `typeofhazard`, `consequence` and `howtoavoid` blocks, instead of their
+  text being dropped or run into the enclosing block. Core's tag map gives these their own base types, while their
+  DTD classes are the block types `topic/title`, `topic/abstract`, `topic/dt`/`topic/dd`, `topic/note` and `topic/li`.
+- A glossary entry's `glossterm` is its title in search (`topic`, `section` and breadcrumbs) and for nested topic
+  titles, instead of an empty title.
 - Search `breadcrumbs` read a map's title through the run's DITAVAL: a branch the DITAVAL excludes, such as a
   `<ph>` in a bookmap's `<mainbooktitle>`, adds no text, so a title chosen by profiling attributes is no longer a
   concatenation of every product branch.

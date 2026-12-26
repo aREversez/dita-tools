@@ -69,6 +69,27 @@ describe('the blocks of a topic', () => {
     assert.deepStrictEqual(texts(list).slice(1), ['entry: Cell', 'dt: Term', 'dd: Meaning', 'note: Careful', 'alt: A picture']);
   });
 
+  it('reports the term and definition of a glossary entry as blocks of their own', () => {
+    const list = blocks('<glossentry id="g"><glossterm>Widget</glossterm><glossdef>A small device.</glossdef></glossentry>');
+    assert.deepStrictEqual(texts(list), ['glossterm: Widget', 'glossdef: A small device.']);
+    const nested = blocks('<glossentry id="g"><glossterm>Widget</glossterm><glossdef><p>A small device.</p></glossdef></glossentry>');
+    assert.deepStrictEqual(texts(nested), ['glossterm: Widget', 'p: A small device.']);
+  });
+
+  it('reports each parameter term and description apart, as a definition list', () => {
+    const list = blocks(
+      '<topic id="t"><title>T</title><body><parml><plentry><pt>alpha</pt><pd>The first parameter.</pd></plentry><plentry><pt>beta</pt><pd>The second.</pd></plentry></parml></body></topic>',
+    );
+    assert.deepStrictEqual(texts(list).slice(1), ['pt: alpha', 'pd: The first parameter.', 'pt: beta', 'pd: The second.']);
+  });
+
+  it('reports the parts of a hazard statement apart instead of running their words together', () => {
+    const list = blocks(
+      '<topic id="t"><title>T</title><body><hazardstatement type="warning"><messagepanel><typeofhazard>Hot surface</typeofhazard><consequence>Burns skin</consequence><howtoavoid>Wear gloves.</howtoavoid></messagepanel></hazardstatement></body></topic>',
+    );
+    assert.deepStrictEqual(texts(list).slice(1), ['typeofhazard: Hot surface', 'consequence: Burns skin', 'howtoavoid: Wear gloves.']);
+  });
+
   it('leaves out code blocks, comments, index terms, the prolog and draft comments', () => {
     const list = blocks(
       '<topic id="t"><title>T <indexterm>hidden</indexterm></title><prolog><metadata><keywords><keyword>meta</keyword></keywords></metadata></prolog>' +

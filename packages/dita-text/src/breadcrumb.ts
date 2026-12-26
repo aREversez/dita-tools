@@ -75,9 +75,17 @@ const names = (...values: (string | undefined)[]): string[] => [...new Set(value
 const nest = (outer: readonly string[][], below: readonly string[]): string[][] =>
   below.length === 0 ? [...outer] : outer.flatMap((chain) => below.map((name) => [...chain, name]));
 
-/** The title of a topic's root node, from its `topic/title` child, with the keys of the map filled in. */
+/** Whether a node is a topic: a topic, a glossary entry or a glossary group (their DTD class is `topic/topic`). */
+export const isTopicNode = (node: { baseType?: string }): boolean =>
+  node.baseType === 'topic/topic' || node.baseType === 'topic/glossentry' || node.baseType === 'topic/glossgroup';
+
+/** The title of a topic's root node, from its `topic/title` child (a glossary entry's is `glossterm`), with the keys of the map filled in. */
 export function topicTitleOf(root: DitaNode, resolveKey?: (key: string) => string | undefined): string {
-  const title = root.children.find((c) => c.type === 'element' && (c.baseType === 'topic/title' || c.tagName === 'title'));
+  const title = root.children.find(
+    (c) =>
+      c.type === 'element' &&
+      (c.baseType === 'topic/title' || c.baseType === 'topic/glossterm' || c.tagName === 'title' || c.tagName === 'glossterm'),
+  );
   return title === undefined ? '' : clean(extractText(title, resolveKey));
 }
 
