@@ -57,7 +57,7 @@ with an error. No machine-specific path is committed.
 
 ```text
 <suite>/
-  repositories/<id>/                  # read-only checkout at the pinned commit
+  projects/<id>/                      # read-only checkout at the pinned commit
   work/<id>/<run-id>/                 # writable clones for write and seeded-defect tasks
   results/<id>/<run-id>/
     inventory.json                    # precheck facts (section 5)
@@ -200,7 +200,7 @@ One JSON file per task and case, plus a row in `docs/testing/external-test-resul
   "ditaval": null,
   "root": ".",
   "command": ["node", "{tools}/packages/dita-check/dist/cli.js", "specification/dita-2.0-technical-content-specification.ditamap", "--root", ".", "--json"],
-  "cwd": "repositories/dita-techcomm",
+  "cwd": "projects/dita-techcomm",
   "env": { "node": "v22.x", "os": "win32" },
   "exitCode": 1,
   "status": "NEEDS REVIEW",
@@ -301,8 +301,8 @@ default branch of `oasis-tcs/dita-techcomm` is `DITA-2.0`. The other candidates 
 
 ## 10. Safety and hygiene
 
-- Never write inside `<suite>/repositories/<id>`. After every run, read-only ones included,
-  `git -C repositories/<id> status --porcelain --ignored` must print nothing; anything else fails the run.
+- Never write inside `<suite>/projects/<id>`. After every run, read-only ones included,
+  `git -C projects/<id> status --porcelain --ignored` must print nothing; anything else fails the run.
 - Writable copies are clones of the checkout under `work/`, so that `git diff` shows the changes:
   `git clone -c core.autocrlf=false -c core.longpaths=true <checkout> <copy>`. The options must be on the clone
   command: a clone does not inherit the source repository's local config, and setting it afterwards is too late, since

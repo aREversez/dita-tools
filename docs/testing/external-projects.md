@@ -4,14 +4,14 @@ Phase 1 precheck, 2026-12-26, written against `dev` at `3ace5f9`. Machine-readab
 [projects.json](../../tests/external/projects.json). Process spec:
 [external-acceptance-plan.md](../plans/external-acceptance-plan.md).
 
-**No tool has been run on these projects yet.** This document records static facts about pinned checkouts: maps,
-topics, features, licenses, hazards and the proposed applicability of each package. It contains no `PASS` or `FAIL`
-result; those start in phase 2.
+This document records static facts about pinned checkouts: maps, topics, features, licenses, hazards and the
+proposed applicability of each package. Phase 2 results are in
+[external-test-results.md](external-test-results.md).
 
 ## Method and limits
 
-- Eight local clones under `<suite>/projects/` (the current local suite keeps checkouts in `projects/` rather than the
-  spec's `repositories/`). All are full clones, clean (`git status --porcelain` empty) and pinned to the commit below.
+- Eight local clones under `<suite>/projects/`. All are full clones, clean (`git status --porcelain` empty) and
+  pinned to the commit below.
 - Counts exclude generated directories (`out`, `temp`, `target`, `dist`, `node_modules`, `build`). DITA source means
   `.dita`, `.ditamap`, `.bookmap`, and `.xml` whose first element is a DITA topic or map type. Where a project tracks
   generated output, that is noted.
