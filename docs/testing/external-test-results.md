@@ -7,14 +7,14 @@ facts are in [external-projects.md](external-projects.md); the manifest is
 ## Round 1 — read-only tasks, batch 1 (2026-12-26)
 
 Status: read-only tasks of plan section 7, in order — `dita-check`, `dita-text`, `dita-search`, `dita-mcp` — on the
-three batch-1 projects. Write tasks (`dita-fix` links and rename on clones), seeded defects (misses and baselines)
+three batch-1 projects. Write tasks (`dita-fix` links and rename on clones), seeded defects (misses and baselines; run later, on 2026-12-27, see [Seeded defects](#seeded-defects-2026-12-27))
 and `dita-corpus` pairs were not run in this round. `docs` was run twice: on its read-only checkout, then on a built
 work copy where the build-time topics exist (separate records, see below).
 
 **Closed on 2026-12-27 by the evidence checks** for `project_diagnostics` and `topicTitle`, with the limits in
 [Evidence checks](#evidence-checks-2026-12-27) below; no sign-off is required. The per-case Status column and the raw
 records still show `NEEDS REVIEW` and empty `reviewedBy` / `reviewedAt`, the status written on 2026-12-26 under the
-sign-off process that was retired on 2026-12-27 (plan section 6). The write tasks, seeded defects and `dita-corpus`
+sign-off process that was retired on 2026-12-27 (plan section 6). Seeded defects were run on 2026-12-27 and `dita-check` missed every planted `conref` loop. The write tasks and `dita-corpus`
 pairs are not covered.
 
 ### Pinned sides
@@ -225,7 +225,7 @@ resolved with the evidence checks of 2026-12-27; none is recorded as a tool defe
    resolved trees for the files of the unfiltered feeds, `<xref>` elements left with no text: `dita-techcomm` 1079 of
    2340, `docs` (pre-build) 139 of 526, `userguide` 1063 of 10955. Sentences such as "For more information, see ."
    reach the feed and the search chunks. The only warnings among them are for undefined keys. Not a defect against the
-   documented behaviour; whether the limit is still acceptable at this scale is open.
+   documented behaviour; it stays a documented limit (2026-12-27).
 9. **Correction to observation 7 (review, 2026-12-26).** The whole-value lookup is in core's `resolveTopicXml`, not
    only in `dita-text`, so the lookup fix belongs in core. In a synthetic fixture, `keyref="key/nope"` with a defined
    key and no such element id gives no `dita-check` finding, while `href="file.dita#topic/nope"` gives
@@ -366,7 +366,7 @@ it is not a seeded-defect (misses) run.
   seven chapter maps under `editor-sa.ditaval`; 15 of the 16 again under `author-sa.ditaval`; and 1
   key-based title from the `docs` `dita-check --json` report under `html.ditaval`; all match the published headings
   (the follow-up was fetched 2026-12-27).
-- **Not run in this round:** seeded defects and baselines (misses); write tasks on clones; `dita-corpus` pairs.
+- **Not run in this round:** write tasks on clones; `dita-corpus` pairs. Seeded defects were run afterwards (below).
 
 ### Independent re-check (2026-12-27)
 
@@ -455,5 +455,52 @@ Recorded limits:
 - `topicTitle` was compared with the published Oxygen XML Editor 29.0 and DITA-OT 4.4 pages; the published sites
   are the same versions, not proven to be the same commits, and the DITA-OT filter settings are unknown.
 - Observation 8 (empty `<xref>` elements without text, mostly without a warning) stays a documented limit.
-- The round covers the read-only tasks only. Seeded defects (misses), write tasks on clones and `dita-corpus` pairs
+- The round covers the read-only tasks and the seeded defects below. Write tasks on clones and `dita-corpus` pairs
   were not run and remain open for a later round.
+- The `project_diagnostics` cross-check against `dita-check` shows that the two agree, not that either is right: they
+  report the same core checks. No independent check of which files are reachable was made.
+- This record does not name who ran the figure recomputation and the file walk.
+
+### Seeded defects (2026-12-27)
+
+Run by an AI agent (Claude), `dita-tools` `165fced` (no package changes up to `4676de6`), core 1.8.0, Linux, Node
+22.24.0. **`dita-check` caught 24 of 33 planted defects; all 9 misses are `conref` loops.**
+
+Method: each project was copied to a scratch folder, a baseline was written with `--update-baseline`, the defects
+were planted, and `dita-check <map> --root .` was run again, without a DITAVAL. A plant counts as caught when a new
+finding names it (for a loop, any new finding in either of its two files). Each gate run with `--baseline` exited 1.
+The source checkouts were not changed. Maps: the `dita-techcomm` main map, `userguide-book.ditamap` (pre-build `docs`)
+and `DITA/UserManual.ditamap`. Scripts and raw output were not kept in the maintainer's suite folder.
+
+| Planted defect | `dita-techcomm` | `docs` | `userguide` | Result |
+| --- | ---: | ---: | ---: | --- |
+| `conref` element id that does not exist | 2 of 2 | 1 of 1 | 3 of 3 | `invalid-id-reference` |
+| Key definition removed | 3 of 3 | 3 of 3 | 3 of 3 | `undefined-key` |
+| Referenced topic file renamed | 3 of 3 | 3 of 3 | 3 of 3 | `missing-reference` |
+| `conref` loop between two topics | 0 of 3 | 0 of 3 | 0 of 3 | no `dita-check` finding |
+
+Fewer than three `conref` id plants in two projects: no more suitable sites were found.
+
+Plants (ids get the suffix `_zzplant`, removed keys `_zzgone`, renamed files `_zzmoved`):
+
+- `dita-techcomm`: ids `height-width-units`, `dirvalues`; keys `elements-glossSymbol`, `elements-abbreviated-form`,
+  `elements-choicetable`; files `shortcut.dita`, `sep.dita`, `screen.dita`; loops `reuse-image`/`reuse-keydef`,
+  `reuse-keytext`/`reuse-li`, `reuse-linktext`/`reuse-map`.
+- `docs`: id `args.copycss.details`; keys `license-apache-2`, `plugin-coding-conventions`, `release`; files
+  `plugin-javalib.dita`, `plugin-dependencies.dita`, `plugin-configfile.dita`; loops
+  `html5-processing`/`htmlhelp-processing`, `implementation-dependent-features`/`java-api`,
+  `map-first-preprocessing`/`pdf-transform`.
+- `userguide`: ids `ph_amc_sjv_s2c`, `xquery-saxon-ee-advanced-options-end-`, `note_it1_4fp_xfc`; keys
+  `pdf-html5-transformation`, `currentJavaVersion`, `glossentry_ditamap`; files `wa-hide-attributes.dita`,
+  `wa-gitlab-slow-for-folders-with-many-files.dita`, `wa-git-large-file-storage.dita`; loops (`ch_graphics_…` topics)
+  `setting_image_width_and_height`/`supported_colors`, `supported_image_types`/`svg`, `svg_templates`/`videos`.
+
+**Finding `CHECK-CONREF-LOOP-1`.** `dita-text` warns `(cycle)` for both sides of each of the 9 loops, so the plants
+are real loops in the publication. `dita-check` reports nothing for them; a two-topic synthetic fixture gives the
+same result. A project whose only defect is a `conref` loop passes the gate. Per plan section 6 this is a miss
+(`FAIL` for the loop case of `check-main`). Whether it is a tool defect or a documented scope limit is for the
+maintainer to decide.
+
+Notes: a first `dita-techcomm` key plant (`impose-role-overview`) was invalid, because that key was already undefined
+before planting; it was replaced and all three projects were run again. The `dita-techcomm` run also had 2 new
+`resource-only-target` warnings for `abbreviated-form.dita` that were not traced to a plant.

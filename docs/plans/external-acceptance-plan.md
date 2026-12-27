@@ -248,9 +248,10 @@ Results are keyed by `(dita-tools commit, core version, project commit, package,
 
 ### What the evidence checks are
 
-A large project returns hundreds of findings or thousands of records, so the record states what was checked. A
-person is consulted only when a finding's classification (tool defect, project property, environment) is ambiguous;
-the decision is recorded with its source evidence. Uncovered tasks are listed as limits.
+A large project returns hundreds of findings or thousands of records, so the record states what was checked. Every
+record names who (a person, or an agent session) ran each check, and the independent re-run is done by one that did
+not produce the results. A person is consulted only when a finding's classification (tool defect, project property,
+environment) is ambiguous; the decision is recorded with its source evidence. Uncovered tasks are listed as limits.
 
 - **False positives:** for each finding category, check every finding when there are 20 or fewer, else 20 spread
   across files, against the source line: the reported id, key or target is on the reported line. Record counts
@@ -260,6 +261,8 @@ the decision is recorded with its source evidence. Uncovered tasks are listed as
 - **Misses:** reading output cannot show what is absent. On a clone under `work/`, plant known defects (rename a
   referenced file, delete a key definition, break a `conref` id, make a `conref` loop), compare with
   `--update-baseline` then `--baseline`, and require each planted defect to appear. A baseline lives under `results/`.
+  A round is not closed until this has run; the record gives planted and caught counts per defect type and lists
+  every miss.
 - **`topicTitle`:** compare with published output of the same version, map and DITAVAL. It is built by hand outside
   the runner (or taken from the project's own publication if the commit matches); record the publisher and its
   version, and state when the published site is not proven to be the same commit.

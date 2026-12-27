@@ -7,8 +7,9 @@ to carry them out.
 
 ## 1. Roles and principles
 
-- The maintainer owns product judgement, scope, acceptance and release decisions. The agent owns analysis,
-  implementation, tests, documentation sync and honest reporting.
+- The maintainer owns product judgement, scope, acceptance and release decisions. Acceptance relies on recorded
+  evidence (for real projects, [plan section 6](plans/external-acceptance-plan.md)), not on the maintainer reviewing
+  output by hand. The agent owns analysis, implementation, tests, documentation sync and honest reporting.
 - Ask the maintainer about uncertain product trade-offs, scope changes or irreversible operations; do not decide
   them alone.
 - Plan documents (`docs/plans/*-plan.md`), the roadmap and old commit messages can lag behind. When they conflict with the

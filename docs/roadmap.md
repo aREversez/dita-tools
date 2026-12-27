@@ -68,6 +68,11 @@ No feature is being built. One thing is open:
   `editor-sa.ditaval`, most of them on `term` ([results](testing/external-test-results.md)). The fix belongs in core;
   reproduce it in a synthetic fixture there first.
 
+- **`conref` loops in `dita-check`.** `dita-check` reports nothing for two elements that `conref` each other, while
+  `dita-text` warns `(cycle)`; 9 of 9 planted loops were missed on 2026-12-27
+  ([results](testing/external-test-results.md), `CHECK-CONREF-LOOP-1`). Reproduce in a synthetic fixture first; decide
+  whether it is a defect or a scope limit.
+
 - **`key/elementid` keyrefs.** `dita-text` and `dita-search` report `keyref="key/elementid"` as `undefinedKey` even
   when the key is defined: core's `resolveTopicXml` looks up the whole value in the key map. The built `docs` round-1
   run (2026-12-26) found 8 such refs (`parameters-base/...`, `plugin-messages/step_create-message-xml`;
@@ -114,8 +119,8 @@ on a built work copy) and techcomm with its submodule (`e4dca2a`); records and l
 [external-test-results.md](testing/external-test-results.md). The round was closed by recorded evidence checks —
 every table figure recomputed from the raw records, an independent re-check on another platform, and an independent
 file walk reproducing the `project_diagnostics` inventory counts and matching its findings to `dita-check` — instead
-of against a project someone knows; no sign-off is required. Not covered: seeded defects (misses), write tasks
-(`dita-fix` on clones) and `dita-corpus` pairs. A baseline exists for the other tools, from a smoke run on
+of against a project someone knows; no sign-off is required. Seeded defects: 24 of 33 caught; the misses are all
+`conref` loops (see Later). Not covered: write tasks (`dita-fix` on clones) and `dita-corpus` pairs. A baseline exists for the other tools, from a smoke run on
 2026-12-26 (`5a44da7`, core 1.8.0; the fixes it led to were rechecked at `e5e7976`) over userguide (`fbb948f`),
 DITA-OT docs (`d3d6f54`), dita-test-cases (`b4ec0f4`) and techcomm with its submodule (`e4dca2a`). It is not an
 acceptance result under the [external acceptance plan](plans/external-acceptance-plan.md): findings were only
