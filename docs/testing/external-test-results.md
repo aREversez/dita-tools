@@ -270,9 +270,53 @@ source title holds one branch per product.
 | `DITA/topics/xquery-debugger-perspective.dita` | XQuery Debugger Perspective | XQuery Debugger Perspective | yes |
 | `DITA/topics/database-perspective.dita` | Database Perspective | Database Perspective | yes |
 
-The `topicTitle` of the `dita-check --json` report was not compared with published pages: the filtered `userguide`
-run has no findings to carry one. The status stays `NEEDS REVIEW` until the maintainer accepts this evidence;
-`docs/status.json` and the roadmap's Now item are unchanged.
+### Key-based title follow-up (2026-12-27)
+
+Review called the title evidence thin because few of the compared titles depend on a key. Added on 2026-12-27:
+published pages were fetched again and their `<h1>` headings compared with the tool titles. Raw comparisons are in
+`results/userguide/2026-12-26/title-compare-key-based.json` and `results/docs/2026-12-26/title-compare-key-based.json`.
+
+**userguide MCP `topicTitle`** — `refs_of` was called over MCP on seven chapter maps with `editor-sa.ditaval` (new
+records `mcp-refs_of-chapter-*-editor-sa.json`). The 16 topics below are a sample across seven chapter maps whose
+source title has `<ph keyref="product"/>`; all 16 MCP `topicTitle` values equal the published Oxygen XML Editor 29.0
+page heading. Two other candidates (`oxygen-text-view`, `oxygen-browser-view`) returned 404 on the published site
+and were not compared.
+
+| Topic file | Map | MCP `topicTitle` | Published page heading | Match |
+| --- | --- | --- | --- | --- |
+| `DITA/topics/what-is-oxygen.dita` | `chapter-getting-started` | What is Oxygen XML Editor | What is Oxygen XML Editor | yes |
+| `DITA/topics/configure-application.dita` | `chapter-configure-application` | Configuring Oxygen XML Editor | Configuring Oxygen XML Editor | yes |
+| `DITA/topics/set-parameter-in-startup-script.dita` | `chapter-configure-application` | Setting a Java Virtual Machine Parameter when Launching Oxygen XML Editor | Setting a Java Virtual Machine Parameter when Launching Oxygen XML Editor | yes |
+| `DITA/topics/cannot-unistall.dita` | `chapter-common-problems` | Cannot Uninstall Oxygen XML Editor in Windows | Cannot Uninstall Oxygen XML Editor in Windows | yes |
+| `DITA/topics/slow-performance-rdp.dita` | `chapter-common-problems` | Performance Issues when Using Oxygen XML Editor with Remote Desktop | Performance Issues when Using Oxygen XML Editor with Remote Desktop | yes |
+| `DITA/topics/eppo-installation-windows.dita` | `chapter-installation` | Installing Oxygen XML Editor on Windows | Installing Oxygen XML Editor on Windows | yes |
+| `DITA/topics/eppo-installation-osx.dita` | `chapter-installation` | Installing Oxygen XML Editor on macOS | Installing Oxygen XML Editor on macOS | yes |
+| `DITA/topics/eppo-installation-linux.dita` | `chapter-installation` | Installing Oxygen XML Editor on Linux | Installing Oxygen XML Editor on Linux | yes |
+| `DITA/topics/upgrading-standalone-application.dita` | `chapter-installation` | Upgrading Oxygen XML Editor on Windows/Linux | Upgrading Oxygen XML Editor on Windows/Linux | yes |
+| `DITA/topics/upgrading-mac.dita` | `chapter-installation` | Upgrading Oxygen XML Editor on macOS | Upgrading Oxygen XML Editor on macOS | yes |
+| `DITA/topics/extend-oxygen-with-plugins.dita` | `chapter-extending-oxygen` | Extending Oxygen XML Editor with Plugins | Extending Oxygen XML Editor with Plugins | yes |
+| `DITA/topics/oxygen-plugin.dita` | `chapter-extending-oxygen` | General Configuration of an Oxygen XML Editor Plugin | General Configuration of an Oxygen XML Editor Plugin | yes |
+| `DITA/topics/howto-install-plugins.dita` | `chapter-extending-oxygen` | Installing an Oxygen XML Editor Plugin | Installing an Oxygen XML Editor Plugin | yes |
+| `DITA/topics/adding-oxygen-custom-view.dita` | `chapter-extending-oxygen` | Example: Adding a Custom View in Oxygen XML Editor | Example: Adding a Custom View in Oxygen XML Editor | yes |
+| `DITA/topics/use-new-dita-ot.dita` | `chapter-author-dita` | Using an External DITA Open Toolkit in Oxygen XML Editor | Using an External DITA Open Toolkit in Oxygen XML Editor | yes |
+| `DITA/topics/marklogic-development.dita` | `chapter-working-with-databases` | MarkLogic Development in Oxygen XML Editor | MarkLogic Development in Oxygen XML Editor | yes |
+
+Map names are under `DITA/maps/`; published pages are
+`https://www.oxygenxml.com/doc/versions/29.0/ug-editor/topics/<topic file without .dita>.html`.
+
+**docs `dita-check --json` `topicTitle`** — from `check-userguide-book-html` (`html.ditaval`), 65 distinct
+`topicTitle` values; 2 come from titles with keyref/conkeyref and both match the published DITA-OT 4.4 heading; the
+other 63 have no keyref or conkeyref in the source title.
+
+| Topic file | Source title | Report `topicTitle` | Published page heading | Match |
+| --- | --- | --- | --- | --- |
+| `release-notes/index.dita` | `<title>DITA Open Toolkit <keyword keyref="release"/> Release Notes</title>` | DITA Open Toolkit 4.4 Release Notes | DITA Open Toolkit 4.4 Release Notes (<https://www.dita-ot.org/4.4/release-notes/>) | yes |
+| `topics/error-messages-details.xml` | `<title conkeyref="error-messages/title" conaction="pushreplace">DITA-OT error messages</title>` | DITA-OT error messages | DITA-OT error messages (<https://www.dita-ot.org/4.4/topics/error-messages.html>) | yes |
+
+Limits: the published Oxygen site is version 29.0 but not proven to be the same commit; the published DITA-OT site
+is 4.4 and its filter settings are unknown. The filtered `userguide` `dita-check --json` run has no findings to carry
+a `topicTitle`, so the report surface is compared on `docs`. The status stays `NEEDS REVIEW` until the maintainer
+accepts this evidence; `docs/status.json` and the roadmap's Now item are unchanged.
 
 ### What was reviewed
 
@@ -296,8 +340,9 @@ run has no findings to carry one. The status stays `NEEDS REVIEW` until the main
   (reuse-only topics excluded) were checked for all three projects; 20 of the 138 / 98 glossary `noText` refs were
   checked in source (all are `<term>` or `<abbreviated-form>` keyrefs to `glossref` keys without keyword text).
 - **`topicTitle`:** six titles of `userguide` under `editor-sa.ditaval` compared with the published Oxygen XML
-  Editor 29.0 User Manual, plus the four DITAVAL-dependent titles above; all ten match. The `topicTitle` of the
-  `dita-check --json` report was not compared.
+  Editor 29.0 User Manual, plus the four DITAVAL-dependent titles above; 16 key-based MCP `topicTitle` values from
+  seven chapter maps under `editor-sa.ditaval`; and 2 key-based titles from the `docs` `dita-check --json` report
+  under `html.ditaval`; all match the published headings (the follow-up was fetched 2026-12-27).
 - **Not reviewed yet:** seeded defects and baselines (misses); write tasks on clones; `dita-corpus` pairs; human
   sign-off.
 
@@ -330,10 +375,28 @@ Run by an AI agent (Claude) at the maintainer's request. It is not a human sign-
   8, the raw records and `expected` texts (kept outside the repository), seeded defects, write tasks and
   `dita-corpus`.
 
+### `project_diagnostics` overview for maintainer check (2026-12-27)
+
+The roadmap wants `project_diagnostics` checked against a project the maintainer knows. The four MCP
+`project_diagnostics` answers below are summarised so the maintainer can compare maps, counts and findings with
+their own knowledge of the project. Raw answers are `mcp-project_diagnostics.stdout.json` in each run folder.
+
+| Run | Configured map | Discovered maps | Filters | Project files (DITA / maps / other) | Reachable files (topics / maps / resources) | Unreferenced | Findings |
+| --- | --- | ---: | ---: | --- | --- | ---: | --- |
+| `docs` pre-build | `userguide-book.ditamap` | 57 | 6 | 422 (267 / 57 / 98) | 295 (223 / 53 / 19) | 123 | 409 (401 error, 8 warning): 342 `missing-reference`, 59 `duplicate-id`, 6 `missing-navtitle`, 2 `filtered-reference` |
+| `docs` built | `userguide-book.ditamap` | 57 | 7 | 461 (303 / 57 / 101) | 312 (240 / 53 / 19) | 144 | 75 (67 error, 8 warning): 67 `duplicate-id`, 6 `missing-navtitle`, 2 `filtered-reference` |
+| `dita-techcomm` | `specification/dita-2.0-technical-content-specification.ditamap` | 198 | 4 | 1459 (930 / 198 / 331) | 402 (331 / 58 / 13) | 1053 | 90 (30 error, 60 warning): 22 `undefined-key`, 8 `duplicate-id`, 39 `resource-only-target`, 17 `unreferenced-link`, 4 `duplicate-key` |
+| `userguide` | `DITA/UserManual.ditamap` | 69 | 22 | 7258 (3248 / 69 / 3941) | 4495 (2576 / 57 / 1862) | 2738 | 97 (0 error, 97 warning): 97 `duplicate-key` |
+
+All four answers report `config-absent` (no `dita-check.json`), terminology not checked, and `complete: true`
+with no unreadable folders or refused maps. The `docs` built run adds the generated `platform.ditaval` (6 → 7
+filters) and generated topics; the `docs` findings match the `dita-check` tables above. The maintainer still needs
+to accept one of these answers against a project they know and fill `reviewedBy` / `reviewedAt` in the result
+record; nothing is signed off here.
+
 ### Decisions for the maintainer
 
-1. Confirm the `topicTitle` comparison above is enough to accept the MCP side (the published site is version 29.0,
-   not proven to be the same commit), and whether to compare the `dita-check --json` report on `dita-techcomm` or
-   narrow the roadmap's "done when" wording before closing the item; and whether to update `docs/status.json`, the
-   roadmap's Now item and `06-testing-and-evidence.md`.
+1. Confirm the `topicTitle` comparison above is enough to accept the MCP and `dita-check --json` sides (the
+   published sites are 29.0 / 4.4, not proven to be the same commits, and the DITA-OT filter settings are unknown),
+   and whether to update `docs/status.json`, the roadmap's Now item and `06-testing-and-evidence.md`.
 2. Should the `docs` generated-file list be added to the phase 1 inventory notes in a follow-up commit?
