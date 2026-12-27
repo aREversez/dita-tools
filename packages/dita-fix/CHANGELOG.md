@@ -2,6 +2,16 @@
 
 All notable changes to `dita-fix`.
 
+## Unreleased
+
+### Fixed
+
+- `links` no longer reports a `conrefend` beside a `conkeyref` as a broken reference to the path written there; DITA
+  1.3 replaces its file and topic with the key's target. On the pinned `userguide` project the three false broken
+  references are gone.
+- `rename` and `links` now print a warning naming files outside the root that the maps name and that were not read,
+  for example through a symbolic link that leads out of the root, since references in them are not rewritten.
+
 ## 0.7.0 - 2026-12-27
 
 ### Fixed

@@ -553,6 +553,9 @@ about repaired targets and added only findings the moved file had in the pristin
 `resources/conref-task.dita` brings back its two pristine findings: its `duplicate-id` of `ID` (the topic count in
 that message returns from 32 to 33) and its `missing-reference` to `../parameters/parameters-base.dita`.
 
+The table was measured with the released 0.7.0, in which the three pristine `userguide` references are false
+positives (finding 2 below). With the fix after the round the pristine baseline of `userguide` is 0 instead of 3.
+
 ### `rename`
 
 | Project | Case | Entries moved | References / files rewritten | Unreached references (warned, not rewritten) |
@@ -590,15 +593,19 @@ evidence than a blind prediction. Both versions are kept.
 - `docs` `rename`: the parser skipped references to build-generated files that do not exist yet, missed `../resources/`
   paths written inside `resources/`, counted `coderef` targets as reached, and dropped a `./` prefix that the tool keeps.
 
-### Findings, not fixed
+### Findings (not fixed in the released packages)
 
 1. **`rename` says nothing about a reference in a file it cannot read through a symbolic link** (synthetic fixture). A
    map reaches `link/e.dita`, where `link` leads out of the root and `e.dita` refers to the renamed topic. Nothing
    outside the root is written, but `rename` gives no warning. `dita-check` notes that the file was not read, and
-   suggests `dita-fix links`, which finds nothing to change.
+   suggests `dita-fix links`, which finds nothing to change. **Fixed after the round:** `loadProject` now warns when
+   the maps name files outside the root that were not read, so `rename` and `links` name the file; the plan still
+   leaves it alone.
 2. **`links` and `dita-check` disagree on `conrefend` beside `conkeyref`** (`userguide`, pristine). Three elements have
    `conkeyref` and a `conrefend` whose path names `author-actions.dita`, which does not exist. `links` lists three
    broken references; `dita-check` reports nothing (reproduced in a synthetic fixture). DITA 1.3 says the file and
    topic part of `conrefend` is replaced by the topic the key addresses, leaving only the end element id (present in
-   `reusables-author-actions.dita`), so `dita-check` is right and `links` reports a false positive; the fix belongs in
-   `dita-refactor` and is not made yet.
+   `reusables-author-actions.dita`), so `dita-check` is right and `links` reports a false positive. **Fixed after the
+   round:** in `dita-refactor`, `planLinks` no longer counts a `conrefend` beside a `conkeyref` (with no `conref`
+   fallback) as a reference of its own; a preview on the pinned `userguide` clone now reports 0 broken references
+   (was 3).

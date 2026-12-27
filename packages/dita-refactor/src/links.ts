@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildFileIndex, findBrokenRefs, proposeFixes, type BrokenRef, type FixKind } from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
-import { conditionalRefs } from './conditional';
+import { conditionalRefs, withoutConkeyrefEnds } from './conditional';
 import { describeEdits, planEdits, type EditLine, type FilePlan, type Rename } from './edits';
 import { OUTPUT_FOLDERS, unreadableCodes, unreadableNames, walkFiles, MAX_INDEXED_FILES } from './files';
 import { byCode } from './order';
@@ -120,11 +120,13 @@ export async function planLinks<Scope extends RefactorScope>(scope: Scope, tools
 
   const broken: BrokenRef[] = [];
   const conditional = project.filter === undefined ? undefined : conditionalRefs(project.filter);
+  const conkeyrefEnds = withoutConkeyrefEnds();
   let excludedRefs = 0;
   for (const [path, source] of project.texts) {
     const found = findBrokenRefs({ file: { path, text: source.text }, exists: project.exists, pathOps });
-    const kept = conditional === undefined ? found : conditional.keep(source.text, found);
-    excludedRefs += found.length - kept.length;
+    const own = conkeyrefEnds.keep(source.text, found);
+    const kept = conditional === undefined ? own : conditional.keep(source.text, own);
+    excludedRefs += own.length - kept.length;
     broken.push(...kept);
   }
 

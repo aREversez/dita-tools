@@ -52,6 +52,10 @@ A name is looked for among the files of the root. `node_modules` and `.git` are 
 `build` and `temp` directly under the root, where a build writes its output: a file that exists only there is not
 repaired to, and the reference is listed as nothing of that name.
 
+A `conrefend` beside a `conkeyref` (with no `conref` fallback) is not a reference of its own: DITA 1.3 replaces its
+file and topic with the topic the key addresses, so the path written there is not checked or repaired. With a
+`conref` fallback it is checked as written.
+
 Exit code: `0` everything that was found is repaired (or would be), `1` some references are left that need a
 decision, `2` the command failed.
 
@@ -78,8 +82,9 @@ References are rewritten in every file the maps reach, and in every file of a re
 of the run do not reach, outside the renamed folder, is not rewritten**: a reference there to the renamed file would
 break. The plan looks for such files under the root (a second root map, a translation, a bookmap of the same topics)
 and names each one that holds a reference the rename would change, with how many, in a warning; name the maps that
-reach it to have them rewritten. A file it could not search (not UTF-8, or a folder it could not read, or more files
-than the 100,000 it looks at) is named in a warning too. Set `"orphans"` in `dita-check.json` and run `dita-check`
+reach it to have them rewritten. A file it could not search (not UTF-8, or a folder it could not read, a file the
+maps name outside the root or through a symbolic link that leads out of it, or more files than the 100,000 it looks
+at) is named in a warning too. Set `"orphans"` in `dita-check.json` and run `dita-check`
 first to see whether the project has topics no map reaches.
 
 ## What gets written
@@ -107,7 +112,8 @@ folder, grown to hold the files the maps name that exist (so `maps/` beside `top
 root is read or written. What the growth cannot reach is a file that is not there any more, such as the old place
 of a moved topic: the reference to it is reported as broken, a repair never looks for the file outside the root,
 and a rename does not rewrite references held there. `dita-fix` says so in a warning when it had to leave files
-out of a root it worked out itself; pass `--root` with the folder of the whole project.
+out of a root it worked out itself; pass `--root` with the folder of the whole project. A file the maps name outside
+a named or repository root is named in a warning as well.
 
 ## Options
 
@@ -132,4 +138,5 @@ out of a root it worked out itself; pass `--root` with the folder of the whole p
 | `the DITAVAL was not applied` | `rename` changes the source of every build, so it rewrites all references. | Nothing: this is expected. |
 | `is not valid UTF-8` | The file is not searched or rewritten, so references in it keep the old path. | Save the file as UTF-8 and change the `encoding` in its XML declaration to match. |
 | `not reached by the maps of this run` | A file outside these maps could not be checked for references to what moves. | Make it UTF-8, or update it by hand. |
+| `lies outside the root and was not read` | A map names a file outside the root, for example through a symbolic link that leads out of it; its references are not rewritten. | Widen `--root`, or move the file inside the root. |
 | `could not be read` | A folder is closed to you, so what it holds was not searched. | Give yourself read access and run again before writing. |

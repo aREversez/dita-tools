@@ -75,6 +75,7 @@ they point at different people.
 | `changed since the preview` | A file or the plan is no longer what the digest was made from. | Preview again, read the new plan, then apply. |
 | `there is nothing to repair now` | The broken links the preview showed are gone. | Run `links_preview` to confirm; nothing to do. |
 | `not reached by the maps of this run` | A file outside these maps could not be checked for references to what moves. | Make it UTF-8, or update it by hand; or include the maps that reach it. |
+| `lies outside the root and was not read` | A map names a file outside the root, for example through a symbolic link that leads out of it. Nothing outside the root is read, so references there are not rewritten. | Widen the root, or move the file inside it. |
 | A write failed halfway | Disk full, locked file, or a refused move. | Earlier files were put back; the error names any file that could not be restored or was changed by someone else. Review with version control. |
 
 ### Search and index problems

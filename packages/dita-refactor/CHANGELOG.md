@@ -2,6 +2,17 @@
 
 All notable changes to `dita-refactor`.
 
+## Unreleased
+
+### Fixed
+
+- `planLinks` no longer counts a `conrefend` on an element with `conkeyref` and no `conref` fallback as a reference
+  of its own. DITA 1.3 replaces the file and topic of `conrefend` with the topic the key addresses, so a path there
+  that does not exist is not a broken reference (three false ones on the pinned `userguide` project).
+- `loadProject` now warns when the maps name files outside the root that were not read, for example through a
+  symbolic link that leaves the root. `planLinks` and `planRename` therefore no longer pass over references in such
+  files in silence. A guessed root keeps its single root warning.
+
 ## 0.7.0 - 2026-12-27
 
 ### Fixed

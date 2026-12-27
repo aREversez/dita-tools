@@ -325,7 +325,8 @@ the `newText`, and `after`, the new path of a file that is itself renamed. Colum
 units, as an editor does. A file that is already missing is not read; a broken reference is a finding of
 `check`, not a warning here. `warnings` also names the files under the root that the maps of the run did not reach
 and that hold references the rename would change: they are not rewritten, and naming the maps that reach them rewrites
-them. When `dita-check.json` names a renamed path (a map, a DITAVAL, the baseline, an ignored folder or a term file),
+them. It names too any file the maps name outside the root that was not read, for example through a symbolic link
+that leaves the root. When `dita-check.json` names a renamed path (a map, a DITAVAL, the baseline, an ignored folder or a term file),
 `warnings` says under which key; the file is not rewritten. With a `baseline` in `dita-check.json`, `warnings` also says when entries under a renamed file or folder will
 count as new in `dita-check`; the baseline is not rewritten.
 
@@ -342,7 +343,10 @@ What `dita-fix links` would repair. A reference to a missing file is pointed at 
 there is exactly one; with `acceptCase`, also at a file that differs only in the case of its name, which is a different
 file on Linux. A name that exists in several places, or nowhere, is never guessed at: it is listed in `left` with its
 candidates. A reference into a git submodule declared in `.gitmodules` is listed in `left` with `kind: "submodule"`
-and its candidates, never repaired by name: a same-named file outside the submodule is a different file. Answers
+and its candidates, never repaired by name: a same-named file outside the submodule is a different file. A
+`conrefend` beside a `conkeyref` (with no `conref` fallback) is not a reference of its own: DITA 1.3 replaces its
+file and topic with the topic the key addresses. `warnings` names any file the maps name outside the root that was
+not read. Answers
 `{ root, filesScanned, brokenReferences, brokenTargets, fixes, left, filesAffected, edits, warnings }`,
 and `planDigest` when there is something to write. `fixes`, `left` and `edits` are pages; `offset` and `limit` apply to
 each of them. An edit has `file`, `line`, `column`, `oldText` and `newText`.
@@ -382,6 +386,7 @@ though the baseline is not rewritten.
 | `the maps use different DITAVAL files` | One crawl takes one DITAVAL. | Name only maps that share it. |
 | `could not be read, so their text is not searched` | `search` left those topics out, for one because a file is not UTF-8. | Save the file as UTF-8 and change the `encoding` in its XML declaration to match. |
 | `is not valid UTF-8` | A file is in another encoding: `check` warns of it, and it is neither searched for references nor rewritten. | Save the file as UTF-8 and change the `encoding` in its XML declaration to match. |
+| `lies outside the root and was not read` | A map names a file outside the root, for example through a symbolic link that leaves it; its references are not rewritten. | Restart the server with a wider `--root`, or move the file inside the root. |
 | `changed since the preview` | A file or the plan is no longer what the digest was made from. | Run the preview again, read the new plan, then apply it. |
 | `there is nothing to repair now` | The broken links the preview showed are gone. | Nothing: run `links_preview` to confirm. |
 

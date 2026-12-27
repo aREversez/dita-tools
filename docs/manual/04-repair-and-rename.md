@@ -41,7 +41,9 @@ It looks, in every file the maps reach, at references to a file that is not ther
 The candidate choice comes from core (`proposeFixes`), the same one the VS Code DITA Viewer offers. A reference is
 repaired only when the answer is certain; everything else is listed, never guessed. Names are compared as Linux
 compares them, on every system. `.gitmodules` is read in every folder above the missing file, including folders
-above the root of the run, so the root may be a folder below the repository top.
+above the root of the run, so the root may be a folder below the repository top. A `conrefend` beside a `conkeyref`
+(with no `conref` fallback) is not a reference of its own: DITA 1.3 replaces its file and topic with the topic the
+key addresses, so `links` neither checks nor repairs the path written there.
 
 The search covers every folder under the root except `node_modules`, `.git`, and the build folders directly at the top
 (`out`, `dist`, `build`, `temp`). A folder that cannot be read is named in a warning, and then nothing is repaired by
@@ -123,7 +125,8 @@ Differences from `links`:
   every file of a renamed folder. A file elsewhere under the root that the maps do not reach and that holds a
   reference the rename would change is named in a warning, with how many references, so the move does not silently
   break a second root map, a translation or a bookmap. Name the maps that reach it to have it rewritten. A file it
-  could not search (not UTF-8, unreadable folder, or more files than the 100,000 it looks at) is named too.
+  could not search (not UTF-8, unreadable folder, more files than the 100,000 it looks at, or a file the maps name
+  outside the root, for example through a symbolic link that leads out of it) is named too.
 
 Here too, set `"orphans"` in `dita-check.json` and run `dita-check` first to see whether topics no map reaches exist.
 For a folder rename, a file added, removed or changed after an agent preview (see `dita-mcp`) is refused; for the CLI,
