@@ -12,8 +12,8 @@ coverage matrix and first-batch proposal are in
 - `projects.json` — one entry per candidate project (schema version 1).
 - `../docs/testing/external-projects.md` — why each project is listed, what it covers and how the first batch was
   chosen.
-- `../docs/testing/external-test-results.md` — created in phase 2; dated record of runs and findings.
-- `../../scripts/accept-external.cjs` — phase 3 only; does not exist yet.
+- `../docs/testing/external-test-results.md` — dated record of runs and findings.
+- `../../scripts/accept-external.cjs` — optional automation; does not exist yet.
 
 ## `projects.json` fields
 

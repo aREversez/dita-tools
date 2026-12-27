@@ -124,24 +124,22 @@ leaving out references inside content a DITAVAL excludes. Tested on synthetic fi
 batch-1 projects with one planted loop each on 2026-12-27 (2 of 2 findings at the planted lines, exit 1;
 [results](testing/external-test-results.md), `CHECK-CONREF-LOOP-1`).
 
-Real-project acceptance of what `dita-mcp` 0.11.0 added is closed (read-only round 1, evidence checks on
-2026-12-27): `project_diagnostics` and `topicTitle` were run on userguide (`fbb948f`), DITA-OT docs (`d3d6f54`, also
-on a built work copy) and techcomm with its submodule (`e4dca2a`); records and limits are in
-[external-test-results.md](testing/external-test-results.md). The round was closed by recorded evidence checks —
-every table figure recomputed from the raw records, an independent re-check on another platform, and an independent
-file walk reproducing the `project_diagnostics` inventory counts and matching its findings to `dita-check` — instead
-of against a project someone knows; no sign-off is required. Seeded defects: 24 of 33 caught; the 9 misses were
-`conref` loops, now reported as `conref-cycle` (previous paragraph). Write tasks (`dita-fix` `links` and
-`rename`, and the MCP preview and apply tools) were run on clones of the same three projects on 2026-12-27 with the
-released packages; no write changed a file or line outside the expected ones, and the refusal cases held
-([results](testing/external-test-results.md#round-2--write-tasks-batch-1-2026-12-27)). No second agent has verified
-that round yet. Not covered: `dita-corpus` pairs. A baseline
-exists for the other tools, from a smoke run on 2026-12-26 (`5a44da7`, core 1.8.0; the fixes it led to were
-rechecked at `e5e7976`) over userguide (`fbb948f`), DITA-OT docs (`d3d6f54`), dita-test-cases (`b4ec0f4`) and
-techcomm with its submodule (`e4dca2a`). It is not an
-acceptance result under the [external acceptance plan](plans/external-acceptance-plan.md): findings were only
-sampled. Not covered: `links_apply`, real translations (`dita-corpus` paired a project with a copy of itself),
-comparison with Oxygen or published output, non-UTF-8 files, Windows.
+Real-project acceptance of what `dita-mcp` 0.11.0 added is closed (read-only round 1, 2026-12-27):
+`project_diagnostics` and `topicTitle` were run on userguide (`fbb948f`), DITA-OT docs (`d3d6f54`, also on a built
+work copy) and techcomm with its submodule (`e4dca2a`); records and limits are in
+[external-test-results.md](testing/external-test-results.md). The evidence checks done then — recomputing table
+figures from raw records, an independent re-check on another platform, and an independent file walk reproducing the
+`project_diagnostics` inventory counts — were one-time work under the earlier process; the simplified process no
+longer requires them ([plan](plans/external-acceptance-plan.md) sections 2 and 6). Seeded defects: 24 of 33 caught;
+the 9 misses were `conref` loops, now reported as `conref-cycle` (previous paragraph). Write tasks (`dita-fix`
+`links` and `rename`, and the MCP preview and apply tools) were run on clones of the same three projects on
+2026-12-27 with the released packages; no write changed a file or line outside the expected ones, and the refusal
+cases held ([results](testing/external-test-results.md#round-2--write-tasks-batch-1-2026-12-27)). Not covered:
+`dita-corpus` pairs. A baseline exists for the other tools, from a smoke run on 2026-12-26 (`5a44da7`, core 1.8.0;
+the fixes it led to were rechecked at `e5e7976`) over userguide (`fbb948f`), DITA-OT docs (`d3d6f54`),
+dita-test-cases (`b4ec0f4`) and techcomm with its submodule (`e4dca2a`). It is a smoke-run baseline with sampled
+findings, not recorded in the results document. Not covered: `links_apply`, real translations (`dita-corpus` paired
+a project with a copy of itself), comparison with Oxygen or published output, non-UTF-8 files, Windows.
 
 The 2026-12-26 real-project capacity test findings are closed: `dita-text` now emits glossary terms and definitions
 (`glossterm`, `glossdef`), parameter-list terms and descriptions (`pt`, `pd`) and the parts of hazard statements

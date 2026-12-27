@@ -28,8 +28,11 @@ and other documents when the task calls for them.
    the packages that depend on them, the release order and the contract tests (protocol section 3).
 4. **Behaviour changes need tests.** A test must fail without the change. Never report a synthetic fixture result as
    a real-project result.
-5. **Update docs in the same commit.** Check README, the user manual, CHANGELOG, roadmap and maintainer docs against
-   the policy's sync table; if no doc change is needed, say why.
+5. **Update only the docs the change calls for, in the same commit.** Follow the sync table in
+   [documentation-policy.md](docs/maintainer/documentation-policy.md): user-visible changes get a CHANGELOG entry and
+   the related README/manual; internal refactors need tests; real-project bug fixes get tests and a short record;
+   releases update versions; architecture changes update maintainer docs. Do not sync unrelated docs to keep them
+   looking aligned; if no doc change is needed, say why.
 6. **Keep public contracts consistent.** Changes to CLI options, output formats, exit codes, MCP tools and schemas,
    or `dita-check.json` keys need a CHANGELOG entry and matching documentation.
 7. **Update the roadmap on state changes.** Change the status prose together with the version table, not only the

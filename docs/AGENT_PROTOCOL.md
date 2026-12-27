@@ -7,9 +7,10 @@ to carry them out.
 
 ## 1. Roles and principles
 
-- The maintainer owns product judgement, scope, acceptance and release decisions. Acceptance relies on recorded
-  evidence (for real projects, [plan section 6](plans/external-acceptance-plan.md)), not on the maintainer reviewing
-  output by hand. The agent owns analysis, implementation, tests, documentation sync and honest reporting.
+- The maintainer owns product judgement, scope, acceptance and release decisions. For real projects, acceptance is
+  the recorded run described in [plan section 6](plans/external-acceptance-plan.md): the agent runs the tools, writes
+  a minimal reproduction test for any finding, fixes it, re-runs the tests and records the result. No second agent
+  re-check or sign-off is required. The agent owns analysis, implementation, tests and honest reporting.
 - Ask the maintainer about uncertain product trade-offs, scope changes or irreversible operations; do not decide
   them alone.
 - Plan documents (`docs/plans/*-plan.md`), the roadmap and old commit messages can lag behind. When they conflict with the
@@ -54,7 +55,8 @@ a recommendation instead of guessing and editing.
 - Do not add dependencies unless the maintainer agrees; prefer Node built-ins and existing repository helpers (for
   example `workspacePackages` from `scripts/check-pack.cjs`).
 - When a public contract changes (CLI options, output formats, exit codes, MCP tools and schemas, `dita-check.json`
-  keys), update the implementation, types, tests, README, manual and CHANGELOG together.
+  keys), update the implementation, types, tests, the relevant package README and its CHANGELOG together; update a
+  manual chapter only when it describes the changed behaviour.
 - Do not delete or rewrite code and docs unrelated to the task; put unrelated findings under "Remaining issues" in the
   report.
 
@@ -69,15 +71,17 @@ a recommendation instead of guessing and editing.
 
 ## 6. Documentation sync
 
-Work through the "Code change → documentation checklist" in [documentation-policy.md](maintainer/documentation-policy.md):
+Use the "Code change → documentation checklist" in [documentation-policy.md](maintainer/documentation-policy.md).
+Documentation serves the product: update the docs the change actually affects, and do not update unrelated docs to
+keep them looking in sync.
 
-- put required documentation updates in the same commit as the code;
-- update user docs in English; keep the root README's `README.zh-CN.md` and the manual's `docs/manual/zh-CN/`
-  translation in step, while package READMEs are English only;
+- put the required documentation updates in the same commit as the code;
+- when user docs change, update the English source and its Chinese counterpart together: the root README's
+  `README.zh-CN.md` or the manual's `docs/manual/zh-CN/` translation; package READMEs are English only;
 - maintainer docs (`docs/maintainer/`) are Chinese; agent docs are English;
-- when no documentation change is needed, say why in the commit message or the Maintainer Change Brief;
-- run `npm run docs:check` when done so links, the version table, manual chapters, the MCP tool list and version pins
-  still agree.
+- when no documentation change is needed, say why in one line in the commit message or the Maintainer Change Brief;
+- run `npm run docs:check` when docs changed so links, the version table, manual chapters, the MCP tool list and
+  version pins still agree.
 
 ## 7. Final report
 

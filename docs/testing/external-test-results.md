@@ -432,7 +432,7 @@ of the project is required; the figures and findings are checked as described un
 ### Evidence checks (2026-12-27)
 
 Round 1 is closed for `project_diagnostics` and `topicTitle` on 2026-12-27 by the evidence checks below; no sign-off
-is required (the sign-off gate was retired on 2026-12-27, see the plan's section 6). The checks ran on the raw
+is required (the process was simplified on 2026-12-27, see the plan's sections 2 and 6). The checks ran on the raw
 records and checkouts on 2026-12-27; the figure recomputation and the file walk were run by an AI agent session
 (TraeCode):
 
@@ -515,10 +515,10 @@ before planting; it was replaced and all three projects were run again. The `dit
 
 ## Round 2 — write tasks, batch 1 (2026-12-27)
 
-Status: write tasks of plan section 7 — `dita-fix links` and `rename`, and MCP `links_preview` / `links_apply` and
-`rename_preview` / `rename_apply` — on clones of the three batch-1 projects. Run by one AI agent session
-(Claude Sonnet 5.6); **no second agent or person has verified it**, so the independent re-run under plan section 6 is
-open and the round is not `CHECKED`.
+Status: recorded. Write tasks of plan section 7 — `dita-fix links` and `rename`, and MCP `links_preview` /
+`links_apply` and `rename_preview` / `rename_apply` — on clones of the three batch-1 projects, run by one AI agent
+session (Claude Sonnet 5.6). Both findings below were fixed after the run. Under the simplified plan (2026-12-27) no
+second-agent check is required; the record stands as written, with the limits below.
 
 | Side | Value |
 | --- | --- |

@@ -25,20 +25,21 @@
 
 ## 2. 代码变更 → 文档检查表
 
-每次行为变更提交前逐项检查；不适用的项在提交说明或 Maintainer Change Brief 中说明原因。
+按变更类型更新真正受影响的文档即可，不要为了让所有文档看起来同步而维护无关文档。现有自动检查（第 5 节）在涉及对应契约时仍会强制匹配，例如报错文字与 README 排障表一致、MCP 工具列表齐全、版本固定示例正确。
 
-| 变更类型 | 必须检查/更新的文档 |
+| 变更类型 | 需要更新 |
 | --- | --- |
-| CLI 选项、默认值、输出、退出码 | 该包 `README.md`、`CHANGELOG.md`；根 README 与 `README.zh-CN.md` 中相关示例；`docs/manual/` 对应章节及 `zh-CN` 译本 |
-| MCP 工具新增、改名、参数或返回结构变化 | `packages/dita-mcp/README.md`、`packages/dita-mcp/CHANGELOG.md`；`docs/manual/05-ai-agent.md` 与 `zh-CN/05-ai-agent.md`；根 README 的 Agent 示例（如涉及） |
-| `dita-check.json` 键或校验规则变化 | `packages/dita-check/README.md`、`docs/manual/02-projects-and-config.md` 与 `zh-CN` 译本、各读取工具的 README；`scripts/config-contract.test.cjs` |
-| 报错信息文字变化 | 该包 `README.md` 的 Troubleshooting 表、`docs/manual/08-troubleshooting.md` 与 `zh-CN` 译本；`scripts/troubleshooting.test.cjs` |
-| 新增/删除/重命名 package，或包依赖、构建顺序变化 | 根 README 与 `README.zh-CN.md` 的工具/库表、"How the packages fit together"、开发与发布说明；各包 `README.md`、`RELEASING.md`；`docs/plans/distribution-plan.md` 版本表；`scripts/build-graph.test.cjs`、`scripts/discovery.test.cjs` |
-| 读取边界、写入保证、回滚或 MCP 写入协议变化 | `packages/dita-refactor/README.md`、`packages/dita-mcp/README.md`；`docs/manual/04-repair-and-rename.md`、`05-ai-agent.md` 及 `zh-CN` 译本；[07-safety-model.md](07-safety-model.md) |
-| 版本号升级或发布 | 各包 `CHANGELOG.md` 的带日期条目；当前使用文档（根 README、`README.zh-CN.md`、手册、包 README）中的版本固定示例；`docs/roadmap.md` 版本表**与状态叙述**；`docs/status.json` 中相关 feature 的 `released` 与证据状态；`docs/plans/distribution-plan.md` 版本表；见第 4 节发布清单 |
-| 真实项目验收结果变化 | `docs/roadmap.md` 对应条目；[06-testing-and-evidence.md](06-testing-and-evidence.md)；不把合成 fixture 结果写成真实项目验证 |
-| 包职责、依赖关系、主要流程或 DITA 处理规则变化 | [维护者手册](README.md)的对应章节（[02](02-system-architecture.md)、[03](03-package-guide.md)、[04](04-dita-domain-model.md)、[05](05-workflows.md)） |
-| 新增、移动或重命名文档 | 所有链接到它的文档、README 索引、`docs/manual/README.md` 与 `zh-CN/README.md`；运行 `npm run docs:check` |
+| 用户可见功能或行为变化 | `CHANGELOG.md`、相关 `README.md`/`docs/manual/` 章节 |
+| 内部实现重构 | 测试即可；必要时更新架构文档（[02-system-architecture.md](02-system-architecture.md) 等） |
+| 修复真实项目发现的 bug | 测试 + [external-test-results.md](../testing/external-test-results.md) 中的简短记录 |
+| 版本发布 | `package.json`、`CHANGELOG.md`、`docs/roadmap.md` 版本表（其余见第 4 节发布清单） |
+| 重要架构变化 | 维护者文档（[docs/maintainer/](README.md)） |
+
+补充：
+
+- 公开契约变化（CLI 选项、输出、退出码、MCP 工具与 schema、`dita-check.json` 键）属于"用户可见行为变化"，更新对应包的 README 与 CHANGELOG；只有手册章节确实描述了该行为时才改手册。
+- 只修一个真实项目 bug 时，不必同时更新英文手册、中文手册、roadmap 和维护者文档。没有文档变化时，在提交说明或 Maintainer Change Brief 中写一句原因即可。
+- 新增、移动或重命名文档时，更新指向它的链接和索引，并运行 `npm run docs:check`。
 
 ## 3. 更新规则
 
@@ -48,7 +49,7 @@
    `<!-- source: docs/manual/<file> @ <commit> -->`，大改译文时更新提交哈希。
 4. **维护者文档用中文，Agent 文档用英文。** `docs/maintainer/` 面向维护者，用中文，不要求英文译本；`AGENTS.md`、`docs/AGENT_PROTOCOL.md` 以及其他仓库文档（含 `docs/plans/*-plan.md`）用英文。
 5. **证据标注。** 文档中的结论注明依据（源码、测试文件、脚本、真实项目记录）；区分已验证与推测。
-6. **状态同步。** 版本或验收状态变化时同时更新 `docs/roadmap.md` 的版本表和叙述段落，以及 `docs/status.json`（例如"已发布/未发布""仅有合成证据/已真实项目验收"）。
+6. **状态同步。** 版本发布时同时更新 `docs/roadmap.md` 的版本表和叙述段落，以及 `docs/status.json` 中相关 feature 的 `released`。真实项目证据状态只在确实有新结论时更新，不为把旧记录的状态从 `NEEDS REVIEW` 改成 `CHECKED` 等而额外工作。
 7. **报错引用。** README 排障表引用的报错文字必须与代码一致；改写报错时同步更新表格。
 
 ## 4. 发布清单（文档部分）

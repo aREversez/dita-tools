@@ -5,7 +5,7 @@ Phase 1 precheck, 2026-12-26, written against `dev` at `3ace5f9`. Machine-readab
 [external-acceptance-plan.md](../plans/external-acceptance-plan.md).
 
 This document records static facts about pinned checkouts: maps, topics, features, licenses, hazards and the
-proposed applicability of each package. Phase 2 results are in
+proposed applicability of each package. Run results are in
 [external-test-results.md](external-test-results.md).
 
 ## Method and limits
@@ -58,7 +58,7 @@ proposed applicability of each package. Phase 2 results are in
   `specification/dita-2.0-technical-content-specification.ditamap` (bookmap) plus 14 `review-*.ditamap` bookmap
   variants. DITAVAL: `specification/resources/DITA2.0-tc-spec.ditaval`. **Submodule `specification/baseSpec`
   (https://github.com/oasis-tcs/dita.git at `1d6a5bc4bb526fc579f96f8dd20e7dc4382591c3`) is declared but not
-  initialized**, and the main map maprefs `baseSpec` maps. Phase 2 uses a prepared work copy
+  initialized**, and the main map maprefs `baseSpec` maps. Runs use a prepared work copy
   (`work/dita-techcomm/2026-12-26/`) with the submodule checked out at that commit; the read-only checkout stays
   untouched. Build files under `.github/`; eight `catalog.xml` files under `.github/resources/` and `doctypes/`.
 - **`dita-test-cases`** — stress test: informal DITA test-case collection; some edge or broken constructs are
@@ -127,9 +127,9 @@ German/English pair (63/63 paths), seven variants, keys and DITAVALs. The origin
 `axxepta/dita-projects` instead of `dita-ot/docs`; that project has no bookmap but has multiple map complexity levels and
 three DITAVALs.
 
-## Starting points for phase 2 (read-only first)
+## Starting points for runs (read-only first)
 
-Commands are confirmed against each tool's `--help` in phase 2; `--root` is always passed and all outputs go under
+Commands are confirmed against each tool's `--help` when first run; `--root` is always passed and all outputs go under
 `<suite>/results/`.
 
 | Project | Root | Map | DITAVAL |
@@ -142,10 +142,10 @@ Commands are confirmed against each tool's `--help` in phase 2; `--root` is alwa
 `specification/baseSpec` at `1d6a5bc4bb526fc579f96f8dd20e7dc4382591c3`), because the read-only checkout must not be
 modified; `docs` and `userguide` run from their read-only checkouts.
 
-## Open items for the maintainer
+## Decisions recorded
 
-1. Which project is known well enough to check `project_diagnostics` by hand? Settled on 2026-12-27: the check is
-   done by objective cross-checks of the project files and of `dita-check` findings (see
-   [external-test-results.md](external-test-results.md)).
-2. Decide where process docs live (`docs/testing/` English as written, or `docs/maintainer/` Chinese) and whether to
-   link this from the roadmap's `Now` item (plan section 11, items 3 and 4).
+1. The `project_diagnostics` check was done by objective cross-checks of the project files and of `dita-check`
+   findings on 2026-12-27 (see [external-test-results.md](external-test-results.md)), not by checking against a project
+   someone knows.
+2. Process docs live in `docs/testing/` in English and are linked from the roadmap's History section (plan section
+   11, item 3).
