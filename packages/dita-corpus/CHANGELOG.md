@@ -2,7 +2,7 @@
 
 All notable changes to `dita-corpus`.
 
-## Unreleased
+## 0.3.0 - 2026-12-27
 
 ### Fixed
 
