@@ -7,15 +7,16 @@ facts are in [external-projects.md](external-projects.md); the manifest is
 ## Round 1 — read-only tasks, batch 1 (2026-12-26)
 
 Status: read-only tasks of plan section 7, in order — `dita-check`, `dita-text`, `dita-search`, `dita-mcp` — on the
-three batch-1 projects. Write tasks (`dita-fix` links and rename on clones), seeded defects (misses and baselines; run later, on 2026-12-27, see [Seeded defects](#seeded-defects-2026-12-27))
-and `dita-corpus` pairs were not run in this round. `docs` was run twice: on its read-only checkout, then on a built
-work copy where the build-time topics exist (separate records, see below).
+three batch-1 projects. Write tasks (`dita-fix` links and rename on clones), seeded defects (misses and baselines;
+run later, on 2026-12-27, see [Seeded defects](#seeded-defects-2026-12-27)) and `dita-corpus` pairs were not run in
+this round. `docs` was run twice: on its read-only checkout, then on a built work copy where the build-time topics
+exist (separate records, see below).
 
 **Closed on 2026-12-27 by the evidence checks** for `project_diagnostics` and `topicTitle`, with the limits in
 [Evidence checks](#evidence-checks-2026-12-27) below; no sign-off is required. The per-case Status column and the raw
 records still show `NEEDS REVIEW` and empty `reviewedBy` / `reviewedAt`, the status written on 2026-12-26 under the
-sign-off process that was retired on 2026-12-27 (plan section 6). Seeded defects were run on 2026-12-27 and `dita-check` missed every planted `conref` loop. The write tasks and `dita-corpus`
-pairs are not covered.
+sign-off process that was retired on 2026-12-27 (plan section 6). Seeded defects were run on 2026-12-27 and
+`dita-check` missed every planted `conref` loop. The write tasks and `dita-corpus` pairs are not covered.
 
 ### Pinned sides
 
@@ -431,7 +432,8 @@ of the project is required; the figures and findings are checked as described un
 
 Round 1 is closed for `project_diagnostics` and `topicTitle` on 2026-12-27 by the evidence checks below; no sign-off
 is required (the sign-off gate was retired on 2026-12-27, see the plan's section 6). The checks ran on the raw
-records and checkouts on 2026-12-27:
+records and checkouts on 2026-12-27; the figure recomputation and the file walk were run by an AI agent session
+(TraeCode):
 
 - Every figure in the tables above was recomputed from the raw records and matches: finding counts, categories and
   scope files; feed block, key-record and unresolved-reference counts; chunk counts and kinds; query totals and top
@@ -459,7 +461,9 @@ Recorded limits:
   were not run and remain open for a later round.
 - The `project_diagnostics` cross-check against `dita-check` shows that the two agree, not that either is right: they
   report the same core checks. No independent check of which files are reachable was made.
-- This record does not name who ran the figure recomputation and the file walk.
+- The raw records of the 2026-12-26 runs have no operator field and do not name the agent session that produced
+  them; the checks of 2026-12-27 name their runners (the independent re-check and seeded defects: an AI agent
+  (Claude); the figure recomputation and file walk: an AI agent session (TraeCode)).
 
 ### Seeded defects (2026-12-27)
 

@@ -120,9 +120,10 @@ on a built work copy) and techcomm with its submodule (`e4dca2a`); records and l
 every table figure recomputed from the raw records, an independent re-check on another platform, and an independent
 file walk reproducing the `project_diagnostics` inventory counts and matching its findings to `dita-check` — instead
 of against a project someone knows; no sign-off is required. Seeded defects: 24 of 33 caught; the misses are all
-`conref` loops (see Later). Not covered: write tasks (`dita-fix` on clones) and `dita-corpus` pairs. A baseline exists for the other tools, from a smoke run on
-2026-12-26 (`5a44da7`, core 1.8.0; the fixes it led to were rechecked at `e5e7976`) over userguide (`fbb948f`),
-DITA-OT docs (`d3d6f54`), dita-test-cases (`b4ec0f4`) and techcomm with its submodule (`e4dca2a`). It is not an
+`conref` loops (see Later). Not covered: write tasks (`dita-fix` on clones) and `dita-corpus` pairs. A baseline
+exists for the other tools, from a smoke run on 2026-12-26 (`5a44da7`, core 1.8.0; the fixes it led to were
+rechecked at `e5e7976`) over userguide (`fbb948f`), DITA-OT docs (`d3d6f54`), dita-test-cases (`b4ec0f4`) and
+techcomm with its submodule (`e4dca2a`). It is not an
 acceptance result under the [external acceptance plan](plans/external-acceptance-plan.md): findings were only
 sampled. Not covered: `links_apply`, real translations (`dita-corpus` paired a project with a copy of itself),
 comparison with Oxygen or published output, non-UTF-8 files, Windows.
