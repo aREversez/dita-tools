@@ -91,7 +91,7 @@ Root `.`. The checkout is **pre-build**: the maps reference topics generated at 
 
 | Task / case | Command | Exit | Status | Observed |
 | --- | --- | ---: | --- | --- |
-| `check-userguide` | `dita-check userguide.ditamap --root . --json` | 1 | NEEDS REVIEW | 409 findings in 277 files: 342 `missing-reference` (149 targets across 31 files, all build-generated), 59 `duplicate-id`, 6 `missing-navtitle`, 2 `filtered-reference` |
+| `check-userguide` | `dita-check userguide.ditamap --root . --json` | 1 | NEEDS REVIEW | 409 findings in 277 files: 342 `missing-reference` (149 distinct target strings in 17 files, all build-generated), 59 `duplicate-id`, 6 `missing-navtitle`, 2 `filtered-reference` |
 | `check-userguide-book` | `dita-check userguide-book.ditamap --root . --json` | 1 | NEEDS REVIEW | 409 findings in 276 files, same counts and categories |
 | `check-userguide-book-html` | `dita-check userguide-book.ditamap --root . --ditaval resources/html.ditaval --json` | 1 | NEEDS REVIEW | 409 findings, `filtered: true`, same counts and categories |
 | `text-userguide-book` | `dita-text --map userguide-book.ditamap --root . --out .../text-userguide-book.jsonl` | 0 | NEEDS REVIEW | 3968 blocks from 223 topics; 148 key records (e.g. `index.dita:5` title "DITA Open Toolkit 4.4", key `release`); 271 refs filled in nothing (263 `notFound`, 8 `undefinedKey`) |
@@ -170,7 +170,7 @@ maintainer's review; none is recorded as a tool defect yet.
    `README` says the maps reference topics created at build time from the toolkit's plug-in configuration, and
    `.gitignore` lists them: `error-messages.xml`, `extension-points/all-extension-points.dita`,
    `extension-points/extension-points-in-*.dita`, `parameters/all-parameters.dita`, `parameters/parameters-*.dita`.
-   All 149 distinct missing targets behind the 342 `missing-reference` findings (31 distinct generated files) match
+   All 149 distinct missing targets behind the 342 `missing-reference` findings (17 distinct generated files) match
    those patterns and are absent from the clean checkout; the same gap causes the 271 unresolved references in
    `dita-text` and `dita-search`.
    After the built work copy (see above) the 342 `missing-reference` findings and 263 of the 271 unresolved
@@ -282,7 +282,7 @@ run has no findings to carry one. The status stays `NEEDS REVIEW` until the main
     `resource-only-target` (20 of 39 across 1 file); all 20 sampled lines reference the reported key or target (some
     attributes wrap to the next line).
   - `docs` pre-build: `missing-reference` 20 of 342 across 20 files (all targets match the generated-file patterns;
-    all 149 distinct targets / 31 distinct files were checked against `.gitignore`); `duplicate-id` 20 of 59 across
+    all 149 distinct target strings / 17 distinct files were checked against `.gitignore`); `duplicate-id` 20 of 59 across
     20 files (all carry the reported id); other categories in full. Built run: `duplicate-id` 20 of 67 across 20
     files (all carry the reported id, including the generated `parameters-<transtype>.dita` topics); other
     categories in full.
@@ -300,6 +300,35 @@ run has no findings to carry one. The status stays `NEEDS REVIEW` until the main
   `dita-check --json` report was not compared.
 - **Not reviewed yet:** seeded defects and baselines (misses); write tasks on clones; `dita-corpus` pairs; human
   sign-off.
+
+### Independent re-check (2026-12-27)
+
+Run by an AI agent (Claude) at the maintainer's request. It is not a human sign-off; every result stays
+`NEEDS REVIEW`.
+
+- **Sides:** `dita-tools` `165fced` built with `npm ci` and `npm run build`, `@dita-viewer/core` 1.8.0, the three
+  pinned project commits (`dita-techcomm` from a work copy with `baseSpec`), Linux, Node 22.24.0
+  (round 1 used win32, Node 26.10.0).
+- **Repeated:** the read-only CLI cases on the pinned checkouts, and `project_diagnostics`, `map_outline` and
+  `key_lookup` over MCP. The finding counts, feed block counts, chunk counts, search totals and key lookup results
+  compared matched the tables above. The three read-only checkouts stayed clean.
+- **Findings, unfiltered runs, all instead of a sample:** the reported id, key or link target was found at the
+  reported line for `duplicate-id`, `undefined-key`, `duplicate-key`, `unreferenced-link` and `filtered-reference`;
+  `missing-navtitle` lines have `linktext` and no `navtitle`; the `resource-only-target` topic is reached only through
+  a `keydef`; every `missing-reference` target file is absent and matches a generated-file pattern. No wrong finding
+  was found.
+- **Correction:** the pre-build `missing-reference` targets are 17 distinct files, not 31. The 31 counted different
+  relative spellings of the same files.
+- **Observation 9:** reproduced with a synthetic fixture: `keyref="key/real"` naming an existing element is left empty
+  with `undefinedKey`, `keyref="key/nope"` gives no `dita-check` finding, and a wrong element id in `href` gives
+  `invalid-id-reference`.
+- **`dita-check --json` `topicTitle`:** from the pre-build `userguide-book.ditamap` run with `html.ditaval`, the
+  key-based title "DITA Open Toolkit 4.4 Release Notes" matches the heading of
+  <https://www.dita-ot.org/4.4/release-notes/>. The static titles checked under Reference and Extending also match.
+  The published site is not proven to be the same commit, and its filter settings are unknown.
+- **Not repeated:** the built `docs` run (the Gradle plugin repository was not reachable), the counts of observation
+  8, the raw records and `expected` texts (kept outside the repository), seeded defects, write tasks and
+  `dita-corpus`.
 
 ### Decisions for the maintainer
 
