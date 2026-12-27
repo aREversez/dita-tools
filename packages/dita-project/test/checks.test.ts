@@ -82,6 +82,19 @@ describe('the checks dita-check and dita-mcp share', () => {
     assert.deepStrictEqual(found.filter((f) => f.startsWith('conref-cycle')).sort(), ['conref-cycle:3', 'conref-cycle:3']);
   });
 
+  it('reports a conref loop only for the publication whose key definition closes it', async () => {
+    write('shared.dita', topic('shared', '<p id="p" conkeyref="k/x"/>'));
+    write('loop.dita', topic('loop', '<p id="x" conref="shared.dita#shared/p"/>'));
+    write('safe.dita', topic('safe', '<p id="x">safe</p>'));
+    const looping = write('looping.ditamap', map('<keydef keys="k" href="loop.dita"/>', '<topicref href="shared.dita"/>'));
+    const plain = write('plain.ditamap', map('<keydef keys="k" href="safe.dita"/>', '<topicref href="shared.dita"/>'));
+    const cycles = async (maps: string[]) => (await findings(maps)).filter((f) => f.startsWith('conref-cycle')).sort();
+    assert.deepStrictEqual(await cycles([looping]), ['conref-cycle:3', 'conref-cycle:3']);
+    assert.deepStrictEqual(await cycles([plain]), []);
+    assert.deepStrictEqual(await cycles([looping, plain]), ['conref-cycle:3', 'conref-cycle:3']);
+    assert.deepStrictEqual(await cycles([plain, looping]), ['conref-cycle:3', 'conref-cycle:3']);
+  });
+
   it('refuses a topic given as a map, with the spelling the caller used', async () => {
     const path = write('t.dita', topic('t', ''));
     const crawl = await crawlMaps([path], analysisHostFromFileSystem(nodePlatform), {});

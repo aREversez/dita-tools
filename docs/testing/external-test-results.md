@@ -609,3 +609,23 @@ evidence than a blind prediction. Both versions are kept.
    round:** in `dita-refactor`, `planLinks` no longer counts a `conrefend` beside a `conkeyref` (with no `conref`
    fallback) as a reference of its own; a preview on the pinned `userguide` clone now reports 0 broken references
    (was 3).
+
+## Multi-publication conref-cycle recheck (2026-12-27)
+
+Status: recorded. After `conrefCycleIssues` was made per publication (`1083714`), the local `dita-check` build was run
+on the read-only checkouts and on a scratch copy of `DITA-Mini-Manual` (`35643ec`) with one planted loop. The original
+checkouts stayed clean. Run by one AI agent session (TraeCode), Node on Windows.
+
+- Unplanted multi-map runs, matching the single-map findings and 0 `conref-cycle` in both map orders: `docs`
+  `userguide.ditamap` + `userguide-book.ditamap` (409 findings), `userguide` `DITA/UserManual.ditamap` with
+  `chapter-getting-started` and `chapter-introduction` (97), `DITA-Mini-Manual` `map_AustinMini.ditamap` +
+  `map_MorrisMini.ditamap` (10; each map alone 9).
+- Scratch plant on `DITA-Mini-Manual`: `concept/MorrisMiniMinor.dita` has a `conkeyref` to `brand`;
+  `conref_source_morris.dita` has a `conref` back to it; `map_AustinMini.ditamap`'s `brand` keydef sits before its
+  submap, so the two root maps define `brand` to `conref_source_austin.dita` and `conref_source_morris.dita`. Results:
+  Austin alone 0 cycles (9 findings); Morris alone 2 cycles at `MorrisMiniMinor.dita:22` and
+  `conref_source_morris.dita:26` (11 findings); both maps 2 cycles in either order (12 findings). A pre-fix build was
+  not run on the copy: core's crawl on it resolved the shared topic's `conkeyref` to the first map's target
+  (`conref_source_austin.dita` when Austin is listed first), which is the path the pre-fix unit test showed reports no
+  cycle.
+- No new defect found in the unplanted runs; the DITA-Mini-Manual plant is only a real-project copy of the fixture.

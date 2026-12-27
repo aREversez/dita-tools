@@ -132,7 +132,8 @@ Runs the completeness checks of core on the project's maps and every map and top
 references, undefined keys, duplicate ids and keys, unreferenced links and the rest. It also reports what
 `dita-check` adds to core (a `conkeyref` whose element id the key target does not hold, a `longdescref` whose file is
 not there, a `conref-cycle` error for a content reference loop, a `non-utf8-file` warning for a map or topic in another encoding), and judges duplicate ids and keys per publication (two maps that no root map reaches together do not
-report the same id or key). The `checks` of `dita-check.json` switch them, so the answer matches what CI sees.
+report the same id or key); a content reference loop is judged per publication too, so another map's definition of a
+key neither hides nor invents one. The `checks` of `dita-check.json` switch them, so the answer matches what CI sees.
 
 ```json
 { "maps": ["docs/guide.ditamap"], "root": "/path/to/docs", "limit": 50, "offset": 0 }

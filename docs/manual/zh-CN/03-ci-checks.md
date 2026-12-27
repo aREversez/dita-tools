@@ -216,7 +216,7 @@ dita-check docs/guide.ditamap --baseline dita-check-baseline.json               
 
 ## 一次运行多个 map
 
-`dita-check a.ditamap b.ditamap` 在一次遍历中检查两个 map，所以 `a` 链接到、而只有 `b` 列出的主题不会被报告为未被引用。重复的 id 和 key 按出版物判断，因此英文 map 和中文 map 可以一起检查。使用不同 DITAVAL 文件的 map 不能共用一次遍历；每个 DITAVAL 文件各自运行，这些 map 彼此看不到对方。两个运行都报告的检查发现只打印一次。配置写法见[项目、根目录与配置](02-projects-and-config.md#多个-map-与-ditaval)。
+`dita-check a.ditamap b.ditamap` 在一次遍历中检查两个 map，所以 `a` 链接到、而只有 `b` 列出的主题不会被报告为未被引用。重复的 id 和 key 按出版物判断，因此英文 map 和中文 map 可以一起检查；内容引用循环同样按出版物判断，另一个 map 对某个 key 的不同定义既不会掩盖也不会凭空产生循环。使用不同 DITAVAL 文件的 map 不能共用一次遍历；每个 DITAVAL 文件各自运行，这些 map 彼此看不到对方。两个运行都报告的检查发现只打印一次。配置写法见[项目、根目录与配置](02-projects-and-config.md#多个-map-与-ditaval)。
 
 ### 四个 map、两个品牌：完整示例
 

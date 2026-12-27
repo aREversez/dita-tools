@@ -10,6 +10,15 @@ never in a patch release. A project that keeps a baseline should read that entry
 
 Until 1.0.0 a minor release may also change the command line or the config file; the entry says so under "Changed".
 
+## Unreleased
+
+### Output
+
+- A content reference loop is now judged per publication when several maps are checked in one run: if two maps define
+  a key differently for a shared topic and only one definition closes a loop, the loop is reported for that
+  publication whichever map is listed first. Before, that loop could go unreported when the other map was listed
+  first.
+
 ## 0.14.0 - 2026-12-27
 
 ### Output

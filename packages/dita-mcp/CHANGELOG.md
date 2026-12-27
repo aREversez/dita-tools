@@ -11,6 +11,8 @@ All notable changes to `dita-mcp`.
 - `rename_preview` and `links_preview` now warn about files outside the root that the maps name and that were not
   read, for example through a symbolic link that leaves the root (from `dita-refactor`); before, they were passed
   over without a warning.
+- `check` and `project_diagnostics` now judge a `conref-cycle` per publication, so a key another map defines
+  differently no longer hides a loop in the map that closes it (from `dita-project`).
 
 ## 0.12.0 - 2026-12-27
 

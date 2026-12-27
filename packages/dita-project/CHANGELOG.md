@@ -2,6 +2,15 @@
 
 All notable changes to `dita-project`.
 
+## Unreleased
+
+### Fixed
+
+- `conrefCycleIssues` now resolves content reference loops per publication: each root map's key map and the files
+  that map reaches decide the `@conkeyref` edges and which topics are resolved. Before, all root maps' key maps were
+  applied to every file, and the key targets came from the crawl's shared key space, so two maps that defined a key
+  differently for a shared topic could hide a loop when the non-looping map was crawled first.
+
 ## 0.4.0 - 2026-12-27
 
 ### Fixed

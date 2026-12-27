@@ -259,7 +259,8 @@ run time. The performance check in `scripts/perf` budgets for it.
 
 `dita-check a.ditamap b.ditamap` checks both in one crawl, so a topic that `a` links to and only `b` lists is not
 reported as unreferenced. Duplicate ids and keys are judged per publication, so an English and a Chinese map can be
-checked together. Maps using different DITAVAL files cannot share a crawl; each DITAVAL file gets its own run and
+checked together, and so is a content reference loop: a key another map defines differently neither hides nor
+invents one. Maps using different DITAVAL files cannot share a crawl; each DITAVAL file gets its own run and
 those maps do not see each other. A finding reported by two runs is printed once. See
 [Projects, roots and configuration](02-projects-and-config.md#several-maps-and-ditavals) for the config shape.
 

@@ -25,6 +25,7 @@ import {
   collectRefEntries,
   decodeHrefPart,
   formatMessage,
+  getKeyDefs,
   MESSAGE_TEMPLATES,
   offsetToLineCol,
   parseDita,
@@ -426,9 +427,16 @@ export function publicationDuplicateFilter(crawl: CrawlResult, caseSensitive: bo
 /**
  * The files that take part in a cycle of content references: a `@conref`, `@conrefend` or resolved `@conkeyref`
  * edge to another file, or to the same one. Every loop of content references needs one of these files, so the rest
- * are left to the checks that report a missing or wrong target.
+ * are left to the checks that report a missing or wrong target. The `@conkeyref` targets come from one
+ * publication's key map; `reachable` is the files that publication reaches, and undefined when the run has no root
+ * map to tell publications apart.
  */
-function filesOnConrefCycles(crawl: CrawlResult, norm: (p: string) => string): Map<string, string> {
+function filesOnConrefCycles(
+  crawl: CrawlResult,
+  norm: (p: string) => string,
+  keyTargets: ReadonlyMap<string, readonly string[]>,
+  reachable: ReadonlySet<string> | undefined,
+): Map<string, string> {
   const edges = new Map<string, Set<string>>();
   const pathOf = new Map<string, string>();
   const addEdge = (from: string, to: string): void => {
@@ -436,14 +444,6 @@ function filesOnConrefCycles(crawl: CrawlResult, norm: (p: string) => string): M
     if (set === undefined) edges.set(from, (set = new Set()));
     set.add(to);
   };
-  const keyTargets = new Map<string, string[]>();
-  for (const t of crawl.conkeyrefTargets) {
-    if (!t.dita || t.target === undefined) continue;
-    const key = `${norm(t.file)}\u0000${t.line}`;
-    const list = keyTargets.get(key);
-    if (list) list.push(t.target);
-    else keyTargets.set(key, [t.target]);
-  }
   for (const shape of crawl.conrefShapes) {
     const from = norm(shape.file);
     pathOf.set(from, shape.file);
@@ -465,6 +465,21 @@ function filesOnConrefCycles(crawl: CrawlResult, norm: (p: string) => string): M
   for (const [from, tos] of edges) {
     nodes.add(from);
     for (const to of tos) nodes.add(to);
+  }
+  if (reachable !== undefined) {
+    const kept = new Set<string>();
+    const stack = [...reachable];
+    while (stack.length > 0) {
+      const at = stack.pop() as string;
+      if (kept.has(at)) continue;
+      kept.add(at);
+      for (const next of edges.get(at) ?? []) if (!kept.has(next)) stack.push(next);
+    }
+    for (const node of [...nodes]) {
+      if (kept.has(node)) continue;
+      nodes.delete(node);
+      edges.delete(node);
+    }
   }
   const reverse = new Map<string, Set<string>>();
   for (const [from, tos] of edges) {
@@ -555,10 +570,67 @@ function excludedConrefs(text: string, filter: DitavalFilter): Set<string> {
 }
 
 /**
+ * The `@conkeyref` edges one publication's key map gives: `${norm(file)}\u0000${line}` -> target files. The crawl
+ * resolves keys over all its root maps together (first definition wins), so a file published by two maps with
+ * different definitions of a key would otherwise carry the other publication's target into the cycle graph.
+ */
+function conkeyrefTargetsOf(
+  crawl: CrawlResult,
+  keyMap: Map<string, string>,
+  norm: (p: string) => string,
+  resolvePath: (from: string, to: string) => string,
+): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  const defs = getKeyDefs(keyMap);
+  if (defs === undefined) return out;
+  for (const use of crawl.keyUses) {
+    if (use.attribute !== 'conkeyref' || use.keySyntax) continue;
+    const def = defs.get(use.key);
+    if (def?.href === undefined) continue;
+    const pathPart = def.href.split('#')[0];
+    if (pathPart === '' || URL_SCHEME.test(def.href) || LOCAL_ABSOLUTE.test(pathPart)) continue;
+    const decoded = decodeHrefPart(pathPart);
+    if (!decoded) continue;
+    const key = `${norm(use.file)}\u0000${use.line}`;
+    const list = out.get(key);
+    const target = resolvePath(def.baseDir, decoded);
+    if (list) list.push(target);
+    else out.set(key, [target]);
+  }
+  return out;
+}
+
+/**
+ * Every target any key definition the crawl read gives a `@conkeyref`: a superset of what one publication's key
+ * map resolves, assembled without parsing maps again. A cycle missing from this graph cannot exist in any
+ * publication, so the per-publication key maps need not be built for a project with no loops.
+ */
+function candidateConkeyrefTargets(crawl: CrawlResult, norm: (p: string) => string): Map<string, string[]> {
+  const targetsByKey = new Map<string, Set<string>>();
+  for (const def of crawl.keyDefs) {
+    if (def.target === undefined) continue;
+    for (const name of [def.key, ...def.qualified]) {
+      let set = targetsByKey.get(name);
+      if (set === undefined) targetsByKey.set(name, (set = new Set()));
+      set.add(def.target);
+    }
+  }
+  const out = new Map<string, string[]>();
+  for (const use of crawl.keyUses) {
+    if (use.attribute !== 'conkeyref' || use.keySyntax) continue;
+    const targets = targetsByKey.get(use.key);
+    if (targets === undefined) continue;
+    out.set(`${norm(use.file)}\u0000${use.line}`, [...targets]);
+  }
+  return out;
+}
+
+/**
  * Content reference loops: a reference that leads back to itself leaves its content out, and the crawl reports
- * nothing for it. Only files on a cycle of content references are resolved, each with the key map of the run's
- * root maps, through core's own resolver — the case `dita-text` warns as `(cycle)`. References inside content the
- * run's DITAVAL excludes are left out, as they are there.
+ * nothing for it. Each root map is one publication: only the files it reaches are resolved, with its own key map,
+ * through core's own resolver — the case `dita-text` warns as `(cycle)`. A topic two publications share is resolved
+ * with each publication's keys, so a key defined to different targets in another publication neither hides nor
+ * invents a loop. References inside content the run's DITAVAL excludes are left out, as they are there.
  */
 export async function conrefCycleIssues(
   crawl: CrawlResult,
@@ -566,18 +638,21 @@ export async function conrefCycleIssues(
   filter: DitavalFilter | undefined,
 ): Promise<ConrefCycleIssue[]> {
   const norm = (p: string): string => normPath(p, host.path.caseSensitive);
-  const files = filesOnConrefCycles(crawl, norm);
-  if (files.size === 0) return [];
+  if (filesOnConrefCycles(crawl, norm, candidateConkeyrefTargets(crawl, norm), undefined).size === 0) return [];
 
-  const keyMaps: Array<Map<string, string>> = [];
-  for (const map of crawl.rootMaps) {
+  const reached = reachability(crawl, norm);
+  const publications: Array<{ keyMap: Map<string, string>; reachable: ReadonlySet<string> | undefined }> = [];
+  crawl.rootMaps.forEach((map, root) => {
+    let keyMap: Map<string, string>;
     try {
-      keyMaps.push(buildKeyMapFromMap(map, { filter }));
+      keyMap = buildKeyMapFromMap(map, { filter });
     } catch {
       // A root map whose keys cannot be read is reported by the crawl; an empty key map still finds direct loops.
+      keyMap = new Map();
     }
-  }
-  if (keyMaps.length === 0) keyMaps.push(new Map());
+    publications.push({ keyMap, reachable: reached[root] });
+  });
+  if (publications.length === 0) publications.push({ keyMap: new Map(), reachable: undefined });
 
   const texts = new Map<string, string | undefined>();
   const readXml = async (path: string): Promise<string | undefined> => {
@@ -608,28 +683,35 @@ export async function conrefCycleIssues(
 
   const out: ConrefCycleIssue[] = [];
   const seen = new Set<string>();
-  for (const file of files.values()) {
-    if (crawl.cancelled) break;
+  const report = async (file: string, keyMap: Map<string, string>): Promise<void> => {
     const xml = await readXml(file);
-    if (xml === undefined) continue;
-    for (const keyMap of keyMaps) {
-      const resolved = resolveTopicXml({ xml, docFile: file, keyMap });
-      if (resolved.root === undefined) continue;
-      for (const ref of resolved.unresolved) {
-        if (ref.reason !== 'cycle') continue;
-        const hidden = await hiddenIn(ref.file);
-        if (hidden?.has(JSON.stringify([ref.line, ref.kind, ref.value]))) continue;
-        const id = JSON.stringify([norm(ref.file), ref.line, ref.kind, ref.value]);
-        if (seen.has(id)) continue;
-        seen.add(id);
-        out.push({
-          file: ref.file,
-          line: ref.line,
-          severity: 'error',
-          category: CONREF_CYCLE_CATEGORY,
-          message: `Content reference closes a cycle: ${ref.value}`,
-        });
-      }
+    if (xml === undefined) return;
+    const resolved = resolveTopicXml({ xml, docFile: file, keyMap });
+    if (resolved.root === undefined) return;
+    for (const ref of resolved.unresolved) {
+      if (ref.reason !== 'cycle') continue;
+      const hidden = await hiddenIn(ref.file);
+      if (hidden?.has(JSON.stringify([ref.line, ref.kind, ref.value]))) continue;
+      const id = JSON.stringify([norm(ref.file), ref.line, ref.kind, ref.value]);
+      if (seen.has(id)) continue;
+      seen.add(id);
+      out.push({
+        file: ref.file,
+        line: ref.line,
+        severity: 'error',
+        category: CONREF_CYCLE_CATEGORY,
+        message: `Content reference closes a cycle: ${ref.value}`,
+      });
+    }
+  };
+
+  for (const publication of publications) {
+    if (crawl.cancelled) break;
+    const keyTargets = conkeyrefTargetsOf(crawl, publication.keyMap, norm, (from, to) => host.path.resolve(from, to));
+    const files = filesOnConrefCycles(crawl, norm, keyTargets, publication.reachable);
+    for (const file of files.values()) {
+      if (crawl.cancelled) break;
+      await report(file, publication.keyMap);
     }
   }
   return out;

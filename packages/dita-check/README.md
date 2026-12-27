@@ -64,7 +64,8 @@ With `"terms"` set, the looked-for line adds `forbidden terms` and the not-check
 lists is not reported as "not referenced in any map". **Duplicate ids and keys are judged per publication**, though:
 a topic id or key that `a` and `b` define separately is reported only when one root map reaches both, so an English
 and a Chinese map of the same project can be checked together without false `duplicate-id` and `duplicate-key`
-findings. Maps that use different DITAVAL files cannot share a crawl (a DITAVAL changes what is kept), so each
+findings. A content reference loop is judged per publication too: a key that `b` defines differently does not hide
+or invent a `conref-cycle` for a topic both maps publish. Maps that use different DITAVAL files cannot share a crawl (a DITAVAL changes what is kept), so each
 DITAVAL file gets a run of its own and those maps do not see each other. A finding that two runs report is printed
 once.
 
