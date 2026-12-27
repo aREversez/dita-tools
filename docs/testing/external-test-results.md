@@ -512,3 +512,82 @@ plants were not repeated.
 Notes: a first `dita-techcomm` key plant (`impose-role-overview`) was invalid, because that key was already undefined
 before planting; it was replaced and all three projects were run again. The `dita-techcomm` run also had 2 new
 `resource-only-target` warnings for `abbreviated-form.dita` that were not traced to a plant.
+
+## Round 2 — write tasks, batch 1 (2026-12-27)
+
+`dita-fix links` and `rename`, and MCP `links_preview` / `links_apply` and `rename_preview` / `rename_apply`, on clones
+of the three batch-1 projects. **Run and checked by one AI agent session (Claude Sonnet 5.6). No second agent or person
+has verified it**, so under plan section 6 the independent re-run is open.
+
+| Side | Value |
+| --- | --- |
+| Tools | installed from npm: `dita-check` 0.14.0, `dita-fix` 0.7.0, `dita-mcp` 0.12.0 (tags at `1bf1b3c`) |
+| `@dita-viewer/core` | 1.8.0 |
+| Environment | Node 22.24.0, Linux |
+| Projects | `dita-techcomm` `e4dca2a` (`baseSpec` `1d6a5bc`), `docs` `d3d6f54` (pre-build), `userguide` `fbb948f` |
+
+### Method
+
+Expected changed files, lines and resulting bytes were computed by a separate reference parser (not core) and saved
+before each tool run. Every file was hashed before and after. Findings are from `dita-check <main map> --root . --json`
+without a DITAVAL. Each write case ran through the command line and through MCP on the same starting state; the two
+results were byte-identical in every case. Previews wrote nothing. Records and scripts are kept outside the repository.
+
+### `links`
+
+The projects have no repairable broken link, so each clone got planted ones: a topic moved to another folder, one with
+two files of its name, one changed only in the case of its name, one deleted, and in `dita-techcomm` one moved out of
+the `baseSpec` submodule's path.
+
+| Project | Broken references (pristine → planted) | Files / references rewritten | With `--accept-case` |
+| --- | --- | --- | --- |
+| `dita-techcomm` | 0 → 23 | 11 / 11 | 15 / 15 |
+| `docs` | 156 → 161 | 2 / 2 | 2 / 3 |
+| `userguide` | 3 → 127 | 24 / 42 | 42 / 73 |
+
+Only the expected files changed, with the expected bytes. The ambiguous, deleted and submodule targets were listed and
+not repaired, the case target only with `--accept-case`. Compared with the planted state, repair removed only findings
+about repaired targets and added only the moved file's own (`docs`: the `duplicate-id` count for `ID` also returns
+from 32 to 33 topics).
+
+### `rename`
+
+| Project | Case | Entries moved | References / files rewritten | Unreached references (warned, not rewritten) |
+| --- | --- | ---: | --- | ---: |
+| `dita-techcomm` | file into a new folder | 1 | 5 / 4 | 0 |
+| `dita-techcomm` | folder `specification/langRef/containers` | 25 | 23 / 23 | 2 |
+| `docs` | file into a new folder | 1 | 90 / 4 | 0 |
+| `docs` | folder `resources` | 51 | 33 / 19 | 11 |
+| `userguide` | file into a new folder | 1 | 240 / 81 | 0 |
+| `userguide` | folder `DITA/glossary` | 50 | 56 / 7 | 0 |
+
+All six matched byte for byte with no new and no lost finding. "No new finding" covers the run's map only: the
+unreached files named in the warnings are left with broken references, as the README says.
+
+### Refusals
+
+34 cases per project, 102 in all, every one refused with the tree unchanged: stale previews (file changed, moved file
+changed, file added to or changed in a renamed folder, made-up digest, links plan changed), paths outside the root
+(relative, absolute, through a symbolic link, a wider `root` in the call), apply tools absent without `--allow-write`,
+no start without a root, and an existing target. The command line has no preview digest; the writer's own stale and
+outside-root checks were called directly from the installed `dita-refactor` 0.7.0 (3 of 3 refused).
+
+### Wrong expectations (the tool was right)
+
+The first expectations were wrong and were corrected after reading the output, so the corrected cases are weaker
+evidence than a blind prediction. Both versions are kept.
+
+- `links` findings: `dita-check` also reports a missing topic at each `keyref` that resolves to it.
+- `docs` `rename`: the parser skipped references to build-generated files that do not exist yet, missed `../resources/`
+  paths written inside `resources/`, counted `coderef` targets as reached, and dropped a `./` prefix that the tool keeps.
+
+### Findings, not fixed
+
+1. **`rename` says nothing about a reference in a file it cannot read through a symbolic link** (synthetic fixture). A
+   map reaches `link/e.dita`, where `link` leads out of the root and `e.dita` refers to the renamed topic. Nothing
+   outside the root is written, but `rename` gives no warning. `dita-check` notes that the file was not read, and
+   suggests `dita-fix links`, which finds nothing to change.
+2. **`links` and `dita-check` disagree on `conrefend` beside `conkeyref`** (`userguide`, pristine). Three elements have
+   `conkeyref` and a `conrefend` whose path names `author-actions.dita`, which does not exist. `links` lists three
+   broken references; `dita-check` reports nothing (reproduced in a synthetic fixture). Which is right depends on
+   whether the path part of `conrefend` counts when `conkeyref` resolves; maintainer decision.

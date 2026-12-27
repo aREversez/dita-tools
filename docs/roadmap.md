@@ -1,7 +1,7 @@
 # Roadmap
 
 Written 2026-12-22 against `dev` at `c258ced` (`npm run verify` green on Linux). Last checked 2026-12-27 against
-`dev` at `94c78da`. It merges the open items of the earlier tool roadmap with a review plan, keeping only what the
+`dev` at `1bf1b3c`. It merges the open items of the earlier tool roadmap with a review plan, keeping only what the
 code, the tests or a real run supports.
 
 Update this file in the commit that changes an item's state. **Now**, **Next** and **Later** hold open work only; what is
@@ -55,6 +55,16 @@ No feature is being built. One thing is open:
 - Decision records (`docs/maintainer/decisions/`), the part of phase 3 that is not written yet.
 
 ## Later, each needs a definition or a demand first
+
+- **Loops through a `conrefend` range.** A reference inside a range that points back at the element pulling the range
+  is reported only when it is the range's first element. From the second element on, `dita-check` reports nothing and
+  `dita-text` gives no warning, whether the range is pulled by `conref` or `conkeyref`. Synthetic fixtures with the
+  released 0.14.0 and 0.8.0, core 1.8.0 (2026-12-27): `a.dita` has
+  `<li id="pull" conref="b.dita#b/s" conrefend="b.dita#b/e"/>`; in `b.dita`, the middle or last item of `s`, `m`, `e`
+  has `conref="a.dita#a/pull"`. The content is not empty there: core takes only the first element of the range for the
+  referring item, so that item's text appears twice. Empty content in a loop through a range was not reproduced
+  without a `(cycle)` warning. To decide first: whether such a reference is a loop (core does not follow the target's
+  `conrefend`) and what it should report.
 
 - **`topicTitle` of a glossary entry.** `dita-check --json` gave none for a `glossentry` (synthetic check,
   2026-12-26): core's title lookup does not take `glossterm`. The fix belongs in core, as does the cause of the
@@ -120,8 +130,11 @@ on a built work copy) and techcomm with its submodule (`e4dca2a`); records and l
 every table figure recomputed from the raw records, an independent re-check on another platform, and an independent
 file walk reproducing the `project_diagnostics` inventory counts and matching its findings to `dita-check` — instead
 of against a project someone knows; no sign-off is required. Seeded defects: 24 of 33 caught; the 9 misses were
-`conref` loops, now reported as `conref-cycle` (previous paragraph). Not covered: write tasks (`dita-fix` on clones)
-and `dita-corpus` pairs. A baseline
+`conref` loops, now reported as `conref-cycle` (previous paragraph). Write tasks (`dita-fix` `links` and
+`rename`, and the MCP preview and apply tools) were run on clones of the same three projects on 2026-12-27 with the
+released packages; no write left the expected files and lines, and the refusal cases held
+([results](testing/external-test-results.md#round-2--write-tasks-batch-1-2026-12-27)). No second agent has verified
+that round yet. Not covered: `dita-corpus` pairs. A baseline
 exists for the other tools, from a smoke run on 2026-12-26 (`5a44da7`, core 1.8.0; the fixes it led to were
 rechecked at `e5e7976`) over userguide (`fbb948f`), DITA-OT docs (`d3d6f54`), dita-test-cases (`b4ec0f4`) and
 techcomm with its submodule (`e4dca2a`). It is not an
