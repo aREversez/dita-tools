@@ -327,6 +327,18 @@ is 4.4 and its filter settings are unknown. The filtered `userguide` `dita-check
 a `topicTitle`, so the report surface is compared on `docs`. The status stays `NEEDS REVIEW` until the maintainer
 accepts this evidence; `docs/status.json` and the roadmap's Now item are unchanged.
 
+**userguide `dita-check --json` `topicTitle` with a seeded defect** (re-check, 2026-12-27). The unchanged project has
+no findings under the publication DITAVALs, so no title to compare. On a scratch clone at `fbb948f`, one
+`<ph keyref="zz-review-missing"/>` was added to the first paragraph of each of the 15 topics that both publications
+share in the tables above. `dita-check DITA/UserManual.ditamap --root . --ditaval <file> --json` then gave 15
+`undefined-key` findings, one per topic:
+
+- `author-sa.ditaval`: all 15 `topicTitle` values equal the published Author 29.0 headings.
+- `editor-sa.ditaval`: all 15 equal the Editor titles in the table above.
+
+The read-only checkout was not changed. This is a planted defect on a copy, used only to make the report carry titles;
+it is not a seeded-defect (misses) run.
+
 ### What was reviewed
 
 - **False positives:** every finding was checked when its category had 20 or fewer findings; for larger categories
@@ -408,6 +420,6 @@ record; nothing is signed off here.
 
 1. Confirm the `topicTitle` comparison above is enough to accept the MCP and `dita-check --json` sides (the
    published sites are 29.0 / 4.4, not proven to be the same commits, and the DITA-OT filter settings are unknown; the
-   only key-based report title here does not depend on a DITAVAL),
+   report titles that depend on a DITAVAL come from a planted defect on a clone),
    and whether to update `docs/status.json`, the roadmap's Now item and `06-testing-and-evidence.md`.
 2. Should the `docs` generated-file list be added to the phase 1 inventory notes in a follow-up commit?
