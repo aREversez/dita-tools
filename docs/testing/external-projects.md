@@ -144,6 +144,8 @@ modified; `docs` and `userguide` run from their read-only checkouts.
 
 ## Open items for the maintainer
 
-1. Which project do you know well enough to check `project_diagnostics` by hand?
+1. Which project is known well enough to check `project_diagnostics` by hand? Settled on 2026-12-27: the check is
+   done by objective cross-checks of the project files and of `dita-check` findings (see
+   [external-test-results.md](external-test-results.md)).
 2. Decide where process docs live (`docs/testing/` English as written, or `docs/maintainer/` Chinese) and whether to
    link this from the roadmap's `Now` item (plan section 11, items 3 and 4).

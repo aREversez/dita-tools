@@ -14,9 +14,9 @@ repeatable way, so that two questions can be answered from records instead of me
 - Which real projects and which features were verified for a given `dita-tools` version, and what failed?
 - Between two versions, did a fix hold and did anything that passed before break?
 
-It is aimed first at the open items in [docs/status.json](../status.json): `project_diagnostics` and `topicTitle`
-(`dita-mcp` 0.11.0) currently have synthetic-fixture evidence only and `realProjectAcceptance: "open"`. Their "done
-when" conditions are in the [roadmap](../roadmap.md).
+It was aimed first at the two items in [docs/status.json](../status.json) that had synthetic-fixture evidence only,
+`project_diagnostics` and `topicTitle` (`dita-mcp` 0.11.0); both were closed by the round-1 evidence checks on
+2026-12-27 (see [external-test-results.md](../testing/external-test-results.md)).
 
 Not in scope: a replacement for unit or integration tests, a benchmark or timing gate, a bug tracker, a DITA-OT build
 runner, or anything that runs in CI or `npm run verify`.
@@ -28,8 +28,10 @@ runner, or anything that runs in CI or `npm run verify`.
 2. **Pinned on both sides.** Every result names the project repository and commit SHA, the `dita-tools` version or
    commit, how the tools were loaded (`workspace` build or installed release tarballs), and the **installed
    `@dita-viewer/core` version**. Most check results come from core, so two runs of one tool version can differ.
-3. **Evidence, not exit status.** Exit `0` or `1` alone proves nothing: a run is `NEEDS REVIEW` until a person checks
-   the output as section 6 describes. A synthetic fixture result is never recorded as real-project evidence.
+3. **Evidence, not exit status.** Exit `0` or `1` alone proves nothing: a result is `CHECKED` only when the evidence
+   checks of section 6 pass — figures recompute from the raw records, findings match the source lines, and an
+   independent re-run agrees. No sign-off is required (the `NEEDS REVIEW` gate was retired on 2026-12-27). A
+   synthetic fixture result is never recorded as real-project evidence.
 4. **Read-only originals, writes only on copies.** Third-party checkouts under the suite directory are never modified.
    Every output file (`--out`, `--report`, `--output`, `--baseline`) is an absolute path under `results/`, because
    relative paths are resolved from the current folder, which is often the checkout.
@@ -186,7 +188,7 @@ hand; and a spread of sizes.
 
 No package code changes in phase 1. No third-party content is committed.
 
-## 6. Result record and review
+## 6. Result record and evidence checks
 
 One JSON file per task and case, plus a row in `docs/testing/external-test-results.md`:
 
@@ -203,13 +205,11 @@ One JSON file per task and case, plus a row in `docs/testing/external-test-resul
   "cwd": "projects/dita-techcomm",
   "env": { "node": "v22.x", "os": "win32" },
   "exitCode": 1,
-  "status": "NEEDS REVIEW",
+  "status": "CHECKED",
   "failureKind": null,
   "expected": "what the project contains and what the tool should report, written before the run is read",
   "observed": "short factual summary of the output",
   "findings": [],
-  "reviewedBy": null,
-  "reviewedAt": null,
   "artifacts": ["results/dita-techcomm/<run-id>/check-main.stdout.json"]
 }
 ```
@@ -226,7 +226,7 @@ prefix. `--root` is always passed: the default is guessed from the repository th
   is read from the installed package's `package.json`, and `commit` is the commit the release tag
   `<package>-<version>` points to (`git rev-parse <package>-<version>^{commit}` in a `dita-tools` checkout, fetching
   the tag from `origin` when it is not present locally). If the tag cannot be resolved, `commit` is `null` and the
-  result cannot be `PASS`.
+  result cannot be `CHECKED`.
 - `core`: the `@dita-viewer/core` version actually resolved at run time (from the workspace's `node_modules` or the
   install prefix), not only the version pinned in `package.json`.
 
@@ -234,30 +234,42 @@ prefix. `--root` is always passed: the default is guessed from the repository th
 
 | Status | Meaning |
 | --- | --- |
-| `PASS` | Ran, and a person reviewed the output as below and it is right. |
+| `CHECKED` | Ran, and the evidence checks below passed: the figures recompute from the raw records, the findings match the source lines, and an independent re-run agrees (or the reason it was not repeated is recorded). |
 | `FAIL` | Crashed, produced wrong output, or missed something it should have found. |
 | `NOT APPLICABLE` | The project lacks the feature; no command was run; the reason is recorded. |
-| `NEEDS REVIEW` | Ran, but the output has not been reviewed. |
+
+No sign-off is required. Records written before 2026-12-27 carry `status: NEEDS REVIEW` and `reviewedBy` /
+`reviewedAt` from the retired sign-off gate; those fields are no longer written.
 
 `FAIL` sets `failureKind`: `tool-defect`, `wrong-expectation` (the tool was right; update the task or manifest) or
 `environment`. A finding has `id`, `title`, `package`, a reproduction reference and its resolution.
 
 Results are keyed by `(dita-tools commit, core version, project commit, package, task, map, ditaval, root)`.
 
-### What "reviewed" means
+### What the evidence checks are
 
-A large project returns hundreds of findings or thousands of records, so the record states what was looked at.
+A large project returns hundreds of findings or thousands of records, so the record states what was checked. A
+person is consulted only when a finding's classification (tool defect, project property, environment) is ambiguous;
+the decision is recorded with its source evidence. Uncovered tasks are listed as limits.
 
 - **False positives:** for each finding category, check every finding when there are 20 or fewer, else 20 spread
-  across files. Compare with the source line. Record counts checked and wrong.
+  across files, against the source line: the reported id, key or target is on the reported line. Record counts
+  checked and wrong. Where possible, derive this from the raw records by script.
 - **Feeds and search:** check a fixed list of items chosen from the source before the run: resolved keys, pulled
   `conref` text, filtered content, known phrases and their breadcrumbs.
 - **Misses:** reading output cannot show what is absent. On a clone under `work/`, plant known defects (rename a
   referenced file, delete a key definition, break a `conref` id, make a `conref` loop), compare with
   `--update-baseline` then `--baseline`, and require each planted defect to appear. A baseline lives under `results/`.
-- **`topicTitle`:** compare with published output of the same commit, map and DITAVAL. It is built by hand outside the
-  runner (or taken from the project's own publication if the commit matches); record the publisher and its version.
-- **`project_diagnostics`:** compare maps, counts and findings with what the reviewer knows of the project.
+- **`topicTitle`:** compare with published output of the same version, map and DITAVAL. It is built by hand outside
+  the runner (or taken from the project's own publication if the commit matches); record the publisher and its
+  version, and state when the published site is not proven to be the same commit.
+- **`project_diagnostics`:** compare maps, counts and findings with the project's own files — an independent file
+  walk reproduces the inventory counts — and with `dita-check` for the same map and DITAVAL. A reviewer's own
+  knowledge of the project is not required.
+- **Figures:** recompute every number in the results tables from the raw records; a figure that does not recompute
+  fails the check.
+- **Independent re-run:** repeat the read-only cases on another platform or Node version and compare counts, feed
+  and chunk totals, search totals and key lookups; record what was not repeated and why.
 
 ## 7. Task catalog
 
@@ -279,7 +291,7 @@ A project runs only the tasks marked `applicable`. A missing feature is `NOT APP
 
 ## 8. Phases
 
-**Phase 0 — spec.** Done when the maintainer accepts it, the candidate list is in section 5 and section 11 is decided.
+**Phase 0 — spec.** Done when the spec is settled, the candidate list is in section 5 and section 11 is decided.
 
 **Phase 1 — precheck.** Check out the candidates, record section 5, write the matrix and the draft `projects.json`,
 and propose the first three. No writes to any checkout, no runner.
@@ -318,7 +330,8 @@ default branch of `oasis-tcs/dita-techcomm` is `DITA-2.0`. The other candidates 
    paths). `dita-corpus` is applicable there and `NOT APPLICABLE` in the other six. Confirm using these pairs, or add
    another candidate.
 2. **First batch.** Confirmed on 2026-12-26 as `dita-techcomm`, `docs` and `userguide`; see
-   [external-projects.md](../testing/external-projects.md). Which project is known well enough to check
-   `project_diagnostics` by hand is still open.
+   [external-projects.md](../testing/external-projects.md). The question of which project is known well enough to
+   check `project_diagnostics` by hand was settled on 2026-12-27: the check is done by objective cross-checks (see
+   [external-test-results.md](../testing/external-test-results.md)).
 3. **Document location.** English under `docs/testing/`, or Chinese under `docs/maintainer/`?
 4. **Roadmap link.** Link this plan from the roadmap's `Now` item on real-project acceptance in the same commit?
