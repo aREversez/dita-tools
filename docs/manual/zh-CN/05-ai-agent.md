@@ -44,7 +44,6 @@
 | Claude Desktop | macOS：`~/Library/Application Support/Claude/claude_desktop_config.json`。Windows：`%APPDATA%\Claude\claude_desktop_config.json`——见 [MCP 文档](https://modelcontextprotocol.io/docs/develop/connect-local-servers)。 | 顶层键是 `mcpServers`。修改后要重启应用。 |
 | Cursor | 项目：`.cursor/mcp.json`；全局：`~/.cursor/mcp.json`——见 [Cursor 文档](https://cursor.com/help/customization/mcp)。 | 顶层键是 `mcpServers`。两个文件会合并，同名时项目文件优先。 |
 | Qoder CN | 用户级：`~/.qoder-cn/mcp.json`，从 **MCP 服务 > 我的服务 > 添加** 打开——见 [Qoder CN 文档](https://docs.qoder.cn/user-guide/guide-for-using-mcp)。 | 顶层键是 `mcpServers`；保留里面已有的条目。 |
-| TRAE (CN) | 项目：项目根目录下的 `.trae/mcp.json`，需先在 **设置 > MCP** 中打开 **启用项目级 MCP**。用户级：在 IDE 的 **设置 > MCP > 添加 > 手动添加** 中配置；官方文档没有给出固定的用户级文件路径——见 [TRAE 文档](https://docs.trae.cn/ide/add-mcp-servers)。 | 顶层键是 `mcpServers`。 |
 
 表里没有列出的客户端，请查阅它自己的官方 MCP 文档，确认配置文件和顶层键；里面的服务器对象（`command`、`args`）到哪里都一样。
 

@@ -50,7 +50,6 @@ documentation rather than the table.
 | Claude Desktop | macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`. Windows: `%APPDATA%\Claude\claude_desktop_config.json` — see [MCP docs](https://modelcontextprotocol.io/docs/develop/connect-local-servers). | Top-level `mcpServers`. Restart the app after editing. |
 | Cursor | Project: `.cursor/mcp.json`; global: `~/.cursor/mcp.json` — see [Cursor docs](https://cursor.com/help/customization/mcp). | Top-level `mcpServers`. The two files are merged, and the project file wins on a name clash. |
 | Qoder CN | User level: `~/.qoder-cn/mcp.json`, opened from **MCP 服务 > 我的服务 > 添加** — see [Qoder CN docs](https://docs.qoder.cn/user-guide/guide-for-using-mcp). | Top-level `mcpServers`; keep the entries already there. |
-| TRAE (CN) | Project: `.trae/mcp.json` in the project, after turning on **设置 > MCP > 启用项目级 MCP**. User level: **设置 > MCP > 添加 > 手动添加** in the IDE; no fixed file path is documented — see [TRAE docs](https://docs.trae.cn/ide/add-mcp-servers). | Top-level `mcpServers`. |
 
 For a client not listed here, check its official MCP documentation for the config file and top-level key; the server
 object (`command`, `args`) is the same everywhere.
