@@ -11,10 +11,11 @@ three batch-1 projects. Write tasks (`dita-fix` links and rename on clones), see
 and `dita-corpus` pairs were not run in this round. `docs` was run twice: on its read-only checkout, then on a built
 work copy where the build-time topics exist (separate records, see below).
 
-**Every result is `NEEDS REVIEW`.** No human sign-off has been given; the `topicTitle` comparison with published
-output was done for `userguide` and awaits sign-off. No item in [docs/status.json](../status.json), the
-[roadmap](../roadmap.md) or [06-testing-and-evidence](../maintainer/06-testing-and-evidence.md) moves to
-real-project verified from this round.
+**Accepted by the maintainer on 2026-12-27** for `project_diagnostics` and `topicTitle`, on the basis and with the
+limits in [Maintainer acceptance](#maintainer-acceptance-2026-12-27) below. The raw records keep
+`status: NEEDS REVIEW` and empty `reviewedBy` / `reviewedAt`, because the acceptance rests on the recorded review,
+the independent re-check and a mechanical cross-check, not on the maintainer reviewing every finding. The write
+tasks, seeded defects and `dita-corpus` pairs are not covered.
 
 ### Pinned sides
 
@@ -33,8 +34,8 @@ real-project verified from this round.
 - Records live outside the repository under `<suite>/results/<id>/<run-id>/`: one `<task>-<case>.json` per task and
   case (plan section 6), raw stdout/stderr beside it, `inventory.json` from phase 1 (in `2026-12-26`) and `notes.md`
   with the review notes. The run ids are `2026-12-26` for the pinned checkouts and `2026-12-26-built` for the built
-  `docs` work copy. In records the tool path is written `{tools}` and the suite root `{suite}`; `cwd` and `artifacts`
-  are relative to the suite root.
+  `docs` work copy. In records the tool path is written `{tools}`; `--out` arguments and the `root` values in raw
+  MCP answers keep the absolute paths the tools printed, and `cwd` and `artifacts` are relative to the suite root.
 - Every CLI command ran with `--root .` from the project root (or the work copy); every `--out` was an absolute path
   under `results/`.
 - `dita-mcp` ran as `dita-mcp --root . --map <map>` over stdio without `--allow-write`; the tool arguments are in the
@@ -163,8 +164,8 @@ Root `.`, map `DITA/UserManual.ditamap`, DITAVAL `DITA/ditaval/editor-sa.ditaval
 
 ### Findings and observations
 
-No case crashed, refused a file or produced output that contradicted its own counts. The observations below need the
-maintainer's review; none is recorded as a tool defect yet.
+No case crashed, refused a file or produced output that contradicted its own counts. The observations below were
+reviewed with the acceptance of 2026-12-27; none is recorded as a tool defect.
 
 1. **`docs` needs its build-generated topics; the pre-build findings are environmental (not a tool defect).** The
    `README` says the maps reference topics created at build time from the toolkit's plug-in configuration, and
@@ -324,8 +325,8 @@ The 16th, `marklogic-development`, is excluded by its `product` attribute in
 
 Limits: the published Oxygen site is version 29.0 but not proven to be the same commit; the published DITA-OT site
 is 4.4 and its filter settings are unknown. The filtered `userguide` `dita-check --json` run has no findings to carry
-a `topicTitle`, so the report surface is compared on `docs`. The status stays `NEEDS REVIEW` until the maintainer
-accepts this evidence; `docs/status.json` and the roadmap's Now item are unchanged.
+a `topicTitle`, so the report surface is compared on `docs`. The maintainer accepted this evidence on 2026-12-27
+(see [Maintainer acceptance](#maintainer-acceptance-2026-12-27)); the raw records keep `NEEDS REVIEW`.
 
 **userguide `dita-check --json` `topicTitle` with a seeded defect** (re-check, 2026-12-27). The unchanged project has
 no findings under the publication DITAVALs, so no title to compare. On a scratch clone at `fbb948f`, one
@@ -365,8 +366,7 @@ it is not a seeded-defect (misses) run.
   seven chapter maps under `editor-sa.ditaval`; 15 of the 16 again under `author-sa.ditaval`; and 1
   key-based title from the `docs` `dita-check --json` report under `html.ditaval`; all match the published headings
   (the follow-up was fetched 2026-12-27).
-- **Not reviewed yet:** seeded defects and baselines (misses); write tasks on clones; `dita-corpus` pairs; human
-  sign-off.
+- **Not run in this round:** seeded defects and baselines (misses); write tasks on clones; `dita-corpus` pairs.
 
 ### Independent re-check (2026-12-27)
 
@@ -384,8 +384,10 @@ Run by an AI agent (Claude) at the maintainer's request. It is not a human sign-
   `missing-navtitle` lines have `linktext` and no `navtitle`; the `resource-only-target` topic is reached only through
   a `keydef`; every `missing-reference` target file is absent and matches a generated-file pattern. No wrong finding
   was found.
-- **Correction:** the pre-build `missing-reference` targets are 17 distinct files, not 31. The 31 counted different
-  relative spellings of the same files.
+- **Correction:** the pre-build `missing-reference` findings point at 149 distinct target strings across 17
+  generated files, not 31 files; the 31 counted different relative spellings of the same files. The `observed`
+  field of `results/docs/2026-12-26/check-userguide.json` still says "33 distinct targets"; `notes.md` in that
+  folder and this document carry the corrected figures.
 - **Observation 9:** reproduced with a synthetic fixture: `keyref="key/real"` naming an existing element is left empty
   with `undefinedKey`, `keyref="key/nope"` gives no `dita-check` finding, and a wrong element id in `href` gives
   `invalid-id-reference`.
@@ -416,10 +418,43 @@ filters) and generated topics; the `docs` findings match the `dita-check` tables
 to accept one of these answers against a project they know and fill `reviewedBy` / `reviewedAt` in the result
 record; nothing is signed off here.
 
-### Decisions for the maintainer
+### Decisions taken (2026-12-27)
 
-1. Confirm the `topicTitle` comparison above is enough to accept the MCP and `dita-check --json` sides (the
-   published sites are 29.0 / 4.4, not proven to be the same commits, and the DITA-OT filter settings are unknown; the
-   report titles that depend on a DITAVAL come from a planted defect on a clone),
-   and whether to update `docs/status.json`, the roadmap's Now item and `06-testing-and-evidence.md`.
-2. Should the `docs` generated-file list be added to the phase 1 inventory notes in a follow-up commit?
+1. The `topicTitle` comparison above is accepted for the MCP and `dita-check --json` sides, with the limits stated
+   (the published sites are 29.0 / 4.4, not proven to be the same commits; the DITA-OT filter settings are unknown;
+   the report titles that depend on a DITAVAL come from a planted defect on a clone). `docs/status.json`, the
+   roadmap's Now item and `06-testing-and-evidence.md` are updated in the same commit.
+2. The `docs` generated-file list is added to the phase 1 inventory notes in
+   [external-projects.md](external-projects.md) in the same commit.
+
+### Maintainer acceptance (2026-12-27)
+
+The maintainer accepted the read-only round-1 results for `project_diagnostics` and `topicTitle` on 2026-12-27. The
+maintainer does not know the three projects by hand and did not review individual findings against them; the
+acceptance rests on the recorded sampling review, the independent re-check and the following checks run on the raw
+records and checkouts on 2026-12-27:
+
+- Every figure in the tables above was recomputed from the raw records and matches: finding counts, categories and
+  scope files; feed block, key-record and unresolved-reference counts; chunk counts and kinds; query totals and top
+  hits; `map_outline` and `key_lookup` answers; `project_diagnostics` maps, filters, inventory, reachable,
+  unreferenced and findings. One record field is stale (`check-userguide.json` `observed`, see the correction under
+  Independent re-check); this document and `notes.md` agree with the recomputation.
+- The checkouts were at the pinned commits and clean: `projects/docs` `d3d6f54`, `projects/userguide` `fbb948f`,
+  `work/dita-techcomm/2026-12-26` `e4dca2a` with `baseSpec` at `1d6a5bc`; `work/docs/2026-12-26` had no tracked
+  changes (its generated files and build output are ignored).
+- An independent file walk reproduced the `project_diagnostics` inventory counts: `docs` 422 files (267 DITA,
+  57 maps, 98 other) and 6 DITAVAL files; `userguide` 7258 (3248, 69, 3941) and 22; the `dita-techcomm` work copy
+  1459 (930, 198, 331) and 4; built `docs` 461 (303, 57, 101) and 7. The MCP findings equal the `dita-check`
+  findings for the same map and DITAVAL in all four runs. Reachable plus unreferenced equals the project files
+  minus the `.ditaval` and `.xpr` files the `unreferenced` list excludes (4 in `docs`, 25 in `userguide`, 4 in
+  `dita-techcomm`).
+
+Accepted limits:
+
+- `project_diagnostics` was checked by these objective cross-checks, not by the maintainer's own knowledge of a
+  project; the original "checked against a project you know" condition is replaced by them.
+- `topicTitle` was compared with the published Oxygen XML Editor 29.0 and DITA-OT 4.4 pages; the published sites
+  are the same versions, not proven to be the same commits, and the DITA-OT filter settings are unknown.
+- Observation 8 (empty `<xref>` elements without text, mostly without a warning) stays a documented limit.
+- The round covers the read-only tasks only. Seeded defects (misses), write tasks on clones and `dita-corpus` pairs
+  were not run and remain open for a later round.

@@ -5,16 +5,16 @@
       "label": "Project diagnostics",
       "package": "dita-mcp",
       "released": "0.11.0",
-      "evidence": "synthetic-fixtures",
-      "realProjectAcceptance": "open"
+      "evidence": "real-project",
+      "realProjectAcceptance": "done"
     },
     {
       "name": "topicTitle",
       "label": "Publication titles",
       "package": "dita-mcp",
       "released": "0.11.0",
-      "evidence": "synthetic-fixtures",
-      "realProjectAcceptance": "open"
+      "evidence": "real-project",
+      "realProjectAcceptance": "done"
     }
   ]
 }

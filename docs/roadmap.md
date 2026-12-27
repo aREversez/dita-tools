@@ -19,7 +19,7 @@ version table, the prose here and that data to the packages and their CHANGELOGs
 | `dita-text` | 0.7.1 | Text feed and search blocks |
 | `dita-check` | 0.13.0 | CI check; publication titles in the `--json` report |
 | `dita-fix` | 0.6.3 | Repair and rename command |
-| `dita-mcp` | 0.11.0 | Agent interface; `project_diagnostics` and publication titles (synthetic fixtures only so far) |
+| `dita-mcp` | 0.11.0 | Agent interface; `project_diagnostics` and publication titles accepted on real projects (limits in [results](testing/external-test-results.md)) |
 | `dita-search` | 0.4.1 | Keyword search and chunks; tried on a real project, findings closed, baseline recorded |
 | `dita-corpus` | 0.2.3 | Bilingual pairs; on a real project, all 223 pairs made by position were right |
 
@@ -44,21 +44,9 @@ it. Each release workflow still runs `check:pack` from the registry's dependenci
 
 ## Now
 
-No feature is being built. Two things are open:
+No feature is being built. One thing is open:
 
-1. **Real-project acceptance of what `dita-mcp` 0.11.0 added.** Both rest on tests over synthetic fixtures only, and
-   `docs/status.json` records them as open.
-   - Project diagnostics: the `project_diagnostics` overview. Done when its maps, counts and findings are checked
-     against a project you know.
-   - Publication titles: `topicTitle` in the MCP answers and in the `dita-check --json` report. Done when the titles of
-     a bookmap with keys and a DITAVAL are compared with the published output.
-   A baseline exists for the other tools, from a smoke run on 2026-12-26 (`5a44da7`, core 1.8.0; the fixes it led
-   to were rechecked at `e5e7976`) over userguide (`fbb948f`), DITA-OT docs (`d3d6f54`), dita-test-cases
-   (`b4ec0f4`) and techcomm with its submodule (`e4dca2a`). It is not an acceptance result under the
-   [external acceptance plan](plans/external-acceptance-plan.md): findings were only sampled. Not covered:
-   `links_apply`, real translations (`dita-corpus` paired a project with a copy of itself), comparison with Oxygen
-   or published output, non-UTF-8 files, Windows.
-2. **Maintainer handbook** ([docs/maintainer/](maintainer/README.md), Chinese). Written from the code; waiting for the
+1. **Maintainer handbook** ([docs/maintainer/](maintainer/README.md), Chinese). Written from the code; waiting for the
    maintainer to read it and say what is unclear.
 
 ## Next
@@ -119,6 +107,20 @@ digest, lock); one project per server process; a deterministic fixture generator
 ## History: closed items
 
 The labels (N4 to N6, X2 to X6) are the ones commit messages and earlier notes use. Nothing here is open.
+
+Real-project acceptance of what `dita-mcp` 0.11.0 added is closed (read-only round 1, accepted 2026-12-27):
+`project_diagnostics` and `topicTitle` were run on userguide (`fbb948f`), DITA-OT docs (`d3d6f54`, also on a built
+work copy) and techcomm with its submodule (`e4dca2a`); records and limits are in
+[external-test-results.md](testing/external-test-results.md). The maintainer accepted the results on the recorded
+sampling review, an independent re-check and a mechanical cross-check of every table figure against the raw
+records, not on personal review of the three projects; `project_diagnostics` was checked by objective cross-checks
+of the project files and of `dita-check` findings instead of against a project the maintainer knows. Not covered:
+seeded defects (misses), write tasks (`dita-fix` on clones) and `dita-corpus` pairs. A baseline exists for the other
+tools, from a smoke run on 2026-12-26 (`5a44da7`, core 1.8.0; the fixes it led to were rechecked at `e5e7976`)
+over userguide (`fbb948f`), DITA-OT docs (`d3d6f54`), dita-test-cases (`b4ec0f4`) and techcomm with its submodule
+(`e4dca2a`). It is not an acceptance result under the [external acceptance plan](plans/external-acceptance-plan.md):
+findings were only sampled. Not covered: `links_apply`, real translations (`dita-corpus` paired a project with a copy
+of itself), comparison with Oxygen or published output, non-UTF-8 files, Windows.
 
 The 2026-12-26 real-project capacity test findings are closed: `dita-text` now emits glossary terms and definitions
 (`glossterm`, `glossdef`), parameter-list terms and descriptions (`pt`, `pd`) and the parts of hazard statements

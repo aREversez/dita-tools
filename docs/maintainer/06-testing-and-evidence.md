@@ -30,8 +30,10 @@ CI 在 Linux、Windows（Node 20、22）和 macOS（Node 22）上运行 `npm run
 | `dita-search` 排序 | 测试 + 真实项目基线（recall@5 0.92，MRR 0.795） | 有 |
 | `dita-corpus` 按位置配对 | 测试 + 真实项目上 223 对全部正确 | 有 |
 | 单语术语检查 | 测试 + 在 DITA-OT 文档和一套中文手册上试跑 | 有 |
-| `project_diagnostics` | 合成 fixture 测试 | 无 |
-| 出版物标题 `topicTitle` | 合成 fixture 测试 | 无 |
+| `project_diagnostics` | 合成 fixture 测试 + 真实项目运行（2026-12-26，2026-12-27 维护者接受） | 有，见 [external-test-results.md](../testing/external-test-results.md) |
+| 出版物标题 `topicTitle` | 合成 fixture 测试 + 与 Oxygen、DITA-OT 已发布页面标题对照（2026-12-27 维护者接受） | 有，见 [external-test-results.md](../testing/external-test-results.md) |
+
+两项的真实项目接受基于记录的人工抽样审查、独立复检和逐项数字核对，维护者本人未对三个项目做领域核对；`project_diagnostics` 以客观交叉核对替代“对照自己熟悉的项目”。范围与限制见 [external-test-results.md](../testing/external-test-results.md)。
 
 未列出的功能：有测试，但本表没有核实它们的真实项目记录，不能据此推断有或没有。过往验收结论见 [roadmap](../roadmap.md) 的 History 一节。
 

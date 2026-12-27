@@ -66,7 +66,10 @@ proposed applicability of each package. Phase 2 results are in
   entry `test-case-catalog.ditamap`; 4 maps use `ditavalref` (18 references).
 - **`docs`** — root is the repository root; entry maps `userguide.ditamap`, `userguide-book.ditamap` (bookmap) and
   `site.ditamap`. Six DITAVALs in `resources/`; 13 maps reference DITAVALs via `ditavalref`. Used earlier for the
-  terminology check step 0 (`userguide.ditamap`). Build: `build.gradle`, `gradlew`, `DITA-OT_docs.xpr`.
+  terminology check step 0 (`userguide.ditamap`). Build: `build.gradle`, `gradlew`, `DITA-OT_docs.xpr`. The build
+  generates topics the maps reference: `topics/error-messages.xml`, `extension-points/all-extension-points.dita`,
+  `extension-points/extension-points-in-*.dita`, `parameters/all-parameters.dita` and
+  `parameters/parameters-*.dita` (listed in `.gitignore`; recorded from the round-1 results on 2026-12-27).
 - **`userguide`** — root is the repository root; main map `DITA/UserManual.ditamap` (bookmap), plus add-ons,
   `DITA-cf/content-fusion.ditamap` (bookmap), its French translation and the styleguide. Nineteen DITAVALs in
   `DITA/ditaval/` are selected per publication and not referenced from maps. **Bilingual pair:** `DITA-cf` (en) and
