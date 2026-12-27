@@ -60,11 +60,12 @@ No feature is being built. One thing is open:
   is reported only when it is the range's first element. From the second element on, `dita-check` reports nothing and
   `dita-text` gives no warning, whether the range is pulled by `conref` or `conkeyref`. Synthetic fixtures with the
   released 0.14.0 and 0.8.0, core 1.8.0 (2026-12-27): `a.dita` has
-  `<li id="pull" conref="b.dita#b/s" conrefend="b.dita#b/e"/>`; in `b.dita`, the middle or last item of `s`, `m`, `e`
-  has `conref="a.dita#a/pull"`. The content is not empty there: core takes only the first element of the range for the
-  referring item, so that item's text appears twice. Empty content in a loop through a range was not reproduced
-  without a `(cycle)` warning. To decide first: whether such a reference is a loop (core does not follow the target's
-  `conrefend`) and what it should report.
+  `<li id="pull" conref="b.dita#b/s" conrefend="b.dita#b/e"/>`; in `b.dita`, the middle item `m` or the last item `e`
+  of the range from `s` to `e` has `conref="a.dita#a/pull"`. The content is not empty there: for that item core
+  resolves only the first element of the range, so the range's first item's text appears a second time in its place.
+  Empty content in a loop through a range was not reproduced without a `(cycle)` warning. To decide first: whether
+  such a reference is a loop (core expands a `conrefend` range only for `conref`, not `conkeyref`, and does not
+  follow the target's `conrefend`) and what it should report.
 
 - **`topicTitle` of a glossary entry.** `dita-check --json` gave none for a `glossentry` (synthetic check,
   2026-12-26): core's title lookup does not take `glossterm`. The fix belongs in core, as does the cause of the
@@ -132,7 +133,7 @@ file walk reproducing the `project_diagnostics` inventory counts and matching it
 of against a project someone knows; no sign-off is required. Seeded defects: 24 of 33 caught; the 9 misses were
 `conref` loops, now reported as `conref-cycle` (previous paragraph). Write tasks (`dita-fix` `links` and
 `rename`, and the MCP preview and apply tools) were run on clones of the same three projects on 2026-12-27 with the
-released packages; no write left the expected files and lines, and the refusal cases held
+released packages; no write changed a file or line outside the expected ones, and the refusal cases held
 ([results](testing/external-test-results.md#round-2--write-tasks-batch-1-2026-12-27)). No second agent has verified
 that round yet. Not covered: `dita-corpus` pairs. A baseline
 exists for the other tools, from a smoke run on 2026-12-26 (`5a44da7`, core 1.8.0; the fixes it led to were

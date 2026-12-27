@@ -32,8 +32,9 @@ CI 在 Linux、Windows（Node 20、22）和 macOS（Node 22）上运行 `npm run
 | 单语术语检查 | 测试 + 在 DITA-OT 文档和一套中文手册上试跑 | 有 |
 | `project_diagnostics` | 合成 fixture 测试 + 真实项目运行（2026-12-26，2026-12-27 证据核对） | 有，见 [external-test-results.md](../testing/external-test-results.md) |
 | 出版物标题 `topicTitle` | 合成 fixture 测试 + 与 Oxygen、DITA-OT 已发布页面标题对照（2026-12-27 证据核对） | 有，见 [external-test-results.md](../testing/external-test-results.md) |
+| 写任务（`dita-fix` 的 `links`、`rename` 与 MCP 预览/应用工具） | 测试 + 三个真实项目克隆上的运行（2026-12-27，单个 agent 会话，独立复检未做，2 个发现未修复） | 有，见 [external-test-results.md](../testing/external-test-results.md) 的 Round 2 |
 
-两项在 2026-12-27 以证据核对结项，不设人工签字：记录中按抽样规则做的核对（非人工签字）、独立复检，以及从原始记录逐项重算表格数字、独立走查文件复现盘点计数；`project_diagnostics` 以客观交叉核对替代“对照自己熟悉的项目”。范围与限制见 [external-test-results.md](../testing/external-test-results.md)。同日另做了植入缺陷测试：`dita-check` 检出 24/33，漏掉全部 9 处 `conref` 循环（`CHECK-CONREF-LOOP-1`）。
+两项在 2026-12-27 以证据核对结项，不设人工签字：记录中按抽样规则做的核对（非人工签字）、独立复检，以及从原始记录逐项重算表格数字、独立走查文件复现盘点计数；`project_diagnostics` 以客观交叉核对替代“对照自己熟悉的项目”。范围与限制见 [external-test-results.md](../testing/external-test-results.md)。同日另做了植入缺陷测试：`dita-check` 检出 24/33，漏掉全部 9 处 `conref` 循环（`CHECK-CONREF-LOOP-1`）。同日还在三个 batch-1 项目的克隆上用发布包跑了写任务（`dita-fix links`/`rename` 与 `dita-mcp` 的预览、应用工具）：由单个 agent 会话执行，独立复检尚未做，记录了 2 个未修复发现；写运行未使用 DITAVAL，也未覆盖 Windows 和 `dita-corpus` 配对，详见同一文档的 Round 2。
 
 未列出的功能：有测试，但本表没有核实它们的真实项目记录，不能据此推断有或没有。过往验收结论见 [roadmap](../roadmap.md) 的 History 一节。
 

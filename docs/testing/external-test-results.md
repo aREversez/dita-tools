@@ -16,8 +16,8 @@ exist (separate records, see below).
 [Evidence checks](#evidence-checks-2026-12-27) below; no sign-off is required. The per-case Status column and the raw
 records still show `NEEDS REVIEW` and empty `reviewedBy` / `reviewedAt`, the status written on 2026-12-26 under the
 sign-off process that was retired on 2026-12-27 (plan section 6). Seeded defects were run on 2026-12-27 and
-`dita-check` missed every planted `conref` loop (since fixed; see `CHECK-CONREF-LOOP-1`). The write tasks and
-`dita-corpus` pairs are not covered.
+`dita-check` missed every planted `conref` loop (since fixed; see `CHECK-CONREF-LOOP-1`). Write tasks were run later,
+in [Round 2](#round-2--write-tasks-batch-1-2026-12-27); `dita-corpus` pairs are not covered.
 
 ### Pinned sides
 
@@ -515,13 +515,15 @@ before planting; it was replaced and all three projects were run again. The `dit
 
 ## Round 2 — write tasks, batch 1 (2026-12-27)
 
-`dita-fix links` and `rename`, and MCP `links_preview` / `links_apply` and `rename_preview` / `rename_apply`, on clones
-of the three batch-1 projects. **Run and checked by one AI agent session (Claude Sonnet 5.6). No second agent or person
-has verified it**, so under plan section 6 the independent re-run is open.
+Status: write tasks of plan section 7 — `dita-fix links` and `rename`, and MCP `links_preview` / `links_apply` and
+`rename_preview` / `rename_apply` — on clones of the three batch-1 projects. Run by one AI agent session
+(Claude Sonnet 5.6); **no second agent or person has verified it**, so the independent re-run under plan section 6 is
+open and the round is not `CHECKED`.
 
 | Side | Value |
 | --- | --- |
 | Tools | installed from npm: `dita-check` 0.14.0, `dita-fix` 0.7.0, `dita-mcp` 0.12.0 (tags at `1bf1b3c`) |
+| Dependencies | installed from npm with the tools: `dita-project` 0.4.0, `dita-refactor` 0.7.0, `dita-text` 0.8.0, `dita-search` 0.5.0 |
 | `@dita-viewer/core` | 1.8.0 |
 | Environment | Node 22.24.0, Linux |
 | Projects | `dita-techcomm` `e4dca2a` (`baseSpec` `1d6a5bc`), `docs` `d3d6f54` (pre-build), `userguide` `fbb948f` |
@@ -547,8 +549,9 @@ the `baseSpec` submodule's path.
 
 Only the expected files changed, with the expected bytes. The ambiguous, deleted and submodule targets were listed and
 not repaired, the case target only with `--accept-case`. Compared with the planted state, repair removed only findings
-about repaired targets and added only the moved file's own (`docs`: the `duplicate-id` count for `ID` also returns
-from 32 to 33 topics).
+about repaired targets and added only findings the moved file had in the pristine run. In `docs`, the moved
+`resources/conref-task.dita` brings back its two pristine findings: its `duplicate-id` of `ID` (the topic count in
+that message returns from 32 to 33) and its `missing-reference` to `../parameters/parameters-base.dita`.
 
 ### `rename`
 
@@ -562,15 +565,21 @@ from 32 to 33 topics).
 | `userguide` | folder `DITA/glossary` | 50 | 56 / 7 | 0 |
 
 All six matched byte for byte with no new and no lost finding. "No new finding" covers the run's map only: the
-unreached files named in the warnings are left with broken references, as the README says.
+unreached files named in the warnings are left with broken references, as the README says. The warning is in the CLI
+write output and in the MCP `rename_preview` answer; the MCP `rename_apply` answer carries only `dita-check.json`
+warnings.
 
 ### Refusals
 
-34 cases per project, 102 in all, every one refused with the tree unchanged: stale previews (file changed, moved file
-changed, file added to or changed in a renamed folder, made-up digest, links plan changed), paths outside the root
-(relative, absolute, through a symbolic link, a wider `root` in the call), apply tools absent without `--allow-write`,
-no start without a root, and an existing target. The command line has no preview digest; the writer's own stale and
-outside-root checks were called directly from the installed `dita-refactor` 0.7.0 (3 of 3 refused).
+34 cases per project, 102 in all (the same 34 cases on each project), every one refused with the tree unchanged:
+5 MCP `rename` stale-plan cases (referring file changed, moved file changed, file added to or changed in a renamed
+folder, made-up digest) and 3 MCP `links` stale-plan cases (referring file changed, a second file of the name
+appeared, target removed); 14 MCP `rename` path cases (to and from, relative, deep `../`, absolute, and through a
+symbolic link — 7 cases each as preview and as apply); 4 wider-`root` calls (`rename_apply` and `links_preview` with
+`root` at `..` and at `/`); 6 CLI `rename --write` refusals (the same path kinds and an existing target); 1 MCP server
+without `--allow-write` (no apply tools listed); 1 `--allow-write` without `--root` (refuses to start). The command
+line has no preview digest; the writer's own stale and outside-root checks were called directly from the installed
+`dita-refactor` 0.7.0 (3 of 3 refused).
 
 ### Wrong expectations (the tool was right)
 
@@ -589,5 +598,7 @@ evidence than a blind prediction. Both versions are kept.
    suggests `dita-fix links`, which finds nothing to change.
 2. **`links` and `dita-check` disagree on `conrefend` beside `conkeyref`** (`userguide`, pristine). Three elements have
    `conkeyref` and a `conrefend` whose path names `author-actions.dita`, which does not exist. `links` lists three
-   broken references; `dita-check` reports nothing (reproduced in a synthetic fixture). Which is right depends on
-   whether the path part of `conrefend` counts when `conkeyref` resolves; maintainer decision.
+   broken references; `dita-check` reports nothing (reproduced in a synthetic fixture). DITA 1.3 says the file and
+   topic part of `conrefend` is replaced by the topic the key addresses, leaving only the end element id (present in
+   `reusables-author-actions.dita`), so `dita-check` is right and `links` reports a false positive; the fix belongs in
+   `dita-refactor` and is not made yet.
