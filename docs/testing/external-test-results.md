@@ -16,7 +16,8 @@ exist (separate records, see below).
 [Evidence checks](#evidence-checks-2026-12-27) below; no sign-off is required. The per-case Status column and the raw
 records still show `NEEDS REVIEW` and empty `reviewedBy` / `reviewedAt`, the status written on 2026-12-26 under the
 sign-off process that was retired on 2026-12-27 (plan section 6). Seeded defects were run on 2026-12-27 and
-`dita-check` missed every planted `conref` loop. The write tasks and `dita-corpus` pairs are not covered.
+`dita-check` missed every planted `conref` loop (since fixed; see `CHECK-CONREF-LOOP-1`). The write tasks and
+`dita-corpus` pairs are not covered.
 
 ### Pinned sides
 
@@ -500,10 +501,13 @@ Plants (ids get the suffix `_zzplant`, removed keys `_zzgone`, renamed files `_z
   `setting_image_width_and_height`/`supported_colors`, `supported_image_types`/`svg`, `svg_templates`/`videos`.
 
 **Finding `CHECK-CONREF-LOOP-1`.** `dita-text` warns `(cycle)` for both sides of each of the 9 loops, so the plants
-are real loops in the publication. `dita-check` reports nothing for them; a two-topic synthetic fixture gives the
-same result. A project whose only defect is a `conref` loop passes the gate. Per plan section 6 this is a miss
-(`FAIL` for the loop case of `check-main`). Whether it is a tool defect or a documented scope limit is for the
-maintainer to decide.
+are real loops in the publication. `dita-check` reported nothing for them; a two-topic synthetic fixture gave the
+same result. A project whose only defect is a `conref` loop passed the gate. Per plan section 6 this was a miss
+(`FAIL` for the loop case of `check-main`). Decided on 2026-12-27: a tool defect, not a scope limit. `dita-check` and
+`dita-mcp` now report a loop as a `conref-cycle` error at each reference that closes it. Verified on 2026-12-27 by an
+AI agent session (TraeCode) with unit tests and with one loop planted on a fresh copy of each of the three projects:
+each copy gave 2 `conref-cycle` errors at the planted lines and exit 1 (raw output not kept). The 9 original loop
+plants were not repeated.
 
 Notes: a first `dita-techcomm` key plant (`impose-role-overview`) was invalid, because that key was already undefined
 before planting; it was replaced and all three projects were run again. The `dita-techcomm` run also had 2 new

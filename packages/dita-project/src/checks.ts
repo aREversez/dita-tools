@@ -13,7 +13,15 @@ import {
   type DitavalFilter,
   type Issue,
 } from '@dita-viewer/core';
-import { conkeyrefIssues, coreFalsePositiveFilter, longdescrefIssues, normPath, publicationDuplicateFilter } from './checkAdditions';
+import {
+  conkeyrefIssues,
+  conrefCycleIssues,
+  coreFalsePositiveFilter,
+  longdescrefIssues,
+  normPath,
+  publicationDuplicateFilter,
+  type ConrefCycleIssue,
+} from './checkAdditions';
 import { decodedWithoutLoss } from './encoding';
 
 /**
@@ -120,9 +128,10 @@ export interface CrawlCheckOptions {
 
 /**
  * The findings of one crawl: core's completeness checks, plus what core leaves out (the element address of a
- * conkeyref and `@longdescref` targets), keeping only the duplicates whose two sides meet in one publication.
+ * conkeyref, `@longdescref` targets and content reference cycles), keeping only the duplicates whose two sides
+ * meet in one publication.
  */
-export async function checkCrawl(crawl: CrawlResult, options: CrawlCheckOptions): Promise<Issue[]> {
+export async function checkCrawl(crawl: CrawlResult, options: CrawlCheckOptions): Promise<Array<Issue | ConrefCycleIssue>> {
   const { host, ditaval, filter, longdescTexts } = options;
   const runOptions = completenessOptions(options.checks, ditaval === undefined ? [] : [ditaval]);
   const issues = await runChecks(crawl, runOptions, { host });
@@ -131,5 +140,6 @@ export async function checkCrawl(crawl: CrawlResult, options: CrawlCheckOptions)
     ...(runOptions.checkNonDita === false ? [] : await longdescrefIssues(crawl, host, filter, longdescTexts)),
   ];
   const kept = coreFalsePositiveFilter(crawl, host.path.caseSensitive)([...issues, ...extra]);
-  return publicationDuplicateFilter(crawl, host.path.caseSensitive)(kept);
+  const filtered = publicationDuplicateFilter(crawl, host.path.caseSensitive)(kept);
+  return [...filtered, ...(await conrefCycleIssues(crawl, host, filter))];
 }

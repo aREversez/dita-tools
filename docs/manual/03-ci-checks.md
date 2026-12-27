@@ -13,6 +13,7 @@ topics no map reaches; table layout; XML and DITA structure; and so on. On top o
 
 - duplicate topic ids and duplicate keys (judged per publication);
 - an `invalid-id-reference` error when a `conkeyref`'s key resolves to a file that does not hold the named element id;
+- a `conref-cycle` error when content references lead back to themselves (the case `dita-text` warns as `(cycle)`);
 - a `missing-resource` error for a `@longdescref` or `<longdescref href>` whose file is missing;
 - a `non-utf8-file` warning for a map or topic in another encoding;
 - optionally, topics no map reaches (`orphans`) and forbidden terms (`terms`).
@@ -29,6 +30,7 @@ Every finding carries a category in square brackets. Common categories:
 | `unreferenced-link` | A link target is not listed in any map. |
 | `unreferenced-file` | With `orphans`: a `.dita` file no map reaches (line 1). |
 | `invalid-id-reference` | A `conkeyref` names an element id its target does not hold. |
+| `conref-cycle` | A `conref` or `conkeyref` leads back to itself, so the content is not included. |
 | `non-utf8-file` | The file is not UTF-8. |
 | `validation`, `File could not be read` | The file is there and cannot be opened, so nothing in it was checked. |
 | `terminology` | With `terms`: a forbidden term, with the replacement in the message. |

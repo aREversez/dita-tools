@@ -12,6 +12,9 @@ All notable changes to `dita-project`.
 
 ### Added
 
+- Content reference loops: `conrefCycleIssues`, `CONREF_CYCLE_CATEGORY` and `ConrefCycleIssue`; `checkCrawl`
+  includes a `conref-cycle` error for each reference that closes a loop (the case `dita-text` warns as `(cycle)`),
+  leaving out references inside content a DITAVAL excludes.
 - The checks of `dita-check` and `dita-mcp`, which each held a copy of them: `checkCrawl`, `notingReader`,
   `assertDitaMaps`, `CHECK_OPTIONS`, `CHECK_FLAGS`, `isCheckFlag`, `completenessOptions`, `ENCODING_CATEGORY`,
   `ENCODING_MESSAGE` and `normPath`.

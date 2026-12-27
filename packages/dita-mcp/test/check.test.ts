@@ -63,6 +63,31 @@ describe('the check tool', () => {
     assert.deepStrictEqual(result.refused, ['../secret.dita']);
   });
 
+  it('reports a conref loop between two topics as a conref-cycle error', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'dita-mcp-loop-'));
+    try {
+      writeFileSync(
+        join(dir, 'g.ditamap'),
+        '<map class="- map/map "><topicref class="- map/topicref " href="a.dita"/><topicref class="- map/topicref " href="b.dita"/></map>',
+      );
+      writeFileSync(
+        join(dir, 'a.dita'),
+        '<topic class="- topic/topic " id="a"><title class="- topic/title ">A</title><body class="- topic/body "><p class="- topic/p " id="pa" conref="b.dita#b/pb"/></body></topic>',
+      );
+      writeFileSync(
+        join(dir, 'b.dita'),
+        '<topic class="- topic/topic " id="b"><title class="- topic/title ">B</title><body class="- topic/body "><p class="- topic/p " id="pb" conref="a.dita#a/pa"/></body></topic>',
+      );
+      const result = await checkMaps([{ map: join(dir, 'g.ditamap') }], { root: dir });
+      assert.deepStrictEqual(
+        result.findings.filter((f) => f.category === 'conref-cycle').map((f) => `${f.file}:${f.line} ${f.severity}`),
+        ['a.dita:1 error', 'b.dita:1 error'],
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('refuses a map that is not there, naming it', async () => {
     await assert.rejects(checkProject({ maps: ['nope.ditamap'] }, undefined, projectDir), /nope\.ditamap: no such file/);
   });

@@ -6,6 +6,8 @@ All notable changes to `dita-mcp`.
 
 ### Fixed
 
+- `check` and `project_diagnostics` now report a content reference loop as a `conref-cycle` error at each reference
+  that closes it, as `dita-check` does; before, nothing was reported.
 - `links_preview` and `links_apply` no longer repair a reference into a git submodule declared in `.gitmodules` by
   pointing it at a same-named file of this repository, including when the root is below the repository top. Such a
   reference is listed in `left` with `kind: 'submodule'` and its candidates (from `dita-refactor`).

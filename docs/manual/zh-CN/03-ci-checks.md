@@ -12,6 +12,7 @@
 
 - 重复的主题 id 和重复的 key（按出版物判断）；
 - 当某个 `conkeyref` 的 key 解析到一个文件，而该文件并不包含所指名的元素 id 时，报告 `invalid-id-reference` 错误；
+- 当内容引用（`conref`、`conkeyref`）循环指回自身时，报告 `conref-cycle` 错误（即 `dita-text` 警告的 `(cycle)`）；
 - 当 `@longdescref` 或 `<longdescref href>` 指向的文件缺失时，报告 `missing-resource` 错误；
 - 当 map 或主题不是 UTF-8 编码时，报告 `non-utf8-file` 警告；
 - 可选地检查没有任何 map 到达的主题（`orphans`）和禁用词（`terms`）。
@@ -28,6 +29,7 @@
 | `unreferenced-link` | 链接目标没有被任何 map 列出。 |
 | `unreferenced-file` | 开启 `orphans` 时：没有任何 map 到达的 `.dita` 文件（第 1 行）。 |
 | `invalid-id-reference` | `conkeyref` 指名的元素 id 在目标里不存在。 |
+| `conref-cycle` | `conref` 或 `conkeyref` 循环指回自身，引用的内容不会填入。 |
 | `non-utf8-file` | 文件不是 UTF-8。 |
 | `validation`、`File could not be read` | 文件存在但打不开，因此没有检查其中任何内容。 |
 | `terminology` | 开启 `terms` 时：命中了禁用词，消息里会给出替换词。 |

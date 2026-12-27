@@ -23,6 +23,7 @@ import {
   CHECK_OPTIONS,
   checkCrawl,
   completenessOptions,
+  CONREF_CYCLE_CATEGORY,
   ENCODING_CATEGORY,
   ENCODING_MESSAGE,
   enforceRoots,
@@ -42,7 +43,13 @@ import { findOrphans, ORPHAN_CATEGORY, ORPHAN_SCAN_CATEGORY, type OrphanOptions 
 import { matchTerms, TERMINOLOGY_CATEGORY, type TermRule } from './terminology';
 
 /** What a finding is about: a category of core's checks, or one that dita-check adds. */
-export type FindingCategory = IssueCategory | typeof ENCODING_CATEGORY | typeof ORPHAN_CATEGORY | typeof ORPHAN_SCAN_CATEGORY | typeof TERMINOLOGY_CATEGORY;
+export type FindingCategory =
+  | IssueCategory
+  | typeof CONREF_CYCLE_CATEGORY
+  | typeof ENCODING_CATEGORY
+  | typeof ORPHAN_CATEGORY
+  | typeof ORPHAN_SCAN_CATEGORY
+  | typeof TERMINOLOGY_CATEGORY;
 
 export interface Finding {
   /** Relative to the root, with "/". */

@@ -18,6 +18,7 @@ import {
   CHECK_OPTIONS,
   checkCrawl,
   completenessOptions,
+  CONREF_CYCLE_CATEGORY,
   ENCODING_CATEGORY,
   ENCODING_MESSAGE,
   enforceRoots,
@@ -36,7 +37,7 @@ import type { TitleOf } from './titles';
 export type Severity = 'error' | 'warning' | 'info';
 
 /** What a finding is about: a category of core's checks, or one that is added to them. */
-export type FindingCategory = IssueCategory | typeof ENCODING_CATEGORY;
+export type FindingCategory = IssueCategory | typeof CONREF_CYCLE_CATEGORY | typeof ENCODING_CATEGORY;
 
 export interface Finding {
   /** Relative to the root, with "/". */

@@ -74,6 +74,14 @@ describe('the checks dita-check and dita-mcp share', () => {
     assert.deepStrictEqual(found.filter((f) => f.startsWith('link-key-without-target')), ['link-key-without-target:4']);
   });
 
+  it('reports a conref loop between two topics as conref-cycle, at both references', async () => {
+    write('a.dita', topic('a', '<p id="pa" conref="b.dita#b/pb"/>'));
+    write('b.dita', topic('b', '<p id="pb" conref="a.dita#a/pa"/>'));
+    const root = write('m.ditamap', map('<topicref href="a.dita"/>', '<topicref href="b.dita"/>'));
+    const found = await findings([root]);
+    assert.deepStrictEqual(found.filter((f) => f.startsWith('conref-cycle')).sort(), ['conref-cycle:3', 'conref-cycle:3']);
+  });
+
   it('refuses a topic given as a map, with the spelling the caller used', async () => {
     const path = write('t.dita', topic('t', ''));
     const crawl = await crawlMaps([path], analysisHostFromFileSystem(nodePlatform), {});

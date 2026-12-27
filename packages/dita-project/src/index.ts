@@ -24,4 +24,4 @@ export {
   type CrawlCheckOptions,
   type ReadNotes,
 } from './checks';
-export { ENCODING_CATEGORY, ENCODING_MESSAGE, normPath } from './checkAdditions';
+export { CONREF_CYCLE_CATEGORY, ENCODING_CATEGORY, ENCODING_MESSAGE, normPath, type ConrefCycleIssue } from './checkAdditions';

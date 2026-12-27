@@ -47,6 +47,7 @@ root 是允许读取和写入的范围，确定顺序：
 
 - 文件名**区分大小写**，在 Windows 和 macOS 上也一样。引用写成 `Intro.dita` 而磁盘上是 `intro.dita` 会报缺失，与 Linux CI 一致。
 - 非 UTF-8 文件（如 GBK、UTF-16）：`dita-check` 报 `non-utf8-file` 警告；`dita-text` 等跳过其正文；`dita-fix` 不改写。不做转码。
+- 内容引用循环（`conref`/`conkeyref` 指回自身）：`dita-check` 报 `conref-cycle` 错误（与 `dita-text` 的 `(cycle)` 一致）；被 DITAVAL 排除的内容不报。
 
 ## 基线匹配
 

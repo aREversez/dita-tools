@@ -151,3 +151,69 @@ describe('duplicate ids and keys across publications', () => {
     assert.ok(r.findings.some((f) => f.category === 'duplicate-key'), `no duplicate-key in: ${brief(r.findings).join(', ')}`);
   });
 });
+
+describe('a conref loop between two topics', () => {
+  it('reports both references as errors, where they are written', async () => {
+    const dir = project({
+      'guide.ditamap': map('<topicref href="a.dita"/>', '<topicref href="b.dita"/>'),
+      'a.dita': topic('a', '\n<p id="pa" conref="b.dita#b/pb"/>'),
+      'b.dita': topic('b', '\n<p id="pb" conref="a.dita#a/pa"/>'),
+    });
+    const r = await check(join(dir, 'guide.ditamap'), { root: dir });
+    const cycles = r.findings.filter((f) => f.category === 'conref-cycle');
+    assert.deepStrictEqual(brief(cycles), ['a.dita:4 error conref-cycle', 'b.dita:4 error conref-cycle']);
+    assert.strictEqual(cycles[0].message, 'Content reference closes a cycle: b.dita#b/pb');
+  });
+
+  it('reports a loop through conkeyrefs as well', async () => {
+    const dir = project({
+      'guide.ditamap': map(
+        '<keydef keys="ka" href="a.dita"/>',
+        '<keydef keys="kb" href="b.dita"/>',
+        '<topicref href="a.dita"/>',
+        '<topicref href="b.dita"/>',
+      ),
+      'a.dita': topic('a', '\n<p id="pa" conkeyref="kb/pb"/>'),
+      'b.dita': topic('b', '\n<p id="pb" conkeyref="ka/pa"/>'),
+    });
+    const r = await check(join(dir, 'guide.ditamap'), { root: dir });
+    assert.deepStrictEqual(brief(r.findings.filter((f) => f.category === 'conref-cycle')), [
+      'a.dita:4 error conref-cycle',
+      'b.dita:4 error conref-cycle',
+    ]);
+  });
+
+  it('reports a loop inside one topic file', async () => {
+    const dir = project({
+      'guide.ditamap': map('<topicref href="a.dita"/>'),
+      'a.dita': topic('a', '\n<p id="pa" conref="#a/pb"/>\n<p id="pb" conref="#a/pa"/>'),
+    });
+    const r = await check(join(dir, 'guide.ditamap'), { root: dir });
+    assert.deepStrictEqual(brief(r.findings.filter((f) => f.category === 'conref-cycle')), [
+      'a.dita:4 error conref-cycle',
+      'a.dita:5 error conref-cycle',
+    ]);
+  });
+
+  it('reports nothing when the references do not close a loop', async () => {
+    const dir = project({
+      'guide.ditamap': map('<topicref href="a.dita"/>', '<topicref href="b.dita"/>', '<topicref href="c.dita"/>'),
+      'a.dita': topic('a', '\n<p id="pa" conref="b.dita#b/pb"/>'),
+      'b.dita': topic('b', '\n<p id="pb" conref="c.dita#c/pc"/>'),
+      'c.dita': topic('c', '\n<p id="pc">end</p>'),
+    });
+    const r = await check(join(dir, 'guide.ditamap'), { root: dir });
+    assert.deepStrictEqual(r.findings, []);
+  });
+
+  it('leaves out a loop inside content the DITAVAL excludes', async () => {
+    const dir = project({
+      'guide.ditamap': map('<topicref href="a.dita"/>', '<topicref href="b.dita"/>'),
+      'a.dita': topic('a', '\n<p id="pa" audience="internal" conref="b.dita#b/pb"/>'),
+      'b.dita': topic('b', '\n<p id="pb" audience="internal" conref="a.dita#a/pa"/>'),
+      'hide.ditaval': '<val><prop action="exclude" att="audience" val="internal"/></val>',
+    });
+    const r = await check(join(dir, 'guide.ditamap'), { root: dir, ditaval: join(dir, 'hide.ditaval') });
+    assert.deepStrictEqual(r.findings.filter((f) => f.category === 'conref-cycle'), []);
+  });
+});

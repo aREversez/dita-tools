@@ -16,8 +16,12 @@
 //  - A map or topic that is not UTF-8 (a GBK file, say) parses when every byte that matters to XML is ASCII, so core
 //    passes it, while dita-text, dita-search and dita-corpus leave its text out and dita-fix will not rewrite it. It
 //    is reported here, as a warning: a file that declares its encoding is valid XML, and a build reads it.
+//  - Two elements that `conref` (or `conkeyref`) each other leave both references empty; core's checks report
+//    nothing for them, while dita-text warns `(cycle)`. The topics on a cycle of content references are resolved
+//    here with core's own resolver, so the two tools name the same references.
 
 import {
+  buildKeyMapFromMap,
   collectRefEntries,
   decodeHrefPart,
   formatMessage,
@@ -25,6 +29,7 @@ import {
   offsetToLineCol,
   parseDita,
   preprocessEntities,
+  resolveTopicXml,
   type AnalysisHost,
   type ConkeyrefTarget,
   type CrawlResult,
@@ -34,6 +39,16 @@ import {
 
 export const ENCODING_CATEGORY = 'non-utf8-file';
 export const ENCODING_MESSAGE = 'File is not valid UTF-8 (a GBK or UTF-16 file, perhaps), so the other dita tools neither read its text nor rewrite it';
+export const CONREF_CYCLE_CATEGORY = 'conref-cycle';
+
+/** A finding with a message of its own rather than one of core's templates. */
+export interface ConrefCycleIssue {
+  file: string;
+  line: number;
+  severity: 'error';
+  category: typeof CONREF_CYCLE_CATEGORY;
+  message: string;
+}
 
 const REFERENCE_EXTENSIONS = /\.(dita|ditamap|bookmap|xml)$/i;
 
@@ -406,4 +421,216 @@ export function publicationDuplicateFilter(crawl: CrawlResult, caseSensitive: bo
       }
       return true;
     });
+}
+
+/**
+ * The files that take part in a cycle of content references: a `@conref`, `@conrefend` or resolved `@conkeyref`
+ * edge to another file, or to the same one. Every loop of content references needs one of these files, so the rest
+ * are left to the checks that report a missing or wrong target.
+ */
+function filesOnConrefCycles(crawl: CrawlResult, norm: (p: string) => string): Map<string, string> {
+  const edges = new Map<string, Set<string>>();
+  const pathOf = new Map<string, string>();
+  const addEdge = (from: string, to: string): void => {
+    let set = edges.get(from);
+    if (set === undefined) edges.set(from, (set = new Set()));
+    set.add(to);
+  };
+  const keyTargets = new Map<string, string[]>();
+  for (const t of crawl.conkeyrefTargets) {
+    if (!t.dita || t.target === undefined) continue;
+    const key = `${norm(t.file)}\u0000${t.line}`;
+    const list = keyTargets.get(key);
+    if (list) list.push(t.target);
+    else keyTargets.set(key, [t.target]);
+  }
+  for (const shape of crawl.conrefShapes) {
+    const from = norm(shape.file);
+    pathOf.set(from, shape.file);
+    const targets: string[] = [];
+    if (shape.conref !== undefined) {
+      if (shape.targetFile !== undefined) targets.push(shape.targetFile);
+      if (shape.conrefend !== undefined && shape.endTargetFile !== undefined) targets.push(shape.endTargetFile);
+    }
+    if (shape.conkeyref !== undefined) targets.push(...(keyTargets.get(`${from}\u0000${shape.line}`) ?? []));
+    for (const target of targets) {
+      const to = norm(target);
+      pathOf.set(to, target);
+      addEdge(from, to);
+    }
+  }
+
+  // Strongly connected components, so that only files on a cycle are resolved.
+  const nodes = new Set<string>();
+  for (const [from, tos] of edges) {
+    nodes.add(from);
+    for (const to of tos) nodes.add(to);
+  }
+  const reverse = new Map<string, Set<string>>();
+  for (const [from, tos] of edges) {
+    for (const to of tos) {
+      let set = reverse.get(to);
+      if (set === undefined) reverse.set(to, (set = new Set()));
+      set.add(from);
+    }
+  }
+  const order: string[] = [];
+  const seen = new Set<string>();
+  for (const start of nodes) {
+    if (seen.has(start)) continue;
+    seen.add(start);
+    const stack: Array<{ node: string; next: Iterator<string> }> = [
+      { node: start, next: (edges.get(start) ?? new Set<string>()).values() },
+    ];
+    while (stack.length > 0) {
+      const top = stack[stack.length - 1];
+      const step = top.next.next();
+      if (step.done) {
+        order.push(top.node);
+        stack.pop();
+        continue;
+      }
+      if (!seen.has(step.value)) {
+        seen.add(step.value);
+        stack.push({ node: step.value, next: (edges.get(step.value) ?? new Set<string>()).values() });
+      }
+    }
+  }
+  const component = new Map<string, number>();
+  const sizes: number[] = [];
+  for (let i = order.length - 1; i >= 0; i--) {
+    const start = order[i];
+    if (component.has(start)) continue;
+    const id = sizes.length;
+    let count = 0;
+    const stack = [start];
+    component.set(start, id);
+    while (stack.length > 0) {
+      const node = stack.pop() as string;
+      count++;
+      for (const prev of reverse.get(node) ?? []) {
+        if (!component.has(prev)) {
+          component.set(prev, id);
+          stack.push(prev);
+        }
+      }
+    }
+    sizes.push(count);
+  }
+  const onCycle = new Map<string, string>();
+  for (const node of nodes) {
+    const id = component.get(node);
+    const selfLoop = edges.get(node)?.has(node) === true;
+    if (selfLoop || (id !== undefined && sizes[id] > 1)) {
+      const path = pathOf.get(node);
+      if (path !== undefined) onCycle.set(node, path);
+    }
+  }
+  return onCycle;
+}
+
+/** The `conref`/`conkeyref` values written only inside elements the DITAVAL excludes, as dita-text leaves them out. */
+function excludedConrefs(text: string, filter: DitavalFilter): Set<string> {
+  const excluded = new Set<string>();
+  const kept = new Set<string>();
+  try {
+    const doc = parseDita(preprocessEntities(text));
+    if (doc?.root === undefined) return excluded;
+    const walk = (node: typeof doc.root, inExcluded: boolean): void => {
+      const attrs = node.attributes;
+      const out = inExcluded || (attrs !== undefined && filter.excludes(attrs));
+      const line = node.sourceRange.startLine + 1;
+      for (const kind of ['conref', 'conkeyref'] as const) {
+        const value = attrs?.[kind];
+        if (value !== undefined) (out ? excluded : kept).add(JSON.stringify([line, kind, value]));
+      }
+      for (const child of node.children ?? []) walk(child, out);
+    };
+    walk(doc.root, false);
+  } catch {
+    return excluded; // a file that does not parse is validation's finding, not this one
+  }
+  for (const key of kept) excluded.delete(key);
+  return excluded;
+}
+
+/**
+ * Content reference loops: a reference that leads back to itself leaves its content out, and the crawl reports
+ * nothing for it. Only files on a cycle of content references are resolved, each with the key map of the run's
+ * root maps, through core's own resolver — the case `dita-text` warns as `(cycle)`. References inside content the
+ * run's DITAVAL excludes are left out, as they are there.
+ */
+export async function conrefCycleIssues(
+  crawl: CrawlResult,
+  host: AnalysisHost,
+  filter: DitavalFilter | undefined,
+): Promise<ConrefCycleIssue[]> {
+  const norm = (p: string): string => normPath(p, host.path.caseSensitive);
+  const files = filesOnConrefCycles(crawl, norm);
+  if (files.size === 0) return [];
+
+  const keyMaps: Array<Map<string, string>> = [];
+  for (const map of crawl.rootMaps) {
+    try {
+      keyMaps.push(buildKeyMapFromMap(map, { filter }));
+    } catch {
+      // A root map whose keys cannot be read is reported by the crawl; an empty key map still finds direct loops.
+    }
+  }
+  if (keyMaps.length === 0) keyMaps.push(new Map());
+
+  const texts = new Map<string, string | undefined>();
+  const readXml = async (path: string): Promise<string | undefined> => {
+    const key = norm(path);
+    if (texts.has(key)) return texts.get(key);
+    let text: string | undefined;
+    try {
+      text = await host.readFile(path);
+      if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
+    } catch {
+      text = undefined; // an unreadable file is reported by the crawl
+    }
+    texts.set(key, text);
+    return text;
+  };
+  const hiddenOf = new Map<string, Set<string>>();
+  const hiddenIn = async (path: string): Promise<Set<string> | undefined> => {
+    if (filter === undefined) return undefined;
+    const key = norm(path);
+    let set = hiddenOf.get(key);
+    if (set === undefined) {
+      const text = await readXml(path);
+      set = text === undefined ? new Set() : excludedConrefs(text, filter);
+      hiddenOf.set(key, set);
+    }
+    return set;
+  };
+
+  const out: ConrefCycleIssue[] = [];
+  const seen = new Set<string>();
+  for (const file of files.values()) {
+    if (crawl.cancelled) break;
+    const xml = await readXml(file);
+    if (xml === undefined) continue;
+    for (const keyMap of keyMaps) {
+      const resolved = resolveTopicXml({ xml, docFile: file, keyMap });
+      if (resolved.root === undefined) continue;
+      for (const ref of resolved.unresolved) {
+        if (ref.reason !== 'cycle') continue;
+        const hidden = await hiddenIn(ref.file);
+        if (hidden?.has(JSON.stringify([ref.line, ref.kind, ref.value]))) continue;
+        const id = JSON.stringify([norm(ref.file), ref.line, ref.kind, ref.value]);
+        if (seen.has(id)) continue;
+        seen.add(id);
+        out.push({
+          file: ref.file,
+          line: ref.line,
+          severity: 'error',
+          category: CONREF_CYCLE_CATEGORY,
+          message: `Content reference closes a cycle: ${ref.value}`,
+        });
+      }
+    }
+  }
+  return out;
 }

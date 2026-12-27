@@ -14,6 +14,10 @@ Until 1.0.0 a minor release may also change the command line or the config file;
 
 ### Output
 
+- A content reference loop — two elements that `conref` or `conkeyref` each other, the case `dita-text` warns as
+  `(cycle)` — is now a `conref-cycle` error at each reference that closes it, and the `looked for:` line names
+  content reference cycles. Before, `dita-check` reported nothing for a loop, so a project whose only fault was one
+  passed. A loop inside content a DITAVAL excludes is left out.
 - The terms check now reads glossary terms and definitions, parameter-list terms and descriptions, and the parts of
   hazard statements, which `dita-text` now reports as blocks.
 - A UTF-16 file with a byte order mark is read and checked. It is named as not UTF-8 (a warning) and no longer also reported as broken XML, which failed the run.
