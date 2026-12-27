@@ -304,14 +304,23 @@ and were not compared.
 Map names are under `DITA/maps/`; published pages are
 `https://www.oxygenxml.com/doc/versions/29.0/ug-editor/topics/<topic file without .dita>.html`.
 
+**What the 16 rows above do not test** (added in re-check, 2026-12-27): the same 16 `topicTitle` values come back
+with no DITAVAL, because the first `product` definition is already the Editor one. The rows show that the key
+resolves, not that the DITAVAL was applied.
+
+**userguide MCP `topicTitle` under `author-sa.ditaval`** — `refs_of` over the same seven chapter maps returns 15 of
+the 16 topics, each with "Oxygen XML Editor" replaced by "Oxygen XML Author". All 15 equal the heading of the
+published page `https://www.oxygenxml.com/doc/versions/29.0/ug-author/topics/<topic file without .dita>.html`.
+The 16th, `marklogic-development`, is excluded by its `product` attribute in
+`DITA/maps/chapter-working-with-databases.ditamap`. These titles change with the DITAVAL.
+
 **docs `dita-check --json` `topicTitle`** — from `check-userguide-book-html` (`html.ditaval`), 65 distinct
-`topicTitle` values; 2 come from titles with keyref/conkeyref and both match the published DITA-OT 4.4 heading; the
-other 63 have no keyref or conkeyref in the source title.
+`topicTitle` values. One comes from a title with a `keyref` and matches the published DITA-OT 4.4 heading. The key
+`release` does not depend on the DITAVAL.
 
 | Topic file | Source title | Report `topicTitle` | Published page heading | Match |
 | --- | --- | --- | --- | --- |
 | `release-notes/index.dita` | `<title>DITA Open Toolkit <keyword keyref="release"/> Release Notes</title>` | DITA Open Toolkit 4.4 Release Notes | DITA Open Toolkit 4.4 Release Notes (<https://www.dita-ot.org/4.4/release-notes/>) | yes |
-| `topics/error-messages-details.xml` | `<title conkeyref="error-messages/title" conaction="pushreplace">DITA-OT error messages</title>` | DITA-OT error messages | DITA-OT error messages (<https://www.dita-ot.org/4.4/topics/error-messages.html>) | yes |
 
 Limits: the published Oxygen site is version 29.0 but not proven to be the same commit; the published DITA-OT site
 is 4.4 and its filter settings are unknown. The filtered `userguide` `dita-check --json` run has no findings to carry
@@ -341,8 +350,9 @@ accepts this evidence; `docs/status.json` and the roadmap's Now item are unchang
   checked in source (all are `<term>` or `<abbreviated-form>` keyrefs to `glossref` keys without keyword text).
 - **`topicTitle`:** six titles of `userguide` under `editor-sa.ditaval` compared with the published Oxygen XML
   Editor 29.0 User Manual, plus the four DITAVAL-dependent titles above; 16 key-based MCP `topicTitle` values from
-  seven chapter maps under `editor-sa.ditaval`; and 2 key-based titles from the `docs` `dita-check --json` report
-  under `html.ditaval`; all match the published headings (the follow-up was fetched 2026-12-27).
+  seven chapter maps under `editor-sa.ditaval`; 15 of the 16 again under `author-sa.ditaval`; and 1
+  key-based title from the `docs` `dita-check --json` report under `html.ditaval`; all match the published headings
+  (the follow-up was fetched 2026-12-27).
 - **Not reviewed yet:** seeded defects and baselines (misses); write tasks on clones; `dita-corpus` pairs; human
   sign-off.
 
@@ -397,6 +407,7 @@ record; nothing is signed off here.
 ### Decisions for the maintainer
 
 1. Confirm the `topicTitle` comparison above is enough to accept the MCP and `dita-check --json` sides (the
-   published sites are 29.0 / 4.4, not proven to be the same commits, and the DITA-OT filter settings are unknown),
+   published sites are 29.0 / 4.4, not proven to be the same commits, and the DITA-OT filter settings are unknown; the
+   only key-based report title here does not depend on a DITAVAL),
    and whether to update `docs/status.json`, the roadmap's Now item and `06-testing-and-evidence.md`.
 2. Should the `docs` generated-file list be added to the phase 1 inventory notes in a follow-up commit?
