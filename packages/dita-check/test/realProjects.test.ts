@@ -1,5 +1,5 @@
 import * as assert from 'node:assert';
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { checkMaps } from '../src/check';
@@ -44,6 +44,28 @@ describe('a topic in a folder that may not be opened', () => {
       assert.deepStrictEqual(await run(dir), ['locked/t.dita validation']);
     } finally {
       chmodSync(join(dir, 'locked'), 0o755);
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('is unreadable, not missing, when the root is reached through a link', async function () {
+    if (process.platform === 'win32' || process.getuid?.() === 0) this.skip();
+    const dir = project('locked/t.dita');
+    const alias = `${dir}-link`;
+    try {
+      symlinkSync(dir, alias, 'dir');
+    } catch {
+      rmSync(dir, { recursive: true, force: true });
+      this.skip();
+    }
+    try {
+      mkdirSync(join(dir, 'locked'));
+      writeFileSync(join(dir, 'locked', 't.dita'), topic('UTF-8'));
+      chmodSync(join(dir, 'locked'), 0);
+      assert.deepStrictEqual(await run(alias), ['locked/t.dita validation']);
+    } finally {
+      chmodSync(join(dir, 'locked'), 0o755);
+      unlinkSync(alias);
       rmSync(dir, { recursive: true, force: true });
     }
   });

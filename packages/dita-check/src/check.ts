@@ -186,7 +186,9 @@ export async function checkMaps(
   for (const run of runs.values()) if (run.ditaval !== undefined) filters.set(run.ditaval, readCrawlFilter(run.ditaval));
 
   const boundary = enforceRoots(exactCase(analysisHostFromFileSystem(nodePlatform), root), [root]);
-  const host = withDenied(boundary.host, (path) => isPathInside(root, path));
+  // Asked of the boundary, not of `isPathInside`: with a root reached through a link (macOS: /var) the root is
+  // resolved while a file that does not exist keeps the link's spelling, and would read as outside it.
+  const host = withDenied(boundary.host, (path) => !boundary.refused().includes(path));
   // The renderers and resolvers of core consult this; the crawl is held by the host above. Both, so that a
   // later core that widens one cannot open the other. It is process-wide state: put it back when done.
   setReadRoots([root]);
