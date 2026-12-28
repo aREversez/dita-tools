@@ -2,7 +2,7 @@
 
 All notable changes to `dita-mcp`.
 
-## Unreleased
+## 0.13.0 - 2026-12-28
 
 ### Fixed
 
@@ -13,6 +13,10 @@ All notable changes to `dita-mcp`.
   over without a warning.
 - `check` and `project_diagnostics` now judge a `conref-cycle` per publication, so a key another map defines
   differently no longer hides a loop in the map that closes it (from `dita-project`).
+
+### Changed
+
+- `dita-project` 0.5.0, `dita-refactor` 0.8.0 and `dita-search` 0.5.1.
 
 ## 0.12.0 - 2026-12-27
 

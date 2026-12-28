@@ -2,7 +2,7 @@
 
 All notable changes to `dita-corpus`.
 
-## Unreleased
+## 0.4.0 - 2026-12-28
 
 ### Fixed
 
@@ -16,6 +16,10 @@ All notable changes to `dita-corpus`.
   as its language writes numbers, so German `10.000` is ten thousand and matches English `10,000`, and not `10`. A
   version keeps its zeros (`1.10` is not `1.1`), and `7 2019` or `300 K` are not taken for one number in thousands when
   the other side reads them otherwise.
+
+### Changed
+
+- `dita-text` 0.9.0, for the `copy` field of the feed.
 
 ## 0.3.0 - 2026-12-27
 

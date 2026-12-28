@@ -2,7 +2,7 @@
 
 All notable changes to `dita-refactor`.
 
-## Unreleased
+## 0.8.0 - 2026-12-28
 
 ### Fixed
 
@@ -12,6 +12,10 @@ All notable changes to `dita-refactor`.
 - `loadProject` now warns when the maps name files outside the root that were not read, for example through a
   symbolic link that leaves the root. `planLinks` and `planRename` therefore no longer pass over references in such
   files in silence. A guessed root keeps its single root warning.
+
+### Changed
+
+- `dita-project` 0.5.0.
 
 ## 0.7.0 - 2026-12-27
 

@@ -1,7 +1,7 @@
 # Roadmap
 
 Written 2026-12-22 against `dev` at `c258ced` (`npm run verify` green on Linux). Last checked 2026-12-28 against
-`dev` at `7ddef06`. It merges the open items of the earlier tool roadmap with a review plan, keeping only what the
+`dev` at `b007c1c`. It merges the open items of the earlier tool roadmap with a review plan, keeping only what the
 code, the tests or a real run supports.
 
 Update this file in the commit that changes an item's state. **Now**, **Next** and **Later** hold open work only; what is
@@ -14,17 +14,17 @@ version table, the prose here and that data to the packages and their CHANGELOGs
 
 | Package | Released | State |
 | --- | --- | --- |
-| `dita-project` | 0.4.0 | Shared project loading |
-| `dita-refactor` | 0.7.0 | Shared repair and rename |
-| `dita-text` | 0.8.0 | Text feed and search blocks |
-| `dita-check` | 0.14.0 | CI check; publication titles in the `--json` report |
-| `dita-fix` | 0.7.0 | Repair and rename command |
-| `dita-mcp` | 0.12.0 | Agent interface; `project_diagnostics` and publication titles checked on real projects (limits in [results](testing/external-test-results.md)) |
-| `dita-search` | 0.5.0 | Keyword search and chunks; tried on a real project, findings closed, baseline recorded |
-| `dita-corpus` | 0.3.0 | Bilingual pairs; run on `demo-project` and `userguide` (2026-12-28), two findings fixed (pending release; see [results](testing/external-test-results.md)) |
+| `dita-project` | 0.5.0 | Shared project loading |
+| `dita-refactor` | 0.8.0 | Shared repair and rename |
+| `dita-text` | 0.9.0 | Text feed and search blocks |
+| `dita-check` | 0.15.0 | CI check; publication titles in the `--json` report |
+| `dita-fix` | 0.8.0 | Repair and rename command |
+| `dita-mcp` | 0.13.0 | Agent interface; `project_diagnostics` and publication titles checked on real projects (limits in [results](testing/external-test-results.md)) |
+| `dita-search` | 0.5.1 | Keyword search and chunks; tried on a real project, findings closed, baseline recorded |
+| `dita-corpus` | 0.4.0 | Bilingual pairs; run on `demo-project` and `userguide` (2026-12-28), two findings fixed (see [results](testing/external-test-results.md)) |
 
-The shared check rules of `dita-check` and `dita-mcp` live in `dita-project` 0.4.0, released on 2026-12-27 with the
-other packages; every package that depends on `dita-project` pins 0.4.0.
+The shared check rules of `dita-check` and `dita-mcp` live in `dita-project` 0.5.0, released on 2026-12-28 with the
+other packages; every package that depends on `dita-project` pins 0.5.0.
 
 CI runs `npm run verify` on Linux, macOS and Windows with Node 20 and 22, and a `pack` job packs the workspace
 packages together and installs those tarballs in each `check:pack`, so a pin to an unreleased version does not fail
@@ -118,11 +118,11 @@ digest, lock); one project per server process; a deterministic fixture generator
 
 The labels (N4 to N6, X2 to X6) are the ones commit messages and earlier notes use. Nothing here is open.
 
-`conref` loops are reported in `dita-project` 0.4.0, `dita-check` 0.14.0 and `dita-mcp` 0.12.0: `dita-check` and
+`conref` loops are reported in `dita-project` 0.5.0, `dita-check` 0.15.0 and `dita-mcp` 0.13.0: `dita-check` and
 `dita-mcp` give a `conref-cycle` error at each reference that closes a loop (the case `dita-text` warns as `(cycle)`),
-leaving out references inside content a DITAVAL excludes. Tested on synthetic fixtures and on copies of the three
-batch-1 projects with one planted loop each on 2026-12-27 (2 of 2 findings at the planted lines, exit 1;
-[results](testing/external-test-results.md), `CHECK-CONREF-LOOP-1`).
+leaving out references inside content a DITAVAL excludes, and judge the loop per publication. Tested on synthetic
+fixtures and on copies of the three batch-1 projects with one planted loop each on 2026-12-27 (2 of 2 findings at the
+planted lines, exit 1; [results](testing/external-test-results.md), `CHECK-CONREF-LOOP-1`).
 
 Real-project acceptance of what `dita-mcp` 0.11.0 added is closed (read-only round 1, 2026-12-27):
 `project_diagnostics` and `topicTitle` were run on userguide (`fbb948f`), DITA-OT docs (`d3d6f54`, also on a built
@@ -140,8 +140,9 @@ dita-test-cases (`b4ec0f4`) and techcomm with its submodule (`e4dca2a`). It is a
 findings, not recorded in the results document. Not covered by the baseline: `links_apply`, comparison with Oxygen or
 published output, non-UTF-8 files, Windows.
 
-`dita-corpus` pairs were run on `demo-project` and `userguide` on 2026-12-28 and the two findings were fixed (pending
-release; see the corpus section of [results](testing/external-test-results.md)).
+`dita-corpus` pairs were run on `demo-project` and `userguide` on 2026-12-28 and the two findings were fixed; the
+fixes and the `copy` field of `dita-text` are in the packages of the 2026-12-28 release (table above). See the corpus
+section of [results](testing/external-test-results.md).
 
 The 2026-12-26 real-project capacity test findings are closed: `dita-text` now emits glossary terms and definitions
 (`glossterm`, `glossdef`), parameter-list terms and descriptions (`pt`, `pd`) and the parts of hazard statements

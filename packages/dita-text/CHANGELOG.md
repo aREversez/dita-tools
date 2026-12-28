@@ -2,13 +2,17 @@
 
 All notable changes to `dita-text`.
 
-## Unreleased
+## 0.9.0 - 2026-12-28
 
 ### Added
 
 - A block kept from a second or later reading of its topic, when its text differs from the first reading, now carries
   `copy: true` in the feed. The field is optional and the feed version stays 1; the text and order of records do not
   change. The `feed-two-maps.jsonl` golden file is updated for the field.
+
+### Changed
+
+- `dita-project` 0.5.0.
 
 ## 0.8.0 - 2026-12-27
 

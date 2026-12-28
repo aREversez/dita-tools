@@ -10,7 +10,7 @@ never in a patch release. A project that keeps a baseline should read that entry
 
 Until 1.0.0 a minor release may also change the command line or the config file; the entry says so under "Changed".
 
-## Unreleased
+## 0.15.0 - 2026-12-28
 
 ### Output
 
@@ -18,6 +18,10 @@ Until 1.0.0 a minor release may also change the command line or the config file;
   a key differently for a shared topic and only one definition closes a loop, the loop is reported for that
   publication whichever map is listed first. Before, that loop could go unreported when the other map was listed
   first.
+
+### Changed
+
+- `dita-project` 0.5.0 and `dita-text` 0.9.0.
 
 ## 0.14.0 - 2026-12-27
 

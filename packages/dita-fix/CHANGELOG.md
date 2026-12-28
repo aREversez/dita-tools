@@ -2,7 +2,7 @@
 
 All notable changes to `dita-fix`.
 
-## Unreleased
+## 0.8.0 - 2026-12-28
 
 ### Fixed
 
@@ -11,6 +11,10 @@ All notable changes to `dita-fix`.
   references are gone.
 - `rename` and `links` now print a warning naming files outside the root that the maps name and that were not read,
   for example through a symbolic link that leads out of the root, since references in them are not rewritten.
+
+### Changed
+
+- `dita-project` 0.5.0 and `dita-refactor` 0.8.0.
 
 ## 0.7.0 - 2026-12-27
 
