@@ -119,7 +119,7 @@ follows, and failure branches:
 Run the examples on a synthetic project in a temporary folder; commands that can run automatically can later move
 into a script test so the examples do not go stale.
 
-### Phase 3: evidence, safety and decision records (06 to 08 written 2026-12-26; `decisions/` open)
+### Phase 3: evidence, safety and decision records (06 to 08 written 2026-12-26; decision records 2026-12-28)
 
 - `06-testing-and-evidence.md`: evidence levels (source only / unit / integration / synthetic fixture / real project /
   user feedback); a table from feature to test files, scripts and real-project records; state which features have
@@ -130,10 +130,10 @@ into a script test so the examples do not go stale.
   else changed); state that it is not a security sandbox and has a TOCTOU window.
 - `08-release-and-versioning.md`: exact pins, release order, `bump-core`, `check:pack`, OIDC trusted publishing, tag
   naming, documentation sync checklist for release commits.
-- `decisions/`: ADR template plus retroactive records for important existing decisions (exact dependency pins, rename
-  ignores DITAVAL, only root-level output folders excluded, per-file atomic `writePlan`, MCP digest protocol, one
-  project per process, rename does not rewrite the baseline, no built-in default term list, MCP reads config once at
-  startup).
+- `09-decisions.md`: one file in place of the `decisions/` folder and ADR template first proposed. It records only the
+  decisions that look like defects and might be "fixed" by mistake: rename ignores DITAVAL, per-file atomic writes,
+  rename does not rewrite the baseline, no default term list, only root-level output folders excluded. Exact pins are
+  enforced by scripts, and the MCP digest protocol and one project per process are explained in chapters 02 and 07.
 
 ### Phase 4: user documentation polish and process
 
@@ -165,5 +165,5 @@ into a script test so the examples do not go stale.
    `AGENTS.md` files may add scope-specific rules.
 4. Documentation ownership and sync rules live in `docs/maintainer/documentation-policy.md`, managed separately from
    the agent rules and the check implementation.
-5. Order: agent rules → documentation policy → documentation checks → maintainer handbook (chapters 01 to 08 written,
-   awaiting the maintainer's review).
+5. Order: agent rules → documentation policy → documentation checks → maintainer handbook (chapters 01 to 08 reviewed by the
+   maintainer on 2026-12-28; 09 added).

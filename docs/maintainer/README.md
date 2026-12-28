@@ -14,6 +14,7 @@
 | [06 测试与证据](06-testing-and-evidence.md) | 哪些结论有什么证据 | 判断能否相信某个功能时 |
 | [07 安全模型](07-safety-model.md) | 读写边界和写入保证 | 允许工具写文件前 |
 | [08 版本与发布](08-release-and-versioning.md) | 怎么升级版本和发布 | 发布前 |
+| [09 设计决策](09-decisions.md) | 哪些做法看起来像缺陷，其实是有意的 | 打算“修正”某个行为前 |
 
 文档的维护规则见 [documentation-policy.md](documentation-policy.md)。
 

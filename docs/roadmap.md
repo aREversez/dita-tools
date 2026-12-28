@@ -43,16 +43,13 @@ it. Each release workflow still runs `check:pack` from the registry's dependenci
 
 ## Now
 
-No feature is being built. One thing is open:
-
-1. **Maintainer handbook** ([docs/maintainer/](maintainer/README.md), Chinese). Written from the code; waiting for the
-   maintainer to read it and say what is unclear.
+No feature is being built, and nothing is open. The maintainer read the
+[maintainer handbook](maintainer/README.md) on 2026-12-28 and found that it works.
 
 ## Next
 
 - User documentation polish, phase 4 of the [documentation plan](plans/documentation-plan.md): a table of what each
   tool cannot do, and complete scenario examples in the manual.
-- Decision records (`docs/maintainer/decisions/`), the part of phase 3 that is not written yet.
 
 ## Later, each needs a definition or a demand first
 
