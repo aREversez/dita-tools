@@ -155,7 +155,7 @@ Dry run: nothing was written. Run again with --write to apply.
 }
 ```
 
-它可以检查项目、在删除文件前说明谁引用了它、解释某个 key 在指定 map 里代表什么、列出 map 的大纲、以读者看到的文本搜索，以及把重命名或链接修复预览成精确的文本编辑。默认情况下所有工具都是只读的。如果希望 Agent 还能执行重命名或链接修复，用 `--allow-write --root /path/to/project` 启动：Agent 必须先取预览并把摘要（digest）传回来，期间发生任何变化服务器都会拒绝执行。因为它读取的是同一份 `dita-check.json`，它的回答和 CI 检查的结果一致。
+它可以检查项目、在删除文件前说明谁引用了它、解释某个 key 在指定 map 里代表什么、列出 map 的大纲、以读者看到的文本搜索，以及把重命名或链接修复预览成精确的文本编辑。默认情况下所有工具都是只读的。如果希望 Agent 还能执行重命名或链接修复，用 `--allow-write --root /path/to/project` 启动：Agent 必须先取预览并把摘要（digest）传回来，期间发生任何变化服务器都会拒绝执行。它读取同一份 `dita-check.json`，所以 `check` 工具看的是与 CI 相同的 map、DITAVAL 和检查开关；但它不做术语检查、不查找孤立文件，也不应用基线和 `failOn`，这些仍需运行 `dita-check`。
 
 ### 构建翻译记忆库或双语语料
 
@@ -241,7 +241,7 @@ dita-search chunks --out chunks.jsonl
 
 | 包 | 作用 | npm |
 | --- | --- | --- |
-| [`dita-project`](packages/dita-project) | 所有工具共用的项目加载逻辑：根目录、读取边界、DITAVAL、路径和文件名大小写。 | [![npm](https://img.shields.io/npm/v/dita-project)](https://www.npmjs.com/package/dita-project) |
+| [`dita-project`](packages/dita-project) | 工具共用的项目加载逻辑（根目录、读取边界、DITAVAL、路径和文件名大小写），以及 `dita-check` 与 `dita-mcp` 共用的检查规则。 | [![npm](https://img.shields.io/npm/v/dita-project)](https://www.npmjs.com/package/dita-project) |
 | [`dita-refactor`](packages/dita-refactor) | `dita-fix` 和 `dita-mcp` 共用的项目修改逻辑：链接修复或重命名的修改计划，以及在根目录内执行该计划，逐个原子替换文件，失败时恢复已写入的文件。 | [![npm](https://img.shields.io/npm/v/dita-refactor)](https://www.npmjs.com/package/dita-refactor) |
 
 ## 快速开始
@@ -257,7 +257,7 @@ npx dita-text --map docs/guide.ditamap --out feed.jsonl # 导出项目文本，�
 ## 各包如何协作
 
 ```
-dita-project   <-  dita-check, dita-text, dita-fix, dita-mcp      （加载项目）
+dita-project   <-  dita-check, dita-text, dita-fix, dita-mcp      （加载和检查项目）
 dita-project   <-  dita-refactor                                  （加载要修改的内容）
 dita-refactor  <-  dita-fix, dita-mcp                             （修改项目）
 dita-text      <-  dita-check, dita-corpus, dita-search           （项目的文本）
@@ -268,14 +268,14 @@ dita-search    <-  dita-mcp                                       （在 Agent �
 
 ## 开发
 
-本仓库每个工具或库对应一个包。每个包独立构建、测试和发布；`dita-check`、`dita-text`、`dita-fix`、`dita-mcp` 和 `dita-refactor` 依赖 `dita-project`，所以它最先发布；`dita-refactor` 先于 `dita-fix` 和 `dita-mcp` 发布，`dita-text` 先于 `dita-corpus` 和 `dita-search` 发布，`dita-search` 先于 `dita-mcp` 发布。版本号和变更日志都在各自的包里，上面的徽章显示的始终是 npm 上的版本。
+本仓库每个工具或库对应一个包。每个包独立构建、测试和发布；`dita-check`、`dita-text`、`dita-fix`、`dita-mcp` 和 `dita-refactor` 依赖 `dita-project`，所以它最先发布；`dita-refactor` 先于 `dita-fix` 和 `dita-mcp` 发布，`dita-text` 先于 `dita-check`、`dita-corpus` 和 `dita-search` 发布，`dita-search` 先于 `dita-mcp` 发布。版本号和变更日志都在各自的包里，上面的徽章显示的始终是 npm 上的版本。
 
 ### 升级 `@dita-viewer/core`
 
 每个包都把 `@dita-viewer/core` 固定在一个确切版本上，保证测试时用的版本就是发布时的版本。要一次性全部升级：
 
 ```
-npm run bump-core -- 1.6.0
+npm run bump-core -- 1.8.0
 npm run verify
 ```
 
@@ -283,14 +283,14 @@ npm run verify
 
 ### 发布
 
-提升版本号和依赖固定，给变更日志条目补上日期，提交并推送。然后在那个提交上执行：
+提升版本号和依赖固定，给变更日志条目补上日期，并更新 roadmap 的版本表与状态叙述；其余需要检查的文档见[文档维护策略](docs/maintainer/documentation-policy.md)。提交并推送，然后在那个提交上执行：
 
 ```
 npm run release -- --dry-run
 npm run release
 ```
 
-它会找出还没有发布到 npm 的包版本，为每个版本推送一个 tag，并等待被依赖的包发布完成后再给依赖它的包打 tag。所有检查都先跑一遍，有检查不通过就什么都不推送。如果发布工作流失败或很慢，在 GitHub 上重新运行工作流，再执行一次该命令。
+它会找出还没有发布到 npm 的包版本，为每个版本推送一个 tag，并等待被依赖的包发布完成后再给依赖它的包打 tag。所有检查都先跑一遍，有检查不通过就什么都不推送；其中一项检查是：如果某个包依赖的已发布版本在打 tag 之后 `src` 又有改动，就拒绝发布，此时要给该依赖也提升版本号。如果发布工作流失败或很慢，在 GitHub 上重新运行工作流，再执行一次该命令。
 
 ### 构建
 

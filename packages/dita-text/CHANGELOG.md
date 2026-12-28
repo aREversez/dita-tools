@@ -2,6 +2,32 @@
 
 All notable changes to `dita-text`.
 
+## 0.9.0 - 2026-12-28
+
+### Added
+
+- A block kept from a second or later reading of its topic, when its text differs from the first reading, now carries
+  `copy: true` in the feed. The field is optional and the feed version stays 1; the text and order of records do not
+  change. The `feed-two-maps.jsonl` golden file is updated for the field.
+
+### Changed
+
+- `dita-project` 0.5.0.
+
+## 0.8.0 - 2026-12-27
+
+### Fixed
+
+- Glossary entries (`glossentry`) now yield blocks for `glossterm` and `glossdef`, parameter lists yield `pt` and
+  `pd` blocks, and hazard statements yield `typeofhazard`, `consequence` and `howtoavoid` blocks, instead of their
+  text being dropped or run into the enclosing block. Core's tag map gives these their own base types, while their
+  DTD classes are the block types `topic/title`, `topic/abstract`, `topic/dt`/`topic/dd`, `topic/note` and `topic/li`.
+- A glossary entry's `glossterm` is its title in search (`topic`, `section` and breadcrumbs) and for nested topic
+  titles, instead of an empty title.
+- Search `breadcrumbs` read a map's title through the run's DITAVAL: a branch the DITAVAL excludes, such as a
+  `<ph>` in a bookmap's `<mainbooktitle>`, adds no text, so a title chosen by profiling attributes is no longer a
+  concatenation of every product branch.
+
 ## 0.7.1 - 2026-12-25
 
 ### Changed

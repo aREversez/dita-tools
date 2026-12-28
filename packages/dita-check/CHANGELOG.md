@@ -10,6 +10,39 @@ never in a patch release. A project that keeps a baseline should read that entry
 
 Until 1.0.0 a minor release may also change the command line or the config file; the entry says so under "Changed".
 
+## 0.15.0 - 2026-12-28
+
+### Output
+
+- A content reference loop is now judged per publication when several maps are checked in one run: if two maps define
+  a key differently for a shared topic and only one definition closes a loop, the loop is reported for that
+  publication whichever map is listed first. Before, that loop could go unreported when the other map was listed
+  first.
+
+### Changed
+
+- `dita-project` 0.5.0 and `dita-text` 0.9.0.
+
+## 0.14.0 - 2026-12-27
+
+### Output
+
+- A content reference loop — two elements that `conref` or `conkeyref` each other, the case `dita-text` warns as
+  `(cycle)` — is now a `conref-cycle` error at each reference that closes it, and the `looked for:` line names
+  content reference cycles. Before, `dita-check` reported nothing for a loop, so a project whose only fault was one
+  passed. A loop inside content a DITAVAL excludes is left out.
+- The terms check now reads glossary terms and definitions, parameter-list terms and descriptions, and the parts of
+  hazard statements, which `dita-text` now reports as blocks.
+- A UTF-16 file with a byte order mark is read and checked. It is named as not UTF-8 (a warning) and no longer also reported as broken XML, which failed the run.
+- A file in a folder that may not be opened is reported as unreadable only, no longer also as missing; that holds
+  too when the root is reached through a symbolic link (macOS: `/var`).
+- A `conkeyref` with a `conrefend` is no longer reported as an `invalid-conref-form` error: DITA 1.3 lets either attribute name the first element of the range.
+- A link to a key whose definition has an `href` (a web page or a mail address) is no longer reported as `link-key-without-target`.
+
+### Changed
+
+- The check rules now come from `dita-project`, shared with `dita-mcp`.
+
 ## 0.13.0 - 2026-12-25
 
 ### Added

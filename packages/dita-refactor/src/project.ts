@@ -9,6 +9,7 @@ import { isPathInside, type CrawlResult, type DitavalFilter } from '@dita-viewer
 import { nodePlatform } from '@dita-viewer/core/node';
 import { decodedWithoutLoss, exactExists, reportPath, type Boundary, type GuessableScope } from 'dita-project';
 import type { SourceText } from './edits';
+import { byCode } from './order';
 
 /** The files a reference can be written in; a PNG has nothing to rewrite. */
 export const REFERENCE_EXTENSIONS = new Set(['.dita', '.ditamap', '.bookmap', '.xml']);
@@ -40,6 +41,19 @@ export interface RefactorTools<Scope extends RefactorScope> {
   rootNote(scope: Scope, refused: readonly string[]): string[];
 }
 
+/** How many of the refused files a warning names; the rest are counted. */
+const NAMED_REFUSED = 3;
+
+/** The warning for files the maps name outside the root: they were not read, so their references are left alone. */
+function refusedNote(root: string, refused: readonly string[]): string {
+  const names = refused.map((p) => reportPath(root, p)).sort(byCode);
+  const one = names.length === 1;
+  const more = names.length - NAMED_REFUSED;
+  const listed = names.slice(0, NAMED_REFUSED).join(', ') + (more > 0 ? `, and ${more} more` : '');
+  const subject = one ? '1 file the project names lies outside the root and was not read' : `${names.length} files the project names lie outside the root and were not read`;
+  return `${subject} (${listed}); references in ${one ? 'it are' : 'them are'} not checked or rewritten`;
+}
+
 export interface LoadedProject {
   /** Absolute. */
   root: string;
@@ -60,7 +74,9 @@ export async function loadProject<Scope extends RefactorScope>(
 ): Promise<LoadedProject> {
   const { crawl, host, filter, refused } = await tools.crawlProject(scope);
   const exists = exactExists(scope.root);
-  const warnings: string[] = tools.rootNote(scope, refused);
+  const warnings: string[] = [...tools.rootNote(scope, refused)];
+  // A guessed root is already explained by the tool's root warning; a named or repository root is not.
+  if (!scope.rootGuessed && refused.length > 0) warnings.push(refusedNote(scope.root, refused));
 
   const candidates = new Set<string>([...crawl.rootMaps, ...crawl.visited.values(), ...extra]);
   const texts = new Map<string, SourceText>();

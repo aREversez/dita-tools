@@ -144,6 +144,31 @@ describe('the search blocks of a project', () => {
       const filtered = (await buildBlocks(scope)).blocks;
       assert.deepStrictEqual(where(filtered, 'Save the file.').map((b) => b.breadcrumbs), [[['User Guide', 'By key']]]);
     });
+
+    it('reads a bookmap title through the DITAVAL, keeping only the product branch the filter keeps', async () => {
+      const bookmap =
+        '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE bookmap PUBLIC "-//OASIS//DTD DITA BookMap//EN" "bookmap.dtd">\n' +
+        [
+          '<bookmap>',
+          '<booktitle>',
+          '  <mainbooktitle><ph keyref="product" product="a"/><ph product="b">Beta Product</ph> <ph keyref="version"/></mainbooktitle>',
+          '  <booktitlealt>User Guide</booktitlealt>',
+          '</booktitle>',
+          '<keydef keys="product" product="a"><topicmeta><keywords><keyword>Alpha Key</keyword></keywords></topicmeta></keydef>',
+          '<keydef keys="product" product="b"><topicmeta><keywords><keyword>Beta Key</keyword></keywords></topicmeta></keydef>',
+          '<keydef keys="version"><topicmeta><keywords><keyword>9.0</keyword></keywords></topicmeta></keydef>',
+          '<topicref href="saving.dita"/>',
+          '</bookmap>',
+        ].join('\n');
+      const dir = project({
+        'guide.bookmap': bookmap,
+        'saving.dita': saving(),
+        'editor.ditaval': '<val><prop att="product" val="a" action="exclude"/></val>',
+      });
+      const scope = resolveScope({ root: dir, maps: [join(dir, 'guide.bookmap')], ditaval: join(dir, 'editor.ditaval') }, undefined, dir);
+      const filtered = (await buildBlocks(scope)).blocks;
+      assert.deepStrictEqual(where(filtered, 'Save the file.').map((b) => b.breadcrumbs), [[['Beta Product 9.0', 'Saving documents']]]);
+    });
   });
 
   describe('reused text', () => {
@@ -352,6 +377,18 @@ describe('the search blocks of a project', () => {
       assert.deepStrictEqual(admins, ['other.ditamap']);
       assert.ok(!blocks.some((b) => b.text === 'Admin topic.' && b.map === 'guide.ditamap'));
     });
+  });
+
+  it('gives a glossary entry its term as the topic title, and keeps the term and definition as blocks', async () => {
+    const glossary = '<?xml version="1.0" encoding="UTF-8"?>\n<glossentry id="g"><glossterm>Widget</glossterm><glossdef>A small device.</glossdef></glossentry>\n';
+    const list = await blocksOf({ 'guide.ditamap': map('g.dita'), 'g.dita': glossary });
+    assert.deepStrictEqual(
+      list.map((b) => [b.element, b.text, b.topic, b.breadcrumbs]),
+      [
+        ['glossterm', 'Widget', { id: 'g', title: 'Widget' }, [['Guide', 'Widget']]],
+        ['glossdef', 'A small device.', { id: 'g', title: 'Widget' }, [['Guide', 'Widget']]],
+      ],
+    );
   });
 
   it('keeps the language, the keys and the order of the paths of the feed', async () => {

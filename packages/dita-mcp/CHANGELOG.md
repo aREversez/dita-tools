@@ -2,6 +2,38 @@
 
 All notable changes to `dita-mcp`.
 
+## 0.13.0 - 2026-12-28
+
+### Fixed
+
+- `links_preview` and `links_apply` no longer report a `conrefend` beside a `conkeyref` as a broken reference to the
+  path written there (from `dita-refactor`; DITA 1.3 replaces its file and topic with the key's target).
+- `rename_preview` and `links_preview` now warn about files outside the root that the maps name and that were not
+  read, for example through a symbolic link that leaves the root (from `dita-refactor`); before, they were passed
+  over without a warning.
+- `check` and `project_diagnostics` now judge a `conref-cycle` per publication, so a key another map defines
+  differently no longer hides a loop in the map that closes it (from `dita-project`).
+
+### Changed
+
+- `dita-project` 0.5.0, `dita-refactor` 0.8.0 and `dita-search` 0.5.1.
+
+## 0.12.0 - 2026-12-27
+
+### Fixed
+
+- `check` and `project_diagnostics` now report a content reference loop as a `conref-cycle` error at each reference
+  that closes it, as `dita-check` does; before, nothing was reported.
+- `links_preview` and `links_apply` no longer repair a reference into a git submodule declared in `.gitmodules` by
+  pointing it at a same-named file of this repository, including when the root is below the repository top. Such a
+  reference is listed in `left` with `kind: 'submodule'` and its candidates (from `dita-refactor`).
+- `check` and `project_diagnostics` no longer report a `conkeyref` with a `conrefend` as `invalid-conref-form`, nor a
+  link to a key whose definition has an `href` (a web page or a mail address) as `link-key-without-target`.
+
+### Changed
+
+- The check rules now come from `dita-project`, shared with `dita-check`.
+
 ## 0.11.0 - 2026-12-25
 
 ### Fixed

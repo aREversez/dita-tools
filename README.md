@@ -180,7 +180,9 @@ It can check the project, show what uses a file before deleting it, explain what
 a map, find text as readers see it, and preview a rename or a link repair as exact text edits. Every tool is
 read-only by default. To let the agent also apply a rename or a link repair, start it with `--allow-write --root
 /path/to/project`: the agent must take a preview and send back its digest, and the server refuses if anything changed
-in between. Because it reads the same `dita-check.json`, its answers match what CI checks.
+in between. It reads the same `dita-check.json`, so its `check` tool looks at the same maps, DITAVAL files and check switches as
+CI. It does not run the terminology check or the search for orphan files, and it does not apply the baseline or
+`failOn`; run `dita-check` for those.
 
 ### Build a translation memory or a bilingual corpus
 
@@ -276,7 +278,7 @@ depend on them.
 
 | Package | What it does | npm |
 | --- | --- | --- |
-| [`dita-project`](packages/dita-project) | What every tool shares to load a project: the root, the read boundary, DITAVAL, paths and file-name case. | [![npm](https://img.shields.io/npm/v/dita-project)](https://www.npmjs.com/package/dita-project) |
+| [`dita-project`](packages/dita-project) | What the tools share to load a project (the root, the read boundary, DITAVAL, paths and file-name case) and what `dita-check` and `dita-mcp` share to check one. | [![npm](https://img.shields.io/npm/v/dita-project)](https://www.npmjs.com/package/dita-project) |
 | [`dita-refactor`](packages/dita-refactor) | What `dita-fix` and `dita-mcp` share to change a project: the plan of a link repair or a rename, and the write of that plan inside the root, replacing each file atomically and putting earlier files back on failure. | [![npm](https://img.shields.io/npm/v/dita-refactor)](https://www.npmjs.com/package/dita-refactor) |
 
 ## Quick start
@@ -293,7 +295,7 @@ configuration. Each package's README has the full options.
 ## How the packages fit together
 
 ```
-dita-project   <-  dita-check, dita-text, dita-fix, dita-mcp      (load a project)
+dita-project   <-  dita-check, dita-text, dita-fix, dita-mcp      (load and check a project)
 dita-project   <-  dita-refactor                                  (load what it changes)
 dita-refactor  <-  dita-fix, dita-mcp                             (change a project)
 dita-text      <-  dita-check, dita-corpus, dita-search           (the text of a project)
@@ -307,7 +309,8 @@ by `dita-mcp --allow-write` leave the same project, byte for byte.
 
 This repository holds one package per tool or library. Each package is built, tested and published on its own; the
 `dita-check`, `dita-text`, `dita-fix`, `dita-mcp` and `dita-refactor` depend on `dita-project`, so it is published
-first; `dita-refactor` comes before `dita-fix` and `dita-mcp`, `dita-text` before `dita-corpus` and `dita-search`, and
+first; `dita-refactor` comes before `dita-fix` and `dita-mcp`, `dita-text` before `dita-check`, `dita-corpus` and
+`dita-search`, and
 `dita-search` before `dita-mcp`. Versions and changelogs live with each
 package, and the badges above always show what is on npm.
 
@@ -316,7 +319,7 @@ package, and the badges above always show what is on npm.
 Every package pins `@dita-viewer/core` to one exact version, so that what a package was tested with is what it is published with. To move all of them at once:
 
 ```
-npm run bump-core -- 1.6.0
+npm run bump-core -- 1.8.0
 npm run verify
 ```
 
@@ -324,14 +327,16 @@ The script rewrites the pin in each `packages/*/package.json` (only the version 
 
 ### Releasing
 
-Raise the versions and pins, date the changelog entries, commit and push. Then, from that commit:
+Raise the versions and pins, date the changelog entries, and update the roadmap's version table and status text; the
+[documentation policy](docs/maintainer/documentation-policy.md) lists the rest of the documentation to check. Commit
+and push, then, from that commit:
 
 ```
 npm run release -- --dry-run
 npm run release
 ```
 
-It finds the package versions that are not on npm, pushes one tag for each, and waits for a package to be published before it tags one that depends on it. It checks everything first and pushes nothing if a check fails. After a failed or slow release workflow, rerun the workflow on GitHub and run the command again.
+It finds the package versions that are not on npm, pushes one tag for each, and waits for a package to be published before it tags one that depends on it. It checks everything first and pushes nothing if a check fails; one check refuses a package that depends on a published version whose `src` has changed since its tag, so give that dependency a new version too. After a failed or slow release workflow, rerun the workflow on GitHub and run the command again.
 
 ### Building
 

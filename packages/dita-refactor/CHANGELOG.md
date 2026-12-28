@@ -2,6 +2,32 @@
 
 All notable changes to `dita-refactor`.
 
+## 0.8.0 - 2026-12-28
+
+### Fixed
+
+- `planLinks` no longer counts a `conrefend` on an element with `conkeyref` and no `conref` fallback as a reference
+  of its own. DITA 1.3 replaces the file and topic of `conrefend` with the topic the key addresses, so a path there
+  that does not exist is not a broken reference (three false ones on the pinned `userguide` project).
+- `loadProject` now warns when the maps name files outside the root that were not read, for example through a
+  symbolic link that leaves the root. `planLinks` and `planRename` therefore no longer pass over references in such
+  files in silence. A guessed root keeps its single root warning.
+
+### Changed
+
+- `dita-project` 0.5.0.
+
+## 0.7.0 - 2026-12-27
+
+### Fixed
+
+- `planLinks` no longer repairs a broken reference whose target is inside a git submodule declared in `.gitmodules`
+  by pointing it at a same-named file of this repository; it is listed in `left` with `kind: 'submodule'` and its
+  candidates. `LinkLeft.kind` now includes `'submodule'`.
+- `planLinks` looks for `.gitmodules` in every folder above the missing file, including folders above the run root,
+  so a root below the repository top still finds the submodule folders and a submodule whose checkout has a `.git`
+  directory is recognized too.
+
 ## 0.6.2 - 2026-12-25
 
 ### Changed

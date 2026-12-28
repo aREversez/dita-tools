@@ -13,6 +13,7 @@ const KIND_TEXT = {
   case: 'a file whose name differs in case only (--accept-case repairs it)',
   multiple: 'several files of that name',
   unique: 'one file of that name',
+  submodule: 'inside a git submodule declared in .gitmodules; not repaired by name',
 } as const;
 
 export function formatLinks(plan: LinksPlan, write: boolean): string[] {

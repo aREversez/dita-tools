@@ -13,26 +13,34 @@ import { parseDita, preprocessEntities, type BrokenRef, type DitaNode, type Dita
 /** The attributes `findBrokenRefs` follows. It is core's `FILE_REF_ATTRS`, which the package does not export. */
 const REF_ATTRS = new Set(['href', 'conref', 'conrefend', 'data', 'longdescref']);
 
-/** One reference of a file's text, in document order, and whether the DITAVAL leaves it out. */
+/** One reference of a file's text, in document order, and whether it is left out of the plan. */
 interface RefInText {
   attr: string;
   value: string;
-  excluded: boolean;
+  ignored: boolean;
 }
 
-/** Whether an element or one of its ancestors is excluded: a pruned element takes its whole subtree with it. */
-function refsInOrder(root: DitaNode, excludes: (attrs: Record<string, string>) => boolean): RefInText[] {
+/** What a filter leaves out: an element with its subtree (a DITAVAL), an attribute of its own (a `conrefend`). */
+interface RefRule {
+  element?: (attrs: Record<string, string>) => boolean;
+  attr?: (attrs: Record<string, string>, attr: string) => boolean;
+}
+
+/** Whether an element or one of its ancestors is left out: an excluded element takes its whole subtree with it. */
+function refsInOrder(root: DitaNode, rule: RefRule): RefInText[] {
   const refs: RefInText[] = [];
-  const visit = (node: DitaNode, ancestorExcluded: boolean): void => {
+  const visit = (node: DitaNode, ancestorIgnored: boolean): void => {
     const attributes = node.attributes;
-    const excluded = ancestorExcluded || (attributes !== undefined && excludes(attributes));
+    const elementIgnored = ancestorIgnored || (attributes !== undefined && rule.element?.(attributes) === true);
     if (attributes !== undefined) {
       // The order the attributes are written in, so that a file with the same reference twice is paired correctly.
       for (const attr of Object.keys(attributes)) {
-        if (REF_ATTRS.has(attr)) refs.push({ attr, value: attributes[attr], excluded });
+        if (REF_ATTRS.has(attr)) {
+          refs.push({ attr, value: attributes[attr], ignored: elementIgnored || rule.attr?.(attributes, attr) === true });
+        }
       }
     }
-    for (const child of node.children) visit(child, excluded);
+    for (const child of node.children) visit(child, elementIgnored);
   };
   visit(root, false);
   return refs;
@@ -41,12 +49,12 @@ function refsInOrder(root: DitaNode, excludes: (attrs: Record<string, string>) =
 export interface ConditionalRefs {
   /**
    * The references of `text` that stay in the output. A reference the tree cannot place is kept: a reference is
-   * never hidden on a guess, only when the element that holds it is known and is excluded.
+   * never hidden on a guess, only when the element or attribute that holds it is known to be left out.
    */
   keep(text: string, refs: readonly BrokenRef[]): BrokenRef[];
 }
 
-export function conditionalRefs(filter: DitavalFilter): ConditionalRefs {
+function referenceFilter(rule: RefRule): ConditionalRefs {
   return {
     keep(text, refs) {
       if (refs.length === 0) return [];
@@ -54,7 +62,7 @@ export function conditionalRefs(filter: DitavalFilter): ConditionalRefs {
       try {
         const doc = parseDita(preprocessEntities(text));
         if (doc === undefined || doc.root === undefined) return [...refs];
-        inText = refsInOrder(doc.root, (attrs) => filter.excludes(attrs));
+        inText = refsInOrder(doc.root, rule);
       } catch {
         return [...refs]; // a file that cannot be parsed is reported as it is, not filtered on a guess
       }
@@ -68,10 +76,24 @@ export function conditionalRefs(filter: DitavalFilter): ConditionalRefs {
             break;
           }
         }
-        if (found === -1 || !inText[found].excluded) kept.push(ref);
+        if (found === -1 || !inText[found].ignored) kept.push(ref);
         if (found !== -1) at = found + 1;
       }
       return kept;
     },
   };
+}
+
+export function conditionalRefs(filter: DitavalFilter): ConditionalRefs {
+  return referenceFilter({ element: (attrs) => filter.excludes(attrs) });
+}
+
+/**
+ * DITA 1.3: with `conkeyref` and no `conref` fallback, the file and topic of `conrefend` are replaced by the topic
+ * the key addresses, so its path is not a reference of its own and a path that is not there is not a broken one.
+ */
+export function withoutConkeyrefEnds(): ConditionalRefs {
+  return referenceFilter({
+    attr: (attrs, attr) => attr === 'conrefend' && attrs.conkeyref !== undefined && attrs.conref === undefined,
+  });
 }

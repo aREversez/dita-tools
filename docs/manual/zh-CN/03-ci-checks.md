@@ -12,6 +12,7 @@
 
 - 重复的主题 id 和重复的 key（按出版物判断）；
 - 当某个 `conkeyref` 的 key 解析到一个文件，而该文件并不包含所指名的元素 id 时，报告 `invalid-id-reference` 错误；
+- 当内容引用（`conref`、`conkeyref`）循环指回自身时，报告 `conref-cycle` 错误（即 `dita-text` 警告的 `(cycle)`）；
 - 当 `@longdescref` 或 `<longdescref href>` 指向的文件缺失时，报告 `missing-resource` 错误；
 - 当 map 或主题不是 UTF-8 编码时，报告 `non-utf8-file` 警告；
 - 可选地检查没有任何 map 到达的主题（`orphans`）和禁用词（`terms`）。
@@ -28,6 +29,7 @@
 | `unreferenced-link` | 链接目标没有被任何 map 列出。 |
 | `unreferenced-file` | 开启 `orphans` 时：没有任何 map 到达的 `.dita` 文件（第 1 行）。 |
 | `invalid-id-reference` | `conkeyref` 指名的元素 id 在目标里不存在。 |
+| `conref-cycle` | `conref` 或 `conkeyref` 循环指回自身，引用的内容不会填入。 |
 | `non-utf8-file` | 文件不是 UTF-8。 |
 | `validation`、`File could not be read` | 文件存在但打不开，因此没有检查其中任何内容。 |
 | `terminology` | 开启 `terms` 时：命中了禁用词，消息里会给出替换词。 |
@@ -82,9 +84,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: aREversez/dita-tools/packages/dita-check@dita-check-0.13.0
+      - uses: aREversez/dita-tools/packages/dita-check@dita-check-0.15.0
         with:
-          version: 0.13.0
+          version: 0.15.0
           maps: |
             docs/guide.ditamap
             docs/admin.ditamap
@@ -99,7 +101,7 @@ jobs:
 dita-check:
   image: node:22
   script:
-    - npx dita-check@0.13.0 docs/guide.ditamap --format gitlab --output gl-code-quality-report.json
+    - npx dita-check@0.15.0 docs/guide.ditamap --format gitlab --output gl-code-quality-report.json
   artifacts:
     when: always
     reports:
@@ -214,7 +216,7 @@ dita-check docs/guide.ditamap --baseline dita-check-baseline.json               
 
 ## 一次运行多个 map
 
-`dita-check a.ditamap b.ditamap` 在一次遍历中检查两个 map，所以 `a` 链接到、而只有 `b` 列出的主题不会被报告为未被引用。重复的 id 和 key 按出版物判断，因此英文 map 和中文 map 可以一起检查。使用不同 DITAVAL 文件的 map 不能共用一次遍历；每个 DITAVAL 文件各自运行，这些 map 彼此看不到对方。两个运行都报告的检查发现只打印一次。配置写法见[项目、根目录与配置](02-projects-and-config.md#多个-map-与-ditaval)。
+`dita-check a.ditamap b.ditamap` 在一次遍历中检查两个 map，所以 `a` 链接到、而只有 `b` 列出的主题不会被报告为未被引用。重复的 id 和 key 按出版物判断，因此英文 map 和中文 map 可以一起检查；内容引用循环同样按出版物判断，另一个 map 对某个 key 的不同定义既不会掩盖也不会凭空产生循环。使用不同 DITAVAL 文件的 map 不能共用一次遍历；每个 DITAVAL 文件各自运行，这些 map 彼此看不到对方。两个运行都报告的检查发现只打印一次。配置写法见[项目、根目录与配置](02-projects-and-config.md#多个-map-与-ditaval)。
 
 ### 四个 map、两个品牌：完整示例
 

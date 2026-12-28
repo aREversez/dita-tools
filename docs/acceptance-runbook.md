@@ -1,6 +1,6 @@
 # Acceptance runbook: what to run on a real en/zh project
 
-Written to run steps 6 (`bilingual-corpus-plan.md`) and 9 (`search-plan.md`) on a real project. Every command below was
+Written to run steps 6 (`docs/plans/bilingual-corpus-plan.md`) and 9 (`docs/plans/search-plan.md`) on a real project. Every command below was
 dry-run on a synthetic en/zh project against this `dev`, except the steps marked **untested without a model**: they need
 a real embedding model, which was not available where this was written. Replace `en/` and `zh/` with your two language
 folders and `guide.ditamap` with your root map.

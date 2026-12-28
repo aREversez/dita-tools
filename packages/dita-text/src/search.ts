@@ -7,7 +7,7 @@
 
 import { reportPath } from 'dita-project';
 import type { ResolvedNode } from '@dita-viewer/core';
-import { pathsTo, type NavPath, type TopicStep } from './breadcrumb';
+import { isTopicNode, pathsTo, type NavPath, type TopicStep } from './breadcrumb';
 import { extractBlocks, type BlockContext } from './extract';
 import { readTopics, type Feed } from './feed';
 import { byCode } from './order';
@@ -103,7 +103,9 @@ export async function buildBlocks(scope: Scope, options: BlocksOptions = {}): Pr
     const titleOf = (node: ResolvedNode, c: BlockContext): string => {
       let title = titles.get(node);
       if (title === undefined) {
-        const t = node.children.find((child) => child.type === 'element' && child.baseType === 'topic/title');
+        const t = node.children.find(
+          (child) => child.type === 'element' && (child.baseType === 'topic/title' || child.baseType === 'topic/glossterm'),
+        );
         title = t === undefined ? '' : c.textOf(t);
         titles.set(node, title);
       }
@@ -121,22 +123,22 @@ export async function buildBlocks(scope: Scope, options: BlocksOptions = {}): Pr
       context: (c: BlockContext) => {
         let nearest = -1;
         c.ancestors.forEach((a, i) => {
-          if (a.baseType === 'topic/topic') nearest = i;
+          if (isTopicNode(a)) nearest = i;
         });
         const topicNode = c.ancestors[nearest];
         const section: string[] = [];
         const chain: TopicStep[] = [];
         let outerTopics = 0;
         c.ancestors.forEach((a) => {
-          if (a.baseType === 'topic/topic') chain.push({ id: a.attributes?.id, title: titleOf(a, c) });
+          if (isTopicNode(a)) chain.push({ id: a.attributes?.id, title: titleOf(a, c) });
         });
         c.ancestors.forEach((a, i) => {
           if (i === nearest) return;
-          if (a.baseType !== 'topic/topic' && a.baseType !== 'topic/section' && a.baseType !== 'topic/example') return;
+          if (!isTopicNode(a) && a.baseType !== 'topic/section' && a.baseType !== 'topic/example') return;
           const title = titleOf(a, c);
           if (title === '') return;
           section.push(title);
-          if (a.baseType === 'topic/topic') outerTopics++;
+          if (isTopicNode(a)) outerTopics++;
         });
         let group: SearchBlock['group'];
         for (let i = c.ancestors.length - 1; i >= 0 && group === undefined; i--) {
@@ -188,7 +190,7 @@ export async function buildBlocks(scope: Scope, options: BlocksOptions = {}): Pr
         map: mapPath,
       };
       blocks.push(block);
-      chains.set(block, { chain: at?.chain ?? [], rootIsTopic: root.baseType === 'topic/topic' });
+      chains.set(block, { chain: at?.chain ?? [], rootIsTopic: isTopicNode(root) });
     }
   }, {
     keySources: true,

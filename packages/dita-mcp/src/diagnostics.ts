@@ -9,7 +9,7 @@ import { basename, dirname, extname, isAbsolute, join, resolve } from 'node:path
 import { isPathInside, setReadRoots, type DitavalFilter } from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
 import { MAX_INDEXED_FILES, OUTPUT_FOLDERS, unreadableCodes, unreadableNames, walkFiles, type ListFolder } from 'dita-refactor';
-import { asOnDisk, findRoot, readCrawlFilter, reportPath, rootNote, samePath } from 'dita-project';
+import { asOnDisk, findRoot, readCrawlFilter, reportPath, normPath, rootNote, samePath } from 'dita-project';
 import {
   addFinding,
   analysisBoundary,
@@ -25,7 +25,6 @@ import {
 } from './analysis';
 import type { Config } from './config';
 import { exclusive } from './exclusive';
-import { normPath } from './extra';
 import { byCode } from './order';
 import type { ScopeArgs } from './project';
 import { withTitles, type TitleOf } from './titles';

@@ -34,8 +34,10 @@ Everything the completeness check of the VS Code DITA Viewer does by default (br
 `xref`, undefined keys, missing images, links to topics no map reaches, table layout and so on), plus
 **duplicate topic ids** and **duplicate keys**, which a build wants and the defaults leave off. Two things core
 leaves out are checked too: a `conkeyref` whose key resolves to a file but whose element id (`key/id` or
-`key/topic/id`) is not in it is an `invalid-id-reference` error, and a `@longdescref` or `<longdescref href>` whose
-file is not there is a `missing-resource` error. A map or topic that is not UTF-8 (a GBK or UTF-16 file) is a
+`key/topic/id`) is not in it is an `invalid-id-reference` error, a content reference loop (two elements that `conref`
+or `conkeyref` each other, or a chain that leads back to itself, the case `dita-text` warns as `(cycle)`) is a
+`conref-cycle` error at each reference that closes it, and a `@longdescref` or `<longdescref href>` whose
+file is not there is a `missing-resource` error. A loop inside content a DITAVAL excludes is left out. A map or topic that is not UTF-8 (a GBK or UTF-16 file) is a
 `non-utf8-file` warning: a build may read it, but `dita-text`, `dita-search` and `dita-corpus` leave its text out and
 `dita-fix` does not rewrite it. It does not fail the run unless `--fail-on warning` is given. A file that is there and
 cannot be read (a permission error, say) is a `validation` error, `File could not be read`: nothing in it was checked.
@@ -49,7 +51,7 @@ After the count, the report says what it looked at, so that `no issues` is not r
 ```
 no issues
 checked: 2 DITA files, starting from 1 map
-looked for: missing topics and maps, undefined keys, files that are not UTF-8, images and other files, the spelling and form of references, XML and DITA structure, links to topics in no map, table layout, duplicate topic ids, duplicate keys
+looked for: missing topics and maps, undefined keys, files that are not UTF-8, content reference cycles, images and other files, the spelling and form of references, XML and DITA structure, links to topics in no map, table layout, duplicate topic ids, duplicate keys
 not checked: schema validity; topics no map reaches (set "orphans" in dita-check.json)
 ```
 
@@ -62,7 +64,8 @@ With `"terms"` set, the looked-for line adds `forbidden terms` and the not-check
 lists is not reported as "not referenced in any map". **Duplicate ids and keys are judged per publication**, though:
 a topic id or key that `a` and `b` define separately is reported only when one root map reaches both, so an English
 and a Chinese map of the same project can be checked together without false `duplicate-id` and `duplicate-key`
-findings. Maps that use different DITAVAL files cannot share a crawl (a DITAVAL changes what is kept), so each
+findings. A content reference loop is judged per publication too: a key that `b` defines differently does not hide
+or invent a `conref-cycle` for a topic both maps publish. Maps that use different DITAVAL files cannot share a crawl (a DITAVAL changes what is kept), so each
 DITAVAL file gets a run of its own and those maps do not see each other. A finding that two runs report is printed
 once.
 
@@ -287,9 +290,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: aREversez/dita-tools/packages/dita-check@dita-check-0.13.0
+      - uses: aREversez/dita-tools/packages/dita-check@dita-check-0.15.0
         with:
-          version: 0.13.0
+          version: 0.15.0
           maps: |
             docs/guide.ditamap
             docs/admin.ditamap
@@ -299,7 +302,7 @@ jobs:
 The action is used by a tag of this repository, `dita-check-<version>`, which is also the tag that publishes that
 version to npm. Inputs: `maps` (one per line; leave it out to take them from the config file), `config`, `root`, `ditaval`, `baseline`,
 `fail-on`, `working-directory` and `version`. They are passed to the command as arguments, never as script text.
-Without the action, `npx dita-check@0.13.0 docs/guide.ditamap --format github` does the same.
+Without the action, `npx dita-check@0.15.0 docs/guide.ditamap --format github` does the same.
 
 ### GitLab
 
@@ -307,7 +310,7 @@ Without the action, `npx dita-check@0.13.0 docs/guide.ditamap --format github` d
 dita-check:
   image: node:22
   script:
-    - npx dita-check@0.13.0 docs/guide.ditamap --format gitlab --output gl-code-quality-report.json
+    - npx dita-check@0.15.0 docs/guide.ditamap --format gitlab --output gl-code-quality-report.json
   artifacts:
     when: always
     reports:
@@ -388,6 +391,7 @@ language of the machine.
 | `does not match any key definition` | No map that was read defines the key for this use. | Start from the root map that defines the key, and check that no DITAVAL leaves the definition out. |
 | `orphan-scan-incomplete` | A folder could not be read, so its topics were not checked for being unreferenced. | Give yourself read access to the folder, or list it in `orphans.ignore`. |
 | `is not valid UTF-8` | A map or topic is in another encoding, GBK or UTF-16 for one. | Save the file as UTF-8 and change the `encoding` in its XML declaration to match. |
+| `closes a cycle` | A `conref` or `conkeyref` leads back to content that already includes it, so neither reference gets content. | Point one of the references at content that does not refer back. |
 
 ## Not in this version
 

@@ -13,6 +13,7 @@ topics no map reaches; table layout; XML and DITA structure; and so on. On top o
 
 - duplicate topic ids and duplicate keys (judged per publication);
 - an `invalid-id-reference` error when a `conkeyref`'s key resolves to a file that does not hold the named element id;
+- a `conref-cycle` error when content references lead back to themselves (the case `dita-text` warns as `(cycle)`);
 - a `missing-resource` error for a `@longdescref` or `<longdescref href>` whose file is missing;
 - a `non-utf8-file` warning for a map or topic in another encoding;
 - optionally, topics no map reaches (`orphans`) and forbidden terms (`terms`).
@@ -29,6 +30,7 @@ Every finding carries a category in square brackets. Common categories:
 | `unreferenced-link` | A link target is not listed in any map. |
 | `unreferenced-file` | With `orphans`: a `.dita` file no map reaches (line 1). |
 | `invalid-id-reference` | A `conkeyref` names an element id its target does not hold. |
+| `conref-cycle` | A `conref` or `conkeyref` leads back to itself, so the content is not included. |
 | `non-utf8-file` | The file is not UTF-8. |
 | `validation`, `File could not be read` | The file is there and cannot be opened, so nothing in it was checked. |
 | `terminology` | With `terms`: a forbidden term, with the replacement in the message. |
@@ -92,9 +94,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: aREversez/dita-tools/packages/dita-check@dita-check-0.13.0
+      - uses: aREversez/dita-tools/packages/dita-check@dita-check-0.15.0
         with:
-          version: 0.13.0
+          version: 0.15.0
           maps: |
             docs/guide.ditamap
             docs/admin.ditamap
@@ -111,7 +113,7 @@ tested.
 dita-check:
   image: node:22
   script:
-    - npx dita-check@0.13.0 docs/guide.ditamap --format gitlab --output gl-code-quality-report.json
+    - npx dita-check@0.15.0 docs/guide.ditamap --format gitlab --output gl-code-quality-report.json
   artifacts:
     when: always
     reports:
@@ -257,7 +259,8 @@ run time. The performance check in `scripts/perf` budgets for it.
 
 `dita-check a.ditamap b.ditamap` checks both in one crawl, so a topic that `a` links to and only `b` lists is not
 reported as unreferenced. Duplicate ids and keys are judged per publication, so an English and a Chinese map can be
-checked together. Maps using different DITAVAL files cannot share a crawl; each DITAVAL file gets its own run and
+checked together, and so is a content reference loop: a key another map defines differently neither hides nor
+invents one. Maps using different DITAVAL files cannot share a crawl; each DITAVAL file gets its own run and
 those maps do not see each other. A finding reported by two runs is printed once. See
 [Projects, roots and configuration](02-projects-and-config.md#several-maps-and-ditavals) for the config shape.
 

@@ -1,0 +1,20 @@
+{
+  "features": [
+    {
+      "name": "project_diagnostics",
+      "label": "Project diagnostics",
+      "package": "dita-mcp",
+      "released": "0.11.0",
+      "evidence": "real-project",
+      "realProjectAcceptance": "done"
+    },
+    {
+      "name": "topicTitle",
+      "label": "Publication titles",
+      "package": "dita-mcp",
+      "released": "0.11.0",
+      "evidence": "real-project",
+      "realProjectAcceptance": "done"
+    }
+  ]
+}

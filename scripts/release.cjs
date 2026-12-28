@@ -70,7 +70,12 @@ async function release(packages, world, { dryRun = false, pollMs = POLL_MS, time
     }
     for (const [name, version] of p.deps) {
       const released = pending.some((q) => q.name === name && q.version === version);
-      if (!released && !(await world.published(name, version))) problems.push(`${p.name} depends on ${name} ${version}, which is not on npm and is not being released`);
+      if (released) continue;
+      if (!(await world.published(name, version))) problems.push(`${p.name} depends on ${name} ${version}, which is not on npm and is not being released`);
+      // The dependent was tested with the workspace's source, but would be installed with what npm has.
+      else if (world.changedSince(`${name}-${version}`, packages.find((q) => q.name === name).dir)) {
+        problems.push(`${p.name} depends on ${name} ${version}, whose source has changed since that release: give ${name} a new version too`);
+      }
     }
   }
   if (problems.length > 0) throw new Error(`nothing was pushed:\n  ${problems.join('\n  ')}`);
@@ -152,6 +157,14 @@ function realWorld(root) {
       return line === undefined ? null : line.split('\t')[0];
     },
     localTag: (tag) => tryGit('rev-parse', '--verify', '--quiet', `refs/tags/${tag}^{commit}`),
+    changedSince(tag, dir) {
+      const commit = this.remoteTag(tag);
+      if (commit === null) throw new Error(`tag ${tag} is not in origin, so its source cannot be compared`);
+      // Exit 1 is a difference; anything else, such as a commit this clone does not have, is a failure.
+      const run = spawnSync('git', ['diff', '--quiet', commit, 'HEAD', '--', `packages/${dir}/src`], { cwd: root, encoding: 'utf8' });
+      if (run.status === 0 || run.status === 1) return run.status === 1;
+      throw new Error(`cannot compare with tag ${tag}: ${run.stderr.trim()}`);
+    },
     pushTag(tag, create) {
       if (create) git('tag', tag);
       git('push', '--quiet', 'origin', `refs/tags/${tag}`);

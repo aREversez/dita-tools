@@ -2,7 +2,7 @@ import * as assert from 'node:assert';
 import { join } from 'node:path';
 import { buildFeed, resolveScope, type Feed, type Scope } from 'dita-text';
 import { buildCorpus } from '../src/corpus';
-import { guide } from './helpers';
+import { guide, project } from './helpers';
 
 const scopeOf = (dir: string, side: string): Scope => resolveScope({ root: join(dir, side), maps: [join(dir, side, 'guide.ditamap')] }, undefined, dir);
 const empty = (): Feed => ({ records: [], topics: 0, skipped: [], unresolved: [], notes: [] });
@@ -54,6 +54,18 @@ describe('the corpus of two sides', () => {
     assert.deepStrictEqual(corpus.sides.src.skipped, [`skipped ${join(dir, 'en')}`]);
     assert.deepStrictEqual(corpus.sides.tgt.skipped, [`skipped ${join(dir, 'zh')}`]);
     assert.deepStrictEqual([corpus.sides.src.unresolved, corpus.sides.src.notes, corpus.sides.src.topics], [['u'], ['n'], 3]);
+  });
+
+  it('refuses a file that two maps read with other keys, from the maps through to the pairs', async () => {
+    const map = (word: string): string =>
+      `<map><title>M</title><keydef keys="product"><topicmeta><keywords><keyword>${word}</keyword></keywords></topicmeta></keydef><topicref href="a.dita"/></map>`;
+    const topic = '<topic id="a"><title>T</title><body><p>Open <ph keyref="product"/>.</p><p>Same.</p></body></topic>';
+    const files = Object.fromEntries(['en', 'zh'].flatMap((side) => [[`${side}/guide.ditamap`, map('Acme')], [`${side}/other.ditamap`, map('Bolt')], [`${side}/a.dita`, topic]]));
+    const dir = project(files);
+    const side = (name: string): Scope => resolveScope({ root: join(dir, name), maps: ['guide', 'other'].map((m) => join(dir, name, `${m}.ditamap`)) }, undefined, dir);
+    const corpus = await buildCorpus({ scope: side('en'), lang: 'en-US' }, { scope: side('zh'), lang: 'zh-CN' });
+    assert.deepStrictEqual(corpus.pairs, []);
+    assert.deepStrictEqual([...new Set(corpus.unmatched.map((u) => u.code))], ['ambiguous-file']);
   });
 
   it('is the feed of the library that the command of dita-text prints, not another reading of the project', async () => {

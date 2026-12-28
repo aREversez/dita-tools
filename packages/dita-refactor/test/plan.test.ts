@@ -2,7 +2,7 @@ import * as assert from 'node:assert';
 import { chmodSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { planLinks, planRename, writePlan } from '../src';
-import { link, map, project, read, scopeOf, tools, topic } from './helpers';
+import { link, map, MAP_HEAD, project, read, scopeOf, TOPIC_HEAD, tools, topic } from './helpers';
 
 describe('the plan of a repair, with the crawl of a tool', () => {
   const files = (): Record<string, string> => ({
@@ -27,6 +27,90 @@ describe('the plan of a repair, with the crawl of a tool', () => {
     assert.strictEqual(plan.fixes.length, 0);
     assert.deepStrictEqual(plan.left.map((l) => [l.target, l.candidates]), [['usage.dita', ['other/usage.dita', 'tasks/usage.dita']]]);
     assert.strictEqual(plan.files.length, 0);
+  });
+
+  describe('a broken reference into a git submodule', () => {
+    const files = (): Record<string, string> => ({
+      '.gitmodules': '[submodule "spec"]\n\tpath = deps/spec\n\turl = https://example.invalid/spec.git\n',
+      'guide.ditamap': map('intro.dita'),
+      'intro.dita': topic('intro', '<xref href="deps/spec/terminology.dita"/>'),
+      'specification/terminology.dita': topic('terminology'),
+    });
+
+    it('is listed with its candidates, not pointed at a same-named file of this repository', async () => {
+      const dir = project(files());
+      const plan = await planLinks(scopeOf(dir), tools);
+      assert.deepStrictEqual(plan.fixes, []);
+      assert.deepStrictEqual(plan.left, [
+        { target: 'deps/spec/terminology.dita', kind: 'submodule', candidates: ['specification/terminology.dita'], references: 1 },
+      ]);
+      assert.strictEqual(plan.files.length, 0);
+    });
+
+    it('is not repaired by case either, even with acceptCase', async () => {
+      const dir = project({
+        ...files(),
+        'guide.ditamap': map('intro.dita'),
+        'intro.dita': topic('intro', '<xref href="deps/spec/Terminology.dita"/>'),
+      });
+      const plan = await planLinks(scopeOf(dir), tools, { acceptCase: true });
+      assert.deepStrictEqual(plan.fixes, []);
+      assert.deepStrictEqual(plan.left.map((l) => [l.target, l.kind, l.candidates]), [
+        ['deps/spec/Terminology.dita', 'submodule', ['specification/terminology.dita']],
+      ]);
+    });
+  });
+
+  it('finds the .gitmodules above the root of the run', async () => {
+    const dir = project({
+      '.gitmodules': '[submodule "spec"]\n\tpath = docs/deps/spec\n',
+      'docs/guide.ditamap': map('intro.dita'),
+      'docs/intro.dita': topic('intro', '<xref href="deps/spec/terminology.dita"/>'),
+      'docs/specification/terminology.dita': topic('terminology'),
+    });
+    const plan = await planLinks(scopeOf(join(dir, 'docs')), tools);
+    assert.deepStrictEqual(plan.fixes, []);
+    assert.deepStrictEqual(plan.left.map((l) => [l.target, l.kind]), [['deps/spec/terminology.dita', 'submodule']]);
+  });
+
+  it('finds a submodule whose checkout has a .git directory', async () => {
+    const dir = project({
+      '.git/HEAD': 'ref: refs/heads/main\n',
+      '.gitmodules': '[submodule "spec"]\n\tpath = deps/spec\n',
+      'deps/spec/.git/HEAD': 'ref: refs/heads/main\n',
+      'guide.ditamap': map('intro.dita'),
+      'intro.dita': topic('intro', '<xref href="deps/spec/terminology.dita"/>'),
+      'specification/terminology.dita': topic('terminology'),
+    });
+    const plan = await planLinks(scopeOf(dir), tools);
+    assert.deepStrictEqual(plan.fixes, []);
+    assert.deepStrictEqual(plan.left.map((l) => [l.target, l.kind]), [['deps/spec/terminology.dita', 'submodule']]);
+  });
+
+  it('does not count a conrefend beside a conkeyref as a reference of its own', async () => {
+    const dir = project({
+      'guide.ditamap': `${MAP_HEAD}<map><title>Guide</title>\n  <keydef keys="lib" href="lib.dita"/>\n  <topicref href="use.dita"/>\n</map>\n`,
+      'lib.dita': `${TOPIC_HEAD}<topic id="lib"><title>lib</title><body><p id="a">A</p><p id="b">B</p></body></topic>\n`,
+      'use.dita': `${TOPIC_HEAD}<topic id="use"><title>use</title><body><p conkeyref="lib/a" conrefend="missing.dita#lib/b"/></body></topic>\n`,
+    });
+    const plan = await planLinks(scopeOf(dir), tools);
+    assert.strictEqual(plan.brokenReferences, 0);
+    assert.deepStrictEqual(plan.left, []);
+    assert.deepStrictEqual(plan.warnings, []);
+  });
+
+  it('still counts a conrefend without a conkeyref, or with a conref fallback', async () => {
+    const dir = project({
+      'guide.ditamap': `${MAP_HEAD}<map><title>Guide</title>\n  <keydef keys="lib" href="lib.dita"/>\n  <topicref href="use.dita"/>\n</map>\n`,
+      'lib.dita': `${TOPIC_HEAD}<topic id="lib"><title>lib</title><body><p id="a">A</p><p id="b">B</p></body></topic>\n`,
+      'use.dita':
+        `${TOPIC_HEAD}<topic id="use"><title>use</title><body>\n` +
+        '<p conref="lib.dita#lib/a" conrefend="missing.dita#lib/b"/>\n' +
+        '<p conkeyref="lib/a" conref="lib.dita#lib/a" conrefend="missing.dita#lib/b"/>\n' +
+        '</body></topic>\n',
+    });
+    const plan = await planLinks(scopeOf(dir), tools);
+    assert.strictEqual(plan.brokenReferences, 2);
   });
 
   it('uses the root warning the tool brings, in its words', async () => {
@@ -82,6 +166,37 @@ describe('a rename to a place that leaves the root through a symbolic link', fun
     if (!link(join(dir, 'real'), join(dir, 'alias'))) this.skip();
     const plan = await planRename(scopeOf(dir), tools, 'a.dita', 'alias/b.dita', dir);
     assert.strictEqual(plan.to, 'alias/b.dita');
+  });
+});
+
+describe('a file the maps name through a link that leaves the root', function () {
+  const setup = (): { root: string } | undefined => {
+    const parent = project({
+      'root/guide.ditamap': map('link/out.dita'),
+      'root/topic.dita': topic('topic'),
+      'outside/out.dita': topic('out', '<xref href="../root/topic.dita"/>'),
+    });
+    const root = join(parent, 'root');
+    if (!link(join(parent, 'outside'), join(root, 'link'))) return undefined; // a link needs a privilege on Windows
+    return { root };
+  };
+
+  it('warns in a rename that the file was not read, and leaves it alone', async function () {
+    const made = setup();
+    if (made === undefined) this.skip();
+    const plan = await planRename(scopeOf(made.root), tools, 'topic.dita', 'renamed.dita', made.root);
+    assert.deepStrictEqual(plan.warnings, [
+      '1 file the project names lies outside the root and was not read (link/out.dita); references in it are not checked or rewritten',
+    ]);
+    assert.deepStrictEqual(plan.edits, []);
+    assert.ok(read(made.root, '../outside/out.dita').includes('topic.dita'));
+  });
+
+  it('warns in a repair too, since the file is neither searched nor rewritten', async function () {
+    const made = setup();
+    if (made === undefined) this.skip();
+    const plan = await planLinks(scopeOf(made.root), tools);
+    assert.ok(plan.warnings.some((w) => w.includes('(link/out.dita); references in it are not checked or rewritten')), plan.warnings.join(' | '));
   });
 });
 

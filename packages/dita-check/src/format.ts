@@ -79,7 +79,7 @@ const USUAL = new Set<string>(['checkNonDita', 'batchValidate', 'reportUnreferen
 export function scopeLines(result: CheckResult): string[] {
   const scope = result.scope;
   if (!scope) return [];
-  const looked = ['missing topics and maps', 'undefined keys', 'files that are not UTF-8', ...LOOKED_FOR.filter(([flag]) => scope.checks[flag]).map(([, words]) => words)];
+  const looked = ['missing topics and maps', 'undefined keys', 'files that are not UTF-8', 'content reference cycles', ...LOOKED_FOR.filter(([flag]) => scope.checks[flag]).map(([, words]) => words)];
   if (scope.orphans) looked.push(scope.orphansSkipped === undefined ? 'topics no map reaches' : `topics no map reaches (partly: ${plural(scope.orphansSkipped, 'folder', 'folders')} could not be read)`);
   if (scope.terms) looked.push('forbidden terms');
   const not = ['schema validity', ...LOOKED_FOR.filter(([flag]) => USUAL.has(flag) && !scope.checks[flag]).map(([, words]) => `${words} (switched off)`)];

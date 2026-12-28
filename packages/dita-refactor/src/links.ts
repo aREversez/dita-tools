@@ -5,9 +5,11 @@
 // that exists in several places, or nowhere, is never guessed at: it is listed, with the candidates, for a person
 // to decide.
 
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { buildFileIndex, findBrokenRefs, proposeFixes, type BrokenRef, type FixKind } from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
-import { conditionalRefs } from './conditional';
+import { conditionalRefs, withoutConkeyrefEnds } from './conditional';
 import { describeEdits, planEdits, type EditLine, type FilePlan, type Rename } from './edits';
 import { OUTPUT_FOLDERS, unreadableCodes, unreadableNames, walkFiles, MAX_INDEXED_FILES } from './files';
 import { byCode } from './order';
@@ -30,10 +32,67 @@ export interface LinkFix {
 
 export interface LinkLeft {
   target: string;
-  kind: FixKind;
+  /** `submodule` for a target inside a git submodule: a same-named file of this repository is a different file. */
+  kind: FixKind | 'submodule';
   /** Relative to the root, best first; empty when nothing of that name exists. */
   candidates: string[];
   references: number;
+}
+
+/** The folders declared as git submodules in the `.gitmodules` of one folder, relative to that folder. */
+function submoduleFolders(folder: string): string[] {
+  let text: string;
+  try {
+    text = readFileSync(join(folder, '.gitmodules'), 'utf8').replace(/^\uFEFF/, '');
+  } catch {
+    return [];
+  }
+  const folders: string[] = [];
+  let inSubmodule = false;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (line === '' || line.startsWith('#') || line.startsWith(';')) continue;
+    if (line.startsWith('[')) {
+      inSubmodule = /^\[submodule\s+"/.test(line);
+      continue;
+    }
+    if (!inSubmodule) continue;
+    const match = /^path\s*=\s*(.*)$/.exec(line);
+    if (match === null) continue;
+    let value = match[1].trim();
+    if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) value = value.slice(1, -1);
+    else value = value.replace(/\s+[#;].*$/, '');
+    if (value !== '') folders.push(value);
+  }
+  return folders;
+}
+
+/**
+ * Whether a path is inside a git submodule. A file there belongs to another repository, so a broken reference
+ * into it is listed rather than repaired to a same-named file of this one.
+ *
+ * Every folder above the path is asked for a `.gitmodules`: the root of a run is often a folder below the top
+ * (`--root specification`, or one guessed from the maps), and a submodule whose checkout has a `.git` directory
+ * must not end the search before the `.gitmodules` of the repository that declares it is reached.
+ */
+function submoduleTest(): (path: string) => boolean {
+  const { path: pathOps } = nodePlatform;
+  const declared = new Map<string, string[]>();
+  return (path) => {
+    for (let folder = pathOps.dirname(path); ; folder = pathOps.dirname(folder)) {
+      let folders = declared.get(folder);
+      if (folders === undefined) {
+        folders = submoduleFolders(folder).map((name) => pathOps.resolve(folder, name));
+        declared.set(folder, folders);
+      }
+      const inside = folders.some((submodule) => {
+        const rel = pathOps.relative(submodule, path);
+        return rel === '' || (rel !== '..' && !rel.startsWith('..' + pathOps.sep) && !pathOps.isAbsolute(rel));
+      });
+      if (inside) return true;
+      if (pathOps.dirname(folder) === folder) return false;
+    }
+  };
 }
 
 export interface LinksPlan {
@@ -61,11 +120,13 @@ export async function planLinks<Scope extends RefactorScope>(scope: Scope, tools
 
   const broken: BrokenRef[] = [];
   const conditional = project.filter === undefined ? undefined : conditionalRefs(project.filter);
+  const conkeyrefEnds = withoutConkeyrefEnds();
   let excludedRefs = 0;
   for (const [path, source] of project.texts) {
     const found = findBrokenRefs({ file: { path, text: source.text }, exists: project.exists, pathOps });
-    const kept = conditional === undefined ? found : conditional.keep(source.text, found);
-    excludedRefs += found.length - kept.length;
+    const own = conkeyrefEnds.keep(source.text, found);
+    const kept = conditional === undefined ? own : conditional.keep(source.text, own);
+    excludedRefs += own.length - kept.length;
     broken.push(...kept);
   }
 
@@ -93,6 +154,7 @@ export async function planLinks<Scope extends RefactorScope>(scope: Scope, tools
     indexComplete,
   });
 
+  const inSubmodule = submoduleTest();
   const renames: Rename[] = [];
   const fixes: LinkFix[] = [];
   const left: LinkLeft[] = [];
@@ -101,7 +163,9 @@ export async function planLinks<Scope extends RefactorScope>(scope: Scope, tools
     const references = target.refs.length;
     const chosen =
       proposal.preselect ?? (options.acceptCase === true && indexComplete && proposal.kind === 'case' ? proposal.candidates[0]?.path : undefined);
-    if (chosen === undefined) {
+    if (inSubmodule(target.targetPath)) {
+      left.push({ target: rel(target.targetPath), kind: 'submodule', candidates: proposal.candidates.map((c) => rel(c.path)), references });
+    } else if (chosen === undefined) {
       left.push({ target: rel(target.targetPath), kind: proposal.kind, candidates: proposal.candidates.map((c) => rel(c.path)), references });
     } else {
       renames.push({ oldPath: target.targetPath, newPath: chosen });

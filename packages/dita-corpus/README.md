@@ -11,7 +11,7 @@ dita-corpus --src-map en/guide.ditamap --src-root en --src-lang en-US \
             --out pairs.jsonl --report unmatched.csv
 ```
 
-The plan is in [`docs/bilingual-corpus-plan.md`](https://github.com/aREversez/dita-tools/blob/dev/docs/bilingual-corpus-plan.md).
+The plan is in [`docs/plans/bilingual-corpus-plan.md`](https://github.com/aREversez/dita-tools/blob/dev/docs/plans/bilingual-corpus-plan.md).
 
 A wrong pair in a translation memory costs more than a missing one, so the pairing pairs only where there is evidence,
 and lists everything else with the reason.
@@ -85,17 +85,19 @@ Also decided here:
 
 - **Language.** With `srcLang` / `tgtLang`, a block whose `xml:lang` is another language than its side's (compared
   without the region) is left out and listed, `language`. A block that says no language is kept.
-- **A text read twice.** The feed keeps two copies of a block only when their texts differ, and the same element
-  reads differently only when a key means another thing in each copy: a topic that two maps publish with different key
-  definitions. If a side has the same element with the same id at the same line twice, and the text of one comes from a
-  key, the whole file is listed, `ambiguous-file`: which copy belongs with which on the other side is a guess. Blocks
-  that merely share a line, such as the cells of a table row, are not copies and are paired in order like any others.
+- **A text read twice.** The feed reads each map on its own and keeps the blocks of the first reading; a block of a
+  later reading is kept only when its text differs, and marked `copy`. When such a copy of an earlier block (same
+  element, id and line, other text) and a key is in one of them, the whole file is listed, `ambiguous-file`: which copy
+  belongs with which on the other side is a guess. Blocks that merely share a line, such as the cells of a table row
+  or two paragraphs written on one line, are not marked and are paired in order like any others.
 - **Flags.** A pair whose texts differ in length by more than ten times, when the longer has 20 characters or more,
-  carries `length-ratio`. One whose texts do not have the same numbers (digits, each as often as it occurs; `1,000` and
-  `1000` and full-width digits are the same; a number from 2 to 12 in digits on one side may be written out in English or
-  Chinese on the other) carries `numbers-differ`, and one that names other keys on the two sides
-  carries `keys-differ`. A pair can carry several, and it is still a pair; deciding what to drop is the QA's job, not
-  the pairing's.
+  carries `length-ratio`. One whose texts do not have the same numbers (digits, each as often as it occurs, and full-width
+  digits too) carries `numbers-differ`. Each side is read as its language writes numbers: `1,000.5` in English is
+  `1.000,5` in German and `1 000,5` in French. A `k` suffix (`10k`, `1,5 K`) counts in thousands, and a number from 2 to
+  12 in digits on one side may be written out in English or Chinese on the other. No zero is dropped, so version `1.10`
+  is not `1.1`. Where a text can be read two ways (`200 404`, `300 K`), either reading may match, and two identical
+  texts are never flagged. A pair that names other keys on the two sides carries `keys-differ`. A pair can carry
+  several, and it is still a pair; deciding what to drop is the QA's job, not the pairing's.
 - **What the flags cannot see.** Pairing by position trusts that both sides keep their blocks in the same order. If a
   translation swaps two paragraphs of the same element and they differ in nothing but words, the two pairs are wrong and
   nothing flags them: only an `@id` on the blocks (or the numbers or keys in them) can tell. So spot-check the
@@ -106,6 +108,7 @@ Also decided here:
 | You see | Why | What to do |
 | --- | --- | --- |
 | `no file is on both sides` | Files are paired by their paths below `--src-root` and `--tgt-root`, and none match. | Set each root to the folder of its language, so the paths below the two are the same. |
+| `is outside the root` | A map or DITAVAL is outside its side's `--src-root` or `--tgt-root`; a project that keeps one shared DITAVAL folder above the language folders hits this for the side whose root is the language folder. | Put the DITAVAL inside that side's root (copy it there, for example on a work copy), or choose roots that contain it. |
 | `filled in nothing` | A conref target is missing, or a key is not defined for this use; `source:` or `target:` says which side. | Start from the root map that defines the key, and check that no DITAVAL leaves the definition out. |
 | `is not valid UTF-8` | The text of the file is left out, so the corpus is incomplete and the exit code is `1`. | Save the file as UTF-8 and change the `encoding` in its XML declaration to match. |
 | `not a DITAVAL file` | The file given as a DITAVAL has another root element. | Give the `.ditaval` file, whose root element is `<val>`. |

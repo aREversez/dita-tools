@@ -1,5 +1,5 @@
 import * as assert from 'node:assert';
-import { pairBlocks, pairCorpus, pairFiles, type PairBlock } from '../src/pair';
+import { pairBlocks, pairCorpus, pairFiles, type PairBlock, type PairOptions } from '../src/pair';
 
 let counter = 0;
 /** A block as the feed has it. `line` counts up by itself unless it is given, so that blocks do not collide. */
@@ -129,7 +129,7 @@ describe('pairing the blocks of one file', () => {
 
   it('refuses a file in which a text was read twice, in two key spaces, since the copies cannot be told apart', () => {
     const result = pairBlocks(
-      [b(f, 'p', 'Acme is here', { line: 4, keys: ['product'] }), b(f, 'p', 'Zed is here', { line: 4, keys: ['product'] })],
+      [b(f, 'p', 'Acme is here', { line: 4, keys: ['product'] }), b(f, 'p', 'Zed is here', { line: 4, keys: ['product'], copy: true })],
       [b(f, 'p', 'Acme 在这里', { line: 4, keys: ['product'] })],
     );
     assert.deepStrictEqual(result.pairs, []);
@@ -146,6 +146,34 @@ describe('pairing the blocks of one file', () => {
   it('does not take two blocks with different ids on one line for copies, even when keys are in them', () => {
     const result = pairBlocks([b(f, 'p', 'A1', { line: 2, id: 'a', keys: ['k'] }), b(f, 'p', 'B1', { line: 2, id: 'b', keys: ['k'] })], [b(f, 'p', 'A2', { line: 2, id: 'a' }), b(f, 'p', 'B2', { line: 2, id: 'b' })]);
     assert.deepStrictEqual(texts(result), ['id: A1 | A2', 'id: B1 | B2']);
+  });
+
+  it('does not take two different elements that share a line for copies of one text, even when one uses a key', () => {
+    const src = [b(f, 'p', 'Group 1: Collect grey water.', { line: 12, keys: ['group'] }), b(f, 'p', 'In the first group it is collected.', { line: 12 }), b(f, 'p', 'Tank volumes vary.', { line: 22 })];
+    const tgt = [b(f, 'p', 'Baugruppe 1: Grauwasser sammeln.', { line: 12, keys: ['group'] }), b(f, 'p', 'In der ersten Baugruppe wird es gesammelt.', { line: 12 }), b(f, 'p', 'Die Tankvolumen variieren.', { line: 22 })];
+    const result = pairBlocks(src, tgt);
+    assert.deepStrictEqual(texts(result), [
+      'position: Group 1: Collect grey water. | Baugruppe 1: Grauwasser sammeln.',
+      'position: In the first group it is collected. | In der ersten Baugruppe wird es gesammelt.',
+      'position: Tank volumes vary. | Die Tankvolumen variieren.',
+    ]);
+    assert.deepStrictEqual(result.unmatched, []);
+  });
+
+  it('pairs two paragraphs written on one line at the end of a file, even when one uses a key', () => {
+    const src = [b(f, 'p', 'Group 1: Collect grey water.', { line: 12, keys: ['group'] }), b(f, 'p', 'In the first group it is collected.', { line: 12 })];
+    const tgt = [b(f, 'p', 'Baugruppe 1: Grauwasser sammeln.', { line: 12, keys: ['group'] }), b(f, 'p', 'In der ersten Baugruppe wird es gesammelt.', { line: 12 })];
+    const result = pairBlocks(src, tgt);
+    assert.deepStrictEqual(texts(result), [
+      'position: Group 1: Collect grey water. | Baugruppe 1: Grauwasser sammeln.',
+      'position: In the first group it is collected. | In der ersten Baugruppe wird es gesammelt.',
+    ]);
+    assert.deepStrictEqual(result.unmatched, []);
+  });
+
+  it('does not refuse a file for a copy whose text differs without a key', () => {
+    const result = pairBlocks([b(f, 'p', 'Hello', { line: 4, lang: 'en-US' }), b(f, 'p', 'Bonjour', { line: 4, lang: 'fr-FR', copy: true })], [b(f, 'p', '你好', { line: 4, lang: 'zh-CN' })]);
+    assert.ok(result.unmatched.every((u) => u.code !== 'ambiguous-file'));
   });
 
   it('leaves out a block whose language is another one than its side, and lists it', () => {
@@ -172,7 +200,7 @@ describe('pairing the blocks of one file', () => {
   });
 
   describe('flagging a pair that may be the wrong one', () => {
-    const flags = (src: PairBlock[], tgt: PairBlock[]): string[][] => pairBlocks(src, tgt).pairs.map((p) => p.flags);
+    const flags = (src: PairBlock[], tgt: PairBlock[], options?: PairOptions): string[][] => pairBlocks(src, tgt, options).pairs.map((p) => p.flags);
 
     it('flags a pair whose numbers differ, and keeps it', () => {
       const result = pairBlocks([b(f, 'p', 'Set the limit to 64 threads.')], [b(f, 'p', '将上限设置为 32 个线程。')]);
@@ -217,6 +245,47 @@ describe('pairing the blocks of one file', () => {
 
     it('does not take a version, a range or a decimal apart: 3.5 is not 3 and 5', () => {
       assert.deepStrictEqual(flags([b(f, 'p', 'Needs 3.5 GB.')], [b(f, 'p', '需要 3 和 5 GB。')]), [['numbers-differ']]);
+    });
+
+    const fr = { srcLang: 'en-US', tgtLang: 'fr-FR' };
+    const de = { srcLang: 'en-US', tgtLang: 'de-DE' };
+    const each = (cases: [PairOptions, string, string][], expected: string[]): void => {
+      for (const [options, en, other] of cases) assert.deepStrictEqual(flags([b(f, 'p', en)], [b(f, 'p', other)], options), [expected], `${en} | ${other}`);
+    };
+
+    it('reads the thousands, decimals and k suffix of each side as its language writes them', () => {
+      each(
+        [
+          [fr, 'Set the Memory to somewhere between 1000-5000 MB.', 'Définissez la mémoire sur une valeur comprise entre 1 000 et 5 000 Mo.'],
+          [fr, 'The returned number of components is capped at 10k elements.', 'Le nombre de composants renvoyés est plafonné à 10 000 éléments.'],
+          [fr, 'You may expect 1.5K input tokens.', 'Vous pouvez vous attendre à 1,5 K jetons d’entrée.'],
+          [fr, 'The default boost factor is 1 (for example, 0.2).', 'Le facteur de pondération par défaut est 1 (par exemple, 0,2).'],
+          [fr, 'Use a factor of 0.125 here.', 'Utilisez un facteur de 0,125 ici.'],
+          [fr, 'Capacity is 1.001K units.', 'La capacité est de 1 001 unités.'],
+          [fr, 'Up to 1.007K items.', 'Jusqu’à 1 007 éléments.'],
+          [fr, 'Ships with Windows 7 2019 edition.', 'Livré avec Windows 7, édition 2019.'],
+          [fr, 'Codes 200 404 are errors.', 'Les codes 200 404 sont des erreurs.'],
+          [de, 'The tank holds 10,000 litres.', 'Der Tank fasst 10.000 Liter.'],
+          [de, 'It weighs 1,000.5 kg.', 'Er wiegt 1.000,5 kg.'],
+          [de, 'Requires version 1.10 at 192.168.100.200.', 'Erfordert Version 1.10 unter 192.168.100.200.'],
+          [de, 'min. 0,5 m', 'min. 0,5 m'],
+          [de, 'Heat to 300 K.', 'Auf 300 Kelvin erhitzen.'],
+          [{ srcLang: 'en-US', tgtLang: 'es-MX' }, 'Add 1.5 litres, up to 1,000.', 'Añada 1.5 litros, hasta 1,000.'],
+        ],
+        [],
+      );
+    });
+
+    it('still flags another number that a looser reading would take for the same one', () => {
+      each(
+        [
+          [de, 'The tank holds 10 litres.', 'Der Tank fasst 10.000 Liter.'],
+          [fr, 'Requires version 1.10 or later.', 'Nécessite la version 1.1 ou ultérieure.'],
+          [fr, 'Expect 1.5K input tokens.', 'Attendez-vous à 1,6 K jetons.'],
+          [fr, 'Capped at 10k elements.', 'Plafonné à 10 éléments.'],
+        ],
+        ['numbers-differ'],
+      );
     });
 
     it('flags a pair that uses other keys, whatever the order of the keys, and keeps both flags apart', () => {

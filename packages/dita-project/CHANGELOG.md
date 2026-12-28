@@ -2,6 +2,32 @@
 
 All notable changes to `dita-project`.
 
+## 0.5.0 - 2026-12-28
+
+### Fixed
+
+- `conrefCycleIssues` now resolves content reference loops per publication: each root map's key map and the files
+  that map reaches decide the `@conkeyref` edges and which topics are resolved. Before, all root maps' key maps were
+  applied to every file, and the key targets came from the crawl's shared key space, so two maps that defined a key
+  differently for a shared topic could hide a loop when the non-looping map was crawled first.
+
+## 0.4.0 - 2026-12-27
+
+### Fixed
+
+- The pinned core 1.8.0 is filtered of two findings the DITA rules do not call for: a `conkeyref` with a `conrefend`
+  no longer gives an `invalid-conref-form` error, and a link to a key whose definition has an `href` (a web page or a
+  mail address) no longer gives `link-key-without-target`.
+
+### Added
+
+- Content reference loops: `conrefCycleIssues`, `CONREF_CYCLE_CATEGORY` and `ConrefCycleIssue`; `checkCrawl`
+  includes a `conref-cycle` error for each reference that closes a loop (the case `dita-text` warns as `(cycle)`),
+  leaving out references inside content a DITAVAL excludes.
+- The checks of `dita-check` and `dita-mcp`, which each held a copy of them: `checkCrawl`, `notingReader`,
+  `assertDitaMaps`, `CHECK_OPTIONS`, `CHECK_FLAGS`, `isCheckFlag`, `completenessOptions`, `ENCODING_CATEGORY`,
+  `ENCODING_MESSAGE` and `normPath`.
+
 ## 0.3.0 - 2026-12-25
 
 ### Added

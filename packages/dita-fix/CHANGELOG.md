@@ -2,6 +2,30 @@
 
 All notable changes to `dita-fix`.
 
+## 0.8.0 - 2026-12-28
+
+### Fixed
+
+- `links` no longer reports a `conrefend` beside a `conkeyref` as a broken reference to the path written there; DITA
+  1.3 replaces its file and topic with the key's target. On the pinned `userguide` project the three false broken
+  references are gone.
+- `rename` and `links` now print a warning naming files outside the root that the maps name and that were not read,
+  for example through a symbolic link that leads out of the root, since references in them are not rewritten.
+
+### Changed
+
+- `dita-project` 0.5.0 and `dita-refactor` 0.8.0.
+
+## 0.7.0 - 2026-12-27
+
+### Fixed
+
+- `links` no longer points a reference into a git submodule declared in `.gitmodules` at a same-named file of this
+  repository. Such references are listed as not repaired, with the reason `inside a git submodule declared in
+  .gitmodules; not repaired by name`, and never written, even with `--accept-case`. `.gitmodules` is looked for in
+  every folder above the missing file, including above the root of the run, so `--root` may be a folder below the
+  repository top.
+
 ## 0.6.3 - 2026-12-25
 
 ### Changed

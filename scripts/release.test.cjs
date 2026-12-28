@@ -7,7 +7,7 @@ const pkg = (name, ...deps) => ({ name, dir: name, version: '1.0.0', deps: deps.
 const PACKAGES = [pkg('app', 'lib'), pkg('lib')];
 
 /** git, npm and the clock, in memory. A pushed tag is published at the next sleep, unless it is in `fails`. */
-function fake({ published = [], remote = {}, fails = [], dirty = [] } = {}) {
+function fake({ published = [], remote = {}, fails = [], dirty = [], changed = [] } = {}) {
   const there = new Set(published);
   const queued = [];
   const pushes = [];
@@ -20,6 +20,7 @@ function fake({ published = [], remote = {}, fails = [], dirty = [] } = {}) {
     tagProblems: () => [],
     remoteTag: (tag) => remote[tag] ?? null,
     localTag: () => null,
+    changedSince: (tag) => changed.includes(tag),
     pushTag: (tag) => {
       pushes.push([tag, [...there]]);
       if (!fails.includes(tag)) queued.push(tag);
@@ -57,6 +58,12 @@ test('nothing is pushed when a check fails', async () => {
     await assert.rejects(release(PACKAGES, world), /nothing was pushed/);
     assert.deepStrictEqual(world.pushes, []);
   }
+});
+
+test('a published dependency whose source has changed since its release stops the release', async () => {
+  const world = fake({ published: ['lib-1.0.0'], changed: ['lib-1.0.0'] });
+  await assert.rejects(release(PACKAGES, world), /app depends on lib 1\.0\.0, whose source has changed/);
+  assert.deepStrictEqual(world.pushes, []);
 });
 
 test('a release that does not appear stops before its dependents', async () => {

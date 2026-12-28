@@ -1,5 +1,5 @@
 // The chunks of a project: the blocks of text cut into pieces that a retrieval system can embed and a reader can place.
-// Pure: nothing here reads a file or a DITA topic. The rules are those of docs/search-plan.md, section 8.
+// Pure: nothing here reads a file or a DITA topic. The rules are those of docs/plans/search-plan.md, section 8.
 //
 //   1. The title and the short description of a topic are one chunk (`kind: "topic"`).
 //   2. Each section, example, or the body of a topic that has none, is one chunk, with its title first.

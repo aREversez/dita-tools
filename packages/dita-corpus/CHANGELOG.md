@@ -2,6 +2,33 @@
 
 All notable changes to `dita-corpus`.
 
+## 0.4.0 - 2026-12-28
+
+### Fixed
+
+- A file was refused as `ambiguous-file` when two different blocks merely shared a line and one of them used a key
+  (two paragraphs written on one line in `demo-project`), although blocks that share a line are paired in order. Only a
+  block that `dita-text` marks `copy` — kept from a second or later reading of the same topic — is taken for a copy
+  now; the three affected files of `demo-project` pair by position (39 pairs per side more), and two paragraphs written
+  on one line at the end of a file are no longer refused.
+- `numbers-differ` was raised on a French translation that writes thousands with a space (`1 000`, `10 000`), a
+  decimal with a comma (`1,5`, `0,125`), or a number with a `k` suffix (`10k` against `10 000`). Each side is now read
+  as its language writes numbers, so German `10.000` is ten thousand and matches English `10,000`, and not `10`. A
+  version keeps its zeros (`1.10` is not `1.1`), and `7 2019` or `300 K` are not taken for one number in thousands when
+  the other side reads them otherwise.
+
+### Changed
+
+- `dita-text` 0.9.0, for the `copy` field of the feed.
+
+## 0.3.0 - 2026-12-27
+
+### Fixed
+
+- The feed now includes glossary terms and definitions, parameter-list terms and descriptions, and the parts of
+  hazard statements, so they take part in pairing instead of being missing or merged into an enclosing block (from
+  `dita-text`).
+
 ## 0.2.3 - 2026-12-25
 
 ### Changed

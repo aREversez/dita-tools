@@ -50,7 +50,6 @@ documentation rather than the table.
 | Claude Desktop | macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`. Windows: `%APPDATA%\Claude\claude_desktop_config.json` — see [MCP docs](https://modelcontextprotocol.io/docs/develop/connect-local-servers). | Top-level `mcpServers`. Restart the app after editing. |
 | Cursor | Project: `.cursor/mcp.json`; global: `~/.cursor/mcp.json` — see [Cursor docs](https://cursor.com/help/customization/mcp). | Top-level `mcpServers`. The two files are merged, and the project file wins on a name clash. |
 | Qoder CN | User level: `~/.qoder-cn/mcp.json`, opened from **MCP 服务 > 我的服务 > 添加** — see [Qoder CN docs](https://docs.qoder.cn/user-guide/guide-for-using-mcp). | Top-level `mcpServers`; keep the entries already there. |
-| TRAE (CN) | Project: `.trae/mcp.json` in the project, after turning on **设置 > MCP > 启用项目级 MCP**. User level: **设置 > MCP > 添加 > 手动添加** in the IDE; no fixed file path is documented — see [TRAE docs](https://docs.trae.cn/ide/add-mcp-servers). | Top-level `mcpServers`. |
 
 For a client not listed here, check its official MCP documentation for the config file and top-level key; the server
 object (`command`, `args`) is the same everywhere.
@@ -64,7 +63,7 @@ Three quirks that cost people an hour:
 2. **Editing `dita-check.json` or the server arguments seems to do nothing.** The config and the arguments are read
    once, when the server starts. Restart the MCP server or the client session after changing either.
 3. **`npx` starts a different `dita-mcp` than the one you tested.** A corporate npm mirror, a cache or a pre-installed
-   copy can resolve `dita-mcp` to another version. Pin it, for example `"args": ["-y", "dita-mcp@0.11.0"]`, or install
+   copy can resolve `dita-mcp` to another version. Pin it, for example `"args": ["-y", "dita-mcp@0.13.0"]`, or install
    it in the project and point `command`/`args` at that local copy.
 
 ## Which tool answers which question
@@ -83,6 +82,10 @@ Three quirks that cost people an hour:
 | What would a rename change, and exactly where? | `rename_preview` | Exact text edits, plus `planDigest` for one file or folder. |
 | How could missing links be repaired, and which need a person? | `links_preview` | The `dita-fix links` plan as data, plus `planDigest` when writable. |
 | Apply that rename / link repair | `rename_apply`, `links_apply` | Only with `--allow-write`; digest must still be current. |
+
+A reference into a git submodule declared in `.gitmodules` is listed in `left` with `kind: "submodule"` and its
+candidates; a same-named file outside the submodule is a different file, so it is never repaired by name. `.gitmodules`
+is looked for above the missing file, so a root below the repository top still works.
 
 Each list is paged: `limit` (default 50, at most 500) and `offset`; answers say `total`, `hasMore` and
 `nextOffset`. Paths in answers are relative to the root and use `/`; paths in arguments are relative to the root too

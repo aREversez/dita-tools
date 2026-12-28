@@ -113,6 +113,17 @@ const BLOCKS: ReadonlySet<string> = new Set([
   'topic/div',
   'topic/bodydiv',
   'topic/sectiondiv',
+  // Core's tag map gives these their own base type, though their DTD classes are the block types above:
+  // `glossterm` topic/title, `glossdef` topic/abstract, `pt`/`pd` topic/dt/dd, `hazardstatement` topic/note,
+  // `typeofhazard`/`consequence`/`howtoavoid` topic/li.
+  'topic/glossterm',
+  'topic/glossdef',
+  'topic/pt',
+  'topic/pd',
+  'topic/hazardstatement',
+  'topic/typeofhazard',
+  'topic/consequence',
+  'topic/howtoavoid',
 ]);
 
 /** Class tokens (from `@class`) that make a block of an element whose base type is not one. */

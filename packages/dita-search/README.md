@@ -13,7 +13,7 @@ dita-search query installer --index search-index.json
 dita-search chunks --map guide.ditamap --out chunks.jsonl
 ```
 
-The plan is in [`docs/search-plan.md`](https://github.com/aREversez/dita-tools/blob/dev/docs/search-plan.md).
+The plan is in [`docs/plans/search-plan.md`](https://github.com/aREversez/dita-tools/blob/dev/docs/plans/search-plan.md).
 
 The text comes from [`dita-text`](../dita-text) (its search export, `buildBlocks`): what a reader sees, so a paragraph
 that a conref brings into a topic is found in that topic, with `reuse` saying where it is written (for text a key supplies, where the key that matched is defined). Code blocks are

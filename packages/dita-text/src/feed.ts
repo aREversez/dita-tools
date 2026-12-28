@@ -7,7 +7,7 @@
 
 import { extname } from 'node:path';
 import { buildKeyMapFromMap, parseDita, preprocessEntities, resolveTopicXml, setReadRoots, type DitavalFilter, type ResolvedNode } from '@dita-viewer/core';
-import { anchorKeyOf, navigationPaths, pathKeyOf, topicTitleOf, type NavPath } from './breadcrumb';
+import { anchorKeyOf, isTopicNode, navigationPaths, pathKeyOf, topicTitleOf, type NavPath } from './breadcrumb';
 import { crawlProject } from './crawl';
 import { extractBlocks, type TextBlock } from './extract';
 import { byCode } from './order';
@@ -29,6 +29,11 @@ export interface FeedOptions {
 /** A block as it is reported: the file is relative to the root and written with "/". */
 export interface FeedRecord extends Omit<TextBlock, 'file'> {
   file: string;
+  /**
+   * `true` on a block kept from a second or later reading of its topic, when its text differs from the first reading
+   * (a key that means another word in that map); absent on the first reading.
+   */
+  copy?: true;
 }
 
 export interface Feed {
@@ -194,7 +199,7 @@ export async function readTopics(
           navigation.titles.set(fileKey, topicTitleOf(resolved.root, keyText));
           const noteTitles = (node: ResolvedNode): void => {
             const id = node.attributes?.id;
-            if (node.baseType === 'topic/topic' && id !== undefined) navigation.titles.set(anchorKeyOf(fileKey, id), topicTitleOf(node, keyText));
+            if (isTopicNode(node) && id !== undefined) navigation.titles.set(anchorKeyOf(fileKey, id), topicTitleOf(node, keyText));
             for (const child of node.children) noteTitles(child);
           };
           noteTitles(resolved.root);
@@ -233,13 +238,16 @@ export async function readTopics(
 export async function buildFeed(scope: Scope, options: FeedOptions = {}): Promise<Feed> {
   const records: FeedRecord[] = [];
   const seen = new Set<string>();
-  const report = await readTopics(scope, options.lang ?? null, ({ root, language, filter }) => {
+  const readings = new Map<string, number>();
+  const report = await readTopics(scope, options.lang ?? null, ({ root, language, filter, file }) => {
+    const reading = (readings.get(file) ?? 0) + 1;
+    readings.set(file, reading);
     for (const block of extractBlocks(root, { defaultLang: language, filter, ...(options.inlineCode === undefined ? {} : { inlineCode: options.inlineCode }) })) {
       const record: FeedRecord = { ...block, file: reportPath(scope.root, block.file) };
       const key = JSON.stringify(record);
       if (seen.has(key)) continue;
       seen.add(key);
-      records.push(record);
+      records.push(reading === 1 ? record : { ...record, copy: true });
     }
   });
   // Each map was read on its own, so the records are in the order of the maps first. The feed is promised in the order

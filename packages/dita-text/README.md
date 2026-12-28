@@ -35,14 +35,17 @@ the topic files' paths and then of the text in each file.
 | `lang` | The `@xml:lang` of the element or of the nearest ancestor that has one, then the map's, then `--lang`; `null` when none says. |
 | `text` | The text, with the inline markup flattened into it and every run of white space made one space. |
 | `keys` | The keys that supplied some of the text, when there are any. |
+| `copy` | `true` on a block kept from a second or later reading of its topic, when its text differs from the first reading; absent otherwise. |
 
 ### What a block is
 
 - **A block is an element that holds running text**: paragraphs, titles, list items, definitions, table cells,
-  notes, short descriptions, step commands (`cmd`), the alt text of an image, and the containers that can hold
-  text beside other elements (`body`, `section`, `div`). The base type decides, not the tag, so a specialization
-  is a block when its `@class` is written in the file (`- topic/p my/foo `). A block inside a block is a record of
-  its own, after the one it is in; the outer block keeps only the text it holds directly.
+  notes, short descriptions, step commands (`cmd`), the alt text of an image, a glossary entry's term and
+  definition (`glossterm`, `glossdef`), parameter-list terms and descriptions (`pt`, `pd`), the parts of a hazard
+  statement (`typeofhazard`, `consequence`, `howtoavoid`), and the containers that can hold text beside other
+  elements (`body`, `section`, `div`). The base type decides, not the tag, so a specialization is a block when its
+  `@class` is written in the file (`- topic/p my/foo `). A block inside a block is a record of its own, after the
+  one it is in; the outer block keeps only the text it holds directly.
 - **Inline elements** (`b`, `ph`, `codeph`, `uicontrol`, `xref`, ...) are part of the sentence they are in. Code-like
   inline elements (`codeph`, `filepath`, `cmdname`, `varname`, `apiname`, `option`, `parmname`, `userinput`,
   `systemoutput`) stay in by default; `buildFeed(scope,
@@ -63,8 +66,8 @@ the topic files' paths and then of the text in each file.
   holds is reported nowhere**, even if a conref in a topic that is reached points at it.
 - **Keys are filled in**, from the key space of the map the topic is read in, and named in `keys`. A topic that two
   maps publish is read in the keys of each; a block that comes out the same both times is reported once, one that
-  differs (a key that means another word in the other map) is reported for both. A topic published in several key
-  scopes is read in the first one.
+  differs (a key that means another word in the other map) is reported for both, the later reading with `copy: true`.
+  A topic published in several key scopes is read in the first one.
 - A reference that fills in nothing (a conref target that is not there, an undefined key) is a **warning** on
   standard error with its file and line; the text around it is still reported. `dita-check` is the tool that fails
   a build on it.
@@ -134,10 +137,11 @@ unresolved, notes }`, with the other rules of "What a block is" unchanged, and t
   met in the topics that reuse it, and text in it that nothing reuses is not found. The feed still reports it.
 - Code blocks (`codeblock`, `pre`, `screen`, `msgblock`) are blocks of `kind: "code"`, with their line breaks and
   indentation; the rest are `kind: "prose"`.
-- Each block says what it sits in: `topic` (`id` and `title` of the nearest topic), `section` (the titles of what
+- Each block says what it sits in: `topic` (`id` and `title` of the nearest topic; a glossary entry's title is its
+  `glossterm`), `section` (the titles of what
   encloses it below the file's root topic, outermost first: outer topics, then sections and examples; empty at the top
   of a body), `outerTopics` (how many of the first entries of `section` are those outer topics), `breadcrumbs` (the navigation paths of the map that reach the topic, one for each place the map
-  references it: the map's title when it has one, then the `topichead`/`topicref` labels down to the topic, taking
+  references it: the map's title when it has one (read through the run's DITAVAL), then the `topichead`/`topicref` labels down to the topic, taking
   the topic's own title where a reference gives none, and going on through the outer topics to a nested one; `mapref` is followed and a DITAVAL branch or a `resource-only`
   reference adds no path), `group` (the nearest table, simple table, list, steps or definition list: `kind` and the
   `line` it is at, which is the same for every block of that group, and `item`, a number that tells its rows or items
