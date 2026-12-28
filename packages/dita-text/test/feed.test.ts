@@ -63,6 +63,8 @@ describe('the feed of a project', () => {
     const dir = project({ 'one.ditamap': keymap('Acme'), 'two.ditamap': keymap('Bolt'), 'a.dita': t('<p>Open <ph keyref="product"/>.</p><p>Same.</p>', 'a') });
     const feed = await buildFeed(resolveScope({ root: dir, maps: [join(dir, 'one.ditamap'), join(dir, 'two.ditamap')] }, undefined, dir));
     assert.deepStrictEqual(feed.records.filter((r) => r.element === 'p').map((r) => r.text), ['Open Acme.', 'Same.', 'Open Bolt.']);
+    assert.deepStrictEqual(feed.records.filter((r) => r.copy === true).map((r) => r.text), ['Open Bolt.']);
+    assert.ok(feed.records.filter((r) => r.text !== 'Open Bolt.').every((r) => !('copy' in r)));
     assert.strictEqual(feed.topics, 1);
   });
 

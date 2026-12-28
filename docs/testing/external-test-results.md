@@ -629,3 +629,91 @@ checkouts stayed clean. Run by one AI agent session (TraeCode), Node on Windows.
   (`conref_source_austin.dita` when Austin is listed first), which is the path the pre-fix unit test showed reports no
   cycle.
 - No new defect found in the unplanted runs; the DITA-Mini-Manual plant is only a real-project copy of the fixture.
+
+## Bilingual corpus pairs — `dita-corpus` (2026-12-28)
+
+Status: recorded. The `pairs` task of plan section 7 was run on the two projects with bilingual pairs. Run by one AI
+agent session, Node v26.13.1 on Windows.
+
+| Side | Value |
+| --- | --- |
+| dita-tools | workspace build at `7ddef06c8ad738fb3f0ceaeef492dc71be199d17` (`dev`) |
+| Packages | `dita-corpus` 0.3.0 (the two fixes below are Unreleased), `dita-text` 0.8.0 |
+| `@dita-viewer/core` | 1.8.0 |
+| Environment | Node v26.13.1, win32 |
+| `demo-project` | `1557705b18531d2251dbf0ae9e6a9aaaefca1f9e` (clean checkout) |
+| `userguide` | `fbb948f56348e4ba23fc3b20e9641684984c4751` (clean checkout; DITAVAL cases on `work/userguide/2026-12-28`) |
+
+### Method
+
+- Commands were run from the project root with `node {tools}/packages/dita-corpus/dist/cli.js`; outputs are under
+  `<suite>/results/<id>/2026-12-28/` (`pairs.jsonl`, `unmatched.csv`, per-side `dita-text` feeds, and the after-fix
+  files). The pinned checkouts stayed clean.
+- `demo-project`: source `clever-tank-en/clevertank.ditamap` (root `clever-tank-en`, `en-US`), target
+  `clever-tank/clevertank.ditamap` (root `clever-tank`, `de-DE`).
+- `userguide`: source `DITA-cf/content-fusion.ditamap` (root `DITA-cf`, `en-US`), target
+  `DITA-cf/i18n/fusion-cloud/fr-FR/content-fusion.ditamap` (root `DITA-cf/i18n/fusion-cloud/fr-FR`, `fr-FR`).
+- The project DITAVALs were applied per side: `CT1500.ditaval` against `CT10000.ditaval` on `demo-project`, and
+  `content-fusion.ditaval` against `content-fusion-cloud.ditaval` on `userguide`. `userguide`'s shared DITAVALs are
+  above the French root, so those runs used the work copy with the two files copied into the French root.
+- Counts were read from the feed and the CSV report, then checked against the source topics and maps. Position pairs
+  were sampled across files in both projects; no wrong pair was found. `--fail-on-unmatched` on `demo-project`
+  exited 3 and still wrote the 280-pair feed.
+
+### Results
+
+| Project / case | Exit | Pairs (id / position) | Unmatched (src / tgt) | Flags | Observed |
+| --- | ---: | --- | --- | ---: | --- |
+| `demo-project`, no DITAVAL, before fix | 0 | 241 (0 / 241) | 458 (229 / 229) in 5 files | 0 | 3 files `ambiguous-file` (false, finding 1); 2 files `language` on source / `run-differs` on target |
+| `demo-project`, no DITAVAL, after fix | 0 | 280 (0 / 280) | 380 (190 / 190) in 2 files | 0 | 3 files pair by position; 227 pairs have the same text (the English variant is a partial draft); max length ratio 1.93 |
+| `demo-project`, mismatched DITAVALs, before fix | 0 | 166 (0 / 166) | 581 (279 / 302) in 11 files | 7 | wrong product-variant pairs flagged `numbers-differ` |
+| `demo-project`, mismatched DITAVALs, after fix | 0 | 184 (0 / 184) | 545 (261 / 284) in 10 files | 10 | all 10 flags are product-variant pairs (`CleverTank 1500` vs `10000`, `T1` vs `T2`, `Tank1` vs `Tank2`) |
+| `userguide`, no DITAVAL, before fix | 0 | 3650 (971 / 2679) | 677 (675 / 2) in 43 files | 6 | 671 `file-only` (41 source files), 6 `run-differs`; 6 `numbers-differ` false flags (finding 2) |
+| `userguide`, no DITAVAL, after fix | 0 | 3650 (971 / 2679) | 677 (675 / 2) in 43 files | 0 | pairs unchanged; the 6 flags are gone |
+| `userguide`, `content-fusion-cloud.ditaval` both sides, after fix | 0 | 3572 (943 / 2629) | 6 (4 / 2) in 2 files | 0 | `file-only` gone; the same reuse difference remains |
+| `userguide`, mismatched DITAVALs, after fix | 0 | 2838 (798 / 2040) | 1577 (841 / 736) in 82 files | 1 | `file-only` 671 source / 574 target; the one flag is a wrong `keys-differ` pair (`Internet Connection` vs `Connexion Internet`) |
+
+### Findings
+
+1. **`ambiguous-file` refused files whose two blocks merely share a line** (`demo-project`, synthetic reproduction).
+   In `source/geraetebeschreibung/c_geraetebeschreibung.xml` (13 blocks per side),
+   `source/installationsanleitung/t_erstinbetriebnahme.xml` (18) and `source/installationsanleitung/t_montage-f.xml`
+   (8), two different paragraphs are written on one line and one of them uses a keyref; the old check grouped by line,
+   element and id and refused the whole file, although the README says blocks that share a line are paired in order.
+   **Fixed after the round, and completed after review:** `dita-text` now marks a block kept from a second or later
+   reading of its topic with `copy: true` (an optional feed field; version stays 1), and `dita-corpus` refuses a file
+   only when such a copy of an earlier block comes from a key; same-line blocks are paired in order even at the end of
+   a file. Tests in `packages/dita-text/test/feed.test.ts` and `packages/dita-corpus/test/pair.test.ts`; the
+   `demo-project` re-run makes 280 pairs (was 241) and leaves only the two language-mismatched files.
+2. **`numbers-differ` flagged French number formatting** (`userguide`). Six pairs were flagged for `1 000`/`5 000`/
+   `10 000` (space thousands), `1,5`/`0,2` (decimal comma) and `10k` against `10 000`. **Fixed after the round:** a
+   space thousands separator, a decimal comma and a `k` suffix are read as the same number as the digits on the other
+   side, the `k` suffix by shifting the decimal point (`1.001K` and `1 001` are the same); tests in
+   `packages/dita-corpus/test/pair.test.ts`; the `userguide` re-run has 0 flags with the same 3650 pairs.
+
+### Limits and observations
+
+- **A shared DITAVAL above a side's root is refused.** On `userguide`, `--tgt-ditaval
+  DITA-cf/ditaval/content-fusion-cloud.ditaval` exits 2 because the file is outside `--tgt-root
+  DITA-cf/i18n/fusion-cloud/fr-FR`. This is the existing read boundary of `resolveScope`; the DITAVAL cases used a
+  work copy with the files copied under the French root. Copy the DITAVAL into the side's root, or choose roots that
+  contain it.
+- **Mismatched DITAVALs can pair different content.** When the two sides filter different products, structurally
+  identical runs can still pair by position; the flags caught the wrong pairs that carried different numbers or keys,
+  but a wrong pair with neither is not flagged. Apply equivalent filters to both sides; the same
+  `content-fusion-cloud.ditaval` on both sides removes all 41 English-only files and leaves 6 unmatched blocks in 2
+  files.
+- `userguide`: 143 of the 144 French topic paths match an English path, as in
+  [external-projects.md](external-projects.md); `topics/cf-task-ai-positron.dita` is referenced only by itself and is
+  not reached by the French map, so it is not in the feed. The 6 `run-differs` are the reuse restructure: three
+  `Clear Index` paragraphs are written in `reusables/topics/reusables-cf.dita` on the English side and inline in
+  `topics/cf-reviews-search-tab.dita` in French; the report lists both sides. 281 pairs have identical text on both
+  sides (product names, code, untranslated strings), which no flag covers.
+- `demo-project`: 0 pairs by id because the only inner ids are on a `table` and in the reuse pool, not on blocks;
+  by-id pairing is covered by `userguide` (971 pairs, all on the same element and id; no moved anchor in this data,
+  unit tests cover one). The two `r_membr-*.xml` files in `clever-tank-en` are untranslated German copies with
+  `xml:lang="de-DE"`; the 95 blocks of each are listed `language` on source and `run-differs` on target, which is the
+  documented behaviour, not a pairing defect. `run-differs` reasons on the target say `0 blocks on the source side, 95
+  on the target side`.
+- The known limit of position pairing remains: two paragraphs swapped in translation with no number or key in them
+  are not flagged. No such pair was found in the samples; sampling is not exhaustive.

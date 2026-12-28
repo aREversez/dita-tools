@@ -28,6 +28,8 @@ export interface PairBlock {
   lang?: string | null;
   text: string;
   keys?: string[];
+  /** `true` on a block kept from a second or later reading of the same topic, as `dita-text` marks it. */
+  copy?: boolean;
 }
 
 export type PairBy = 'id' | 'position';
@@ -84,11 +86,39 @@ export interface PairResult<B extends PairBlock = PairBlock> {
 /** By character code: localeCompare follows the language of the machine, which orders Chinese names differently. */
 const byCode = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
+/** A number's digits as one canonical string: thousands separators removed, a decimal comma read as a point, and zeros
+ * after the last decimal digit dropped. `1 000`, `1,000` and `1000` are `1000`; `1,5` and `1.50` are `1.5`. */
+function canonicalNumber(token: string): string {
+  let n = token;
+  if (/^\d{1,3}(?: \d{3})+(?:[.,]\d+)?$/.test(n)) n = n.replaceAll(' ', '');
+  if (/^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(n)) n = n.replaceAll(',', '');
+  else if (/^\d+,\d+$/.test(n)) n = n.replace(',', '.');
+  if (/^\d+\.\d+$/.test(n)) n = n.replace(/0+$/, '').replace(/\.$/, '');
+  return n;
+}
+
+/** A number in thousands, by moving the decimal point three places: `1.001` is `1001`, `0.2` is `200`. */
+function inThousands(value: string): string {
+  const [whole, fraction = ''] = value.split('.');
+  const digits = fraction.padEnd(3, '0');
+  const integer = (whole + digits.slice(0, 3)).replace(/^0+(?=\d)/, '');
+  const rest = digits.slice(3).replace(/0+$/, '');
+  return rest === '' ? integer : `${integer}.${rest}`;
+}
+
 /** The numbers of a text, as written in digits (full-width ones too), each as often as it occurs, in order. A number is
- * digits with `.` or `,` between groups, so `3.5` is one number and `1,000,000` is read as `1000000`. */
+ * digits with `.`, `,` or a space between groups, so `3.5` is one number, `1,000,000` is `1000000`, French `1 000` is
+ * `1000` and `1,5` is `1.5`; a `k` after a number (`10k`, `1.5K`) counts in thousands. */
 function numbersOf(text: string): string[] {
-  const found = text.normalize('NFKC').match(/\d+(?:[.,]\d+)*/g) ?? [];
-  return found.map((n) => (/^\d{1,3}(?:,\d{3})+$/.test(n) ? n.replace(/,/g, '') : n)).sort(byCode);
+  const normalized = text.normalize('NFKC');
+  const numbers: string[] = [];
+  for (const match of normalized.matchAll(/\d{1,3}(?: \d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)*/g)) {
+    let value = canonicalNumber(match[0]);
+    const rest = normalized.slice((match.index ?? 0) + match[0].length);
+    if (/^ ?[kK](?![a-zA-Z])/.test(rest)) value = inThousands(value);
+    numbers.push(value);
+  }
+  return numbers.sort(byCode);
 }
 
 // Numbers written out, from 2 to 12. Not 1: "one" and "一" are ordinary words ("one of", "一下"), and would hide a
@@ -229,26 +259,26 @@ export function pairBlocks<B extends PairBlock>(src: readonly B[], tgt: readonly
   };
   const slots = (blocks: readonly B[]): Slot<B>[] => blocks.map((block, index) => ({ block, index }));
 
-  // Blocks that cannot be told apart: the same element, with the same id, starting on the same line twice, one of them
-  // with text that a key supplied. The feed keeps two copies of a block only when their texts differ, and the same
-  // element reads differently only when a key means another thing in each copy: a topic that two maps publish with
-  // different key definitions. Which copy on this side belongs with which on the other is a guess, so the file is not
-  // paired. Blocks that merely share a line (the cells of a row) are not copies and are paired in order as any others.
+  // A text read in two key spaces leaves two copies of a block whose texts differ: the feed reads each map on its own,
+  // keeps the blocks of the first reading, and marks a block of a later reading that differs with `copy`. Which copy
+  // on this side belongs with which on the other is a guess, so a file with such a copy whose text comes from a key is
+  // not paired. Blocks that merely share a line (the cells of a row, two paragraphs written on one line) are not
+  // marked and are paired in order as any others.
+  const hasKey = (block: B): boolean => block.keys !== undefined && block.keys.length > 0;
+  const originalOf = (copy: B, blocks: readonly B[]): B | undefined =>
+    blocks.find((other) => other !== copy && other.copy !== true && other.line === copy.line && other.element === copy.element && (other.id ?? '') === (copy.id ?? '') && other.text !== copy.text);
   for (const side of ['src', 'tgt'] as const) {
-    const groups = new Map<string, B[]>();
-    for (const block of side === 'src' ? src : tgt) {
-      const key = `${block.line}\u0000${block.element}\u0000${block.id ?? ''}`;
-      const group = groups.get(key);
-      if (group === undefined) groups.set(key, [block]);
-      else group.push(block);
-    }
-    for (const group of groups.values()) {
-      if (group.length < 2 || !group.some((block) => block.keys !== undefined && block.keys.length > 0)) continue;
-      const detail = `${group[0].element} at line ${group[0].line} is there twice on the ${sideName(side)} side and its text comes from a key: a text read in two key spaces, so the copies cannot be told apart`;
-      for (const s of slots(src)) leave('src', s, 'ambiguous-file', detail);
-      for (const s of slots(tgt)) leave('tgt', s, 'ambiguous-file', detail);
-      return finish();
-    }
+    const blocks = side === 'src' ? src : tgt;
+    const copy = blocks.find((block) => {
+      if (block.copy !== true) return false;
+      const original = originalOf(block, blocks);
+      return original !== undefined && (hasKey(block) || hasKey(original));
+    });
+    if (copy === undefined) continue;
+    const detail = `${copy.element} at line ${copy.line} is there twice on the ${sideName(side)} side and its text comes from a key: a text read in two key spaces, so the copies cannot be told apart`;
+    for (const s of slots(src)) leave('src', s, 'ambiguous-file', detail);
+    for (const s of slots(tgt)) leave('tgt', s, 'ambiguous-file', detail);
+    return finish();
   }
 
   // A block that says it is in another language than its side is not a translation of anything on the other side.

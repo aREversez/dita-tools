@@ -151,12 +151,15 @@ Decisions around pairing:
 
 - **Language**: a block whose `xml:lang` is another language than its side's (region ignored) is left out and listed
   as `language`. A block with no language is kept.
-- **A text read twice**: if a side has the same element with the same id at the same line twice and one text came
-  from a key, the whole file is listed as `ambiguous-file` rather than guessed.
+- **A text read twice**: when two maps publish the same topic with different key definitions, the same block can
+  appear with two different texts; the whole file is then listed as `ambiguous-file` rather than guessed. Blocks that
+  merely share a line, such as the cells of a table row or two paragraphs written on one line, are not copies and are
+  paired in order.
 - **Flags** on a pair: `length-ratio` (texts differ in length by more than ten times, longer one at least 20
-  characters), `numbers-differ` (different numbers; `1,000`, `1000` and full-width digits are the same; numbers 2 to
-  12 may be written out in English or Chinese on the other side), `keys-differ` (other keys named on the two sides).
-  A pair can carry several flags and is still a pair; QA decides what to drop.
+  characters), `numbers-differ` (different numbers; `1,000`, `1 000` and `1000`, full-width digits, and a decimal
+  comma or point with the same value such as `1,5` and `1.5` are the same; `10k` and `1.5K` count in thousands;
+  numbers 2 to 12 may be written out in English or Chinese on the other side), `keys-differ` (other keys named on the
+  two sides). A pair can carry several flags and is still a pair; QA decides what to drop.
 - **What flags cannot see**: pairing by position trusts that both sides keep the same order. If a translation swaps
   two paragraphs that differ in nothing but words, the pairs are wrong and nothing flags it. Give blocks `@id`s when
   you can, and spot-check `by: "position"` pairs in files with several consecutive identical-looking paragraphs.

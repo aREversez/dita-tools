@@ -1,7 +1,7 @@
 # Roadmap
 
-Written 2026-12-22 against `dev` at `c258ced` (`npm run verify` green on Linux). Last checked 2026-12-27 against
-`dev` at `1bf1b3c`. It merges the open items of the earlier tool roadmap with a review plan, keeping only what the
+Written 2026-12-22 against `dev` at `c258ced` (`npm run verify` green on Linux). Last checked 2026-12-28 against
+`dev` at `7ddef06`. It merges the open items of the earlier tool roadmap with a review plan, keeping only what the
 code, the tests or a real run supports.
 
 Update this file in the commit that changes an item's state. **Now**, **Next** and **Later** hold open work only; what is
@@ -21,7 +21,7 @@ version table, the prose here and that data to the packages and their CHANGELOGs
 | `dita-fix` | 0.7.0 | Repair and rename command |
 | `dita-mcp` | 0.12.0 | Agent interface; `project_diagnostics` and publication titles checked on real projects (limits in [results](testing/external-test-results.md)) |
 | `dita-search` | 0.5.0 | Keyword search and chunks; tried on a real project, findings closed, baseline recorded |
-| `dita-corpus` | 0.3.0 | Bilingual pairs; on a real project, all 223 pairs made by position were right |
+| `dita-corpus` | 0.3.0 | Bilingual pairs; run on `demo-project` and `userguide` (2026-12-28), two findings fixed (pending release; see [results](testing/external-test-results.md)) |
 
 The shared check rules of `dita-check` and `dita-mcp` live in `dita-project` 0.4.0, released on 2026-12-27 with the
 other packages; every package that depends on `dita-project` pins 0.4.0.
@@ -134,12 +134,14 @@ longer requires them ([plan](plans/external-acceptance-plan.md) sections 2 and 6
 the 9 misses were `conref` loops, now reported as `conref-cycle` (previous paragraph). Write tasks (`dita-fix`
 `links` and `rename`, and the MCP preview and apply tools) were run on clones of the same three projects on
 2026-12-27 with the released packages; no write changed a file or line outside the expected ones, and the refusal
-cases held ([results](testing/external-test-results.md#round-2--write-tasks-batch-1-2026-12-27)). Not covered:
-`dita-corpus` pairs. A baseline exists for the other tools, from a smoke run on 2026-12-26 (`5a44da7`, core 1.8.0;
+cases held ([results](testing/external-test-results.md#round-2--write-tasks-batch-1-2026-12-27)). A baseline exists for the other tools, from a smoke run on 2026-12-26 (`5a44da7`, core 1.8.0;
 the fixes it led to were rechecked at `e5e7976`) over userguide (`fbb948f`), DITA-OT docs (`d3d6f54`),
 dita-test-cases (`b4ec0f4`) and techcomm with its submodule (`e4dca2a`). It is a smoke-run baseline with sampled
-findings, not recorded in the results document. Not covered: `links_apply`, real translations (`dita-corpus` paired
-a project with a copy of itself), comparison with Oxygen or published output, non-UTF-8 files, Windows.
+findings, not recorded in the results document. Not covered by the baseline: `links_apply`, comparison with Oxygen or
+published output, non-UTF-8 files, Windows.
+
+`dita-corpus` pairs were run on `demo-project` and `userguide` on 2026-12-28 and the two findings were fixed (pending
+release; see the corpus section of [results](testing/external-test-results.md)).
 
 The 2026-12-26 real-project capacity test findings are closed: `dita-text` now emits glossary terms and definitions
 (`glossterm`, `glossdef`), parameter-list terms and descriptions (`pt`, `pd`) and the parts of hazard statements

@@ -9,14 +9,14 @@
 {"file":"topics/intro.dita","line":14,"element":"entry","lang":"en-US","text":"Memory"}
 {"file":"topics/intro.dita","line":14,"element":"entry","lang":"en-US","text":"8 GB"}
 {"file":"topics/intro.dita","line":16,"element":"p","lang":"en-US","text":"Admins only."}
-{"file":"topics/intro.dita","line":4,"element":"title","lang":null,"text":"About Bolt Solver","keys":["product"]}
-{"file":"topics/intro.dita","line":5,"element":"shortdesc","lang":null,"text":"Install and run the solver."}
-{"file":"topics/intro.dita","line":7,"element":"p","lang":null,"text":"Open Bolt Solver now.","keys":["product"]}
-{"file":"topics/intro.dita","line":12,"element":"title","lang":null,"text":"Requirements"}
-{"file":"topics/intro.dita","line":13,"element":"p","lang":null,"text":"Windows 11 or later."}
-{"file":"topics/intro.dita","line":14,"element":"entry","lang":null,"text":"Memory"}
-{"file":"topics/intro.dita","line":14,"element":"entry","lang":null,"text":"8 GB"}
-{"file":"topics/intro.dita","line":16,"element":"p","lang":null,"text":"Admins only."}
+{"file":"topics/intro.dita","line":4,"element":"title","lang":null,"text":"About Bolt Solver","keys":["product"],"copy":true}
+{"file":"topics/intro.dita","line":5,"element":"shortdesc","lang":null,"text":"Install and run the solver.","copy":true}
+{"file":"topics/intro.dita","line":7,"element":"p","lang":null,"text":"Open Bolt Solver now.","keys":["product"],"copy":true}
+{"file":"topics/intro.dita","line":12,"element":"title","lang":null,"text":"Requirements","copy":true}
+{"file":"topics/intro.dita","line":13,"element":"p","lang":null,"text":"Windows 11 or later.","copy":true}
+{"file":"topics/intro.dita","line":14,"element":"entry","lang":null,"text":"Memory","copy":true}
+{"file":"topics/intro.dita","line":14,"element":"entry","lang":null,"text":"8 GB","copy":true}
+{"file":"topics/intro.dita","line":16,"element":"p","lang":null,"text":"Admins only.","copy":true}
 {"file":"topics/saving.dita","line":4,"element":"title","lang":"en-US","text":"Saving documents"}
 {"file":"topics/saving.dita","line":6,"element":"context","lang":"en-US","text":"Work is kept in a file."}
 {"file":"topics/saving.dita","line":7,"element":"cmd","lang":"en-US","text":"Select File, then Save As."}
@@ -29,7 +29,7 @@
 {"file":"topics/shared.dita","line":6,"element":"p","id":"warn","lang":"en-US","text":"Do not remove the mesh."}
 {"file":"topics/shared.dita","line":7,"element":"li","lang":"en-US","text":"Check the mesh."}
 {"file":"topics/shared.dita","line":7,"element":"li","lang":"en-US","text":"Run solve."}
-{"file":"topics/shared.dita","line":4,"element":"title","lang":null,"text":"Shared"}
-{"file":"topics/shared.dita","line":6,"element":"p","id":"warn","lang":null,"text":"Do not remove the mesh."}
-{"file":"topics/shared.dita","line":7,"element":"li","lang":null,"text":"Check the mesh."}
-{"file":"topics/shared.dita","line":7,"element":"li","lang":null,"text":"Run solve."}
+{"file":"topics/shared.dita","line":4,"element":"title","lang":null,"text":"Shared","copy":true}
+{"file":"topics/shared.dita","line":6,"element":"p","id":"warn","lang":null,"text":"Do not remove the mesh.","copy":true}
+{"file":"topics/shared.dita","line":7,"element":"li","lang":null,"text":"Check the mesh.","copy":true}
+{"file":"topics/shared.dita","line":7,"element":"li","lang":null,"text":"Run solve.","copy":true}

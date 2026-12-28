@@ -2,6 +2,20 @@
 
 All notable changes to `dita-corpus`.
 
+## Unreleased
+
+### Fixed
+
+- A file was refused as `ambiguous-file` when two different blocks merely shared a line and one of them used a key
+  (two paragraphs written on one line in `demo-project`), although blocks that share a line are paired in order. Only a
+  block that `dita-text` marks `copy` — kept from a second or later reading of the same topic — is taken for a copy
+  now; the three affected files of `demo-project` pair by position (39 pairs per side more), and two paragraphs written
+  on one line at the end of a file are no longer refused.
+- `numbers-differ` was raised on a French translation that writes thousands with a space (`1 000`, `10 000`), a
+  decimal with a comma (`1,5`, `0,2`), or a number with a `k` suffix (`10k` against `10 000`). Six false flags on
+  `userguide` are gone; a decimal comma and point with the same value are the same number, and a `k` suffix is
+  converted by shifting the decimal point (`1.001K` and `1 001` are the same).
+
 ## 0.3.0 - 2026-12-27
 
 ### Fixed

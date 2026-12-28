@@ -129,7 +129,7 @@ describe('pairing the blocks of one file', () => {
 
   it('refuses a file in which a text was read twice, in two key spaces, since the copies cannot be told apart', () => {
     const result = pairBlocks(
-      [b(f, 'p', 'Acme is here', { line: 4, keys: ['product'] }), b(f, 'p', 'Zed is here', { line: 4, keys: ['product'] })],
+      [b(f, 'p', 'Acme is here', { line: 4, keys: ['product'] }), b(f, 'p', 'Zed is here', { line: 4, keys: ['product'], copy: true })],
       [b(f, 'p', 'Acme 在这里', { line: 4, keys: ['product'] })],
     );
     assert.deepStrictEqual(result.pairs, []);
@@ -146,6 +146,34 @@ describe('pairing the blocks of one file', () => {
   it('does not take two blocks with different ids on one line for copies, even when keys are in them', () => {
     const result = pairBlocks([b(f, 'p', 'A1', { line: 2, id: 'a', keys: ['k'] }), b(f, 'p', 'B1', { line: 2, id: 'b', keys: ['k'] })], [b(f, 'p', 'A2', { line: 2, id: 'a' }), b(f, 'p', 'B2', { line: 2, id: 'b' })]);
     assert.deepStrictEqual(texts(result), ['id: A1 | A2', 'id: B1 | B2']);
+  });
+
+  it('does not take two different elements that share a line for copies of one text, even when one uses a key', () => {
+    const src = [b(f, 'p', 'Group 1: Collect grey water.', { line: 12, keys: ['group'] }), b(f, 'p', 'In the first group it is collected.', { line: 12 }), b(f, 'p', 'Tank volumes vary.', { line: 22 })];
+    const tgt = [b(f, 'p', 'Baugruppe 1: Grauwasser sammeln.', { line: 12, keys: ['group'] }), b(f, 'p', 'In der ersten Baugruppe wird es gesammelt.', { line: 12 }), b(f, 'p', 'Die Tankvolumen variieren.', { line: 22 })];
+    const result = pairBlocks(src, tgt);
+    assert.deepStrictEqual(texts(result), [
+      'position: Group 1: Collect grey water. | Baugruppe 1: Grauwasser sammeln.',
+      'position: In the first group it is collected. | In der ersten Baugruppe wird es gesammelt.',
+      'position: Tank volumes vary. | Die Tankvolumen variieren.',
+    ]);
+    assert.deepStrictEqual(result.unmatched, []);
+  });
+
+  it('pairs two paragraphs written on one line at the end of a file, even when one uses a key', () => {
+    const src = [b(f, 'p', 'Group 1: Collect grey water.', { line: 12, keys: ['group'] }), b(f, 'p', 'In the first group it is collected.', { line: 12 })];
+    const tgt = [b(f, 'p', 'Baugruppe 1: Grauwasser sammeln.', { line: 12, keys: ['group'] }), b(f, 'p', 'In der ersten Baugruppe wird es gesammelt.', { line: 12 })];
+    const result = pairBlocks(src, tgt);
+    assert.deepStrictEqual(texts(result), [
+      'position: Group 1: Collect grey water. | Baugruppe 1: Grauwasser sammeln.',
+      'position: In the first group it is collected. | In der ersten Baugruppe wird es gesammelt.',
+    ]);
+    assert.deepStrictEqual(result.unmatched, []);
+  });
+
+  it('does not refuse a file for a copy whose text differs without a key', () => {
+    const result = pairBlocks([b(f, 'p', 'Hello', { line: 4, lang: 'en-US' }), b(f, 'p', 'Bonjour', { line: 4, lang: 'fr-FR', copy: true })], [b(f, 'p', '你好', { line: 4, lang: 'zh-CN' })]);
+    assert.ok(result.unmatched.every((u) => u.code !== 'ambiguous-file'));
   });
 
   it('leaves out a block whose language is another one than its side, and lists it', () => {
@@ -217,6 +245,19 @@ describe('pairing the blocks of one file', () => {
 
     it('does not take a version, a range or a decimal apart: 3.5 is not 3 and 5', () => {
       assert.deepStrictEqual(flags([b(f, 'p', 'Needs 3.5 GB.')], [b(f, 'p', '需要 3 和 5 GB。')]), [['numbers-differ']]);
+    });
+
+    it('takes a space thousands separator, a decimal comma and a k suffix for the digits of the other side', () => {
+      const same: [string, string][] = [
+        ['Set the Memory to somewhere between 1000-5000 MB.', 'Définissez la mémoire sur une valeur comprise entre 1 000 et 5 000 Mo.'],
+        ['The returned number of components is capped at 10k elements.', 'Le nombre de composants renvoyés est plafonné à 10 000 éléments.'],
+        ['You may expect 1.5K input tokens.', 'Vous pouvez vous attendre à 1,5 K jetons d’entrée.'],
+        ['The default boost factor is 1 (for example, 0.2).', 'Le facteur de pondération par défaut est 1 (par exemple, 0,2).'],
+        ['Capacity is 1.001K units.', 'La capacité est de 1 001 unités.'],
+        ['Up to 1.007K items.', 'Jusqu’à 1 007 éléments.'],
+      ];
+      for (const [en, fr] of same) assert.deepStrictEqual(flags([b(f, 'p', en)], [b(f, 'p', fr)]), [[]], `${en} | ${fr}`);
+      assert.deepStrictEqual(flags([b(f, 'p', 'Expect 1.5K input tokens.')], [b(f, 'p', 'Attendez-vous à 1,6 K jetons.')]), [['numbers-differ']]);
     });
 
     it('flags a pair that uses other keys, whatever the order of the keys, and keeps both flags apart', () => {

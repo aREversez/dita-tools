@@ -35,6 +35,7 @@ the topic files' paths and then of the text in each file.
 | `lang` | The `@xml:lang` of the element or of the nearest ancestor that has one, then the map's, then `--lang`; `null` when none says. |
 | `text` | The text, with the inline markup flattened into it and every run of white space made one space. |
 | `keys` | The keys that supplied some of the text, when there are any. |
+| `copy` | `true` on a block kept from a second or later reading of its topic, when its text differs from the first reading; absent otherwise. |
 
 ### What a block is
 
@@ -65,8 +66,8 @@ the topic files' paths and then of the text in each file.
   holds is reported nowhere**, even if a conref in a topic that is reached points at it.
 - **Keys are filled in**, from the key space of the map the topic is read in, and named in `keys`. A topic that two
   maps publish is read in the keys of each; a block that comes out the same both times is reported once, one that
-  differs (a key that means another word in the other map) is reported for both. A topic published in several key
-  scopes is read in the first one.
+  differs (a key that means another word in the other map) is reported for both, the later reading with `copy: true`.
+  A topic published in several key scopes is read in the first one.
 - A reference that fills in nothing (a conref target that is not there, an undefined key) is a **warning** on
   standard error with its file and line; the text around it is still reported. `dita-check` is the tool that fails
   a build on it.
