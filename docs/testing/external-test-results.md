@@ -692,9 +692,10 @@ agent session, Node v26.13.1 on Windows.
    `packages/dita-corpus/test/pair.test.ts`; the `userguide` re-run has 0 flags with the same 3650 pairs.
 
 A later review of the second fix found that it merged separate numbers (`7 2019`), read German `10.000` as ten and
-`1.10` as `1.1`, and took `300 K` for thousands. Each side is now read by its language. The two no-DITAVAL cases were
-re-run on Linux (Node 22.24.0): the pairs files are byte-identical to those of `baaff36` (280 and 3650 pairs, 0
-flags). The other rows of the table were not re-run.
+`1.10` as `1.1`, and took `300 K` for thousands. Each side is now read by its language. All five cases of the table
+were re-run on `d926b4a`: the pairs files are byte-identical to those of `baaff36` (280, 184, 3650, 3572 and 2838
+pairs; flags 0, 10, 0, 0 and 1). The two no-DITAVAL cases were run on Linux (Node 22.24.0); the three DITAVAL cases
+on Windows (Node v26.13.1) against the same work copy.
 
 ### Limits and observations
 
