@@ -638,7 +638,7 @@ agent session, Node v26.13.1 on Windows.
 | Side | Value |
 | --- | --- |
 | dita-tools | workspace build at `7ddef06c8ad738fb3f0ceaeef492dc71be199d17` (`dev`) |
-| Packages | `dita-corpus` 0.3.0 (the two fixes below are Unreleased), `dita-text` 0.8.0 |
+| Packages | workspace at that commit, numbered `dita-corpus` 0.3.0 and `dita-text` 0.8.0; the fixes below are released in `dita-corpus` 0.4.0 and `dita-text` 0.9.0 |
 | `@dita-viewer/core` | 1.8.0 |
 | Environment | Node v26.13.1, win32 |
 | `demo-project` | `1557705b18531d2251dbf0ae9e6a9aaaefca1f9e` (clean checkout) |
@@ -696,6 +696,10 @@ A later review of the second fix found that it merged separate numbers (`7 2019`
 were re-run on `d926b4a`: the pairs files are byte-identical to those of `baaff36` (280, 184, 3650, 3572 and 2838
 pairs; flags 0, 10, 0, 0 and 1). The two no-DITAVAL cases were run on Linux (Node 22.24.0); the three DITAVAL cases
 on Windows (Node v26.13.1) against the same work copy.
+
+The fixes were released on 2026-12-28. The five cases of the table were run again with the packages installed from npm
+(`dita-corpus` 0.4.0, which brings `dita-text` 0.9.0 and `dita-project` 0.5.0; Linux, Node 22.24.0): the pair,
+unmatched and flag counts of the after-fix rows are unchanged.
 
 ### Limits and observations
 
