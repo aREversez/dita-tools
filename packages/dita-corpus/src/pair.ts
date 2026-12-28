@@ -86,19 +86,32 @@ export interface PairResult<B extends PairBlock = PairBlock> {
 /** By character code: localeCompare follows the language of the machine, which orders Chinese names differently. */
 const byCode = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
-/** A number's digits as one canonical string: thousands separators removed, a decimal comma read as a point, and zeros
- * after the last decimal digit dropped. `1 000`, `1,000` and `1000` are `1000`; `1,5` and `1.50` are `1.5`. */
-function canonicalNumber(token: string): string {
-  let n = token;
-  if (/^\d{1,3}(?: \d{3})+(?:[.,]\d+)?$/.test(n)) n = n.replaceAll(' ', '');
-  if (/^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(n)) n = n.replaceAll(',', '');
-  else if (/^\d+,\d+$/.test(n)) n = n.replace(',', '.');
-  if (/^\d+\.\d+$/.test(n)) n = n.replace(/0+$/, '').replace(/\.$/, '');
-  return n;
+/** Languages that write a decimal comma, and group thousands with a point or a space. */
+const DECIMAL_COMMA = new Set(['bg', 'ca', 'cs', 'da', 'de', 'el', 'es', 'et', 'fi', 'fr', 'hr', 'hu', 'id', 'it', 'lt', 'lv', 'nb', 'nl', 'nn', 'no', 'pl', 'pt', 'ro', 'ru', 'sk', 'sl', 'sr', 'sv', 'tr', 'uk', 'vi']);
+/** Regions of those languages that write a decimal point. */
+const DECIMAL_POINT_REGIONS = new Set(['de-ch', 'de-li', 'es-do', 'es-gt', 'es-mx', 'es-pr', 'es-us', 'it-ch']);
+
+/** Whether a language writes `1.000,5` for one thousand and a half. A language that is not known is read as English. */
+function usesDecimalComma(lang: string | undefined): boolean {
+  if (lang === undefined) return false;
+  const [language, ...rest] = lang.toLowerCase().replace(/_/g, '-').split('-');
+  return DECIMAL_COMMA.has(language) && !DECIMAL_POINT_REGIONS.has(`${language}-${rest.at(-1) ?? ''}`);
 }
 
-/** A number in thousands, by moving the decimal point three places: `1.001` is `1001`, `0.2` is `200`. */
+/** A number's digits as one canonical string, with no thousands separators and a point for the decimals. A token that
+ * is not a number of the language, such as the version `1.10` or an IP address, stays as written, and no zero is dropped:
+ * `1.10` is not `1.1`. */
+function canonicalNumber(token: string, decimalComma: boolean): string {
+  if (!decimalComma) return /^[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?$/.test(token) ? token.replaceAll(',', '') : token;
+  // At most two point groups: an IP address has three.
+  if (/^[1-9]\d{0,2}(?:\.\d{3}){1,2}(?:,\d+)?$/.test(token)) return token.replaceAll('.', '').replace(',', '.');
+  return /^\d+,\d+$/.test(token) ? token.replace(',', '.') : token;
+}
+
+/** A number in thousands, by moving the decimal point three places: `1.001` is `1001`, `0.2` is `200`. A token that is
+ * not one number (`1.2.3`) is left as it is. */
 function inThousands(value: string): string {
+  if (!/^\d+(?:\.\d+)?$/.test(value)) return value;
   const [whole, fraction = ''] = value.split('.');
   const digits = fraction.padEnd(3, '0');
   const integer = (whole + digits.slice(0, 3)).replace(/^0+(?=\d)/, '');
@@ -106,17 +119,34 @@ function inThousands(value: string): string {
   return rest === '' ? integer : `${integer}.${rest}`;
 }
 
+/** What a text alone cannot settle: whether `200 404` is one number or two, and whether the `K` of `300 K` is thousands
+ * or kelvin. `sameNumbers` tries each way. */
+interface Reading {
+  joinSpaces: boolean;
+  spacedK: boolean;
+}
+
+const READINGS: readonly Reading[] = [
+  { joinSpaces: true, spacedK: true },
+  { joinSpaces: true, spacedK: false },
+  { joinSpaces: false, spacedK: true },
+  { joinSpaces: false, spacedK: false },
+];
+
+/** Digits in groups of three with a space between, not part of a longer run of digits: `7 2019` is two numbers. */
+const SPACED = /(?<![\d.,])[1-9]\d{0,2}(?: \d{3})+(?!\d)/g;
+
 /** The numbers of a text, as written in digits (full-width ones too), each as often as it occurs, in order. A number is
- * digits with `.`, `,` or a space between groups, so `3.5` is one number, `1,000,000` is `1000000`, French `1 000` is
- * `1000` and `1,5` is `1.5`; a `k` after a number (`10k`, `1.5K`) counts in thousands. */
-function numbersOf(text: string): string[] {
-  const normalized = text.normalize('NFKC');
+ * digits with `.` or `,` between groups, read as the language writes them; a `k` after it (`10k`, `1,5 K`) counts in
+ * thousands. */
+function numbersOf(text: string, decimalComma: boolean, { joinSpaces, spacedK }: Reading): string[] {
+  let normalized = text.normalize('NFKC');
+  if (joinSpaces) normalized = normalized.replace(SPACED, (group) => group.replaceAll(' ', ''));
+  const k = spacedK ? /^ ?[kK](?![\p{L}])/u : /^[kK](?![\p{L}])/u;
   const numbers: string[] = [];
-  for (const match of normalized.matchAll(/\d{1,3}(?: \d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)*/g)) {
-    let value = canonicalNumber(match[0]);
-    const rest = normalized.slice((match.index ?? 0) + match[0].length);
-    if (/^ ?[kK](?![a-zA-Z])/.test(rest)) value = inThousands(value);
-    numbers.push(value);
+  for (const match of normalized.matchAll(/\d+(?:[.,]\d+)*/g)) {
+    const value = canonicalNumber(match[0], decimalComma);
+    numbers.push(k.test(normalized.slice(match.index + match[0].length)) ? inThousands(value) : value);
   }
   return numbers.sort(byCode);
 }
@@ -143,19 +173,27 @@ function coveredBy(digits: readonly string[], from: string[]): boolean {
   });
 }
 
-/** The same numbers on both sides: in digits, or in digits on one side and written out on the other. It is a flag for a
- * reviewer, not a reason to drop the pair. */
-function sameNumbers(a: string, b: string): boolean {
-  const x = numbersOf(a);
-  const y = numbersOf(b);
-  // What both sides have in digits is settled first; only what is left may be answered by a word.
-  const onlyY = [...y];
-  const onlyX = x.filter((n) => {
-    const at = onlyY.indexOf(n);
-    if (at >= 0) onlyY.splice(at, 1);
-    return at < 0;
+/** The same numbers on both sides: in digits, or in digits on one side and written out on the other, in any of the ways
+ * the two texts can be read. It is a flag for a reviewer, not a reason to drop the pair. */
+function sameNumbers(a: string, b: string, commaA: boolean, commaB: boolean): boolean {
+  // Text left untranslated has the same numbers, although the two languages would read it differently.
+  if (a === b) return true;
+  const wordsA = writtenNumbersOf(a);
+  const wordsB = writtenNumbersOf(b);
+  const readingsB = READINGS.map((reading) => numbersOf(b, commaB, reading));
+  return READINGS.some((reading) => {
+    const x = numbersOf(a, commaA, reading);
+    return readingsB.some((y) => {
+      // What both sides have in digits is settled first; only what is left may be answered by a word.
+      const onlyY = [...y];
+      const onlyX = x.filter((n) => {
+        const at = onlyY.indexOf(n);
+        if (at >= 0) onlyY.splice(at, 1);
+        return at < 0;
+      });
+      return coveredBy(onlyX, [...wordsB]) && coveredBy(onlyY, [...wordsA]);
+    });
   });
-  return coveredBy(onlyX, writtenNumbersOf(b)) && coveredBy(onlyY, writtenNumbersOf(a));
 }
 
 /** The same keys on both sides, in any order; a side that names none is the same as one with an empty list. */
@@ -318,7 +356,9 @@ export function pairBlocks<B extends PairBlock>(src: readonly B[], tgt: readonly
       const r = b.text.length / Math.max(a.text.length, 1);
       if (r < ratio.min || r > ratio.max) flags.push('length-ratio');
     }
-    if (!sameNumbers(a.text, b.text)) flags.push('numbers-differ');
+    const commaA = usesDecimalComma(a.lang ?? options.srcLang);
+    const commaB = usesDecimalComma(b.lang ?? options.tgtLang);
+    if (!sameNumbers(a.text, b.text, commaA, commaB)) flags.push('numbers-differ');
     if (!sameKeys(a.keys, b.keys)) flags.push('keys-differ');
     return flags;
   };

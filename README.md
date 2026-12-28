@@ -336,7 +336,7 @@ npm run release -- --dry-run
 npm run release
 ```
 
-It finds the package versions that are not on npm, pushes one tag for each, and waits for a package to be published before it tags one that depends on it. It checks everything first and pushes nothing if a check fails. After a failed or slow release workflow, rerun the workflow on GitHub and run the command again.
+It finds the package versions that are not on npm, pushes one tag for each, and waits for a package to be published before it tags one that depends on it. It checks everything first and pushes nothing if a check fails; one check refuses a package that depends on a published version whose `src` has changed since its tag, so give that dependency a new version too. After a failed or slow release workflow, rerun the workflow on GitHub and run the command again.
 
 ### Building
 

@@ -91,10 +91,12 @@ Also decided here:
   belongs with which on the other side is a guess. Blocks that merely share a line, such as the cells of a table row
   or two paragraphs written on one line, are not marked and are paired in order like any others.
 - **Flags.** A pair whose texts differ in length by more than ten times, when the longer has 20 characters or more,
-  carries `length-ratio`. One whose texts do not have the same numbers (digits, each as often as it occurs; `1,000`,
-  `1 000` and `1000`, full-width digits, and a decimal comma or point with the same value such as `1,5` and `1.5` are
-  the same; `10k` and `1.5K` count in thousands; a number from 2 to 12 in digits on one side may be written out in
-  English or Chinese on the other) carries `numbers-differ`, and one that names other keys on the two sides
+  carries `length-ratio`. One whose texts do not have the same numbers (digits, each as often as it occurs, and full-width
+  digits too) carries `numbers-differ`. Each side is read as its language writes numbers: `1,000.5` in English is
+  `1.000,5` in German and `1 000,5` in French. A `k` suffix (`10k`, `1,5 K`) counts in thousands, and a number from 2 to
+  12 in digits on one side may be written out in English or Chinese on the other. No zero is dropped, so version `1.10`
+  is not `1.1`. Where a text can be read two ways (`200 404`, `300 K`), either reading may match, and two identical
+  texts are never flagged, and one that names other keys on the two sides
   carries `keys-differ`. A pair can carry several, and it is still a pair; deciding what to drop is the QA's job, not
   the pairing's.
 - **What the flags cannot see.** Pairing by position trusts that both sides keep their blocks in the same order. If a

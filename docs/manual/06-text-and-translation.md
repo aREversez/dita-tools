@@ -156,9 +156,10 @@ Decisions around pairing:
   merely share a line, such as the cells of a table row or two paragraphs written on one line, are not copies and are
   paired in order.
 - **Flags** on a pair: `length-ratio` (texts differ in length by more than ten times, longer one at least 20
-  characters), `numbers-differ` (different numbers; `1,000`, `1 000` and `1000`, full-width digits, and a decimal
-  comma or point with the same value such as `1,5` and `1.5` are the same; `10k` and `1.5K` count in thousands;
-  numbers 2 to 12 may be written out in English or Chinese on the other side), `keys-differ` (other keys named on the
+  characters), `numbers-differ` (different numbers, each side read as its language writes them: English `1,000.5` is
+  German `1.000,5` and French `1 000,5`; full-width digits count; `10k` and `1,5 K` count in thousands; numbers 2 to 12
+  may be written out in English or Chinese on the other side; version `1.10` is not `1.1`; identical texts are never
+  flagged), `keys-differ` (other keys named on the
   two sides). A pair can carry several flags and is still a pair; QA decides what to drop.
 - **What flags cannot see**: pairing by position trusts that both sides keep the same order. If a translation swaps
   two paragraphs that differ in nothing but words, the pairs are wrong and nothing flags it. Give blocks `@id`s when

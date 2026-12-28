@@ -691,6 +691,11 @@ agent session, Node v26.13.1 on Windows.
    side, the `k` suffix by shifting the decimal point (`1.001K` and `1 001` are the same); tests in
    `packages/dita-corpus/test/pair.test.ts`; the `userguide` re-run has 0 flags with the same 3650 pairs.
 
+A later review of the second fix found that it merged separate numbers (`7 2019`), read German `10.000` as ten and
+`1.10` as `1.1`, and took `300 K` for thousands. Each side is now read by its language. The two no-DITAVAL cases were
+re-run on Linux (Node 22.24.0): the pairs files are byte-identical to those of `baaff36` (280 and 3650 pairs, 0
+flags). The other rows of the table were not re-run.
+
 ### Limits and observations
 
 - **A shared DITAVAL above a side's root is refused.** On `userguide`, `--tgt-ditaval

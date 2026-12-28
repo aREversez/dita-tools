@@ -1,5 +1,5 @@
 import * as assert from 'node:assert';
-import { pairBlocks, pairCorpus, pairFiles, type PairBlock } from '../src/pair';
+import { pairBlocks, pairCorpus, pairFiles, type PairBlock, type PairOptions } from '../src/pair';
 
 let counter = 0;
 /** A block as the feed has it. `line` counts up by itself unless it is given, so that blocks do not collide. */
@@ -200,7 +200,7 @@ describe('pairing the blocks of one file', () => {
   });
 
   describe('flagging a pair that may be the wrong one', () => {
-    const flags = (src: PairBlock[], tgt: PairBlock[]): string[][] => pairBlocks(src, tgt).pairs.map((p) => p.flags);
+    const flags = (src: PairBlock[], tgt: PairBlock[], options?: PairOptions): string[][] => pairBlocks(src, tgt, options).pairs.map((p) => p.flags);
 
     it('flags a pair whose numbers differ, and keeps it', () => {
       const result = pairBlocks([b(f, 'p', 'Set the limit to 64 threads.')], [b(f, 'p', '将上限设置为 32 个线程。')]);
@@ -247,17 +247,45 @@ describe('pairing the blocks of one file', () => {
       assert.deepStrictEqual(flags([b(f, 'p', 'Needs 3.5 GB.')], [b(f, 'p', '需要 3 和 5 GB。')]), [['numbers-differ']]);
     });
 
-    it('takes a space thousands separator, a decimal comma and a k suffix for the digits of the other side', () => {
-      const same: [string, string][] = [
-        ['Set the Memory to somewhere between 1000-5000 MB.', 'Définissez la mémoire sur une valeur comprise entre 1 000 et 5 000 Mo.'],
-        ['The returned number of components is capped at 10k elements.', 'Le nombre de composants renvoyés est plafonné à 10 000 éléments.'],
-        ['You may expect 1.5K input tokens.', 'Vous pouvez vous attendre à 1,5 K jetons d’entrée.'],
-        ['The default boost factor is 1 (for example, 0.2).', 'Le facteur de pondération par défaut est 1 (par exemple, 0,2).'],
-        ['Capacity is 1.001K units.', 'La capacité est de 1 001 unités.'],
-        ['Up to 1.007K items.', 'Jusqu’à 1 007 éléments.'],
-      ];
-      for (const [en, fr] of same) assert.deepStrictEqual(flags([b(f, 'p', en)], [b(f, 'p', fr)]), [[]], `${en} | ${fr}`);
-      assert.deepStrictEqual(flags([b(f, 'p', 'Expect 1.5K input tokens.')], [b(f, 'p', 'Attendez-vous à 1,6 K jetons.')]), [['numbers-differ']]);
+    const fr = { srcLang: 'en-US', tgtLang: 'fr-FR' };
+    const de = { srcLang: 'en-US', tgtLang: 'de-DE' };
+    const each = (cases: [PairOptions, string, string][], expected: string[]): void => {
+      for (const [options, en, other] of cases) assert.deepStrictEqual(flags([b(f, 'p', en)], [b(f, 'p', other)], options), [expected], `${en} | ${other}`);
+    };
+
+    it('reads the thousands, decimals and k suffix of each side as its language writes them', () => {
+      each(
+        [
+          [fr, 'Set the Memory to somewhere between 1000-5000 MB.', 'Définissez la mémoire sur une valeur comprise entre 1 000 et 5 000 Mo.'],
+          [fr, 'The returned number of components is capped at 10k elements.', 'Le nombre de composants renvoyés est plafonné à 10 000 éléments.'],
+          [fr, 'You may expect 1.5K input tokens.', 'Vous pouvez vous attendre à 1,5 K jetons d’entrée.'],
+          [fr, 'The default boost factor is 1 (for example, 0.2).', 'Le facteur de pondération par défaut est 1 (par exemple, 0,2).'],
+          [fr, 'Use a factor of 0.125 here.', 'Utilisez un facteur de 0,125 ici.'],
+          [fr, 'Capacity is 1.001K units.', 'La capacité est de 1 001 unités.'],
+          [fr, 'Up to 1.007K items.', 'Jusqu’à 1 007 éléments.'],
+          [fr, 'Ships with Windows 7 2019 edition.', 'Livré avec Windows 7, édition 2019.'],
+          [fr, 'Codes 200 404 are errors.', 'Les codes 200 404 sont des erreurs.'],
+          [de, 'The tank holds 10,000 litres.', 'Der Tank fasst 10.000 Liter.'],
+          [de, 'It weighs 1,000.5 kg.', 'Er wiegt 1.000,5 kg.'],
+          [de, 'Requires version 1.10 at 192.168.100.200.', 'Erfordert Version 1.10 unter 192.168.100.200.'],
+          [de, 'min. 0,5 m', 'min. 0,5 m'],
+          [de, 'Heat to 300 K.', 'Auf 300 Kelvin erhitzen.'],
+          [{ srcLang: 'en-US', tgtLang: 'es-MX' }, 'Add 1.5 litres, up to 1,000.', 'Añada 1.5 litros, hasta 1,000.'],
+        ],
+        [],
+      );
+    });
+
+    it('still flags another number that a looser reading would take for the same one', () => {
+      each(
+        [
+          [de, 'The tank holds 10 litres.', 'Der Tank fasst 10.000 Liter.'],
+          [fr, 'Requires version 1.10 or later.', 'Nécessite la version 1.1 ou ultérieure.'],
+          [fr, 'Expect 1.5K input tokens.', 'Attendez-vous à 1,6 K jetons.'],
+          [fr, 'Capped at 10k elements.', 'Plafonné à 10 éléments.'],
+        ],
+        ['numbers-differ'],
+      );
     });
 
     it('flags a pair that uses other keys, whatever the order of the keys, and keeps both flags apart', () => {

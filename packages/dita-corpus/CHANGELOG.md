@@ -12,9 +12,10 @@ All notable changes to `dita-corpus`.
   now; the three affected files of `demo-project` pair by position (39 pairs per side more), and two paragraphs written
   on one line at the end of a file are no longer refused.
 - `numbers-differ` was raised on a French translation that writes thousands with a space (`1 000`, `10 000`), a
-  decimal with a comma (`1,5`, `0,2`), or a number with a `k` suffix (`10k` against `10 000`). Six false flags on
-  `userguide` are gone; a decimal comma and point with the same value are the same number, and a `k` suffix is
-  converted by shifting the decimal point (`1.001K` and `1 001` are the same).
+  decimal with a comma (`1,5`, `0,125`), or a number with a `k` suffix (`10k` against `10 000`). Each side is now read
+  as its language writes numbers, so German `10.000` is ten thousand and matches English `10,000`, and not `10`. A
+  version keeps its zeros (`1.10` is not `1.1`), and `7 2019` or `300 K` are not taken for one number in thousands when
+  the other side reads them otherwise.
 
 ## 0.3.0 - 2026-12-27
 
