@@ -209,5 +209,50 @@ dita-corpus --src-map docs/en/guide.ditamap --src-root docs/en --src-lang en-US 
 # then hand pairs.jsonl to the downstream tool (laelaps or your own)
 ```
 
+### A worked example: from two folders to a corpus you have checked
+
+The translation has a wrong number and one paragraph the source does not have:
+
+```xml
+<!-- en/topics/install.dita -->          <!-- zh/topics/install.dita -->
+<p id="req">You need 4 GB of memory.</p>  <p id="req">需要 8 GB 内存。</p>
+<p>Run the installer.</p>                 <p>运行安装程序。</p>
+                                          <p>按提示操作。</p>
+<p>Restart the computer.</p>              <p>重新启动计算机。</p>
+```
+
+**1. Run it.**
+
+```bash
+dita-corpus --src-map en/guide.ditamap --src-root en --src-lang en-US \
+            --tgt-map zh/guide.ditamap --tgt-root zh --tgt-lang zh-CN \
+            --out pairs.jsonl --report unmatched.csv
+```
+
+```
+2 pairs (1 by id, 1 by position); 5 blocks not paired (2 source, 3 target) in 1 file; 1 flagged for review
+```
+
+**2. Read the flags.** In `pairs.jsonl`, the pair with `id="req"` carries `numbers-differ`: 4 GB against 8 GB. That is
+a translation error to fix, not a pairing error.
+
+**3. Read the report.** `unmatched.csv` has a row for each of the five blocks, for example:
+
+```
+src,topics/install.dita,7,p,run-differs,"2 blocks on the source side, 3 on the target side, after anchor ""req""",Run the installer.
+```
+
+One extra paragraph leaves the whole run after `req` unpaired, rather than shifting every pair by one.
+
+**4. Fix the sources.** Correct the number, and give the matching paragraphs the same ids on both sides
+(`id="run"`, `id="restart"`). Run again:
+
+```
+4 pairs (3 by id, 1 by position); 1 block not paired (0 source, 1 target) in 1 file
+```
+
+What is left is the added paragraph, listed as `run-differs` on the target side. Decide whether the source is missing
+it or the translation should drop it, then give `pairs.jsonl` to `laelaps` or your own tool.
+
 If a side has content that is intentionally filtered out per publication, give that side its own DITAVAL with
 `--src-ditaval` / `--tgt-ditaval`; it applies to that side only.

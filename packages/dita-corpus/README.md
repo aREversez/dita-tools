@@ -103,6 +103,17 @@ Also decided here:
   nothing flags them: only an `@id` on the blocks (or the numbers or keys in them) can tell. So spot-check the
   `by: "position"` pairs of a file with several paragraphs in a row and no ids.
 
+## Limits
+
+- Nothing is matched by meaning. A block is paired by its `@id` or its position, and everything else is listed.
+- Pairing by position assumes both sides keep the same order. Swapped paragraphs with no number or key in them are not
+  flagged.
+- Pairs are blocks, not sentences, and the output is JSON Lines, not TMX. [`laelaps`](https://github.com/aREversez/laelaps)
+  aligns sentences and writes TMX.
+- Flags point a reviewer at a pair. They do not judge the translation.
+- One run pairs two languages, and there is no config file.
+- Each side's maps and DITAVAL must be inside that side's root.
+
 ## Troubleshooting
 
 | You see | Why | What to do |

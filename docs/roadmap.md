@@ -48,8 +48,7 @@ No feature is being built, and nothing is open. The maintainer read the
 
 ## Next
 
-- User documentation polish, phase 4 of the [documentation plan](plans/documentation-plan.md): a table of what each
-  tool cannot do, and complete scenario examples in the manual.
+Nothing is scheduled.
 
 ## Later, each needs a definition or a demand first
 

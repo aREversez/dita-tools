@@ -135,7 +135,11 @@ into a script test so the examples do not go stale.
   rename does not rewrite the baseline, no default term list, only root-level output folders excluded. Exact pins are
   enforced by scripts, and the MCP digest protocol and one project per process are explained in chapters 02 and 07.
 
-### Phase 4: user documentation polish and process
+### Phase 4: user documentation polish and process (written 2026-12-28)
+
+Done: the capability table (root READMEs and manual index), limits sections for `dita-fix` and `dita-corpus`, and two
+worked examples, a check before a release (chapter 03) and a bilingual corpus (chapter 06), with output from real runs
+on synthetic projects. The website and a PR template are not being done. The items as first proposed:
 
 - Add a capability boundary table to the root README and manual: problem → tool → what it can do → what it cannot
   replace (boundary sections exist in dita-mcp, dita-check, dita-search and dita-text under different headings, and

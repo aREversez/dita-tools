@@ -151,6 +151,62 @@ dita-check docs/guide.ditamap --baseline dita-check-baseline.json               
 
 升级 `dita-check` 时，如果变更日志说某个检查会报告更多（或更少）问题，运行一次 `--update-baseline`，并在同一个提交里审阅基线差异，这样新增的检查发现会经过判断，而不是被悄悄吸收。
 
+## 发布前检查：从头到尾走一遍
+
+示例项目：
+
+```
+guide/
+  dita-check.json            { "root": ".", "maps": ["maps/guide.ditamap"], "orphans": true }
+  maps/guide.ditamap         列出 welcome.dita 和 setup/installation.dita
+  topics/welcome.dita        链接到 installation.dita，而它实际在 setup/ 下
+  topics/setup/installation.dita
+  topics/old-notes.dita      不在任何 map 中
+```
+
+**1. 检查。** 退出码是 `1`，发布要等一下。
+
+```
+$ npx dita-check
+topics/old-notes.dita:1: warning: File is not reached from the maps that were checked: no map lists it and no reached file links to it [unreferenced-file]
+topics/welcome.dita:6: error: Referenced topic not found: installation.dita [missing-reference]
+topics/welcome.dita:6: warning: Link target is not referenced in any map: installation.dita [unreferenced-link]
+3 issues: 1 error, 2 warnings
+...
+```
+
+**2. 预览修复。** 在允许任何写入之前，先看清每一处修改。
+
+```
+$ npx dita-fix links
+3 files read; 1 reference to 1 missing file.
+
+Would repair 1 missing file, 1 reference:
+  topics/installation.dita -> topics/setup/installation.dita  (1 reference)
+
+Edits:
+  topics/welcome.dita:6:24  installation.dita -> setup/installation.dita
+
+Dry run: nothing was written. Run again with --write to apply.
+```
+
+**3. 写入，然后再检查一次。** 这次退出码是 `0`。
+
+```
+$ npx dita-fix links --write
+...
+Done. Review the changes with your version control.
+
+$ npx dita-check
+topics/old-notes.dita:1: warning: File is not reached from the maps that were checked: no map lists it and no reached file links to it [unreferenced-file]
+1 issue: 1 warning
+...
+```
+
+**4. 处理剩下的问题。** 这个警告不阻止发布，但需要有人作出决定：把 `old-notes.dita` 加进某个 map、删掉它，或列入 `orphans.ignore`。
+
+如果发布内容经过过滤，请检查实际交付的版本：`dita-check maps/guide.ditamap --ditaval <文件>`。报告最后一行说明没有做模式校验，因此构建时仍需要 DITA-OT 或校验器。
+
 ## 没有任何 map 到达的主题（`orphans`）
 
 检查从 map 出发，所以没有任何 map 列出、也没有任何地方链接到的 `.dita` 文件永远不会被看到。在 `dita-check.json` 里设置 `"orphans"` 后，`dita-check` 还会在根目录下查找这类文件，并把每个文件作为 `unreferenced-file` 报告在第 1 行：

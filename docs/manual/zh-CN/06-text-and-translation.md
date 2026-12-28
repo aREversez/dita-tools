@@ -165,4 +165,46 @@ dita-corpus --src-map docs/en/guide.ditamap --src-root docs/en --src-lang en-US 
 # then hand pairs.jsonl to the downstream tool (laelaps or your own)
 ```
 
+### 完整示例：从两个文件夹到检查过的语料
+
+译文里有一个数字写错了，还多出一个原文没有的段落：
+
+```xml
+<!-- en/topics/install.dita -->          <!-- zh/topics/install.dita -->
+<p id="req">You need 4 GB of memory.</p>  <p id="req">需要 8 GB 内存。</p>
+<p>Run the installer.</p>                 <p>运行安装程序。</p>
+                                          <p>按提示操作。</p>
+<p>Restart the computer.</p>              <p>重新启动计算机。</p>
+```
+
+**1. 运行。**
+
+```bash
+dita-corpus --src-map en/guide.ditamap --src-root en --src-lang en-US \
+            --tgt-map zh/guide.ditamap --tgt-root zh --tgt-lang zh-CN \
+            --out pairs.jsonl --report unmatched.csv
+```
+
+```
+2 pairs (1 by id, 1 by position); 5 blocks not paired (2 source, 3 target) in 1 file; 1 flagged for review
+```
+
+**2. 看标记。** 在 `pairs.jsonl` 中，`id="req"` 那一对带有 `numbers-differ`：原文 4 GB，译文 8 GB。这是需要改正的翻译错误，不是配对错误。
+
+**3. 看报告。** `unmatched.csv` 为五个文本块各列一行，例如：
+
+```
+src,topics/install.dita,7,p,run-differs,"2 blocks on the source side, 3 on the target side, after anchor ""req""",Run the installer.
+```
+
+多出一个段落时，`req` 之后的整段都不配对，而不是让后面的每一对错位。
+
+**4. 修改源文件。** 改正数字，并给两侧对应的段落加上相同的 id（`id="run"`、`id="restart"`）。再运行一次：
+
+```
+4 pairs (3 by id, 1 by position); 1 block not paired (0 source, 1 target) in 1 file
+```
+
+剩下的就是那个多出的段落，在目标侧列为 `run-differs`。确认是原文漏写还是译文应删去，然后把 `pairs.jsonl` 交给 `laelaps` 或您自己的工具。
+
 如果某一侧有意按出版物过滤掉部分内容，用 `--src-ditaval` / `--tgt-ditaval` 给那一侧指定自己的 DITAVAL；它只作用于那一侧。

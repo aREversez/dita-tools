@@ -176,6 +176,64 @@ When upgrading `dita-check` across a release whose changelog says a check report
 `--update-baseline` once and review the baseline diff in the same commit, so new findings are decided on rather than
 silently absorbed.
 
+## A check before a release, start to finish
+
+The project:
+
+```
+guide/
+  dita-check.json            { "root": ".", "maps": ["maps/guide.ditamap"], "orphans": true }
+  maps/guide.ditamap         lists welcome.dita and setup/installation.dita
+  topics/welcome.dita        links to installation.dita, which is in setup/
+  topics/setup/installation.dita
+  topics/old-notes.dita      in no map
+```
+
+**1. Check.** The exit code is `1`, so the release waits.
+
+```
+$ npx dita-check
+topics/old-notes.dita:1: warning: File is not reached from the maps that were checked: no map lists it and no reached file links to it [unreferenced-file]
+topics/welcome.dita:6: error: Referenced topic not found: installation.dita [missing-reference]
+topics/welcome.dita:6: warning: Link target is not referenced in any map: installation.dita [unreferenced-link]
+3 issues: 1 error, 2 warnings
+...
+```
+
+**2. Preview the repair.** Read the edits before you let anything write.
+
+```
+$ npx dita-fix links
+3 files read; 1 reference to 1 missing file.
+
+Would repair 1 missing file, 1 reference:
+  topics/installation.dita -> topics/setup/installation.dita  (1 reference)
+
+Edits:
+  topics/welcome.dita:6:24  installation.dita -> setup/installation.dita
+
+Dry run: nothing was written. Run again with --write to apply.
+```
+
+**3. Write, then check again.** The exit code is now `0`.
+
+```
+$ npx dita-fix links --write
+...
+Done. Review the changes with your version control.
+
+$ npx dita-check
+topics/old-notes.dita:1: warning: File is not reached from the maps that were checked: no map lists it and no reached file links to it [unreferenced-file]
+1 issue: 1 warning
+...
+```
+
+**4. Decide on what is left.** The warning does not block the release, but someone has to answer it: add
+`old-notes.dita` to a map, delete it, or list it in `orphans.ignore`.
+
+If the release is filtered, check what you ship: `dita-check maps/guide.ditamap --ditaval <file>`. The last line of the
+report says schema validity is not checked, so the build still needs DITA-OT or a validator.
+
 ## Topics no map reaches (`orphans`)
 
 The checks start from maps, so a `.dita` file that no map lists and nothing links to is never looked at. With
