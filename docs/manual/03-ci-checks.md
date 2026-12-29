@@ -94,9 +94,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: aREversez/dita-tools/packages/dita-check@dita-check-0.15.0
+      - uses: aREversez/dita-tools/packages/dita-check@dita-check-0.16.0
         with:
-          version: 0.15.0
+          version: 0.16.0
           maps: |
             docs/guide.ditamap
             docs/admin.ditamap
@@ -113,7 +113,7 @@ tested.
 dita-check:
   image: node:22
   script:
-    - npx dita-check@0.15.0 docs/guide.ditamap --format gitlab --output gl-code-quality-report.json
+    - npx dita-check@0.16.0 docs/guide.ditamap --format gitlab --output gl-code-quality-report.json
   artifacts:
     when: always
     reports:

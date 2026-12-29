@@ -1,7 +1,7 @@
 # Roadmap
 
-Written 2026-12-22 against `dev` at `c258ced` (`npm run verify` green on Linux). Last checked 2026-12-28 against
-`dev` at `b007c1c`. It merges the open items of the earlier tool roadmap with a review plan, keeping only what the
+Written 2026-12-22 against `dev` at `c258ced` (`npm run verify` green on Linux). Last checked 2026-12-29 against
+`dev` at `af5bf8e`. It merges the open items of the earlier tool roadmap with a review plan, keeping only what the
 code, the tests or a real run supports.
 
 Update this file in the commit that changes an item's state. **Now**, **Next** and **Later** hold open work only; what is
@@ -17,9 +17,9 @@ version table, the prose here and that data to the packages and their CHANGELOGs
 | `dita-project` | 0.5.0 | Shared project loading |
 | `dita-refactor` | 0.8.0 | Shared repair and rename |
 | `dita-text` | 0.9.0 | Text feed and search blocks |
-| `dita-check` | 0.15.0 | CI check; publication titles in the `--json` report |
+| `dita-check` | 0.16.0 | CI check; publication titles and a `summary` in the `--json` report; `dita-check/terminology` library entry |
 | `dita-fix` | 0.8.0 | Repair and rename command |
-| `dita-mcp` | 0.13.0 | Agent interface; `project_diagnostics` and publication titles checked on real projects (limits in [results](testing/external-test-results.md)) |
+| `dita-mcp` | 0.14.0 | Agent interface; per-call `dita-check.json` discovery and `config`/`filters` in `search`; `project_diagnostics` and publication titles checked on real projects (limits in [results](testing/external-test-results.md)) |
 | `dita-search` | 0.5.1 | Keyword search and chunks; tried on a real project, findings closed, baseline recorded |
 | `dita-corpus` | 0.4.0 | Bilingual pairs; run on `demo-project` and `userguide` (2026-12-28), two findings fixed (see [results](testing/external-test-results.md)) |
 
@@ -116,7 +116,7 @@ digest, lock); one project per server process; a deterministic fixture generator
 
 The labels (N4 to N6, X2 to X6) are the ones commit messages and earlier notes use. Nothing here is open.
 
-`conref` loops are reported in `dita-project` 0.5.0, `dita-check` 0.15.0 and `dita-mcp` 0.13.0: `dita-check` and
+`conref` loops are reported in `dita-project` 0.5.0, `dita-check` 0.16.0 and `dita-mcp` 0.14.0: `dita-check` and
 `dita-mcp` give a `conref-cycle` error at each reference that closes a loop (the case `dita-text` warns as `(cycle)`),
 leaving out references inside content a DITAVAL excludes, and judge the loop per publication. Tested on synthetic
 fixtures and on copies of the three batch-1 projects with one planted loop each on 2026-12-27 (2 of 2 findings at the

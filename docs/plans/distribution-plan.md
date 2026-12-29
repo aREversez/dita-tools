@@ -36,11 +36,11 @@ The version on npm equals the version in `packages/<name>/package.json` for all 
 | `dita-project` | 0.5.0 | none | library | none |
 | `dita-refactor` | 0.8.0 | none | library | project 0.5.0 |
 | `dita-text` | 0.9.0 | `dita-text` | library | project 0.5.0 |
-| `dita-check` | 0.15.0 | `dita-check` | `package.json` only | project 0.5.0, text 0.9.0 |
+| `dita-check` | 0.16.0 | `dita-check` | `./terminology`, `package.json` | project 0.5.0, text 0.9.0 |
 | `dita-fix` | 0.8.0 | `dita-fix` | `package.json` only | project 0.5.0, refactor 0.8.0 |
 | `dita-search` | 0.5.1 | `dita-search` | library | text 0.9.0 |
 | `dita-corpus` | 0.4.0 | `dita-corpus` | library | text 0.9.0 |
-| `dita-mcp` | 0.13.0 | `dita-mcp` (MCP server over stdio) | `package.json` only | project 0.5.0, refactor 0.8.0, search 0.5.1 |
+| `dita-mcp` | 0.14.0 | `dita-mcp` (MCP server over stdio) | `package.json` only | project 0.5.0, refactor 0.8.0, search 0.5.1 |
 
 All but `dita-corpus` also pin `@dita-viewer/core` 1.8.0. `dita-mcp` pins `@modelcontextprotocol/sdk` 1.32.2 and `zod`
 4.6.7.

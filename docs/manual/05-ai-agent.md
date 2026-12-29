@@ -65,7 +65,7 @@ Three quirks that cost people an hour:
    startup, are read once. Restart the MCP server or the client session after changing either. A config found from a
    call's root or map is read on every call.
 3. **`npx` starts a different `dita-mcp` than the one you tested.** A corporate npm mirror, a cache or a pre-installed
-   copy can resolve `dita-mcp` to another version. Pin it, for example `"args": ["-y", "dita-mcp@0.13.0"]`, or install
+   copy can resolve `dita-mcp` to another version. Pin it, for example `"args": ["-y", "dita-mcp@0.14.0"]`, or install
    it in the project and point `command`/`args` at that local copy.
 
 ## Which tool answers which question

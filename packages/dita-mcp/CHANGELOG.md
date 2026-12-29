@@ -2,7 +2,7 @@
 
 All notable changes to `dita-mcp`.
 
-## Unreleased
+## 0.14.0 - 2026-12-29
 
 ### Fixed
 
