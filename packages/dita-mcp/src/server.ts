@@ -137,11 +137,28 @@ export function createServer(options: ServerOptions): McpServer {
     return discoverConfig(named, first, ceiling);
   };
 
+  /**
+   * Fits the scope and reads the config of the call. A call that names no root may have its root widened by fitRoot
+   * (maps/ beside topics/ outside a repository); the config may sit at that wider root, so it is looked for again
+   * there. A config with a root of its own decides the root; otherwise the call keeps the root fitting widened to,
+   * which is the folder the config was found in and holds the DITAVAL files the config names.
+   */
+  const fittedWithConfig = async (asked: ScopeArgs): Promise<{ fitted: ScopeArgs; config: Config | undefined }> => {
+    const fit = (config: Config | undefined): Promise<ScopeArgs> => fitRoot(asked, config, options.cwd);
+    let config = configFor(asked);
+    let fitted = await fit(config);
+    if (config === undefined && asked.root === undefined && fitted.root !== undefined) {
+      config = configFor({ root: fitted.root, maps: fitted.maps ?? asked.maps });
+      if (config?.root !== undefined) fitted = await fit(config);
+    }
+    return { fitted, config };
+  };
+
   /** The scope of a call, and the config that fills in what the call leaves out. */
   const scopeOf = async (args: { root?: string; maps?: string[]; ditaval?: string }): Promise<{ scope: ScopeArgs; config: Config | undefined }> => {
     const asked = await placed(scopeFromArgs(args, options));
-    const config = configFor(asked);
-    return { scope: confine(await fitRoot(asked, config, options.cwd), config, options.cwd, ceiling), config };
+    const { fitted, config } = await fittedWithConfig(asked);
+    return { scope: confine(fitted, config, options.cwd, ceiling), config };
   };
 
   /** The root and map of a question about keys, which is about one map: a key space belongs to a single map. */
@@ -167,9 +184,9 @@ export function createServer(options: ServerOptions): McpServer {
       maps: map === undefined ? undefined : [map],
       ditaval: args.ditaval,
     });
-    const config = configFor(asked);
-    const fitted = confine(await fitRoot(asked, config, options.cwd), config, options.cwd, ceiling);
-    return { scope: { root: fitted.root, map: fitted.maps?.[0], ditaval: fitted.ditaval, rootGuessed: fitted.rootGuessed }, config };
+    const { fitted, config } = await fittedWithConfig(asked);
+    const confined = confine(fitted, config, options.cwd, ceiling);
+    return { scope: { root: confined.root, map: confined.maps?.[0], ditaval: confined.ditaval, rootGuessed: confined.rootGuessed }, config };
   };
 
   server.registerTool(
@@ -221,8 +238,7 @@ export function createServer(options: ServerOptions): McpServer {
         const unnamed = requested.root === undefined && requested.maps === undefined && options.config?.root === undefined && !options.config?.maps?.length;
         const folders = unnamed ? (await workspaceFolders()).folders.filter(isProjectFolder) : [];
         if (folders.length === 1) requested = { ...requested, root: folders[0] };
-        const config = configFor(requested);
-        const fitted = await fitRoot(requested, config, options.cwd);
+        const { fitted, config } = await fittedWithConfig(requested);
         return projectDiagnostics(fitted, config, options.cwd, {
           ...(ceiling === undefined ? {} : { ceiling }),
           ...(folders.length > 1 ? { workspaceFolders: folders } : {}),

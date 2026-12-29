@@ -151,9 +151,10 @@ function namedByConfig(root: string, config: Config | undefined, renames: Readon
     ...(config.orphansIgnore ?? []).map((path, i) => ({ key: `orphans.ignore[${i}]`, path })),
     ...(config.terms ?? []).map((path, i) => ({ key: `terms[${i}]`, path })),
   ];
+  // A baseline outside the root is not read: the config must not widen what the server reads.
   return [
     ...renames.flatMap((r) => configWarnings(root, { file: config.file, paths }, r.oldPath)),
-    ...(config.baseline === undefined ? [] : baselineWarnings(root, config.baseline, renames)),
+    ...(config.baseline !== undefined && isPathInside(root, config.baseline) ? baselineWarnings(root, config.baseline, renames) : []),
   ];
 }
 

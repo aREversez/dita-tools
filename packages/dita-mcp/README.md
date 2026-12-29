@@ -93,8 +93,8 @@ root of a call that names none. A client that enables writing names it in the ar
 `dita-mcp` reads the same `dita-check.json` as [`dita-check`](https://www.npmjs.com/package/dita-check): `root`,
 `maps` (each with an optional `ditaval`) and `checks`. An agent and a CI job then look at one project instead of
 two definitions of it. `failOn` and `orphans` are dita-check's; they are accepted, checked for their shape and
-ignored here. `baseline` is read by the rename tools only to warn when a rename leaves its entries behind; it is
-not rewritten. The rename tools also say which keys still name a renamed path. The file is
+ignored here. `baseline` is read by the rename tools only when it lies inside the root, to warn when a rename leaves its
+entries behind; it is not rewritten. The rename tools also say which keys still name a renamed path. The file is
 read strictly, as dita-check reads it: an unknown key or check name is an error, not a silent default.
 
 A config file given at startup (the one `--config` names, else `dita-check.json` in the folder the server starts in) is
@@ -102,8 +102,10 @@ read once and applies to every call; restart the server after editing it.
 
 A server started without one looks in the project of each call, and reads the file again every time: the nearest
 `dita-check.json` from the folder of the first map up to the root, which is the `root` of the call or `--root`, else the
-repository of that map (its folder outside a repository). Nothing outside `--root` is read for this, and a config found
-this way never widens what the server may read or write. A call that names neither a root nor a map finds none.
+repository of that map (its folder outside a repository). For a map in a subfolder outside a repository, the search
+reaches the root that fitting widens it to, such as the folder holding `maps/` and `topics/`. Nothing outside `--root`
+is read for this, and a config found this way never widens what the server may read or write. A call that names
+neither a root nor a map finds none.
 
 Precedence for a call: what the call names, then the command line, then `dita-check.json`, then the repository
 of the first map.

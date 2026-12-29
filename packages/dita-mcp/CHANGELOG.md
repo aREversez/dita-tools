@@ -8,7 +8,10 @@ All notable changes to `dita-mcp`.
 
 - A server started without a config no longer ignores the `dita-check.json` of the project a call names, so `search`
   and the other tools apply its DITAVAL files, maps and checks as the command line does. A wrong config file in that
-  project is now a tool error.
+  project is now a tool error. The config is also looked for at the wider root `fitRoot` gives a map in a subfolder
+  outside a repository, so a project with `maps/` beside `topics/` finds the `dita-check.json` at its root.
+- The rename tools no longer read a `baseline` in `dita-check.json` that lies outside the root; before, a config found
+  for a call could make `rename_preview` and `rename_apply` read a file outside `--root`.
 
 ### Added
 

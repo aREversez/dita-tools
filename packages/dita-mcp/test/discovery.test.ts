@@ -17,6 +17,7 @@ const DITAVAL = '<val><prop att="deliveryTarget" val="pdf" action="exclude"/></v
 const CONFIG = '{"maps":[{"map":"book.ditamap","ditaval":"filter.ditaval"}]}';
 
 interface Found {
+  root: string;
   config: string | null;
   filters: Array<{ map: string; ditaval: string | null }>;
   hits: { total: number; items: Array<{ breadcrumbs: string[][] }> };
@@ -76,6 +77,22 @@ describe('a server started outside the project', () => {
     filtered(await found(client, { maps: [join(flat, 'book.ditamap')] }), flat);
     const nested = project('docs/');
     filtered(await found(client, { root: nested, maps: ['docs/book.ditamap'] }), join(nested, 'docs'));
+  });
+
+  it('finds the config at the project root after fitting widened the root of a map in a subfolder', async () => {
+    const inSubfolder = '<?xml version="1.0" encoding="UTF-8"?>\n<bookmap xml:lang="en"><booktitle><mainbooktitle>Acme Guide<ph deliveryTarget="pdf"> (PDF edition)</ph></mainbooktitle></booktitle><chapter href="../topics/topic.dita"/></bookmap>\n';
+    const dir = folder({
+      'maps/book.ditamap': inSubfolder,
+      'topics/topic.dita': TOPIC,
+      'filter.ditaval': DITAVAL,
+      'dita-check.json': '{"maps":[{"map":"maps/book.ditamap","ditaval":"filter.ditaval"}]}',
+    });
+    const result = await found(await start(), { maps: [join(dir, 'maps', 'book.ditamap')] });
+    assert.strictEqual(result.root, dir);
+    assert.strictEqual(result.config, join(dir, 'dita-check.json'));
+    assert.deepStrictEqual(result.filters, [{ map: 'maps/book.ditamap', ditaval: 'filter.ditaval' }]);
+    assert.strictEqual(result.hits.total, 1);
+    assert.doesNotMatch(JSON.stringify(result.hits.items[0].breadcrumbs), /PDF edition/);
   });
 
   it('says that no config and no DITAVAL are in effect when the project has none', async () => {
