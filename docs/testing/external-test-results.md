@@ -727,3 +727,10 @@ unmatched and flag counts of the after-fix rows are unchanged.
   on the target side`.
 - The known limit of position pairing remains: two paragraphs swapped in translation with no number or key in them
   are not flagged. No such pair was found in the samples; sampling is not exhaustive.
+
+## dita-mcp search without the project's DITAVAL (2026-12-28, fixed 2026-12-29)
+
+Observed on a private multi-variant corpus: a server started outside the project, without `--config`, indexed content
+the publications filter out, while `dita-search` run in the project folder did not. The cause was that the config was
+looked for only at startup. Fixed by looking in the project of each call. The fix is covered by synthetic fixtures
+(`packages/dita-mcp/test/discovery.test.ts`); it has not been re-run on that corpus.

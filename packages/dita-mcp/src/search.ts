@@ -39,6 +39,10 @@ export interface SearchResult {
   root: string;
   /** The maps that were read, relative to the root. */
   maps: string[];
+  /** The dita-check.json in effect, absolute; `null` when there is none. */
+  config: string | null;
+  /** The DITAVAL each map was read with, relative to the root; `null` for a map that was not filtered. */
+  filters: Array<{ map: string; ditaval: string | null }>;
   /** When the index the hits come from was built, as an ISO time. */
   builtAt: string;
   /** True when this call built it: a first call, or a file had changed since the one before. */
@@ -111,6 +115,8 @@ export async function search(args: SearchArgs, config: Config | undefined, cwd: 
   const result: SearchResult = {
     root: scope.root,
     maps: [...new Set(scope.entries.map((e) => reportPath(scope.root, e.map)))],
+    config: config?.file ?? null,
+    filters: scope.entries.map((e) => ({ map: reportPath(scope.root, e.map), ditaval: e.ditaval === undefined ? null : reportPath(scope.root, e.ditaval) })),
     builtAt,
     rebuilt,
     blocks: built.index.size,

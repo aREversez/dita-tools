@@ -97,10 +97,13 @@ ignored here. `baseline` is read by the rename tools only to warn when a rename 
 not rewritten. The rename tools also say which keys still name a renamed path. The file is
 read strictly, as dita-check reads it: an unknown key or check name is an error, not a silent default.
 
-The config file is read once, when the server starts: the one `--config` names, else `dita-check.json` in the folder the
-server starts in. The `root` or `maps` of a later call do not load another. When that folder is not the project, as with
-several projects or worktrees, pass `--config`; otherwise `rename_preview` cannot warn about what the project's config
-and baseline name. Restart the server after editing the file.
+A config file given at startup (the one `--config` names, else `dita-check.json` in the folder the server starts in) is
+read once and applies to every call; restart the server after editing it.
+
+A server started without one looks in the project of each call, and reads the file again every time: the nearest
+`dita-check.json` from the folder of the first map up to the root, which is the `root` of the call or `--root`, else the
+repository of that map (its folder outside a repository). Nothing outside `--root` is read for this, and a config found
+this way never widens what the server may read or write. A call that names neither a root nor a map finds none.
 
 Precedence for a call: what the call names, then the command line, then `dita-check.json`, then the repository
 of the first map.
@@ -155,8 +158,8 @@ it, and `filePrefix` keeps findings under a file or folder of the root.
 A concise first look at an unfamiliar project, read-only, with no paging. It works with or without a map or
 `dita-check.json`; with no map it scans the root for candidate maps and reports that checks were not run. When
 neither the call nor the server names a root or a map, the root is the client's workspace folder if it has exactly
-one, else the folder the server runs in. Pass `root` to choose another. A `dita-check.json` in the workspace folder
-is not loaded this way: the config is the one the server started with.
+one, else the folder the server runs in. Pass `root` to choose another. A server started without a config reads the
+`dita-check.json` of that folder.
 
 ```json
 { "root": "/path/to/project" }
@@ -298,7 +301,8 @@ tokenizer). Every word of `query` must be in the block; `"quoted words"` must be
 ending in `*` is a prefix. There is no OR and no NOT. `in` (a path prefix), `kind` (`prose` or `code`) and `lang`
 (`en` matches `en-US`) narrow the hits.
 
-Answers `{ root, maps, builtAt, rebuilt, blocks, hits, notRead, warnings }`. `hits` is a page of blocks, each with `file`,
+Answers `{ root, maps, config, filters, builtAt, rebuilt, blocks, hits, notRead, warnings }`. `config` is the
+`dita-check.json` in effect, or `null`; `filters` gives the DITAVAL each map was read with, or `null`. `hits` is a page of blocks, each with `file`,
 `line`, `element`, `kind`, `score`, `topic` (its title), `section` (the titles it sits under), a `snippet` with `matches`
 (offsets into the snippet), `maps` (the root maps that publish it), `breadcrumbs` (every publication path that reaches
 the topic: `{ map, path }`, from the map's title down to the topic, one for each map and each place in a map, so a topic

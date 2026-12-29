@@ -2,6 +2,18 @@
 
 All notable changes to `dita-mcp`.
 
+## Unreleased
+
+### Fixed
+
+- A server started without a config no longer ignores the `dita-check.json` of the project a call names, so `search`
+  and the other tools apply its DITAVAL files, maps and checks as the command line does. A wrong config file in that
+  project is now a tool error.
+
+### Added
+
+- `search` answers with `config` (the file in effect, or `null`) and `filters` (the DITAVAL of each map, or `null`).
+
 ## 0.13.0 - 2026-12-28
 
 ### Fixed

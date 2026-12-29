@@ -30,8 +30,9 @@ Useful server arguments:
 | `--config <file>` | Config file to read instead of `dita-check.json` in the server's start folder. |
 | `--allow-write` | Register `rename_apply` and `links_apply`. Requires `--root`, or `root` in `dita-check.json`. |
 
-Without `--root` and `--config`, the server reads `dita-check.json` from the folder it was started in, once at
-startup. For reading, none of these is required: an agent can pass a map in the call, as an absolute path or relative
+Without `--config`, the server reads `dita-check.json` from the folder it was started in, once at startup. If there is
+none there, each call reads the one of the project it names: the nearest from the first map's folder up to the root.
+`search` reports the file and the DITAVAL files in effect as `config` and `filters`. For reading, none of these is required: an agent can pass a map in the call, as an absolute path or relative
 to the client's workspace folders (the MCP `roots` capability), then the server's start folder.
 
 Without a root, a call may name any map the server's user can read, so a document that talks the agent into another
@@ -60,8 +61,9 @@ Three quirks that cost people an hour:
    folders the client reports (the MCP `roots` capability), then in the folder it was started in. Many clients report
    neither. Pass an absolute map path in the prompt or call, or set the root once — `--root <dir>` in `args`, and
    relative map paths are then read from it, or `root` in `dita-check.json`.
-2. **Editing `dita-check.json` or the server arguments seems to do nothing.** The config and the arguments are read
-   once, when the server starts. Restart the MCP server or the client session after changing either.
+2. **Editing `dita-check.json` or the server arguments seems to do nothing.** The arguments, and a config given at
+   startup, are read once. Restart the MCP server or the client session after changing either. A config found from a
+   call's root or map is read on every call.
 3. **`npx` starts a different `dita-mcp` than the one you tested.** A corporate npm mirror, a cache or a pre-installed
    copy can resolve `dita-mcp` to another version. Pin it, for example `"args": ["-y", "dita-mcp@0.13.0"]`, or install
    it in the project and point `command`/`args` at that local copy.

@@ -9,6 +9,8 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { isPathInside } from '@dita-viewer/core';
+import { findRoot } from 'dita-project';
 import { CHECK_FLAGS, isCheckFlag, type ChecksOverride, type MapEntry } from './check';
 
 export const CONFIG_FILE_NAME = 'dita-check.json';
@@ -43,6 +45,27 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 export function findConfig(dir: string): string | undefined {
   const file = join(dir, CONFIG_FILE_NAME);
   return existsSync(file) ? file : undefined;
+}
+
+/**
+ * The config of the project a call is about, for a server that was started without one: the nearest
+ * dita-check.json from the folder of the first map up to the root, which is the one the call names, else the
+ * repository of that map (its folder outside a repository). Both paths are absolute. Nothing outside `ceiling`
+ * is read.
+ */
+export function discoverConfig(root: string | undefined, map: string | undefined, ceiling: string | undefined): Config | undefined {
+  const top = root ?? (map === undefined ? undefined : findRoot(map));
+  if (top === undefined) return undefined;
+  let dir = map !== undefined && isPathInside(top, map) ? dirname(map) : top;
+  for (;;) {
+    if (ceiling === undefined || isPathInside(ceiling, dir)) {
+      const file = findConfig(dir);
+      if (file !== undefined) return loadConfig(file);
+    }
+    const parent = dirname(dir);
+    if (parent === dir || !isPathInside(top, parent)) return undefined;
+    dir = parent;
+  }
 }
 
 export function loadConfig(file: string): Config {
