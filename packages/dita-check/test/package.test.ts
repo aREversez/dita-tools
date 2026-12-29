@@ -1,5 +1,6 @@
 import * as assert from 'node:assert';
 import { existsSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 
 const packageDir = resolve(__dirname, '..', '..');
@@ -45,8 +46,22 @@ describe('package.json', () => {
     assert.ok(existsSync(join(packageDir, pkg.bin['dita-check'])), `${pkg.bin['dita-check']} is not built`);
   });
 
-  it('is a command and not a library: nothing but package.json can be imported', () => {
-    assert.deepStrictEqual(pkg.exports, { './package.json': './package.json' });
+  it('is a command with one library entry, the terminology matcher, and nothing else to import', () => {
+    assert.deepStrictEqual(pkg.exports, {
+      './terminology': { types: './dist/terminology.d.ts', default: './dist/terminology.js' },
+      './package.json': './package.json',
+    });
+  });
+
+  it('gives an embedder matchTerms without loading anything of Node: no file system, no paths', () => {
+    const built = join(packageDir, 'dist', 'terminology.js');
+    assert.doesNotMatch(readFileSync(built, 'utf8'), /require\(/);
+    assert.ok(existsSync(join(packageDir, 'dist', 'terminology.d.ts')));
+    // By the name an embedder writes, so that the exports map is what resolves it.
+    const entry = createRequire(__filename)('dita-check/terminology') as typeof import('../src/terminology');
+    const rules = entry.parseTerms('[{ "lang": "en", "forbidden": "click on", "use": "click" }]', 'terms.json');
+    const found = entry.matchTerms([{ file: 'a.dita', line: 3, lang: 'en-US', text: 'Click on Save.' } as never], rules);
+    assert.deepStrictEqual(found.map((f) => [f.file, f.line, f.message]), [['a.dita', 3, 'Use "click" instead of "click on"']]);
   });
 
   it('ships the build and the changelog, without source maps that point at source it does not ship, and without the build info of tsc -b', () => {

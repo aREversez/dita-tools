@@ -63,7 +63,7 @@ not checked: schema validity; topics no map reaches (set "orphans" in dita-check
 | 格式 | 用途 |
 | --- | --- |
 | `text`（默认） | 每条检查发现一行 `file:line: severity: message [category]`，最后是计数。在大多数编辑器和 CI 日志里都能直接跳转到源位置。 |
-| `json` | 给脚本用的结构化数据：`maps`、`findings`、`refused`，以及可选的 `baseline` 和 `scope`。 |
+| `json` | 给脚本用的结构化数据：`maps`、`summary`（按严重级别和类别计数）、`findings`、`refused`，以及可选的 `baseline` 和 `scope`。 |
 | `github` | GitHub 注解（`::error`、`::warning`、`::notice`），每种严重级别最多十条，然后跟文本行。 |
 | `gitlab` | GitLab Code Quality JSON 数组。 |
 

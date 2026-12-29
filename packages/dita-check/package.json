@@ -26,6 +26,10 @@
     "dita-check": "./dist/cli.js"
   },
   "exports": {
+    "./terminology": {
+      "types": "./dist/terminology.d.ts",
+      "default": "./dist/terminology.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [

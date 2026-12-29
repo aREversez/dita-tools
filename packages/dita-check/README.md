@@ -362,6 +362,7 @@ Paths in every report are relative to the root and use `/`, on every operating s
 ```json
 {
   "maps": ["docs/guide.ditamap"],
+  "summary": { "total": 1, "severity": { "error": 1, "warning": 0, "info": 0 }, "category": { "missing-reference": 1 } },
   "findings": [
     { "file": "docs/install.dita", "line": 15, "severity": "error", "category": "missing-reference", "message": "Referenced topic not found: troubleshooting.dita" }
   ],
@@ -375,10 +376,28 @@ bookmap, the main book title). When several maps of one run reach the file, the 
 run has no title for, such as a topic no map reaches, gets the title written in the file. The field is absent when there
 is none, and is no part of what the baseline matches.
 
+`summary` counts `findings`: `total`, `severity` (all three, also when zero) and `category` (only those found, sorted by name). A gate can read its verdict there.
+
 `maps` are the maps that were checked, relative to the root. With a baseline, `findings` holds only the new ones, and a `baseline` key with `known` and `stale` counts comes after `maps`. `scope` says how far the run looked: `files` (DITA files read), `filtered` (by a DITAVAL), `orphans` and
 `orphansSkipped` (folders that search could not read), `terms` (the terminology check was on) and `termsSkipped`
 (blocks with no `xml:lang`, which no rule was matched against). `line` starts at 1. Findings are sorted by file, line and category, comparing character codes, so the order does not depend on the
 language of the machine.
+
+## Library: `dita-check/terminology`
+
+The matcher of the terminology check, for a tool that already holds the text. It is the only part of the package that can
+be imported, and it reads no file.
+
+```js
+const { parseTerms, matchTerms } = require('dita-check/terminology');
+
+const rules = parseTerms('[{ "lang": "en", "forbidden": "click on", "use": "click" }]', 'terms.json');
+const findings = matchTerms([{ file: 'a.dita', line: 3, lang: 'en-US', text: 'Click on Save.' }], rules);
+// [{ file: 'a.dita', line: 3, severity: 'warning', category: 'terminology', message: 'Use "click" instead of "click on"' }]
+```
+
+The second argument of `parseTerms` only names the source in error messages; a wrong file throws `TermsError`. A record is
+a block of the [`dita-text`](../dita-text) feed, of which the matcher reads `file`, `line`, `lang` and `text`.
 
 ## Troubleshooting
 

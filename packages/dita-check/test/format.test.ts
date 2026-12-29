@@ -81,7 +81,18 @@ describe('formatJson', () => {
 
   it('holds the maps, the findings and the refused files and not the absolute root', () => {
     const json = JSON.parse(formatJson(result({ maps: ['docs/g.ditamap'], refused: ['../x.dita'] })));
-    assert.deepStrictEqual(json, { maps: ['docs/g.ditamap'], findings: [], refused: ['../x.dita'] });
+    const summary = { total: 0, severity: { error: 0, warning: 0, info: 0 }, category: {} };
+    assert.deepStrictEqual(json, { maps: ['docs/g.ditamap'], summary, findings: [], refused: ['../x.dita'] });
+  });
+
+  it('counts the findings by severity and by category, so a gate does not have to', () => {
+    const finding = (severity: 'error' | 'warning' | 'info', category: 'missing-reference' | 'terminology') => ({ file: 'a.dita', line: 1, severity, category, message: 'm' });
+    const findings = [finding('warning', 'terminology'), finding('error', 'missing-reference'), finding('warning', 'terminology'), finding('error', 'terminology')];
+    assert.deepStrictEqual(JSON.parse(formatJson(result({ findings }))).summary, {
+      total: 4,
+      severity: { error: 2, warning: 2, info: 0 },
+      category: { 'missing-reference': 1, terminology: 3 },
+    });
   });
 });
 

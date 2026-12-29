@@ -14,7 +14,7 @@ import { formatJson, formatText } from './format';
 import { formatGithub, formatGitlab } from './report';
 import { plan } from './plan';
 import { repairLines } from './repair';
-import { loadTerms } from './terminology';
+import { loadTerms } from './termsFile';
 
 const USAGE = `usage: dita-check [<map>...] [options]
 

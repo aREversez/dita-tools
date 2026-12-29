@@ -69,7 +69,7 @@ break a build that passed.
 | Format | Use |
 | --- | --- |
 | `text` (default) | One line per finding `file:line: severity: message [category]`, then a count. Clickable in most editors and CI logs. |
-| `json` | Structured data for scripts: `maps`, `findings`, `refused`, and optionally `baseline` and `scope`. |
+| `json` | Structured data for scripts: `maps`, `summary` (counts by severity and category), `findings`, `refused`, and optionally `baseline` and `scope`. |
 | `github` | GitHub annotations (`::error`, `::warning`, `::notice`), up to ten of each severity, then text lines. |
 | `gitlab` | GitLab Code Quality JSON array. |
 

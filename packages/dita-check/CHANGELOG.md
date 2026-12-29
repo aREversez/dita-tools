@@ -10,6 +10,15 @@ never in a patch release. A project that keeps a baseline should read that entry
 
 Until 1.0.0 a minor release may also change the command line or the config file; the entry says so under "Changed".
 
+## Unreleased
+
+### Added
+
+- `dita-check/terminology`, a library entry with `matchTerms` and `parseTerms`, so that a tool can check text it holds
+  in memory. It reads no file and imports nothing of Node at run time.
+- The `--json` report has a `summary`: `total`, the counts by `severity`, and the counts by `category`. With a
+  baseline they count the new findings, as `findings` does.
+
 ## 0.15.0 - 2026-12-28
 
 ### Output
