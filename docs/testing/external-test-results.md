@@ -734,3 +734,25 @@ Observed on a private multi-variant corpus: a server started outside the project
 the publications filter out, while `dita-search` run in the project folder did not. The cause was that the config was
 looked for only at startup. Fixed by looking in the project of each call. The fix is covered by synthetic fixtures
 (`packages/dita-mcp/test/discovery.test.ts`); it has not been re-run on that corpus.
+
+## Core 1.9.0 regression on three real projects (2026-12-31)
+
+Status: recorded. After the move of the `conref-cycle` and submodule rules to `@dita-viewer/core` 1.9.0 and the
+2026-12-31 release, the local `dita-check` 0.17.0 build was run again on the pinned read-only checkouts (core 1.9.0,
+Node v26.10.0 on Windows). The checkouts stayed clean; baseline files were written to a temporary folder outside the
+projects. Run by one AI agent session.
+
+- `docs` (`d3d6f54`): `userguide.ditamap` gives 409 findings (342 `missing-reference`, 59 `duplicate-id`, 6
+  `missing-navtitle`, 2 `filtered-reference`); `userguide.ditamap` + `userguide-book.ditamap` gives the same 409, and
+  `userguide-book.ditamap` with `resources/html.ditaval` gives 409 with the same categories. 0 `conref-cycle`.
+- `userguide` (`fbb948f`): `DITA/UserManual.ditamap` gives 97 findings, all `duplicate-key` (exit 0); with
+  `chapter-getting-started` and `chapter-introduction` the same 97. 0 `conref-cycle`.
+- `DITA-Mini-Manual` (`35643ec`): `map_AustinMini.ditamap` 9 findings, `map_MorrisMini.ditamap` 9, both 10
+  (`duplicate-id`, `duplicate-key`, `validation`). 0 `conref-cycle`.
+- All counts and categories match the 2026-12-26 and 2026-12-27 records above.
+- Baseline round-trip: `--update-baseline` then `--baseline` reported 0 findings and exit 0 on `docs`
+  `userguide.ditamap` (409 findings in 250 entries), `userguide` `DITA/UserManual.ditamap` (97 in 42) and
+  `DITA-Mini-Manual` both maps (10 in 10). None of the runs has an `unreferenced-link` finding, so the new wording for
+  a target a DITAVAL removes did not occur here; a baseline recorded with the earlier wording is covered by the unit
+  test in `packages/dita-check`.
+- No new defect found.
