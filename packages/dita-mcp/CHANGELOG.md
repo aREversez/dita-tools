@@ -2,13 +2,13 @@
 
 All notable changes to `dita-mcp`.
 
-## Unreleased
+## 0.16.0 - 2026-12-31
 
 ### Output
 
-- `check` and `project_diagnostics` use `@dita-viewer/core` 1.10.0: a link to a topic that only a DITAVAL-excluded
-  `reltable` row names is an `unreferenced-link` whose message says no map references it instead of that the profiling
-  filters removed it.
+- `check` and `project_diagnostics` use `@dita-viewer/core` 1.10.0, `dita-project` 0.6.1, `dita-refactor` 0.8.2 and
+  `dita-search` 0.5.3: a link to a topic that only a DITAVAL-excluded `reltable` row names is an `unreferenced-link`
+  whose message says no map references it instead of that the profiling filters removed it.
 
 ## 0.15.0 - 2026-12-31
 

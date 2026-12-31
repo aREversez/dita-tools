@@ -10,7 +10,7 @@ never in a patch release. A project that keeps a baseline should read that entry
 
 Until 1.0.0 a minor release may also change the command line or the config file; the entry says so under "Changed".
 
-## Unreleased
+## 0.18.0 - 2026-12-31
 
 ### Output
 
@@ -20,8 +20,8 @@ Until 1.0.0 a minor release may also change the command line or the config file;
 
 ### Changed
 
-- `@dita-viewer/core` 1.10.0. Content reference loops and the other checks report the same findings, apart from the
-  message above.
+- `@dita-viewer/core` 1.10.0, `dita-project` 0.6.1 and `dita-text` 0.9.2. Content reference loops and the other checks
+  report the same findings, apart from the message above.
 
 ## 0.17.0 - 2026-12-31
 

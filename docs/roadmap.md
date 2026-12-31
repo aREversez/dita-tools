@@ -17,17 +17,17 @@ version table, the prose here and that data to the packages and their CHANGELOGs
 
 | Package | Released | State |
 | --- | --- | --- |
-| `dita-project` | 0.6.0 | Shared project loading |
-| `dita-refactor` | 0.8.1 | Shared repair and rename |
-| `dita-text` | 0.9.1 | Text feed and search blocks |
-| `dita-check` | 0.17.0 | CI check; publication titles and a `summary` in the `--json` report; `dita-check/terminology` library entry |
-| `dita-fix` | 0.8.1 | Repair and rename command |
-| `dita-mcp` | 0.15.0 | Agent interface; per-call `dita-check.json` discovery and `config`/`filters` in `search`; `project_diagnostics` and publication titles checked on real projects (limits in [results](testing/external-test-results.md)) |
-| `dita-search` | 0.5.2 | Keyword search and chunks; tried on a real project, findings closed, baseline recorded |
-| `dita-corpus` | 0.4.1 | Bilingual pairs; run on `demo-project` and `userguide` (2026-12-28), two findings fixed (see [results](testing/external-test-results.md)) |
+| `dita-project` | 0.6.1 | Shared project loading |
+| `dita-refactor` | 0.8.2 | Shared repair and rename |
+| `dita-text` | 0.9.2 | Text feed and search blocks |
+| `dita-check` | 0.18.0 | CI check; publication titles and a `summary` in the `--json` report; `dita-check/terminology` library entry |
+| `dita-fix` | 0.8.2 | Repair and rename command |
+| `dita-mcp` | 0.16.0 | Agent interface; per-call `dita-check.json` discovery and `config`/`filters` in `search`; `project_diagnostics` and publication titles checked on real projects (limits in [results](testing/external-test-results.md)) |
+| `dita-search` | 0.5.3 | Keyword search and chunks; tried on a real project, findings closed, baseline recorded |
+| `dita-corpus` | 0.4.2 | Bilingual pairs; run on `demo-project` and `userguide` (2026-12-28), two findings fixed (see [results](testing/external-test-results.md)) |
 
-The shared check rules of `dita-check` and `dita-mcp` live in `dita-project` 0.6.0, released on 2026-12-31 with the
-other packages; every package that depends on `dita-project` pins 0.6.0.
+The shared check rules of `dita-check` and `dita-mcp` live in `dita-project` 0.6.1, released on 2026-12-31 with the
+other packages; every package that depends on `dita-project` pins 0.6.1.
 
 CI runs `npm run verify` on Linux, macOS and Windows with Node 20 and 22, and a `pack` job packs the workspace
 packages together and installs those tarballs in each `check:pack`, so a pin to an unreleased version does not fail
@@ -127,6 +127,11 @@ submodule rule; a link to a topic a DITAVAL removed from the maps now says so in
 the config of a single subproject when a call names an aggregation root without a map, and lists files named only from
 CSS, `.opt` or HTML apart in `unreferenced`'s `referencedOutsideDita`; `dita-check` has a `terminology` library entry
 and a `summary` in its `--json` report.
+
+Later the same day `@dita-viewer/core` 1.10.0 moves the packages to `dita-project` 0.6.1, `dita-check` 0.18.0,
+`dita-mcp` 0.16.0 and the other new pins: a link to a topic that only a DITAVAL-excluded `reltable` row names is an
+`unreferenced-link` whose message says no map references it, and `dita-check` 0.18.0 keeps baselines that recorded
+either wording.
 
 `conref` loops are reported in `dita-project` 0.5.0, `dita-check` 0.16.0 and `dita-mcp` 0.14.0: `dita-check` and
 `dita-mcp` give a `conref-cycle` error at each reference that closes a loop (the case `dita-text` warns as `(cycle)`),
