@@ -19,6 +19,12 @@ All notable changes to `dita-mcp`.
   names an aggregation root and no map, instead of failing with `no map`. When several subprojects have configs, the
   `no map` error lists their `dita-check.json` paths rather than picking one.
 
+### Changed
+
+- `check` and `project_diagnostics` use `@dita-viewer/core` 1.9.0: content reference loops are reported by core's
+  rule (the same `conref-cycle` findings), and an `unreferenced-link` whose target a DITAVAL removed from the maps
+  says the profiling filters removed it.
+
 ## 0.14.0 - 2026-12-29
 
 ### Fixed

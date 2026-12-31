@@ -26,7 +26,7 @@
 | `missing-reference`、`missing-resource`、`incorrect-case-reference` | 项目指名的文件不存在，或文件名仅大小写不同。这些是 `dita-fix links` 可能修复的类别。 |
 | `undefined-key` | `keyref`/`conkeyref` 没有匹配到从该 map 可达的任何 key 定义。 |
 | `duplicate-id`、`duplicate-key` | 同一个出版物里定义了两次相同的 id 或 key。 |
-| `unreferenced-link` | 链接目标没有被任何 map 列出。 |
+| `unreferenced-link` | 链接目标没有被任何 map 列出。若目标是 DITAVAL 从 map 中移除的，消息会说明这一点。 |
 | `unreferenced-file` | 开启 `orphans` 时：没有任何 map 到达的 `.dita` 文件（第 1 行）。 |
 | `invalid-id-reference` | `conkeyref` 指名的元素 id 在目标里不存在。 |
 | `conref-cycle` | `conref` 或 `conkeyref` 循环指回自身，引用的内容不会填入。 |

@@ -95,6 +95,14 @@ describe('the checks dita-check and dita-mcp share', () => {
     assert.deepStrictEqual(await cycles([plain, looping]), ['conref-cycle:3', 'conref-cycle:3']);
   });
 
+  it('still reports a conref loop when checkNonDita is off', async () => {
+    write('a.dita', topic('a', '<p id="pa" conref="b.dita#b/pb"/>'));
+    write('b.dita', topic('b', '<p id="pb" conref="a.dita#a/pa"/>'));
+    const root = write('m.ditamap', map('<topicref href="a.dita"/>', '<topicref href="b.dita"/>'));
+    const found = await findings([root], { checkNonDita: false });
+    assert.deepStrictEqual(found.filter((f) => f.startsWith('conref-cycle')).sort(), ['conref-cycle:3', 'conref-cycle:3']);
+  });
+
   it('refuses a topic given as a map, with the spelling the caller used', async () => {
     const path = write('t.dita', topic('t', ''));
     const crawl = await crawlMaps([path], analysisHostFromFileSystem(nodePlatform), {});

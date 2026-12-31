@@ -30,7 +30,7 @@
 3. `check.ts` 确定根目录，用 `dita-project` 建立读取边界和大小写严格匹配。
 4. 按 DITAVAL 分组：DITAVAL 相同的 map 一起遍历，不同的分开遍历。
 5. core 的 `crawlMaps` 从 map 出发读取全部可达文件。
-6. `dita-project` 的 `checkCrawl`（`checks.ts`）运行 core 的 `runChecks`，补上 core 没做的检查（`checkAdditions.ts`）；之后按需执行孤立文件扫描（`orphans.ts`）和术语检查（`terminology.ts`，它通过 `dita-text` 再读一遍项目）。
+6. `dita-project` 的 `checkCrawl`（`checks.ts`）运行 core 的 `runChecks`（内容引用循环检查通过 `CheckEnv.conrefCycles` 交给 core 的规则），补上 core 没做的检查（`checkAdditions.ts`）；之后按需执行孤立文件扫描（`orphans.ts`）和术语检查（`terminology.ts`，它通过 `dita-text` 再读一遍项目）。
 7. 应用基线（`baseline.ts`），输出报告（`format.ts`、`report.ts`），返回退出码（`exitCodes.ts`）。
 
 退出码：`0` 通过，`1` 有问题，`2` 工具本身失败。

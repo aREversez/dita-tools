@@ -332,7 +332,7 @@ package, and the badges above always show what is on npm.
 Every package pins `@dita-viewer/core` to one exact version, so that what a package was tested with is what it is published with. To move all of them at once:
 
 ```
-npm run bump-core -- 1.8.0
+npm run bump-core -- 1.9.0
 npm run verify
 ```
 

@@ -34,10 +34,11 @@ Everything the completeness check of the VS Code DITA Viewer does by default (br
 `xref`, undefined keys, missing images, links to topics no map reaches, table layout and so on), plus
 **duplicate topic ids** and **duplicate keys**, which a build wants and the defaults leave off. Two things core
 leaves out are checked too: a `conkeyref` whose key resolves to a file but whose element id (`key/id` or
-`key/topic/id`) is not in it is an `invalid-id-reference` error, a content reference loop (two elements that `conref`
-or `conkeyref` each other, or a chain that leads back to itself, the case `dita-text` warns as `(cycle)`) is a
-`conref-cycle` error at each reference that closes it, and a `@longdescref` or `<longdescref href>` whose
-file is not there is a `missing-resource` error. A loop inside content a DITAVAL excludes is left out. A map or topic that is not UTF-8 (a GBK or UTF-16 file) is a
+`key/topic/id`) is not in it is an `invalid-id-reference` error, and a `@longdescref` or `<longdescref href>` whose
+file is not there is a `missing-resource` error. Core's loop rule is wired in as well: a content reference loop (two
+elements that `conref` or `conkeyref` each other, or a chain that leads back to itself, the case `dita-text` warns as
+`(cycle)`) is a `conref-cycle` error at each reference that closes it, judged per publication; a loop inside content
+a DITAVAL excludes is left out. A map or topic that is not UTF-8 (a GBK or UTF-16 file) is a
 `non-utf8-file` warning: a build may read it, but `dita-text`, `dita-search` and `dita-corpus` leave its text out and
 `dita-fix` does not rewrite it. It does not fail the run unless `--fail-on warning` is given. A file that is there and
 cannot be read (a permission error, say) is a `validation` error, `File could not be read`: nothing in it was checked.

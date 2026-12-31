@@ -8,8 +8,8 @@ Update this file in the commit that changes an item's state. **Now**, **Next** a
 finished moves to [History](#history-closed-items). The design of a single tool stays in its own plan
 ([search](plans/search-plan.md), [bilingual corpus](plans/bilingual-corpus-plan.md), [terminology check](plans/terminology-plan.md)).
 The cross-repository review of 2026-12-31 is a dated snapshot in
-[plans/architecture-review-2026-12-31.md](plans/architecture-review-2026-12-31.md); it records the open safety items
-(extension encoding guard, submodule protection, the core 1.9 loop rule) and is not a statement of current behaviour.
+[plans/architecture-review-2026-12-31.md](plans/architecture-review-2026-12-31.md); it records the safety items of that
+review (extension encoding guard, submodule protection, the core 1.9 loop rule) and is not a statement of current behaviour.
 Release and evidence status of tracked features is recorded in `docs/status.json`; `npm run docs:check` holds the
 version table, the prose here and that data to the packages and their CHANGELOGs.
 
@@ -49,7 +49,11 @@ it. Each release workflow still runs `check:pack` from the registry's dependenci
 No feature is being built. Fixed on `dev` and not yet released: `dita-mcp` reads the config of the project a call names
 when it was started without one, finds the config of a single subproject when a call names an aggregation root without
 a map, and lists files named only from CSS, `.opt` or HTML apart in `unreferenced`'s `referencedOutsideDita`;
-`dita-check` has a `terminology` library entry and a `summary` in its `--json` report. The `dita-project` packaging
+`dita-check` has a `terminology` library entry and a `summary` in its `--json` report. All seven packages pin
+`@dita-viewer/core` 1.9.0: content reference loops are now core's rule, wired in `dita-project` through
+`CheckEnv.conrefCycles` with its local copy and the two false-positive filters removed, and `dita-refactor` passes
+core the submodule folders it finds instead of keeping its own submodule rule; a link to a topic a DITAVAL removed
+from the maps now says so in its `unreferenced-link` message. The `dita-project` packaging
 note (one root entry, no subpaths) is left as it is. The maintainer read the
 [maintainer handbook](maintainer/README.md) on 2026-12-28 and found that it works.
 

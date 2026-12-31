@@ -4,8 +4,11 @@
 // terminology and baselines in dita-check; paging and the overview in dita-mcp) stays in that tool.
 
 import {
+  buildKeyMapFromMap,
   CHECK_IDS,
+  conrefCycleIssues,
   DEFAULT_COMPLETENESS_OPTIONS,
+  resolveTopicXml,
   runChecks,
   type AnalysisHost,
   type CompletenessOptions,
@@ -15,12 +18,9 @@ import {
 } from '@dita-viewer/core';
 import {
   conkeyrefIssues,
-  conrefCycleIssues,
-  coreFalsePositiveFilter,
   longdescrefIssues,
   normPath,
   publicationDuplicateFilter,
-  type ConrefCycleIssue,
 } from './checkAdditions';
 import { decodedWithoutLoss } from './encoding';
 
@@ -127,19 +127,25 @@ export interface CrawlCheckOptions {
 }
 
 /**
- * The findings of one crawl: core's completeness checks, plus what core leaves out (the element address of a
- * conkeyref, `@longdescref` targets and content reference cycles), keeping only the duplicates whose two sides
- * meet in one publication.
+ * The findings of one crawl: core's completeness checks (including the content reference loop check, which core
+ * runs when the host supplies `conrefCycles`), plus what core leaves out (the element address of a conkeyref and
+ * `@longdescref` targets), keeping only the duplicates whose two sides meet in one publication.
  */
-export async function checkCrawl(crawl: CrawlResult, options: CrawlCheckOptions): Promise<Array<Issue | ConrefCycleIssue>> {
+export async function checkCrawl(crawl: CrawlResult, options: CrawlCheckOptions): Promise<Issue[]> {
   const { host, ditaval, filter, longdescTexts } = options;
   const runOptions = completenessOptions(options.checks, ditaval === undefined ? [] : [ditaval]);
-  const issues = await runChecks(crawl, runOptions, { host });
+  const conrefCycles = {
+    filter,
+    buildKeyMap: (map: string, f?: DitavalFilter) => buildKeyMapFromMap(map, { filter: f }),
+    resolveTopic: resolveTopicXml,
+  };
+  const issues = await runChecks(crawl, runOptions, { host, conrefCycles });
   const extra = [
     ...conkeyrefIssues(crawl, host.path.caseSensitive),
     ...(runOptions.checkNonDita === false ? [] : await longdescrefIssues(crawl, host, filter, longdescTexts)),
+    // Core runs its loop check only with checkNonDita; a content reference loop is reported whichever way that
+    // switch is set, as it was before the rule moved to core.
+    ...(runOptions.checkNonDita === false ? await conrefCycleIssues(crawl, host, conrefCycles) : []),
   ];
-  const kept = coreFalsePositiveFilter(crawl, host.path.caseSensitive)([...issues, ...extra]);
-  const filtered = publicationDuplicateFilter(crawl, host.path.caseSensitive)(kept);
-  return [...filtered, ...(await conrefCycleIssues(crawl, host, filter))];
+  return publicationDuplicateFilter(crawl, host.path.caseSensitive)([...issues, ...extra]);
 }

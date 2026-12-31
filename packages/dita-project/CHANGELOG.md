@@ -2,6 +2,19 @@
 
 All notable changes to `dita-project`.
 
+## Unreleased
+
+### Changed
+
+- `@dita-viewer/core` 1.9.0. `checkCrawl` hands core `CheckEnv.conrefCycles` (the run's filter, `buildKeyMapFromMap`
+  and `resolveTopicXml`), so content reference loops are reported by core's rule under the same `conref-cycle`
+  category and per publication. Core runs its loop check only with `checkNonDita`; when that switch is off,
+  `checkCrawl` calls core's `conrefCycleIssues` itself, so loops are still reported. The local copy of the loop rule
+  and the `ConrefCycleIssue` type are removed; `CONREF_CYCLE_CATEGORY` stays.
+- The filter that dropped two false findings of core 1.8.0 (`invalid-conref-form` for a `conkeyref` with a
+  `conrefend`, and `link-key-without-target` for a key whose definition has an `href`) is removed: core 1.9.0 no
+  longer reports either.
+
 ## 0.5.0 - 2026-12-28
 
 ### Fixed

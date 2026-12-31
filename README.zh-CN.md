@@ -288,7 +288,7 @@ dita-search    <-  dita-mcp                                       （在 Agent �
 每个包都把 `@dita-viewer/core` 固定在一个确切版本上，保证测试时用的版本就是发布时的版本。要一次性全部升级：
 
 ```
-npm run bump-core -- 1.8.0
+npm run bump-core -- 1.9.0
 npm run verify
 ```
 

@@ -2,6 +2,14 @@
 
 All notable changes to `dita-refactor`.
 
+## Unreleased
+
+### Changed
+
+- `@dita-viewer/core` 1.9.0. `planLinks` reads `.gitmodules` with core's `parseGitmodules` and passes the submodule
+  folders it finds above each missing file as `protectedFolders` to core's `proposeFixes`; the local copy of the
+  submodule rule is removed. What is repaired and what is listed as `kind: 'submodule'` is the same.
+
 ## 0.8.0 - 2026-12-28
 
 ### Fixed

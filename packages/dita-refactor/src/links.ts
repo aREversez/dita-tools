@@ -7,7 +7,7 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { buildFileIndex, findBrokenRefs, proposeFixes, type BrokenRef, type FixKind } from '@dita-viewer/core';
+import { buildFileIndex, findBrokenRefs, parseGitmodules, proposeFixes, type BrokenRef, type FixKind } from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
 import { conditionalRefs, withoutConkeyrefEnds } from './conditional';
 import { describeEdits, planEdits, type EditLine, type FilePlan, type Rename } from './edits';
@@ -39,60 +39,34 @@ export interface LinkLeft {
   references: number;
 }
 
-/** The folders declared as git submodules in the `.gitmodules` of one folder, relative to that folder. */
-function submoduleFolders(folder: string): string[] {
-  let text: string;
-  try {
-    text = readFileSync(join(folder, '.gitmodules'), 'utf8').replace(/^\uFEFF/, '');
-  } catch {
-    return [];
-  }
-  const folders: string[] = [];
-  let inSubmodule = false;
-  for (const raw of text.split(/\r?\n/)) {
-    const line = raw.trim();
-    if (line === '' || line.startsWith('#') || line.startsWith(';')) continue;
-    if (line.startsWith('[')) {
-      inSubmodule = /^\[submodule\s+"/.test(line);
-      continue;
-    }
-    if (!inSubmodule) continue;
-    const match = /^path\s*=\s*(.*)$/.exec(line);
-    if (match === null) continue;
-    let value = match[1].trim();
-    if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) value = value.slice(1, -1);
-    else value = value.replace(/\s+[#;].*$/, '');
-    if (value !== '') folders.push(value);
-  }
-  return folders;
-}
-
 /**
- * Whether a path is inside a git submodule. A file there belongs to another repository, so a broken reference
- * into it is listed rather than repaired to a same-named file of this one.
- *
- * Every folder above the path is asked for a `.gitmodules`: the root of a run is often a folder below the top
- * (`--root specification`, or one guessed from the maps), and a submodule whose checkout has a `.git` directory
+ * The folders declared as git submodules in a `.gitmodules` read in every folder above each missing file,
+ * including folders above the run root. The rule that a target inside one is protected is core's; this only finds
+ * the files: the root of a run is often a folder below the top, and a submodule whose checkout has a `.git` directory
  * must not end the search before the `.gitmodules` of the repository that declares it is reached.
  */
-function submoduleTest(): (path: string) => boolean {
+function protectedFoldersOf(targets: Iterable<string>): string[] {
   const { path: pathOps } = nodePlatform;
   const declared = new Map<string, string[]>();
-  return (path) => {
-    for (let folder = pathOps.dirname(path); ; folder = pathOps.dirname(folder)) {
+  const protectedFolders = new Set<string>();
+  for (const target of targets) {
+    for (let folder = pathOps.dirname(target); ; folder = pathOps.dirname(folder)) {
       let folders = declared.get(folder);
       if (folders === undefined) {
-        folders = submoduleFolders(folder).map((name) => pathOps.resolve(folder, name));
+        let text: string | undefined;
+        try {
+          text = readFileSync(join(folder, '.gitmodules'), 'utf8');
+        } catch {
+          text = undefined;
+        }
+        folders = text === undefined ? [] : parseGitmodules(text).map((name) => pathOps.resolve(folder, name));
         declared.set(folder, folders);
       }
-      const inside = folders.some((submodule) => {
-        const rel = pathOps.relative(submodule, path);
-        return rel === '' || (rel !== '..' && !rel.startsWith('..' + pathOps.sep) && !pathOps.isAbsolute(rel));
-      });
-      if (inside) return true;
-      if (pathOps.dirname(folder) === folder) return false;
+      for (const submodule of folders) protectedFolders.add(submodule);
+      if (pathOps.dirname(folder) === folder) break;
     }
-  };
+  }
+  return [...protectedFolders];
 }
 
 export interface LinksPlan {
@@ -152,9 +126,9 @@ export async function planLinks<Scope extends RefactorScope>(scope: Scope, tools
     pathOps,
     roots: [scope.root],
     indexComplete,
+    protectedFolders: protectedFoldersOf(broken.map((ref) => ref.targetPath)),
   });
 
-  const inSubmodule = submoduleTest();
   const renames: Rename[] = [];
   const fixes: LinkFix[] = [];
   const left: LinkLeft[] = [];
@@ -163,7 +137,7 @@ export async function planLinks<Scope extends RefactorScope>(scope: Scope, tools
     const references = target.refs.length;
     const chosen =
       proposal.preselect ?? (options.acceptCase === true && indexComplete && proposal.kind === 'case' ? proposal.candidates[0]?.path : undefined);
-    if (inSubmodule(target.targetPath)) {
+    if (proposal.protected === true) {
       left.push({ target: rel(target.targetPath), kind: 'submodule', candidates: proposal.candidates.map((c) => rel(c.path)), references });
     } else if (chosen === undefined) {
       left.push({ target: rel(target.targetPath), kind: proposal.kind, candidates: proposal.candidates.map((c) => rel(c.path)), references });

@@ -27,7 +27,7 @@ Every finding carries a category in square brackets. Common categories:
 | `missing-reference`, `missing-resource`, `incorrect-case-reference` | A file the project names is not there, or the name differs in case. These are the categories `dita-fix links` may repair. |
 | `undefined-key` | A `keyref`/`conkeyref` matches no key definition reachable from the map. |
 | `duplicate-id`, `duplicate-key` | The same id or key is defined twice in one publication. |
-| `unreferenced-link` | A link target is not listed in any map. |
+| `unreferenced-link` | A link target is not listed in any map. The message says when a DITAVAL removed the target from the maps. |
 | `unreferenced-file` | With `orphans`: a `.dita` file no map reaches (line 1). |
 | `invalid-id-reference` | A `conkeyref` names an element id its target does not hold. |
 | `conref-cycle` | A `conref` or `conkeyref` leads back to itself, so the content is not included. |
