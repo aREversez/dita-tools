@@ -10,6 +10,19 @@ never in a patch release. A project that keeps a baseline should read that entry
 
 Until 1.0.0 a minor release may also change the command line or the config file; the entry says so under "Changed".
 
+## Unreleased
+
+### Output
+
+- A link to a topic that only a DITAVAL-excluded `reltable` row names is still an `unreferenced-link` warning, and its
+  message says no map references it instead of that the profiling filters removed it. A baseline that records either
+  wording still covers it, so no baseline needs regenerating.
+
+### Changed
+
+- `@dita-viewer/core` 1.10.0. Content reference loops and the other checks report the same findings, apart from the
+  message above.
+
 ## 0.17.0 - 2026-12-31
 
 ### Output

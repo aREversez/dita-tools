@@ -2,6 +2,12 @@
 
 All notable changes to `dita-project`.
 
+## Unreleased
+
+### Changed
+
+- `@dita-viewer/core` 1.10.0. What is loaded and checked is the same.
+
 ## 0.6.0 - 2026-12-31
 
 ### Changed

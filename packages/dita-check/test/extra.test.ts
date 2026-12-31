@@ -231,4 +231,20 @@ describe('a link to a topic a DITAVAL removes from the maps', () => {
     assert.deepStrictEqual(brief(links), ['a.dita:4 warning unreferenced-link']);
     assert.strictEqual(links[0].message, 'Link target is removed from the maps by the profiling filters: b.dita');
   });
+
+  it('says no map names a target that only an excluded reltable row names', async () => {
+    const dir = project({
+      'guide.ditamap': map(
+        '<topicref href="a.dita"/>',
+        '<reltable><relrow><relcell><topicref href="a.dita"/></relcell><relcell><topicref href="b.dita" audience="internal"/></relcell></relrow></reltable>',
+      ),
+      'a.dita': topic('a', '\n<p><xref href="b.dita">B</xref></p>'),
+      'b.dita': topic('b'),
+      'hide.ditaval': '<val><prop action="exclude" att="audience" val="internal"/></val>',
+    });
+    const r = await check(join(dir, 'guide.ditamap'), { root: dir, ditaval: join(dir, 'hide.ditaval') });
+    const links = r.findings.filter((f) => f.category === 'unreferenced-link');
+    assert.deepStrictEqual(brief(links), ['a.dita:4 warning unreferenced-link']);
+    assert.strictEqual(links[0].message, 'Link target is not referenced in any map: b.dita');
+  });
 });
