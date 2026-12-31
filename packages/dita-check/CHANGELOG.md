@@ -10,6 +10,20 @@ never in a patch release. A project that keeps a baseline should read that entry
 
 Until 1.0.0 a minor release may also change the command line or the config file; the entry says so under "Changed".
 
+## Unreleased
+
+### Output
+
+- `@dita-viewer/core` (next release) reports the `conkeyref` element address, `@longdescref` targets, content
+  reference loops and non-UTF-8 files itself; the findings and their categories and messages are unchanged. With
+  `checkNonDita` off, a `conkeyref` address is no longer reported, as a direct `conref` address is not. A UTF-16 file
+  with a byte order mark is still decoded by `dita-check` so that it can be checked, and named as `non-utf8-file`.
+
+### Changed
+
+- `dita-project` (next release). `checkCrawl` passes the crawl and host to core; the local conkeyref and
+  longdescref rules and the `longdescTexts` map are removed.
+
 ## 0.18.0 - 2026-12-31
 
 ### Output

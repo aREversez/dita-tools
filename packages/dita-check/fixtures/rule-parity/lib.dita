@@ -1,0 +1,8 @@
+<!DOCTYPE topic PUBLIC "-//OASIS//DTD DITA Topic//EN" "topic.dtd">
+<topic id="lib">
+  <title>Library</title>
+  <body>
+    <p id="there">Present.</p>
+    <p id="hidden" audience="internal">Hidden.</p>
+  </body>
+</topic>

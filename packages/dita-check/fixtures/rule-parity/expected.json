@@ -1,0 +1,55 @@
+{
+  "plain": [
+    {
+      "file": "gbk.dita",
+      "line": 1,
+      "severity": "warning",
+      "category": "non-utf8-file",
+      "message": "File is not valid UTF-8 (a GBK or UTF-16 file, perhaps), so the other dita tools neither read its text nor rewrite it"
+    },
+    {
+      "file": "use.dita",
+      "line": 5,
+      "severity": "error",
+      "category": "invalid-id-reference",
+      "message": "Referenced ID path \"lib/gone\" not found"
+    },
+    {
+      "file": "use.dita",
+      "line": 7,
+      "severity": "error",
+      "category": "missing-resource",
+      "message": "Referenced resource not found: missing.txt"
+    },
+    {
+      "file": "use.dita",
+      "line": 9,
+      "severity": "error",
+      "category": "missing-resource",
+      "message": "Referenced resource not found: hidden.txt"
+    }
+  ],
+  "filtered": [
+    {
+      "file": "gbk.dita",
+      "line": 1,
+      "severity": "warning",
+      "category": "non-utf8-file",
+      "message": "File is not valid UTF-8 (a GBK or UTF-16 file, perhaps), so the other dita tools neither read its text nor rewrite it"
+    },
+    {
+      "file": "use.dita",
+      "line": 5,
+      "severity": "error",
+      "category": "invalid-id-reference",
+      "message": "Referenced ID path \"lib/gone\" not found"
+    },
+    {
+      "file": "use.dita",
+      "line": 7,
+      "severity": "error",
+      "category": "missing-resource",
+      "message": "Referenced resource not found: missing.txt"
+    }
+  ]
+}

@@ -216,8 +216,7 @@ export async function checkMaps(
     const titleSources: Array<(path: string) => string | undefined> = [];
     const titleOf = new Map<string, (path: string) => string | undefined>();
     for (const run of runs.values()) {
-      const longdescTexts = new Map<string, string>();
-      const reader = notingReader(readable, { unreadable, notUtf8, longdescTexts });
+      const reader = notingReader(readable, { unreadable });
       const crawl = await crawlMaps([...run.maps.keys()], reader, { filter: run.ditaval === undefined ? undefined : filters.get(run.ditaval) });
       crawls.push(crawl);
       const runTitles = makeCrawlTitleResolver(crawl);
@@ -225,7 +224,7 @@ export async function checkMaps(
       for (const f of crawl.fileRoots) read.add(f.file);
       assertDitaMaps(crawl, Array.from(run.maps, ([map, given]) => ({ map, given })));
       const filter = run.ditaval === undefined ? undefined : filters.get(run.ditaval);
-      const kept = await checkCrawl(crawl, { host, checks: options.checks, ditaval: run.ditaval, filter, longdescTexts });
+      const kept = await checkCrawl(crawl, { host, checks: options.checks, ditaval: run.ditaval, filter });
       for (const i of kept) {
         const f: Finding = { file: reportPath(root, i.file), line: i.line, severity: i.severity, category: i.category, message: i.message };
         const key = JSON.stringify([f.file, f.line, f.severity, f.category, f.message]);

@@ -9,14 +9,16 @@ or pipeline when a reference, a key, an id or a house-style term is wrong.
 
 `dita-check` runs the completeness checks of `@dita-viewer/core` on the map and on every map and topic it reaches:
 broken `href`, `conref`, `conrefend`, `xref`, `data` and `longdescref`; undefined keys; missing images; links to
-topics no map reaches; table layout; XML and DITA structure; and so on. On top of core's defaults it adds:
+topics no map reaches; table layout; XML and DITA structure; and so on. The editor and `dita-check` share core's
+rules, so both report:
 
-- duplicate topic ids and duplicate keys (judged per publication);
 - an `invalid-id-reference` error when a `conkeyref`'s key resolves to a file that does not hold the named element id;
 - a `conref-cycle` error when content references lead back to themselves (the case `dita-text` warns as `(cycle)`);
 - a `missing-resource` error for a `@longdescref` or `<longdescref href>` whose file is missing;
-- a `non-utf8-file` warning for a map or topic in another encoding;
-- optionally, topics no map reaches (`orphans`) and forbidden terms (`terms`).
+- a `non-utf8-file` warning for a map or topic in another encoding.
+
+On top of those, `dita-check` adds duplicate topic ids and duplicate keys (judged per publication), and optionally
+topics no map reaches (`orphans`) and forbidden terms (`terms`).
 
 It does **not** validate against a DTD or RELAX NG schema. Keep DITA-OT or a schema validator in the build for that.
 

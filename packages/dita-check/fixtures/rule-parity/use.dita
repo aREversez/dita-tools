@@ -1,0 +1,12 @@
+<!DOCTYPE topic PUBLIC "-//OASIS//DTD DITA Topic//EN" "topic.dtd">
+<topic id="use">
+  <title>Use</title>
+  <body>
+    <p conkeyref="lib/gone"/>
+    <p conkeyref="lib/there"/>
+    <image href="a.png" longdescref="missing.txt"/>
+    <image href="a.png" longdescref="present.txt"/>
+    <p audience="internal"><image href="a.png" longdescref="hidden.txt"/></p>
+    <p conkeyref="lib/hidden"/>
+  </body>
+</topic>

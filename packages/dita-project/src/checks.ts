@@ -1,12 +1,11 @@
 // What `dita-check` and the `check` and `project_diagnostics` tools of `dita-mcp` check, in one place, so that the
 // two cannot come to report different things for one project: the switches, the reader that notes what it could not
-// read or decode, and one run of the checks over a crawl. What each tool does with the result (orphans,
+// read, and one run of the checks over a crawl. What each tool does with the result (orphans,
 // terminology and baselines in dita-check; paging and the overview in dita-mcp) stays in that tool.
 
 import {
   buildKeyMapFromMap,
   CHECK_IDS,
-  conrefCycleIssues,
   DEFAULT_COMPLETENESS_OPTIONS,
   resolveTopicXml,
   runChecks,
@@ -16,13 +15,7 @@ import {
   type DitavalFilter,
   type Issue,
 } from '@dita-viewer/core';
-import {
-  conkeyrefIssues,
-  longdescrefIssues,
-  normPath,
-  publicationDuplicateFilter,
-} from './checkAdditions';
-import { decodedWithoutLoss } from './encoding';
+import { publicationDuplicateFilter } from './checkAdditions';
 
 /**
  * The core defaults are Oxygen's. A build also wants to know that two topics share an id and that a key is
@@ -86,14 +79,10 @@ const isUnreadable = (err: unknown): boolean => {
   return !(err instanceof Error && (err.message.startsWith('outside the read root:') || err.message.startsWith('no such file:')));
 };
 
-/** What a reader notes while a crawl reads through it; a set or map that is left out is not filled. */
+/** What a reader notes while a crawl reads through it; a set that is left out is not filled. */
 export interface ReadNotes {
   /** Files that are there and could not be read, as absolute paths. */
   unreadable: Set<string>;
-  /** Files whose text is not valid UTF-8. */
-  notUtf8?: Set<string>;
-  /** The text of the files that name a `longdescref`, by normalized path, for `checkCrawl`. */
-  longdescTexts?: Map<string, string>;
 }
 
 /** `host`, noting what it reads in `notes`. */
@@ -101,18 +90,12 @@ export function notingReader(host: AnalysisHost, notes: ReadNotes): AnalysisHost
   return {
     ...host,
     readFile: async (path: string): Promise<string> => {
-      let text: string;
       try {
-        text = await host.readFile(path);
+        return await host.readFile(path);
       } catch (err) {
         if (isUnreadable(err)) notes.unreadable.add(path);
         throw err;
       }
-      // Asked of what the crawl reads, not of what it parsed: a UTF-16 file does not parse and is still to be named.
-      if (notes.notUtf8 !== undefined && !decodedWithoutLoss(text, path)) notes.notUtf8.add(path);
-      // Kept so that checking those references does not open every file of the project a second time.
-      if (notes.longdescTexts !== undefined && /longdescref/i.test(text)) notes.longdescTexts.set(normPath(path, host.path.caseSensitive), text);
-      return text;
     },
   };
 }
@@ -123,16 +106,15 @@ export interface CrawlCheckOptions {
   /** The DITAVAL file the crawl applied, and the filter read from it. */
   ditaval?: string;
   filter?: DitavalFilter;
-  longdescTexts?: ReadonlyMap<string, string>;
 }
 
 /**
- * The findings of one crawl: core's completeness checks (including the content reference loop check, which core
- * runs when the host supplies `conrefCycles`), plus what core leaves out (the element address of a conkeyref and
- * `@longdescref` targets), keeping only the duplicates whose two sides meet in one publication.
+ * The findings of one crawl: core's completeness checks (including the conkeyref address, `@longdescref` target
+ * and content reference loop checks, which core runs from the crawl and the host), keeping only the duplicates
+ * whose two sides meet in one publication.
  */
 export async function checkCrawl(crawl: CrawlResult, options: CrawlCheckOptions): Promise<Issue[]> {
-  const { host, ditaval, filter, longdescTexts } = options;
+  const { host, ditaval, filter } = options;
   const runOptions = completenessOptions(options.checks, ditaval === undefined ? [] : [ditaval]);
   const conrefCycles = {
     filter,
@@ -140,12 +122,5 @@ export async function checkCrawl(crawl: CrawlResult, options: CrawlCheckOptions)
     resolveTopic: resolveTopicXml,
   };
   const issues = await runChecks(crawl, runOptions, { host, conrefCycles });
-  const extra = [
-    ...conkeyrefIssues(crawl, host.path.caseSensitive),
-    ...(runOptions.checkNonDita === false ? [] : await longdescrefIssues(crawl, host, filter, longdescTexts)),
-    // Core runs its loop check only with checkNonDita; a content reference loop is reported whichever way that
-    // switch is set, as it was before the rule moved to core.
-    ...(runOptions.checkNonDita === false ? await conrefCycleIssues(crawl, host, conrefCycles) : []),
-  ];
-  return publicationDuplicateFilter(crawl, host.path.caseSensitive)([...issues, ...extra]);
+  return publicationDuplicateFilter(crawl, host.path.caseSensitive)(issues);
 }

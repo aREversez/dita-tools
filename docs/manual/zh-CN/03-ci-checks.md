@@ -8,14 +8,14 @@
 
 ## 检查什么
 
-`dita-check` 在 map 以及它到达的每个 map 和主题上运行 `@dita-viewer/core` 的完整性检查：断掉的 `href`、`conref`、`conrefend`、`xref`、`data` 和 `longdescref`；未定义的 key；缺失的图片；指向没有任何 map 到达的主题的链接；表格布局；XML 和 DITA 结构；等等。在 core 的默认检查之外，它还增加了：
+`dita-check` 在 map 以及它到达的每个 map 和主题上运行 `@dita-viewer/core` 的完整性检查：断掉的 `href`、`conref`、`conrefend`、`xref`、`data` 和 `longdescref`；未定义的 key；缺失的图片；指向没有任何 map 到达的主题的链接；表格布局；XML 和 DITA 结构；等等。编辑器与 `dita-check` 共用 core 的规则，因此两者都会报告：
 
-- 重复的主题 id 和重复的 key（按出版物判断）；
 - 当某个 `conkeyref` 的 key 解析到一个文件，而该文件并不包含所指名的元素 id 时，报告 `invalid-id-reference` 错误；
 - 当内容引用（`conref`、`conkeyref`）循环指回自身时，报告 `conref-cycle` 错误（即 `dita-text` 警告的 `(cycle)`）；
 - 当 `@longdescref` 或 `<longdescref href>` 指向的文件缺失时，报告 `missing-resource` 错误；
-- 当 map 或主题不是 UTF-8 编码时，报告 `non-utf8-file` 警告；
-- 可选地检查没有任何 map 到达的主题（`orphans`）和禁用词（`terms`）。
+- 当 map 或主题不是 UTF-8 编码时，报告 `non-utf8-file` 警告。
+
+在此之外，`dita-check` 还增加了重复的主题 id 和重复的 key（按出版物判断），以及可选的、检查没有任何 map 到达的主题（`orphans`）和禁用词（`terms`）。
 
 它**不**做 DTD 或 RELAX NG schema 校验。这部分仍交给构建里的 DITA-OT 或 schema 校验器。
 

@@ -13,7 +13,6 @@ import {
   addFinding,
   analysisBoundary,
   analyzeRun,
-  encodingFinding,
   findingKey,
   sortFindings,
   type AnalysisRun,
@@ -110,8 +109,6 @@ async function checkMapsIn(
     const found = new Map<string, Finding>();
     // By finding key: the titles of the run that reported the finding, the first one when several did.
     const titleOf = new Map<string, TitleOf>();
-    // Asked of what the crawl reads, not of what it parsed: a UTF-16 file does not parse and is still to be named.
-    const notUtf8 = new Set<string>();
     const unreadable = new Set<string>();
     for (const run of runs.values()) {
       const input: AnalysisRun = {
@@ -123,10 +120,8 @@ async function checkMapsIn(
         addFinding(found, f);
         if (!titleOf.has(findingKey(f))) titleOf.set(findingKey(f), outcome.titleOf);
       }
-      for (const path of outcome.notUtf8) notUtf8.add(path);
       for (const path of outcome.unreadable) unreadable.add(path);
     }
-    for (const path of notUtf8) addFinding(found, encodingFinding(root, path));
     const result: CheckResult = {
       root,
       maps: [...new Set(wanted.map((w) => reportPath(root, w.map)))],

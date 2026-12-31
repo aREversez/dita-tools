@@ -25,9 +25,8 @@ describe('the checks dita-check and dita-mcp share', () => {
 
   const findings = async (maps: string[], checks?: Parameters<typeof completenessOptions>[0]) => {
     const host = analysisHostFromFileSystem(nodePlatform);
-    const longdescTexts = new Map<string, string>();
-    const crawl = await crawlMaps(maps, notingReader(host, { unreadable: new Set(), longdescTexts }), {});
-    return (await checkCrawl(crawl, { host, checks, longdescTexts })).map((i) => `${i.category}:${i.line}`);
+    const crawl = await crawlMaps(maps, notingReader(host, { unreadable: new Set() }), {});
+    return (await checkCrawl(crawl, { host, checks })).map((i) => `${i.category}:${i.line}`);
   };
 
   it("adds to core's checks the element a conkeyref names and the file a longdescref names", async () => {
@@ -40,6 +39,7 @@ describe('the checks dita-check and dita-mcp share', () => {
     assert.ok(found.includes('missing-resource:4'), found.join(', '));
     const off = await findings([root], { checkNonDita: false });
     assert.ok(!off.includes('missing-resource:4'), off.join(', '));
+    assert.ok(!off.includes('invalid-id-reference:3'), off.join(', '));
   });
 
   it('keeps a duplicate topic id only where one publication has both topics', async () => {
@@ -109,16 +109,20 @@ describe('the checks dita-check and dita-mcp share', () => {
     assert.throws(() => assertDitaMaps(crawl, [{ map: path, given: './t.dita' }]), /^Error: \.\/t\.dita: not a DITA map \(its root element is <topic>\)$/);
   });
 
-  it('notes what is not UTF-8 and what could not be read, and not what is simply absent', async () => {
+  it('reports a file that is not UTF-8 as a warning on line 1', async () => {
     assert.strictEqual(ENCODING_CATEGORY, 'non-utf8-file');
-    const gbk = write('gbk.dita', Buffer.from('<topic id="g"><title>\xd6\xd0</title></topic>', 'latin1'));
+    write('gbk.dita', Buffer.from('<topic id="g"><title>\xd6\xd0</title></topic>', 'latin1'));
+    const root = write('m.ditamap', map('<topicref href="gbk.dita"/>'));
+    const found = await findings([root]);
+    assert.ok(found.includes('non-utf8-file:1'), found.join(', '));
+  });
+
+  it('notes what could not be read, and not what is simply absent', async () => {
     const unreadable = new Set<string>();
-    const notUtf8 = new Set<string>();
     const host = analysisHostFromFileSystem(nodePlatform);
-    const reader = notingReader(host, { unreadable, notUtf8 });
-    await reader.readFile(gbk);
+    const reader = notingReader(host, { unreadable });
     await assert.rejects(async () => reader.readFile(join(dir, 'absent.dita')));
-    assert.deepStrictEqual([[...notUtf8], [...unreadable]], [[gbk], []]);
+    assert.deepStrictEqual([...unreadable], []);
     // A folder is there and cannot be read as a file.
     await assert.rejects(async () => reader.readFile(dir));
     assert.deepStrictEqual([...unreadable], [dir]);

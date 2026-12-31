@@ -2,6 +2,18 @@
 
 All notable changes to `dita-project`.
 
+## Unreleased
+
+### Changed
+
+- `@dita-viewer/core` (next release). `checkCrawl` now takes the `conkeyref` element address, `@longdescref`
+  targets, content reference loops and the `non-utf8-file` warning from core's `runChecks`; the local conkeyref and
+  longdescref rules are removed. With `checkNonDita` off, a `conkeyref` address is no longer reported, as a direct
+  `conref` address is not.
+- `notingReader(host, notes)` and `ReadNotes` note only files that could not be read (`unreadable`); `notUtf8` and
+  `longdescTexts` are removed, and `CrawlCheckOptions.longdescTexts` with them. `ENCODING_CATEGORY` and
+  `ENCODING_MESSAGE` stay and match core's `non-utf8-file` finding.
+
 ## 0.6.1 - 2026-12-31
 
 ### Changed

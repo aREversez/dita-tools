@@ -21,10 +21,11 @@ words of its messages. What is here is the same rule in all of them.
 | `exactCase(host, root)`, `asOnDisk(root, given, path)`, `exactExists(root)`, `spellingOnDisk(path)` | File names read the way Linux reads them on every system, so a name written in another case is missing here as it is in a Linux build. |
 | `rootNote(scope, refused, consequence)` | The warning that a guessed root kept the analysis from files the project names. The tool passes the last clause. |
 | `fitRoot(args, config, cwd, tools)` | Grows a root nothing named to hold the files the maps name. The tool passes its `resolveScope` and `crawlProject`. |
-| `checkCrawl(crawl, options)` | The findings of one crawl: core's completeness checks (its loop check included, with the run's key map and resolver passed in), the element a `conkeyref` names, `@longdescref` targets, and only the duplicate ids and keys that meet in one publication. |
+| `checkCrawl(crawl, options)` | The findings of one crawl: core's completeness checks (the `conkeyref` element address, `@longdescref` targets, content reference loops and `non-utf8-file` included, with the run's key map and resolver passed in), and only the duplicate ids and keys that meet in one publication. |
 | `CHECK_OPTIONS`, `CHECK_FLAGS`, `isCheckFlag`, `completenessOptions(checks, ditavalFiles)` | The default checks and the switches a caller has. |
-| `notingReader(host, notes)`, `ENCODING_CATEGORY`, `ENCODING_MESSAGE` | A host that notes the files it could not read or that are not UTF-8, and how the latter are reported. |
-| `CONREF_CYCLE_CATEGORY` | The category core reports for a content reference that closes a loop. `checkCrawl` supplies the host callbacks core's loop check needs; references inside content a DITAVAL excludes are left out. |
+| `notingReader(host, notes)` | A host that notes the files it could not read (`ReadNotes.unreadable`). |
+| `ENCODING_CATEGORY`, `ENCODING_MESSAGE` | The category and message of core's `non-utf8-file` warning, for `dita-check`'s own UTF-16 decode path. |
+| `CONREF_CYCLE_CATEGORY` | The category core reports for a content reference that closes a loop. `checkCrawl` supplies the host callbacks core's loop check needs; references inside content a DITAVAL excludes are left out, and loops are reported whichever way `checkNonDita` is set. |
 | `assertDitaMaps(crawl, maps)` | Refuses a topic given as a map. |
 | `normPath(path, caseSensitive)` | The key a path is compared by. |
 
