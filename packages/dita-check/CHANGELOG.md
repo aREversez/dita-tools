@@ -15,7 +15,8 @@ Until 1.0.0 a minor release may also change the command line or the config file;
 ### Output
 
 - A link to a topic that the run's DITAVAL removed from the maps is still an `unreferenced-link` warning, and its
-  message now says the profiling filters removed it instead of that no map references it.
+  message now says the profiling filters removed it instead of that no map references it. A baseline that records the
+  earlier wording still covers it, so no baseline needs regenerating.
 
 ### Changed
 
