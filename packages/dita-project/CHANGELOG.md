@@ -2,11 +2,11 @@
 
 All notable changes to `dita-project`.
 
-## Unreleased
+## 0.7.0 - 2026-12-31
 
 ### Changed
 
-- `@dita-viewer/core` (next release). `checkCrawl` now takes the `conkeyref` element address, `@longdescref`
+- `@dita-viewer/core` 1.11.0. `checkCrawl` now takes the `conkeyref` element address, `@longdescref`
   targets, content reference loops and the `non-utf8-file` warning from core's `runChecks`; the local conkeyref and
   longdescref rules are removed. With `checkNonDita` off, a `conkeyref` address is no longer reported, as a direct
   `conref` address is not.

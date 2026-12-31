@@ -2,6 +2,12 @@
 
 All notable changes to `dita-search`.
 
+## 0.5.4 - 2026-12-31
+
+### Changed
+
+- `@dita-viewer/core` 1.11.0 and `dita-text` 0.9.3. What is searched and found is the same.
+
 ## 0.5.3 - 2026-12-31
 
 ### Changed

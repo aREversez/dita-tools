@@ -2,6 +2,13 @@
 
 All notable changes to `dita-fix`.
 
+## 0.8.3 - 2026-12-31
+
+### Changed
+
+- `@dita-viewer/core` 1.11.0, `dita-project` 0.7.0 and `dita-refactor` 0.8.3. What `links` repairs and what it lists as
+  inside a git submodule is the same.
+
 ## 0.8.2 - 2026-12-31
 
 ### Changed

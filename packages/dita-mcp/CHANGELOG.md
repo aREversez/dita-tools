@@ -2,13 +2,14 @@
 
 All notable changes to `dita-mcp`.
 
-## Unreleased
+## 0.17.0 - 2026-12-31
 
 ### Changed
 
-- `check` and `project_diagnostics` use `@dita-viewer/core` (next release) and `dita-project` (next release): the
-  `conkeyref` address, `longdescref`, content reference loop and `non-utf8-file` rules come from core, with the same
-  findings as before. `RunOutcome.notUtf8` and `encodingFinding` are removed.
+- `check` and `project_diagnostics` use `@dita-viewer/core` 1.11.0, `dita-project` 0.7.0, `dita-refactor` 0.8.3 and
+  `dita-search` 0.5.4: the `conkeyref` address, `longdescref`, content reference loop and `non-utf8-file` rules come
+  from core, with the same findings as before. With `checkNonDita` off, a `conkeyref` address is no longer reported,
+  as a direct `conref` address is not. `RunOutcome.notUtf8` and `encodingFinding` are removed.
 
 ## 0.16.0 - 2026-12-31
 
