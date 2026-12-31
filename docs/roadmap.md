@@ -7,6 +7,9 @@ code, the tests or a real run supports.
 Update this file in the commit that changes an item's state. **Now**, **Next** and **Later** hold open work only; what is
 finished moves to [History](#history-closed-items). The design of a single tool stays in its own plan
 ([search](plans/search-plan.md), [bilingual corpus](plans/bilingual-corpus-plan.md), [terminology check](plans/terminology-plan.md)).
+The cross-repository review of 2026-12-31 is a dated snapshot in
+[plans/architecture-review-2026-12-31.md](plans/architecture-review-2026-12-31.md); it records the open safety items
+(extension encoding guard, submodule protection, the core 1.9 loop rule) and is not a statement of current behaviour.
 Release and evidence status of tracked features is recorded in `docs/status.json`; `npm run docs:check` holds the
 version table, the prose here and that data to the packages and their CHANGELOGs.
 
