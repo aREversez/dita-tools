@@ -2,7 +2,7 @@
 
 All notable changes to `dita-project`.
 
-## Unreleased
+## 0.6.0 - 2026-12-31
 
 ### Changed
 

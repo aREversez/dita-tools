@@ -10,7 +10,7 @@ never in a patch release. A project that keeps a baseline should read that entry
 
 Until 1.0.0 a minor release may also change the command line or the config file; the entry says so under "Changed".
 
-## Unreleased
+## 0.17.0 - 2026-12-31
 
 ### Output
 
@@ -20,9 +20,9 @@ Until 1.0.0 a minor release may also change the command line or the config file;
 
 ### Changed
 
-- `@dita-viewer/core` 1.9.0 and `dita-project`: content reference loops are reported by core's rule (through the host
-  callbacks `dita-project` supplies), with the same `conref-cycle` findings, and the filter for the two false findings
-  of core 1.8.0 is gone.
+- `@dita-viewer/core` 1.9.0, `dita-project` 0.6.0 and `dita-text` 0.9.1: content reference loops are reported by
+  core's rule (through the host callbacks `dita-project` supplies), with the same `conref-cycle` findings, and the
+  filter for the two false findings of core 1.8.0 is gone.
 
 ## 0.16.0 - 2026-12-29
 

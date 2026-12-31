@@ -2,11 +2,11 @@
 
 All notable changes to `dita-text`.
 
-## Unreleased
+## 0.9.1 - 2026-12-31
 
 ### Changed
 
-- `@dita-viewer/core` 1.9.0. What is read and printed is the same.
+- `@dita-viewer/core` 1.9.0 and `dita-project` 0.6.0. What is read and printed is the same.
 
 ## 0.9.0 - 2026-12-28
 

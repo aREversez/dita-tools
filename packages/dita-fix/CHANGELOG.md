@@ -2,12 +2,13 @@
 
 All notable changes to `dita-fix`.
 
-## Unreleased
+## 0.8.1 - 2026-12-31
 
 ### Changed
 
-- `@dita-viewer/core` 1.9.0. Link repair uses core's submodule protection (`parseGitmodules`, `protectedFolders`);
-  what `links` repairs and what it lists as inside a git submodule is the same.
+- `@dita-viewer/core` 1.9.0, `dita-project` 0.6.0 and `dita-refactor` 0.8.1. Link repair uses core's submodule
+  protection (`parseGitmodules`, `protectedFolders`); what `links` repairs and what it lists as inside a git submodule
+  is the same.
 
 ## 0.8.0 - 2026-12-28
 

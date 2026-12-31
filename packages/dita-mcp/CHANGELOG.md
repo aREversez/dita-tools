@@ -2,7 +2,7 @@
 
 All notable changes to `dita-mcp`.
 
-## Unreleased
+## 0.15.0 - 2026-12-31
 
 ### Added
 
@@ -21,9 +21,9 @@ All notable changes to `dita-mcp`.
 
 ### Changed
 
-- `check` and `project_diagnostics` use `@dita-viewer/core` 1.9.0: content reference loops are reported by core's
-  rule (the same `conref-cycle` findings), and an `unreferenced-link` whose target a DITAVAL removed from the maps
-  says the profiling filters removed it.
+- `check` and `project_diagnostics` use `@dita-viewer/core` 1.9.0, `dita-project` 0.6.0, `dita-refactor` 0.8.1 and
+  `dita-search` 0.5.2: content reference loops are reported by core's rule (the same `conref-cycle` findings), and an
+  `unreferenced-link` whose target a DITAVAL removed from the maps says the profiling filters removed it.
 
 ## 0.14.0 - 2026-12-29
 
