@@ -19,6 +19,8 @@ export interface ScopeArgs {
   ditaval?: string;
   /** Set by `fitRoot` when it widened a root nothing named: the root it hands back is then still a guess. */
   rootGuessed?: boolean;
+  /** Set by the server when config discovery found several subproject configs instead of one, to name them in the error. */
+  configCandidates?: string[];
 }
 
 export interface Scope {
@@ -56,7 +58,13 @@ export function resolveScope(args: ScopeArgs, config: Config | undefined, cwd: s
         })
       : configured.map((entry) => ({ ...entry }));
   if (entries.length === 0) {
-    throw new Error('no map: find the .ditamap and .bookmap files of the project and name the top-level one in "maps" by its absolute path, or start the server with --map');
+    const below =
+      args.configCandidates === undefined || args.configCandidates.length === 0
+        ? ''
+        : `. Found dita-check.json files in subfolders of the root: ${args.configCandidates.join(', ')}; name one of their maps or set "root" to that project folder`;
+    throw new Error(
+      `no map: find the .ditamap and .bookmap files of the project and name the top-level one in "maps" by its absolute path, or start the server with --map${below}`,
+    );
   }
   const named = root !== undefined;
   if (root === undefined) root = findRoot(entries[0].map);

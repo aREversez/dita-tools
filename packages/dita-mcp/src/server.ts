@@ -11,7 +11,7 @@ import { dirname, isAbsolute, resolve } from 'node:path';
 import { UsageError } from './args';
 import { confine, readCeiling } from './ceiling';
 import { checkProject, type FindingCategory } from './check';
-import { discoverConfig, type Config } from './config';
+import { discoverConfig, type Config, type ConfigDiscovery } from './config';
 import { projectDiagnostics } from './diagnostics';
 import { samePath, spellingOnDisk } from 'dita-project';
 import { keyLookup, listKeys } from './keys';
@@ -130,8 +130,8 @@ export function createServer(options: ServerOptions): McpServer {
    * The config a call is read with: the server's own, else the one of the project the call names, read again on
    * every call. It never moves the ceiling, which is what the person who started the server decided.
    */
-  const configFor = ({ root, maps }: ScopeArgs): Config | undefined => {
-    if (options.config !== undefined) return options.config;
+  const configFor = ({ root, maps }: ScopeArgs): ConfigDiscovery => {
+    if (options.config !== undefined) return { config: options.config };
     const named = root === undefined ? undefined : resolve(options.cwd, root);
     const first = maps?.[0] === undefined ? undefined : resolve(named ?? options.cwd, maps[0]);
     return discoverConfig(named, first, ceiling);
@@ -144,12 +144,16 @@ export function createServer(options: ServerOptions): McpServer {
    * which is the folder the config was found in and holds the DITAVAL files the config names.
    */
   const fittedWithConfig = async (asked: ScopeArgs): Promise<{ fitted: ScopeArgs; config: Config | undefined }> => {
-    const fit = (config: Config | undefined): Promise<ScopeArgs> => fitRoot(asked, config, options.cwd);
-    let config = configFor(asked);
+    let lookup = configFor(asked);
+    let config = lookup.config;
+    let args = lookup.candidates === undefined ? asked : { ...asked, configCandidates: lookup.candidates };
+    const fit = (found: Config | undefined): Promise<ScopeArgs> => fitRoot(args, found, options.cwd);
     let fitted = await fit(config);
     if (config === undefined && asked.root === undefined && fitted.root !== undefined) {
-      config = configFor({ root: fitted.root, maps: fitted.maps ?? asked.maps });
-      if (config?.root !== undefined) fitted = await fit(config);
+      lookup = configFor({ root: fitted.root, maps: fitted.maps ?? asked.maps });
+      config = lookup.config;
+      if (lookup.candidates !== undefined) args = { ...args, configCandidates: lookup.candidates };
+      if (config?.root !== undefined) fitted = await fitRoot(args, config, options.cwd);
     }
     return { fitted, config };
   };

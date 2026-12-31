@@ -7,11 +7,12 @@
 // "baseline" is read only by a rename; "orphans" and "terms" are dita-check's alone, accepted and checked for
 // their shape.
 
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { isPathInside } from '@dita-viewer/core';
 import { findRoot } from 'dita-project';
 import { CHECK_FLAGS, isCheckFlag, type ChecksOverride, type MapEntry } from './check';
+import { byCode } from './order';
 
 export const CONFIG_FILE_NAME = 'dita-check.json';
 
@@ -47,25 +48,75 @@ export function findConfig(dir: string): string | undefined {
   return existsSync(file) ? file : undefined;
 }
 
+/** What discovery found: one config to use, or the configs of several subprojects that made the choice ambiguous. */
+export interface ConfigDiscovery {
+  config?: Config;
+  /** Absolute paths of the configs found below the root when there was more than one. */
+  candidates?: string[];
+}
+
+/** How many folder levels below the root a subproject config is looked for. */
+const MAX_SUBPROJECT_DEPTH = 3;
+
+/** Folders never descended into when looking for a subproject config. */
+const SKIP_DOWNWARD = new Set(['node_modules']);
+
+/** The nearest config of each branch below `top`, up to `MAX_SUBPROJECT_DEPTH` levels, inside `ceiling`. */
+function findConfigsBelow(top: string, ceiling: string | undefined): string[] {
+  const found: string[] = [];
+  let level = [top];
+  for (let depth = 1; depth <= MAX_SUBPROJECT_DEPTH && level.length > 0; depth++) {
+    const next: string[] = [];
+    for (const dir of level) {
+      let entries;
+      try {
+        entries = readdirSync(dir, { withFileTypes: true });
+      } catch {
+        continue;
+      }
+      for (const entry of entries) {
+        if (!entry.isDirectory()) continue;
+        if (entry.name.startsWith('.') || SKIP_DOWNWARD.has(entry.name)) continue;
+        const child = join(dir, entry.name);
+        if (ceiling !== undefined && !isPathInside(ceiling, child)) continue;
+        const file = findConfig(child);
+        if (file !== undefined) found.push(file);
+        else next.push(child);
+      }
+    }
+    level = next;
+  }
+  return found.sort(byCode);
+}
+
 /**
  * The config of the project a call is about, for a server that was started without one: the nearest
  * dita-check.json from the folder of the first map up to the root, which is the one the call names, else the
  * repository of that map (its folder outside a repository). Both paths are absolute. Nothing outside `ceiling`
  * is read.
+ *
+ * When no map is named and no config lies at or above the root (an aggregation folder holding the projects in
+ * subfolders), the folders below the root are searched to a bounded depth. One config there is adopted; several
+ * are returned as `candidates` and none is used, so the caller can list them in its error.
  */
-export function discoverConfig(root: string | undefined, map: string | undefined, ceiling: string | undefined): Config | undefined {
+export function discoverConfig(root: string | undefined, map: string | undefined, ceiling: string | undefined): ConfigDiscovery {
   const top = root ?? (map === undefined ? undefined : findRoot(map));
-  if (top === undefined) return undefined;
+  if (top === undefined) return {};
   let dir = map !== undefined && isPathInside(top, map) ? dirname(map) : top;
   for (;;) {
     if (ceiling === undefined || isPathInside(ceiling, dir)) {
       const file = findConfig(dir);
-      if (file !== undefined) return loadConfig(file);
+      if (file !== undefined) return { config: loadConfig(file) };
     }
     const parent = dirname(dir);
-    if (parent === dir || !isPathInside(top, parent)) return undefined;
+    if (parent === dir || !isPathInside(top, parent)) break;
     dir = parent;
   }
+  if (map !== undefined) return {};
+  const below = findConfigsBelow(top, ceiling);
+  if (below.length === 1) return { config: loadConfig(below[0]) };
+  if (below.length > 1) return { candidates: below };
+  return {};
 }
 
 export function loadConfig(file: string): Config {

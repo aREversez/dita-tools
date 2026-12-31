@@ -43,10 +43,11 @@ describe('a server started outside the project', () => {
     clients.push(client);
     return client;
   };
-  const ask = async (client: Client, args: Record<string, unknown>) => {
-    const answer = (await client.callTool({ name: 'search', arguments: { query: 'alpha widget', ...args } })) as { isError?: boolean; content: Array<{ text?: string }> };
+  const askTool = async (client: Client, name: string, args: Record<string, unknown>) => {
+    const answer = (await client.callTool({ name, arguments: args })) as { isError?: boolean; content: Array<{ text?: string }> };
     return { isError: answer.isError === true, text: answer.content[0]?.text ?? '' };
   };
+  const ask = (client: Client, args: Record<string, unknown>) => askTool(client, 'search', { query: 'alpha widget', ...args });
   const found = async (client: Client, args: Record<string, unknown>): Promise<Found> => {
     const { isError, text } = await ask(client, args);
     assert.strictEqual(isError, false, text);
@@ -119,5 +120,32 @@ describe('a server started outside the project', () => {
     const refused = await ask(await start('--root', inside), { root: outside, maps: [join(inside, 'book.ditamap')] });
     assert.strictEqual(refused.isError, true);
     assert.doesNotMatch(refused.text, /not valid JSON/);
+  });
+
+  it('finds the config of the only subproject when the root is an aggregation folder', async () => {
+    const dir = project('proj/');
+    const answer = await askTool(await start(), 'where_used', { root: dir, file: 'proj/topic.dita' });
+    assert.strictEqual(answer.isError, false, answer.text);
+    const result = JSON.parse(answer.text) as { root: string; maps: string[]; reachable: boolean; uses: { total: number; items: Array<{ file: string; line: number }> } };
+    assert.strictEqual(result.root, dir);
+    assert.deepStrictEqual(result.maps, ['proj/book.ditamap']);
+    assert.strictEqual(result.reachable, true);
+    assert.deepStrictEqual(result.uses.items.map((u) => [u.file, u.line]), [['proj/book.ditamap', 2]]);
+  });
+
+  it('lists the subproject configs when the root holds several of them', async () => {
+    const dir = folder({
+      'a/book.ditamap': BOOK,
+      'a/topic.dita': TOPIC,
+      'a/dita-check.json': CONFIG,
+      'b/book.ditamap': BOOK,
+      'b/topic.dita': TOPIC,
+      'b/dita-check.json': CONFIG,
+    });
+    const answer = await askTool(await start(), 'where_used', { root: dir, file: 'a/topic.dita' });
+    assert.strictEqual(answer.isError, true);
+    assert.match(answer.text, /no map:/);
+    assert.ok(answer.text.includes(join(dir, 'a', 'dita-check.json')), answer.text);
+    assert.ok(answer.text.includes(join(dir, 'b', 'dita-check.json')), answer.text);
   });
 });

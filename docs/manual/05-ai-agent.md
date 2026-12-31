@@ -32,7 +32,10 @@ Useful server arguments:
 
 Without `--config`, the server reads `dita-check.json` from the folder it was started in, once at startup. If there is
 none there, each call reads the one of the project it names: the nearest from the first map's folder up to the root.
-`search` reports the file and the DITAVAL files in effect as `config` and `filters`. For reading, none of these is required: an agent can pass a map in the call, as an absolute path or relative
+When a call names no map and the root is an aggregation folder (no config at or above it), the server looks up to
+three folders below the root for a config: one found there is used, several are listed in the `no map` error so the
+call can name one of their folders or maps. `search` reports the file and the DITAVAL files in effect as `config` and
+`filters`. For reading, none of these is required: an agent can pass a map in the call, as an absolute path or relative
 to the client's workspace folders (the MCP `roots` capability), then the server's start folder.
 
 Without a root, a call may name any map the server's user can read, so a document that talks the agent into another

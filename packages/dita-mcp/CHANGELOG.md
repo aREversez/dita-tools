@@ -2,6 +2,14 @@
 
 All notable changes to `dita-mcp`.
 
+## Unreleased
+
+### Fixed
+
+- A server started without a config now finds the `dita-check.json` of the only project in a subfolder when a call
+  names an aggregation root and no map, instead of failing with `no map`. When several subprojects have configs, the
+  `no map` error lists their `dita-check.json` paths rather than picking one.
+
 ## 0.14.0 - 2026-12-29
 
 ### Fixed

@@ -103,9 +103,12 @@ read once and applies to every call; restart the server after editing it.
 A server started without one looks in the project of each call, and reads the file again every time: the nearest
 `dita-check.json` from the folder of the first map up to the root, which is the `root` of the call or `--root`, else the
 repository of that map (its folder outside a repository). For a map in a subfolder outside a repository, the search
-reaches the root that fitting widens it to, such as the folder holding `maps/` and `topics/`. Nothing outside `--root`
-is read for this, and a config found this way never widens what the server may read or write. A call that names
-neither a root nor a map finds none.
+reaches the root that fitting widens it to, such as the folder holding `maps/` and `topics/`. When a call names no map
+and there is no config at or above the root (an aggregation folder holding projects in subfolders), the folders below
+the root are searched to a depth of three: a single `dita-check.json` found there is adopted, while several are not
+guessed between and are listed in the `no map` error so the call can name one of their folders or maps. Nothing
+outside `--root` is read for this, and a config found this way never widens what the server may read or write. A call
+that names neither a root nor a map finds none.
 
 Precedence for a call: what the call names, then the command line, then `dita-check.json`, then the repository
 of the first map.
@@ -389,7 +392,7 @@ though the baseline is not rewritten.
 | `is outside what this server may read` | The call asks past the limit of `--root` or `dita-check.json`. | Restart the server with a wider `--root`. A call cannot widen it. |
 | `--allow-write needs a limit` | Writing was enabled with no `--root` and no `root` in `dita-check.json`. | Add `--root <dir>` to the arguments of the server. |
 | `a relative path was looked for in` | A relative map or root is in neither the workspace folders nor the folder of the server. | Pass an absolute path. |
-| `no map: find the .ditamap` | No call, option or config file names a map. | Pass `maps`, start with `--map`, or list them in `dita-check.json`. |
+| `no map: find the .ditamap` | No call, option or config file names a map. When the root holds several subprojects, the error lists their `dita-check.json` files. | Pass `maps`, start with `--map`, list them in `dita-check.json`, or set `root` to one of the listed project folders. |
 | `the maps use different DITAVAL files` | One crawl takes one DITAVAL. | Name only maps that share it. |
 | `could not be read, so their text is not searched` | `search` left those topics out, for one because a file is not UTF-8. | Save the file as UTF-8 and change the `encoding` in its XML declaration to match. |
 | `is not valid UTF-8` | A file is in another encoding: `check` warns of it, and it is neither searched for references nor rewritten. | Save the file as UTF-8 and change the `encoding` in its XML declaration to match. |

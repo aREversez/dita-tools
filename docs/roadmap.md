@@ -47,8 +47,9 @@ it. Each release workflow still runs `check:pack` from the registry's dependenci
 ## Now
 
 No feature is being built. Fixed on `dev` and not yet released: `dita-mcp` reads the config of the project a call names
-when it was started without one; `dita-check` has a `terminology` library entry and a `summary` in its `--json` report.
-The `dita-project` packaging note (one root entry, no subpaths) is left as it is. The maintainer read the
+when it was started without one, and finds the config of a single subproject when a call names an aggregation root
+without a map; `dita-check` has a `terminology` library entry and a `summary` in its `--json` report. The
+`dita-project` packaging note (one root entry, no subpaths) is left as it is. The maintainer read the
 [maintainer handbook](maintainer/README.md) on 2026-12-28 and found that it works.
 
 ## Next
