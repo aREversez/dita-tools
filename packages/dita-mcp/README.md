@@ -258,10 +258,18 @@ sits. Where several elements on one line cannot be told apart, their `keys` are 
 { "folders": ["docs"], "include": "*.dita", "exclude": "", "excludeFolders": ".git,out" }
 ```
 
-Answers `{ root, maps, folders, scanned, unreferenced, refused, warnings }`, the files relative to the root,
-sorted. Without arguments it searches the whole root with core's defaults: editor droppings, DITAVAL files and
-version-control folders are left out. A DITAVAL does not apply to this search -- core finds unreferenced files
-from the maps as they are -- and the answer says so in `warnings`.
+Answers `{ root, maps, folders, scanned, unreferenced, referencedOutsideDita, refused, warnings }`, the files relative
+to the root, sorted. Without arguments it searches the whole root with core's defaults: editor droppings, DITAVAL
+files and version-control folders are left out. A DITAVAL does not apply to this search -- core finds unreferenced
+files from the maps as they are -- and the answer says so in `warnings`.
+
+`unreferenced` is the safe-to-delete list. A candidate that a CSS `url()`, an Oxygen `.opt` resource (`href`/`src`)
+or an HTML `href`/`src` under the root names is moved out of it into `referencedOutsideDita`, a page of
+`{ file, referencedBy }` entries with the files that name it (relative to the root, sorted). Those files are still
+not referenced by any map, so the map view is unchanged, but a publication build may need them: only `unreferenced`
+is safe to delete. The scan uses the call's `excludeFolders` and skips remote URLs, fragments and empty values;
+references are resolved relative to the file that writes them, with `%20`-style escapes decoded. `offset` and `limit`
+page both lists.
 
 ### `key_lookup`
 
@@ -416,6 +424,10 @@ though the baseline is not rewritten.
 - `project_diagnostics` is an overview, not a full report: inventory and path examples are capped at three and
   finding examples at five (one per category) and `.ditaval` paths at twenty, it does not run terminology (that is `dita-check`'s), and it does
   not apply a baseline or `orphans.ignore`.
+- `unreferenced` follows references from `.dita`, `.ditamap`, `.bookmap` and `.xml` files through core's crawl, and
+  from `.css` (`url()`), `.opt` and `.html` (`href`/`src`) files under the root. A file named only from another file
+  type, such as a JavaScript bundle or a `.properties` file, still appears in `unreferenced`; check those before
+  deleting. The `.css`, `.opt` and `.html` scan is conservative: a reference inside a comment still counts.
 - One crawl is one DITAVAL. Maps under different DITAVAL files cannot share the crawl that `where_used`,
   `key_lookup` and `rename_preview` are built on, and asking with such a set is an error rather than an answer
   about one of the two sets of content. `check` handles them, as dita-check does.

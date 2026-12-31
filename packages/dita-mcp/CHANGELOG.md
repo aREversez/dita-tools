@@ -4,8 +4,17 @@ All notable changes to `dita-mcp`.
 
 ## Unreleased
 
+### Added
+
+- `unreferenced` answers with `referencedOutsideDita`, a page of `{ file, referencedBy }` entries: files no map
+  reaches that a CSS `url()`, an Oxygen `.opt` resource (`href`/`src`) or an HTML `href`/`src` under the root names,
+  with the files that name them. The scan respects `excludeFolders`, resolves relative paths against the file that
+  writes them and decodes percent-escapes.
+
 ### Fixed
 
+- `unreferenced` no longer lists a published asset that only a CSS, `.opt` or HTML file under the root references as
+  deletable; it is listed in `referencedOutsideDita` instead.
 - A server started without a config now finds the `dita-check.json` of the only project in a subfolder when a call
   names an aggregation root and no map, instead of failing with `no map`. When several subprojects have configs, the
   `no map` error lists their `dita-check.json` paths rather than picking one.

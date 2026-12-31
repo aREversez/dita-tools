@@ -61,7 +61,7 @@
 | 哪里坏了？ | `check` | 与 `dita-check` 相同的检查、相同的 `dita-check.json` 开关。过滤参数：`severity`、`category`、`filePrefix`。分页返回。 |
 | 在我修改或删除这个文件之前，谁指向它？ | `where_used` | 每一处引用所在的文件、行号、类型和引用方式。 |
 | 这个文件指向哪些东西？ | `refs_of` | 反方向。 |
-| 哪些文件没有被任何 map 包含？ | `unreferenced` | 默认跳过编辑器临时文件、DITAVAL 文件和版本控制文件夹。DITAVAL 不适用。 |
+| 哪些文件没有被任何 map 包含？ | `unreferenced` | 默认跳过编辑器临时文件、DITAVAL 文件和版本控制文件夹。DITAVAL 不适用。仅被 CSS、`.opt` 或 HTML 引用的文件会单独列在 `referencedOutsideDita` 里并附上引用来源，不能直接删除。 |
 | 这个 map 里有什么？ | `map_outline` | 按遍历顺序列出导航元素及其文件、行号、标签和 key。 |
 | 这个 key 在这个 map 里是什么意思，用在哪里？ | `key_lookup` | 定义的作用域、目标和文本，以及使用处和未定义的使用。 |
 | 这个 map 定义了哪些 key？ | `list_keys` | 在 `key_lookup` 之前做发现；可选 `prefix`。 |
@@ -86,7 +86,7 @@
 
 ## 效果好的会话示例
 
-**“我想删掉一个旧主题。”** 让 Agent 对该文件调用 `where_used`，再对出现的任何 map 调用 `refs_of`。如果 `where_used` 返回 `reachable: false`，说明没有 map 发布它；删除前先判断它算不算孤立主题。`unreferenced` 会列出这类文件。
+**“我想删掉一个旧主题。”** 让 Agent 对该文件调用 `where_used`，再对出现的任何 map 调用 `refs_of`。如果 `where_used` 返回 `reachable: false`，说明没有 map 发布它；删除前先判断它算不算孤立主题。`unreferenced` 会列出这类文件；仅被根目录下 CSS `url()`、`.opt` 或 HTML 文件引用的文件会出现在 `referencedOutsideDita` 里，因为发布构建可能仍需要它们。
 
 **“为什么这段内容渲染出来的产品名不对？”** 对发布该主题的 map 里的 key 调用 `key_lookup`：可以看到定义、作用域、keyref 显示的文本、每一处使用，以及有多少处使用没有匹配到定义。可以先用 `list_keys` 找到准确的 key 名称。
 

@@ -79,7 +79,7 @@ Three quirks that cost people an hour:
 | What is broken? | `check` | Same checks as `dita-check`, same `dita-check.json` switches. Filters: `severity`, `category`, `filePrefix`. Paged. |
 | What points at this file before I change or delete it? | `where_used` | Each use with file, line, kind and how it refers. |
 | What does this file point at? | `refs_of` | The other direction. |
-| Which files does no map include? | `unreferenced` | Defaults skip editor droppings, DITAVAL files and VCS folders. A DITAVAL does not apply. |
+| Which files does no map include? | `unreferenced` | Defaults skip editor droppings, DITAVAL files and VCS folders. A DITAVAL does not apply. Files named only from CSS, `.opt` or HTML are listed apart in `referencedOutsideDita`, with their sources, and are not safe to delete. |
 | What is in this map? | `map_outline` | Navigation elements in crawl order with file, line, tag and keys. |
 | What does this key mean in this map, and where is it used? | `key_lookup` | Definitions with scope, target and text, plus uses and undefined uses. |
 | Which keys does this map define? | `list_keys` | Discovery before `key_lookup`; optional `prefix`. |
@@ -117,7 +117,8 @@ Terminology is not run here, and `baseline` and `orphans.ignore` are not applied
 
 **"I want to delete an old topic."** Ask the agent to call `where_used` on the file, then `refs_of` on any map that
 turns up. If `where_used` says `reachable: false`, no map publishes it; decide whether it is an orphan before deleting.
-`unreferenced` lists such files.
+`unreferenced` lists such files; a file that only a CSS `url()`, `.opt` or HTML file under the root names appears in
+`referencedOutsideDita` instead, because the publication build may still need it.
 
 **"Why does this paragraph render with the wrong product name?"** `key_lookup` on the key in the map that publishes
 the topic: definitions, scopes, the text a keyref shows, every place it is used and how many uses match no

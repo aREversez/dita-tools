@@ -287,7 +287,7 @@ export function createServer(options: ServerOptions): McpServer {
     {
       title: 'List files no map refers to',
       description:
-        'List the files under the given folders that no map, and no topic those maps reach, refers to, after the include and exclude filters. Answers what can be deleted and what the build forgets to include. Read-only.',
+        'List the files under the given folders that no map, and no topic those maps reach, refers to, after the include and exclude filters. Files that a CSS url(), an Oxygen .opt resource or an HTML href/src under the root names are listed apart in referencedOutsideDita, with the files that name them, because the publication build may still need them; only unreferenced is safe to delete. Answers what can be deleted and what the build forgets to include. Read-only.',
       inputSchema: {
         root: rootArg,
         maps: mapsArg,
