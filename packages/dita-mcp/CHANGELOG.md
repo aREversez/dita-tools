@@ -2,6 +2,22 @@
 
 All notable changes to `dita-mcp`.
 
+## Unreleased
+
+### Output
+
+- `check` and `project_diagnostics` run core's `runCheckSet` (`@dita-viewer/core` 1.13.0), the same run the
+  editor and `dita-check` use; the findings and their order are the same. One deliberate change in
+  `project_diagnostics`: a UTF-16 map or topic is now decoded and checked (its findings are reported, and a
+  `non-utf8-file` warning names it), where before it failed the XML parse. Files that are there and cannot be
+  read stay a list and warnings, not findings.
+
+### Changed
+
+- `dita-check.json` accepts the optional `profiling` key (see `dita-check`'s changelog); `check` and
+  `project_diagnostics` pass it to the profiling checks.
+- `dita-project` delegates the shared check layer to core (see its changelog).
+
 ## 0.18.0 - 2027-01-01
 
 ### Output

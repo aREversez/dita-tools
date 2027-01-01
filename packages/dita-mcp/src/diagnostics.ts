@@ -674,7 +674,7 @@ async function projectDiagnosticsIn(
           ...(run.ditaval === undefined ? {} : { ditaval: run.ditaval, filter: run.filter }),
         };
         try {
-          const outcome = await analyzeRun(input, root, boundary.host, config?.checks);
+          const outcome = await analyzeRun(input, root, boundary.host, config?.checks, config?.profiling);
           run.status = 'analyzed';
           run.findings = outcome.findings.length;
           successful++;
