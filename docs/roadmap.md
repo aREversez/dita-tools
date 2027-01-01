@@ -26,9 +26,9 @@ version table, the prose here and that data to the packages and their CHANGELOGs
 | `dita-search` | 0.6.0 | Keyword search and chunks; tried on a real project, findings closed, baseline recorded |
 | `dita-corpus` | 0.5.0 | Bilingual pairs; run on `demo-project` and `userguide` (2026-12-28), two findings fixed; the full translation QA chain ran on a real zh/en pair (2027-01-01). See [results](testing/external-test-results.md) |
 
-The shared check rules of `dita-check` and `dita-mcp` live in `@dita-viewer/core` 1.12.0, wired through
-`dita-project` 0.7.1, released on 2027-01-01 with the other packages; every package that depends on `dita-project`
-pins 0.7.1 and every package that uses core pins 1.12.0.
+The shared check rules of `dita-check` and `dita-mcp` live in `@dita-viewer/core`, wired through `dita-project`.
+The 2027-01-01 release pins core 1.12.0 and `dita-project` 0.7.1; on `dev` the packages pin core 1.13.0 (the
+shared check executor, not on npm yet) and carry `dita-project`'s unreleased delegation to it.
 
 CI runs `npm run verify` on Linux, macOS and Windows with Node 20 and 22, and a `pack` job packs the workspace
 packages together and installs those tarballs in each `check:pack`, so a pin to an unreleased version does not fail
@@ -47,7 +47,14 @@ it. Each release workflow still runs `check:pack` from the registry's dependenci
 
 ## Now
 
-No feature is being built, and nothing is waiting for a release: what the 2027-01-01 `@dita-viewer/core` 1.12.0
+The shared check executor work is on `dev`, complete and waiting for `@dita-viewer/core` 1.13.0 to be released:
+`dita-check` and `dita-mcp` run core's `runCheckSet`, `dita-project` delegates the build preset, DITAVAL parsing
+and exact-case reading to core, all five config readers accept the optional `profiling` key, and the `rule-parity`
+fixture ships with core as the single source both repositories test against. A cross-repository parity job
+(`.github/workflows/parity.yml`, dev pushes, PRs to dev and weekly) diffs the editor's production runner and
+`dita-check` over that fixture with one core build. The packages already pin 1.13.0, which is not on npm yet:
+release core first, then the packages in the order each RELEASING.md gives, and refresh the lockfile's core
+integrity from the published tarball (`npm run bump-core`). What the 2027-01-01 `@dita-viewer/core` 1.12.0
 release contains is recorded under [History](#history-closed-items). The `dita-project` packaging note (one root
 entry, no subpaths) is left as it is. The maintainer read the [maintainer handbook](maintainer/README.md) on
 2026-12-28 and found that it works.
