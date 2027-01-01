@@ -9,6 +9,10 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
+const CORE = '@dita-viewer/core';
+// The sections in which a package can pin core, as bump-core.cjs counts them.
+const SECTIONS = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'];
+
 const tarball = process.argv[2] === undefined ? undefined : resolve(process.argv[2]);
 if (tarball === undefined || !existsSync(tarball)) {
   console.error('usage: node scripts/pin-local-core.mjs <path-to-core-tarball>');
@@ -20,8 +24,13 @@ for (const name of readdirSync('packages')) {
   const file = join('packages', name, 'package.json');
   if (!existsSync(file)) continue;
   const manifest = JSON.parse(readFileSync(file, 'utf8'));
-  if (manifest.dependencies?.['@dita-viewer/core'] === undefined) continue;
-  manifest.dependencies['@dita-viewer/core'] = `file:${tarball}`;
+  let changed = false;
+  for (const section of SECTIONS) {
+    if (manifest[section]?.[CORE] === undefined) continue;
+    manifest[section][CORE] = `file:${tarball}`;
+    changed = true;
+  }
+  if (!changed) continue;
   writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`);
   pinned += 1;
 }

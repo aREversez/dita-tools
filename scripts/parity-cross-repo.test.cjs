@@ -26,7 +26,7 @@ test('the parity workflow runs both adapters over one core build, on dev and on 
   assert.ok(ext, 'checks out the extension repository');
   assert.equal(ext.with.ref, 'dev');
   const own = checkouts.find((s) => s !== ext);
-  assert.match(String(own.with.ref), /schedule.*'dev'/, 'a scheduled run, which starts on the default branch, tests dev too');
+  assert.equal(own.with.ref, "${{ github.event_name == 'schedule' && 'dev' || '' }}", 'a scheduled run, which starts on the default branch, tests dev too');
   const runs = steps.map((s) => s.run).filter(Boolean);
   const joined = runs.join('\n');
   assert.match(joined, /npm pack -w @dita-viewer\/core/, 'packs the extension workspace core');
@@ -62,19 +62,25 @@ test('the parity script refuses to diff two different core versions', () => {
 test('the pin script points every core dependency at the tarball and nothing else', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dita-parity-pin-'));
   try {
-    const manifest = (name, dependencies) => {
+    const manifest = (name, fields) => {
       fs.mkdirSync(path.join(dir, 'packages', name), { recursive: true });
-      fs.writeFileSync(path.join(dir, 'packages', name, 'package.json'), JSON.stringify({ name, dependencies }));
+      fs.writeFileSync(path.join(dir, 'packages', name, 'package.json'), JSON.stringify({ name, ...fields }));
     };
-    manifest('uses-core', { '@dita-viewer/core': '1.0.0', other: '2.0.0' });
-    manifest('no-core', { other: '2.0.0' });
+    manifest('uses-core', { dependencies: { '@dita-viewer/core': '1.0.0', other: '2.0.0' } });
+    manifest('core-in-dev', { devDependencies: { '@dita-viewer/core': '1.0.0', other: '2.0.0' } });
+    manifest('core-in-optional', { optionalDependencies: { '@dita-viewer/core': '1.0.0' } });
+    manifest('core-in-peer', { peerDependencies: { '@dita-viewer/core': '1.0.0' } });
+    manifest('no-core', { dependencies: { other: '2.0.0' } });
     fs.writeFileSync(path.join(dir, 'core.tgz'), '');
     const script = path.join(root, 'scripts', 'pin-local-core.mjs');
     execFileSync(process.execPath, [script, 'core.tgz'], { cwd: dir });
-    const read = (name) => JSON.parse(fs.readFileSync(path.join(dir, 'packages', name, 'package.json'), 'utf8')).dependencies;
+    const read = (name) => JSON.parse(fs.readFileSync(path.join(dir, 'packages', name, 'package.json'), 'utf8'));
     const tarball = `file:${path.join(fs.realpathSync(dir), 'core.tgz')}`;
-    assert.deepEqual(read('uses-core'), { '@dita-viewer/core': tarball, other: '2.0.0' });
-    assert.deepEqual(read('no-core'), { other: '2.0.0' });
+    assert.deepEqual(read('uses-core').dependencies, { '@dita-viewer/core': tarball, other: '2.0.0' });
+    assert.deepEqual(read('core-in-dev').devDependencies, { '@dita-viewer/core': tarball, other: '2.0.0' });
+    assert.deepEqual(read('core-in-optional').optionalDependencies, { '@dita-viewer/core': tarball });
+    assert.deepEqual(read('core-in-peer').peerDependencies, { '@dita-viewer/core': tarball });
+    assert.deepEqual(read('no-core').dependencies, { other: '2.0.0' });
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
