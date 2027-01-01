@@ -53,8 +53,8 @@ export function summaryLines(result: CheckResult, baseline?: BaselineSummary): s
   return lines;
 }
 
-// What each switch looks for, in the words of the report. `reportProfilingPreferences` is not here: it
-// needs something from the caller that dita-check does not give core, so it finds nothing.
+// What each switch looks for, in the words of the report. `reportProfilingPreferences` compares against the
+// `profiling` preferences the config gives; without them it only says they are not configured.
 const LOOKED_FOR = [
   ['checkNonDita', 'images and other files'],
   ['checkNonDita', 'the spelling and form of references'],
@@ -68,6 +68,7 @@ const LOOKED_FOR = [
   ['reportMultipleRefs', 'topics referenced more than once'],
   ['reportOutsideMapFolder', 'references outside the map folder'],
   ['identifyProfilingConflicts', 'profiling conflicts'],
+  ['reportProfilingPreferences', 'profiling preferences'],
 ] as const;
 
 /** The checks that are on unless a config file says otherwise; one of these switched off is worth saying. */

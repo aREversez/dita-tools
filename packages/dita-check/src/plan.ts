@@ -1,4 +1,5 @@
 import { nodePlatform } from '@dita-viewer/core/node';
+import type { ProfilingPreferences } from '@dita-viewer/core';
 import { samePath } from 'dita-project';
 import { resolve } from 'node:path';
 import type { Args } from './args';
@@ -13,6 +14,8 @@ export interface Plan {
   root?: string;
   failOn: FailOn;
   checks?: ChecksOverride;
+  /** The profiling attributes and values the project allows; absent: none are configured. */
+  profiling?: ProfilingPreferences;
   /** Look for files no map reaches. */
   orphans?: OrphanOptions;
   /** Absolute paths to the term files; absent: no terminology check. */
@@ -53,6 +56,7 @@ export function plan(args: Args, config: Config | undefined, cwd: string = proce
     root: args.root ?? config?.root,
     failOn: args.failOn ?? config?.failOn ?? 'error',
     checks: config?.checks,
+    ...(config?.profiling === undefined ? {} : { profiling: config.profiling }),
     ...(config?.orphans === undefined ? {} : { orphans: config.orphans }),
     ...(config?.terms === undefined ? {} : { terms: config.terms }),
     baseline,

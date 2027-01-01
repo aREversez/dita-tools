@@ -34,6 +34,7 @@
 | `validation`、`File could not be read` | 文件存在但打不开，因此没有检查其中任何内容。 |
 | `terminology` | 开启 `terms` 时：命中了禁用词，消息里会给出替换词。 |
 | `orphan-scan-incomplete` | 开启 `orphans` 时：某个文件夹无法读取，所以孤立主题的查找不完整。 |
+| `profiling-preference` | 开启 `reportProfilingPreferences` 时：配置的 `profiling` 未定义的属性或取值。 |
 
 其余类别和消息来自 core。`scripts/troubleshooting.test.cjs` 会让各包 README 里引用的消息与代码保持同步。
 
@@ -269,6 +270,36 @@ topics/old-notes.dita:1: warning: File is not reached from the maps that were ch
 术语文件和 `dita-check.json` 一样被严格读取：不是 JSON 的文件、类型错误、未知键或格式错误的规则都会以退出码 2 结束，并指出文件和规则。所有读取 `dita-check.json` 的工具都接受 `terms` 键，所以同一份配置在 CI 和 `dita-fix`、`dita-text`、`dita-search`、`dita-mcp` 里都能用。
 
 设置了 `terms` 时，`dita-check` 会为了构造文本流再读一遍项目；大项目上这会体现在运行时间上。`scripts/perf` 里的性能检查已为此预留预算。
+
+## Profiling 偏好（`profiling`）
+
+`reportProfilingPreferences` 把内容里的 profiling 属性与项目允许的取值做比较。它默认关闭；在 `checks` 里开启，并在 `profiling` 里写明项目允许什么：
+
+```json
+{
+  "checks": { "reportProfilingPreferences": true },
+  "profiling": {
+    "attributes": { "audience": ["admin", "user"], "platform": [] },
+    "singleValue": ["platform"]
+  }
+}
+```
+
+| 字段 | 含义 |
+| --- | --- |
+| `attributes` | 每个 profiling 属性映射到它允许携带的取值。空列表表示定义该属性但不限制取值。 |
+| `singleValue` | 一次只允许携带一个取值的属性。 |
+
+检查会报告什么（类别都是 `profiling-preference`）：
+
+- 列表未定义的属性：警告，消息里给出属性和所在元素。
+- 属性列表之外的取值：警告，消息里给出属性和取值。
+- 单值属性携带了多个取值：警告。
+- 检查开启但没有配置任何属性：一条 info 级别的检查发现，说明偏好未配置。
+
+有两处与 Oxygen 一致的例外：`@rev` 从不按偏好判断；某个属性被 subject scheme 枚举时，scheme 的取值取代配置的列表，被 scheme 拒绝的取值是 `subject-scheme-violation` 类别的错误。
+
+这个键和文件其余部分一样被严格读取：未知的键、空的属性名、不是字符串列表的取值、空的 `singleValue` 条目，都会以退出码 2 结束，并指出文件和键。所有读取 `dita-check.json` 的工具都接受 `profiling`，所以同一份配置在 CI 和 `dita-fix`、`dita-text`、`dita-search`、`dita-mcp` 里都能用；真正运行这项检查的是 `dita-check` 和 `dita-mcp`。
 
 ## 一次运行多个 map
 

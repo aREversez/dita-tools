@@ -37,6 +37,7 @@ Every finding carries a category in square brackets. Common categories:
 | `validation`, `File could not be read` | The file is there and cannot be opened, so nothing in it was checked. |
 | `terminology` | With `terms`: a forbidden term, with the replacement in the message. |
 | `orphan-scan-incomplete` | With `orphans`: a folder could not be read, so the orphan search was partial. |
+| `profiling-preference` | With `reportProfilingPreferences`: an attribute or value the configured `profiling` does not define. |
 
 The rest of the categories and messages come from core. `scripts/troubleshooting.test.cjs` keeps the quoted messages
 in the package READMEs in sync with the code.
@@ -314,6 +315,42 @@ key, so the same config works in CI and in `dita-fix`, `dita-text`, `dita-search
 
 When `terms` is set, `dita-check` reads the project a second time for the feed; on a large project that is visible in
 run time. The performance check in `scripts/perf` budgets for it.
+
+## Profiling preferences (`profiling`)
+
+`reportProfilingPreferences` compares the profiling attributes in the content against what the project allows. It is
+off by default; turn it on under `checks` and say what the project allows in `profiling`:
+
+```json
+{
+  "checks": { "reportProfilingPreferences": true },
+  "profiling": {
+    "attributes": { "audience": ["admin", "user"], "platform": [] },
+    "singleValue": ["platform"]
+  }
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `attributes` | Each profiling attribute mapped to the values it may carry. An empty list defines the attribute without restricting its values. |
+| `singleValue` | Attributes that may carry only one value at a time. |
+
+What the check reports, all category `profiling-preference`:
+
+- An attribute the lists do not define: a warning naming the attribute and the element it sits on.
+- A value outside the attribute's list: a warning naming the attribute and the value.
+- A single-value attribute carrying several values: a warning.
+- With the check on and no attributes configured: one info finding saying the preferences are not configured.
+
+Two exceptions match Oxygen: `@rev` is never judged against the preferences, and where a subject scheme enumerates
+an attribute, the scheme's values take the place of the configured list; a value the scheme rejects is an error of
+category `subject-scheme-violation`.
+
+The key is read strictly like the rest of the file: an unknown key, an empty attribute name, a value that is not a
+list of strings, or an empty `singleValue` entry exits with 2 and names the file and the key. All tools that read
+`dita-check.json` accept `profiling`, so the same config works in CI and in `dita-fix`, `dita-text`, `dita-search`
+and `dita-mcp`; `dita-check` and `dita-mcp` are the ones that run the check.
 
 ## Several maps in one run
 

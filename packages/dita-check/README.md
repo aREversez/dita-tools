@@ -89,6 +89,7 @@ file `--config` names:
     { "map": "docs/admin.ditamap", "ditaval": "docs/admin.ditaval" }
   ],
   "checks": { "reportUnreferencedLinks": false, "reportMultipleRefs": true },
+  "profiling": { "attributes": { "audience": ["admin", "user"] }, "singleValue": ["platform"] },
   "orphans": { "ignore": ["docs/templates"] },
   "terms": ["terms.json"]
 }
@@ -101,6 +102,7 @@ file `--config` names:
 | `baseline` | A baseline file; see [The baseline](#the-baseline). |
 | `maps` | A path, or an object with a `map` and the `ditaval` that applies to it. |
 | `checks` | `true` or `false` per check; what is not named keeps its default. |
+| `profiling` | The profiling attributes and values the project allows; used by `reportProfilingPreferences`. See below. |
 | `orphans` | `true`, or an object with `ignore`: look for topics no map reaches; see [Topics no map reaches](#topics-no-map-reaches). Off unless set. |
 | `terms` | A path, or a list of paths, to term files; see [Terms](#terms). Off unless set. |
 
@@ -109,6 +111,17 @@ Paths are relative to the folder of the config file. The names under `checks` ar
 `reportUnreferencedReusable`, `reportTableProblems`, `identifyProfilingConflicts`, `reportProfilingPreferences`.
 Web links are not tested and nothing reaches the network. Core's switch for that, `includeRemote`, is refused when
 it is `true`.
+
+`profiling` says what the project allows, for `reportProfilingPreferences` (off by default; turn it on under
+`checks`). `attributes` maps each profiling attribute to the values it may carry — an empty list defines the
+attribute without restricting its values — and `singleValue` lists attributes that may carry only one value at a
+time. An attribute or a value the lists do not define is a warning, and so is a single-value attribute with several
+values; all are category `profiling-preference`. `@rev` is never judged against the lists, and a subject scheme
+enumeration takes the place of the list for the attribute it enumerates. With the check on and no attributes
+configured, the run reports one info finding saying the preferences are not configured. All tools that read
+`dita-check.json` accept `profiling`, so one config file works everywhere; `dita-check` and `dita-mcp` are the ones
+that run the check. See [Profiling preferences](../../docs/manual/03-ci-checks.md#profiling-preferences-profiling)
+in the manual.
 
 The file is read strictly. A key or a check name it does not know, an empty `maps` or `terms`, or a value of the
 wrong type exits with 2 and names the file and the key, because a typo would otherwise leave a check on that you

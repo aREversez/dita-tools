@@ -21,6 +21,16 @@ describe('what a report says was checked', () => {
     assert.match(not, /table layout \(switched off\)/);
   });
 
+  it('names the profiling preferences when the check is on', async () => {
+    const [, looked, not] = scopeLines(await check(map, {
+      root: dir,
+      checks: { reportProfilingPreferences: true },
+      profiling: { attributes: { audience: ['admin'] }, singleValue: [] },
+    }));
+    assert.ok(looked.includes('profiling preferences'));
+    assert.ok(!not.includes('profiling preferences'));
+  });
+
   it('lists the orphan search as done when it was', async () => {
     const [, looked, not] = scopeLines(await checkMaps([{ map }], { root: dir, orphans: { ignore: [] } }));
     assert.match(looked, /topics no map reaches$/);
