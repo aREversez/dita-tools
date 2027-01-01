@@ -2,9 +2,15 @@ import * as assert from 'node:assert';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { analysisHostFromFileSystem, crawlMaps } from '@dita-viewer/core';
+import {
+  analysisHostFromFileSystem,
+  buildKeyMapFromMap,
+  crawlMaps,
+  resolveTopicXml,
+  runCheckSet,
+} from '@dita-viewer/core';
 import { nodePlatform } from '@dita-viewer/core/node';
-import { assertDitaMaps, checkCrawl, completenessOptions, ENCODING_CATEGORY, notingReader } from '../src/index';
+import { assertDitaMaps, completenessOptions, ENCODING_CATEGORY, notingReader } from '../src/index';
 
 const topic = (id: string, body: string): string =>
   `<!DOCTYPE topic PUBLIC "-//OASIS//DTD DITA Topic//EN" "topic.dtd">\n<topic id="${id}"><title>T</title><body>\n${body}\n</body></topic>\n`;
@@ -25,8 +31,14 @@ describe('the checks dita-check and dita-mcp share', () => {
 
   const findings = async (maps: string[], checks?: Parameters<typeof completenessOptions>[0]) => {
     const host = analysisHostFromFileSystem(nodePlatform);
-    const crawl = await crawlMaps(maps, notingReader(host, { unreadable: new Set() }), {});
-    return (await checkCrawl(crawl, { host, checks })).map((i) => `${i.category}:${i.line}`);
+    // The run dita-check and dita-mcp make: the build preset, and core's loop check given its callbacks.
+    const result = await runCheckSet({ maps: maps.map((map) => ({ map })), config: { preset: 'build', checks } }, host, {
+      conrefCycles: {
+        buildKeyMap: (map, filter) => buildKeyMapFromMap(map, { filter }),
+        resolveTopic: resolveTopicXml,
+      },
+    });
+    return result.findings.map((i) => `${i.category}:${i.line}`);
   };
 
   it("adds to core's checks the element a conkeyref names and the file a longdescref names", async () => {

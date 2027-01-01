@@ -13,6 +13,11 @@ All notable changes to `dita-project`.
   error messages are the same; the editor's check run now uses the same functions (core's CHECK-PARITY.md).
   `checkAdditions` keeps only the encoding and conref-cycle category constants and `normPath`.
 
+### Removed
+
+- `checkCrawl` and `CrawlCheckOptions`. `dita-check` and `dita-mcp` run core's `runCheckSet`, so nothing called them;
+  a caller of its own uses `runCheckSet` with the `build` preset.
+
 ## 0.7.1 - 2027-01-01
 
 ### Changed

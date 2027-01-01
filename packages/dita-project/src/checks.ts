@@ -1,25 +1,13 @@
 // What `dita-check` and the `check` and `project_diagnostics` tools of `dita-mcp` check, in one place, so that the
-// two cannot come to report different things for one project: the switches, the reader that notes what it could not
-// read, and one run of the checks over a crawl. What each tool does with the result (orphans,
-// terminology and baselines in dita-check; paging and the overview in dita-mcp) stays in that tool.
+// two cannot come to report different things for one project: the switches and the reader that notes what it could
+// not read. What each tool does with the result (orphans, terminology and baselines in dita-check; paging and the
+// overview in dita-mcp) stays in that tool.
 //
-// The rules themselves are core's, shared with the editor: the build preset and its option resolution, the
-// unreadable-file reader and the publication duplicate filter come from core (see core's CHECK-PARITY.md). What
-// stays here is the build tools' own narrower switch list (no web probe) and the single-crawl runner they share.
+// The rules and the run itself are core's `runCheckSet`, shared with the editor (see core's CHECK-PARITY.md). What
+// stays here is the build tools' own narrower switch list (no web probe).
 
-import {
-  buildKeyMapFromMap,
-  CHECK_IDS,
-  resolveCheckOptions,
-  resolveTopicXml,
-  runChecks,
-  type AnalysisHost,
-  type CompletenessOptions,
-  type CrawlResult,
-  type DitavalFilter,
-  type Issue,
-} from '@dita-viewer/core';
-import { assertDitaMaps, notingReader, publicationDuplicateFilter, type ReadNotes } from '@dita-viewer/core/internal';
+import { CHECK_IDS, resolveCheckOptions, type CompletenessOptions } from '@dita-viewer/core';
+import { assertDitaMaps, notingReader, type ReadNotes } from '@dita-viewer/core/internal';
 
 export { assertDitaMaps, notingReader, type ReadNotes };
 
@@ -55,29 +43,4 @@ export function completenessOptions(checks: ChecksOverride | undefined, ditavalF
     if (typeof on === 'boolean') explicit[flag] = on; // an undefined value is "not told", not "off"
   }
   return resolveCheckOptions({ preset: 'build', checks: explicit }, ditavalFiles);
-}
-
-export interface CrawlCheckOptions {
-  host: AnalysisHost;
-  checks?: ChecksOverride;
-  /** The DITAVAL file the crawl applied, and the filter read from it. */
-  ditaval?: string;
-  filter?: DitavalFilter;
-}
-
-/**
- * The findings of one crawl: core's completeness checks (including the conkeyref address, `@longdescref` target
- * and content reference loop checks, which core runs from the crawl and the host), keeping only the duplicates
- * whose two sides meet in one publication.
- */
-export async function checkCrawl(crawl: CrawlResult, options: CrawlCheckOptions): Promise<Issue[]> {
-  const { host, ditaval, filter } = options;
-  const runOptions = completenessOptions(options.checks, ditaval === undefined ? [] : [ditaval]);
-  const conrefCycles = {
-    filter,
-    buildKeyMap: (map: string, f?: DitavalFilter) => buildKeyMapFromMap(map, { filter: f }),
-    resolveTopic: resolveTopicXml,
-  };
-  const issues = await runChecks(crawl, runOptions, { host, conrefCycles });
-  return publicationDuplicateFilter(crawl, host.path.caseSensitive)(issues);
 }

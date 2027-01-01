@@ -50,7 +50,7 @@
 | `dita-check.json` 的读取 | 五个包各有 `config.ts` | `scripts/config-contract.test.cjs` |
 | 遍历项目 | `dita-fix`、`dita-mcp`、`dita-text` 各有 `crawl.ts` | 各包测试与集成测试 |
 
-检查规则本身和一次完整的检查运行（开关预设与解析、严格 DITAVAL、大小写、UTF-16、不可读记录、出版物内重复、去重）只有一份，在 core（`runChecks` / `runCheckSet`，契约与有意差异见 core 的 `CHECK-PARITY.md`）。`dita-project` 的 `checks.ts` 委托 core 的 `build` 预设与选项解析，保留构建工具更窄的开关列表（没有 `includeRemote`）和单遍历的 `checkCrawl`；`checkAdditions.ts` 只剩类别/消息常量和 `normPath`。改 core 的规则会同时改变两个工具和编辑器的结果，要按“输出变化”处理：core 发次版本，两个工具都写 CHANGELOG 并升级精确 pin。有一处是故意不同的：读不了的文件，`dita-check` 报成一条错误级问题，`dita-mcp` 放在 `unreadable` 和 `warnings` 里。
+检查规则本身和一次完整的检查运行（开关预设与解析、严格 DITAVAL、大小写、UTF-16、不可读记录、出版物内重复、去重）只有一份，在 core（`runChecks` / `runCheckSet`，契约与有意差异见 core 的 `CHECK-PARITY.md`）。`dita-project` 的 `checks.ts` 委托 core 的 `build` 预设与选项解析，只保留构建工具更窄的开关列表（没有 `includeRemote`），运行本身直接用 `runCheckSet`；`checkAdditions.ts` 只剩类别/消息常量和 `normPath`。改 core 的规则会同时改变两个工具和编辑器的结果，要按“输出变化”处理：core 发次版本，两个工具都写 CHANGELOG 并升级精确 pin。有一处是故意不同的：读不了的文件，`dita-check` 报成一条错误级问题，`dita-mcp` 放在 `unreadable` 和 `warnings` 里。
 
 ## 进程级状态
 

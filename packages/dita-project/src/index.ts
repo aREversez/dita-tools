@@ -15,13 +15,11 @@ export {
   assertDitaMaps,
   CHECK_FLAGS,
   CHECK_OPTIONS,
-  checkCrawl,
   completenessOptions,
   isCheckFlag,
   notingReader,
   type CheckFlag,
   type ChecksOverride,
-  type CrawlCheckOptions,
   type ReadNotes,
 } from './checks';
 export { CONREF_CYCLE_CATEGORY, ENCODING_CATEGORY, ENCODING_MESSAGE, normPath } from './checkAdditions';
