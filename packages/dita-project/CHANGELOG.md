@@ -2,6 +2,17 @@
 
 All notable changes to `dita-project`.
 
+## Unreleased
+
+### Changed
+
+- `@dita-viewer/core` 1.13.0. The shared check layer delegates to core instead of keeping its own copies:
+  `CHECK_OPTIONS` and `completenessOptions` resolve core's `build` preset through `resolveCheckOptions`,
+  `readCrawlFilter` parses with core's `parseCheckDitaval`, `exactCase` is core's, and `assertDitaMaps`,
+  `notingReader` and `publicationDuplicateFilter` are re-exported from core. The switches, the findings and the
+  error messages are the same; the editor's check run now uses the same functions (core's CHECK-PARITY.md).
+  `checkAdditions` keeps only the encoding and conref-cycle category constants and `normPath`.
+
 ## 0.7.1 - 2027-01-01
 
 ### Changed

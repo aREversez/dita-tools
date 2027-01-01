@@ -2,11 +2,15 @@
 // two cannot come to report different things for one project: the switches, the reader that notes what it could not
 // read, and one run of the checks over a crawl. What each tool does with the result (orphans,
 // terminology and baselines in dita-check; paging and the overview in dita-mcp) stays in that tool.
+//
+// The rules themselves are core's, shared with the editor: the build preset and its option resolution, the
+// unreadable-file reader and the publication duplicate filter come from core (see core's CHECK-PARITY.md). What
+// stays here is the build tools' own narrower switch list (no web probe) and the single-crawl runner they share.
 
 import {
   buildKeyMapFromMap,
   CHECK_IDS,
-  DEFAULT_COMPLETENESS_OPTIONS,
+  resolveCheckOptions,
   resolveTopicXml,
   runChecks,
   type AnalysisHost,
@@ -15,17 +19,15 @@ import {
   type DitavalFilter,
   type Issue,
 } from '@dita-viewer/core';
-import { publicationDuplicateFilter } from './checkAdditions';
+import { assertDitaMaps, notingReader, publicationDuplicateFilter, type ReadNotes } from '@dita-viewer/core/internal';
+
+export { assertDitaMaps, notingReader, type ReadNotes };
 
 /**
  * The core defaults are Oxygen's. A build also wants to know that two topics share an id and that a key is
- * defined twice, which Oxygen leaves off.
+ * defined twice, which Oxygen leaves off: core's `build` preset, resolved by the same function the editor uses.
  */
-export const CHECK_OPTIONS: CompletenessOptions = {
-  ...DEFAULT_COMPLETENESS_OPTIONS,
-  checkDuplicateTopicIds: true,
-  reportDuplicateKeys: true,
-};
+export const CHECK_OPTIONS: CompletenessOptions = resolveCheckOptions({ preset: 'build' }, []);
 
 /**
  * The checks a caller can switch: core's list less `useDitaval`, which a DITAVAL file implies, and
@@ -43,61 +45,16 @@ export function isCheckFlag(name: string): name is CheckFlag {
 export type ChecksOverride = Partial<Record<CheckFlag, boolean>>;
 
 /**
- * The options handed to core: `CHECK_OPTIONS` with the caller's switches on top.
+ * The options handed to core: the `build` preset with the caller's switches on top. An undefined value is
+ * "not told", not "off"; a name outside the switch list is left to the caller's config reader to refuse.
  */
 export function completenessOptions(checks: ChecksOverride | undefined, ditavalFiles: string[]): CompletenessOptions {
-  const o: CompletenessOptions = { ...CHECK_OPTIONS, ditavalFiles };
+  const explicit: ChecksOverride = {};
   for (const flag of CHECK_FLAGS) {
     const on = checks?.[flag];
-    if (typeof on === 'boolean') o[flag] = on; // an undefined value is "not told", not "off"
+    if (typeof on === 'boolean') explicit[flag] = on; // an undefined value is "not told", not "off"
   }
-  return o;
-}
-
-/**
- * Map roots from the OASIS shells that core 1.3.0 has no default @class for. Without this, a file that has only
- * its DOCTYPE to say what it is would be refused.
- */
-const OTHER_MAP_ROOTS = new Set(['subjectScheme', 'learningMap', 'learningBookmap']);
-
-/**
- * Throws when a file given as a map is not one. A topic passes every check on its own, so a wrong path in a build
- * job would stay green. A file that does not parse has no entry in the crawl and is reported as a finding.
- */
-export function assertDitaMaps(crawl: CrawlResult, maps: Iterable<{ map: string; given: string }>): void {
-  for (const { map, given } of maps) {
-    const top = crawl.fileRoots.find((f) => f.file === map);
-    if (top && !/\bmap\/map\b/.test(top.classValue ?? '') && !OTHER_MAP_ROOTS.has(top.tag)) {
-      throw new Error(`${given}: not a DITA map (its root element is <${top.tag}>)`);
-    }
-  }
-}
-
-/** A file that is not there is a finding of the reference that names it, and one outside the root is refused. */
-const isUnreadable = (err: unknown): boolean => {
-  if ((err as NodeJS.ErrnoException).code === 'ENOENT') return false;
-  return !(err instanceof Error && (err.message.startsWith('outside the read root:') || err.message.startsWith('no such file:')));
-};
-
-/** What a reader notes while a crawl reads through it; a set that is left out is not filled. */
-export interface ReadNotes {
-  /** Files that are there and could not be read, as absolute paths. */
-  unreadable: Set<string>;
-}
-
-/** `host`, noting what it reads in `notes`. */
-export function notingReader(host: AnalysisHost, notes: ReadNotes): AnalysisHost {
-  return {
-    ...host,
-    readFile: async (path: string): Promise<string> => {
-      try {
-        return await host.readFile(path);
-      } catch (err) {
-        if (isUnreadable(err)) notes.unreadable.add(path);
-        throw err;
-      }
-    },
-  };
+  return resolveCheckOptions({ preset: 'build', checks: explicit }, ditavalFiles);
 }
 
 export interface CrawlCheckOptions {
