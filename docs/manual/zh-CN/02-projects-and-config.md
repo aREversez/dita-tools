@@ -84,6 +84,7 @@ key 只有在定义它的 map 里才有意义。当工具询问某个 key（`dit
     { "map": "docs/admin.ditamap", "ditaval": "docs/admin.ditaval" }
   ],
   "checks": { "reportUnreferencedLinks": false, "reportMultipleRefs": true },
+  "profiling": { "attributes": { "audience": ["admin", "user"] }, "singleValue": ["platform"] },
   "orphans": { "ignore": ["docs/templates"] },
   "terms": ["terms.json"]
 }
@@ -94,6 +95,7 @@ key 只有在定义它的 map 里才有意义。当工具询问某个 key（`dit
 | `root` | 允许读取和写入的范围。 | 所有工具 |
 | `maps` | 一个路径，或带 `map` 及其 `ditaval` 的对象。 | 所有工具 |
 | `checks` | 按核心检查名设置 `true` 或 `false`；未写出的检查保持默认。 | `dita-check`、`dita-mcp` |
+| `profiling` | 项目允许的 profiling 属性与取值（见[在 CI 中检查项目](03-ci-checks.md#profiling-偏好profiling)）。 | `dita-check`、`dita-mcp` |
 | `failOn` | `"error"`（默认）或 `"warning"`。 | `dita-check` |
 | `baseline` | 基线文件的路径（见[在 CI 中检查项目](03-ci-checks.md#基线)）。 | `dita-check`（读取）；`dita-mcp` 重命名工具（仅警告） |
 | `orphans` | `true` 或 `{ "ignore": [...] }`：同时查找没有任何 map 到达的主题。 | `dita-check` |

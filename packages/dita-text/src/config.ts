@@ -4,8 +4,8 @@
 //
 // The file is read as strictly as dita-check reads it: a key or a check name it does not know is an error and not
 // ignored, because a typo would otherwise leave a check on that someone meant to turn off, or the other way round,
-// and nothing would say so. The values that only dita-check uses ("failOn", "baseline", "checks", "orphans",
-// "terms") are checked and not used.
+// and nothing would say so. The values that only dita-check uses ("failOn", "baseline", "checks", "profiling",
+// "orphans", "terms") are checked and not used.
 
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -31,9 +31,10 @@ export interface Config {
   maps?: MapEntry[];
 }
 
-const TOP_LEVEL_KEYS = ['root', 'failOn', 'baseline', 'maps', 'checks', 'orphans', 'terms'];
+const TOP_LEVEL_KEYS = ['root', 'failOn', 'baseline', 'maps', 'checks', 'profiling', 'orphans', 'terms'];
 const MAP_KEYS = ['map', 'ditaval'];
 const ORPHAN_KEYS = ['ignore'];
+const PROFILING_KEYS = ['attributes', 'singleValue'];
 const FAIL_ON_VALUES = ['error', 'warning'];
 
 /** The checks a config may switch: core's list less `useDitaval` and `includeRemote`, as dita-check and dita-mcp take them. */
@@ -100,6 +101,26 @@ export function parseConfig(text: string, file: string): Config {
       }
       if (!CHECK_FLAGS.includes(name)) fail(`unknown check "${name}" (known: ${CHECK_FLAGS.join(', ')})`);
       if (typeof value !== 'boolean') fail(`checks.${name} must be true or false`);
+    }
+  }
+
+  // Not used here, but a file that dita-check refuses must not be accepted: the tools read one project.
+  if (data.profiling !== undefined) {
+    const profiling = data.profiling;
+    if (!isObject(profiling)) return fail('profiling must be an object');
+    for (const key of Object.keys(profiling)) {
+      if (!PROFILING_KEYS.includes(key)) fail(`profiling: unknown key "${key}" (known: ${PROFILING_KEYS.join(', ')})`);
+    }
+    if (profiling.attributes !== undefined) {
+      if (!isObject(profiling.attributes)) return fail('profiling.attributes must be an object of attribute names to lists of values');
+      for (const [name, values] of Object.entries(profiling.attributes)) {
+        if (name === '') fail('profiling.attributes: an attribute name must not be empty');
+        if (!Array.isArray(values) || values.some((v) => typeof v !== 'string')) fail(`profiling.attributes.${name} must be a list of strings`);
+      }
+    }
+    const singleValue = profiling.singleValue;
+    if (singleValue !== undefined && (!Array.isArray(singleValue) || singleValue.some((v) => typeof v !== 'string' || v === ''))) {
+      fail('profiling.singleValue must be a list of attribute names');
     }
   }
 

@@ -2,6 +2,15 @@
 
 All notable changes to `dita-search`.
 
+## Unreleased
+
+### Changed
+
+- `@dita-viewer/core` 1.13.0 and `dita-project`'s delegation to core (see its changelog). What is searched and
+  found is the same.
+- `dita-check.json` accepts the optional `profiling` key (see `dita-check`'s changelog), so one config file works
+  across the tools; `dita-search` reads and shape-checks it, and does not run the profiling checks.
+
 ## 0.6.0 - 2027-01-01
 
 ### Output

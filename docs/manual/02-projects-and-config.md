@@ -111,6 +111,7 @@ key. That is deliberate: a typo should not silently leave a check on that you me
     { "map": "docs/admin.ditamap", "ditaval": "docs/admin.ditaval" }
   ],
   "checks": { "reportUnreferencedLinks": false, "reportMultipleRefs": true },
+  "profiling": { "attributes": { "audience": ["admin", "user"] }, "singleValue": ["platform"] },
   "orphans": { "ignore": ["docs/templates"] },
   "terms": ["terms.json"]
 }
@@ -121,6 +122,7 @@ key. That is deliberate: a typo should not silently leave a check on that you me
 | `root` | What may be read and written. | all tools |
 | `maps` | A path, or an object with `map` and its `ditaval`. | all tools |
 | `checks` | `true` or `false` per core check name; unnamed checks keep their default. | `dita-check`, `dita-mcp` |
+| `profiling` | The profiling attributes and values the project allows (see [Checking a project in CI](03-ci-checks.md#profiling-preferences-profiling)). | `dita-check`, `dita-mcp` |
 | `failOn` | `"error"` (default) or `"warning"`. | `dita-check` |
 | `baseline` | Path to a baseline file (see [Checking a project in CI](03-ci-checks.md#baselines)). | `dita-check` (read); `dita-mcp` rename tools (warn only) |
 | `orphans` | `true` or `{ "ignore": [...] }`: also look for topics no map reaches. | `dita-check` |

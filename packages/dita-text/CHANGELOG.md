@@ -2,6 +2,15 @@
 
 All notable changes to `dita-text`.
 
+## Unreleased
+
+### Changed
+
+- `@dita-viewer/core` 1.13.0 and `dita-project`'s delegation to core (see its changelog). What is read and
+  printed is the same.
+- `dita-check.json` accepts the optional `profiling` key (see `dita-check`'s changelog), so one config file works
+  across the tools; `dita-text` reads and shape-checks it, and does not run the profiling checks.
+
 ## 0.10.0 - 2027-01-01
 
 ### Output
