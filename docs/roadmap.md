@@ -1,7 +1,7 @@
 # Roadmap
 
 Written 2026-12-22 against `dev` at `c258ced` (`npm run verify` green on Linux). Last checked 2027-01-01 against
-`dev` at `eaf16d0`. It merges the open items of the earlier tool roadmap with a review plan, keeping only what the
+`dev` at `a523433`. It merges the open items of the earlier tool roadmap with a review plan, keeping only what the
 code, the tests or a real run supports.
 
 Update this file in the commit that changes an item's state. **Now**, **Next** and **Later** hold open work only; what is
@@ -24,7 +24,7 @@ version table, the prose here and that data to the packages and their CHANGELOGs
 | `dita-fix` | 0.8.4 | Repair and rename command |
 | `dita-mcp` | 0.18.0 | Agent interface; per-call `dita-check.json` discovery and `config`/`filters` in `search`; `project_diagnostics` and publication titles checked on real projects (limits in [results](testing/external-test-results.md)) |
 | `dita-search` | 0.6.0 | Keyword search and chunks; tried on a real project, findings closed, baseline recorded |
-| `dita-corpus` | 0.5.0 | Bilingual pairs; run on `demo-project` and `userguide` (2026-12-28), two findings fixed (see [results](testing/external-test-results.md)) |
+| `dita-corpus` | 0.5.0 | Bilingual pairs; run on `demo-project` and `userguide` (2026-12-28), two findings fixed; the full translation QA chain ran on a real zh/en pair (2027-01-01). See [results](testing/external-test-results.md) |
 
 The shared check rules of `dita-check` and `dita-mcp` live in `@dita-viewer/core` 1.12.0, wired through
 `dita-project` 0.7.1, released on 2027-01-01 with the other packages; every package that depends on `dita-project`
@@ -104,6 +104,15 @@ their text with unchanged block counts, glossentry findings carry their `glosste
 counts of all three batch-1 projects match the 2026-12-26 baseline
 ([results](testing/external-test-results.md#core-1120-pre-release-smoke-run-2027-01-01)). The range loop has no
 real-project case; core's synthetic fixtures cover it.
+
+The translation QA chain ran on a real zh/en pair on 2027-01-01, closing the exit test of phase 3 in the
+[architecture review](plans/architecture-review-2026-12-31.md): the Installing chapter of the DITA-OT docs translated
+into Chinese (11 topics, 282 blocks per side), terms checked per language against a structural baseline (46 en
+warnings from the source's own `plug-in`/`plugin` inconsistency, 1 planted zh error), `dita-corpus
+--report --fail-on-unmatched` (282 pairs, 0 unmatched, 0 flags; an extra-paragraph probe exits 3 with `run-differs`),
+and `laelaps biconvert --qa` (339 units; the 4 MEDIUM units reviewed as correct translations). No tool defect. The zh
+side is a fresh translation, not an independently maintained version; the limits are recorded in
+[results](testing/external-test-results.md#translation-qa-chain-on-a-real-zhen-pair-2027-01-01).
 
 The 2026-12-31 release of `@dita-viewer/core` 1.11.0 moves the `conkeyref` element address, `@longdescref` target,
 non-UTF-8 file warning and content reference loop rules into core, wired in `dita-project` 0.7.0, so the editor's

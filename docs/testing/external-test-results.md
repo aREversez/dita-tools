@@ -786,3 +786,110 @@ not a full acceptance round.
 - The `conrefend` range loop has no real-project case among these projects; it is covered by core's synthetic
   fixtures (`packages/core/test`). No unexpected `conref-cycle` appeared in any real run.
 - No new defect found.
+
+## Translation QA chain on a real zh/en pair (2027-01-01)
+
+Status: recorded. This is the real zh/en trial the exit test of phase 3 (Translation QA) in the
+[architecture review](../plans/architecture-review-2026-12-31.md) asks for: "Unmatched and term findings reviewed on a
+real zh/en pair, limits recorded." The chain had run on a synthetic en/zh pair (trial 1) and on the real de/en
+`clever-tank` pair (trial 2) before; this is the first real zh/en pair. Run by one AI agent session, Node v22.23.4 on
+Windows. No tool defect was found; no code changed.
+
+| Side | Value |
+| --- | --- |
+| dita-tools | workspace build at `a523433447c9e9ba82b5cf0f2ce403dbeb267421` (`dev`, clean tree); the packages carry their released versions |
+| Packages | `dita-check` 0.20.0, `dita-corpus` 0.5.0, `dita-text` 0.10.0, run from each package's `dist/cli.js` |
+| `@dita-viewer/core` | 1.12.0 |
+| `laelaps` | `ed66227` (0.1.0); `biconvert` from the repository `.venv` (Python 3.12.10) |
+| Environment | Node v22.23.4, npm 10.9.9, win32 |
+| English source | `docs` (`d3d6f54ab4b7c1755a6d67bbaf1692826d59fc0d`, DITA-OT documentation, Apache-2.0); the checkout stayed clean |
+
+### How the pair was built
+
+No maintained zh/en bilingual DITA project was available on this machine, so the zh side was made by translating part
+of the DITA-OT documentation:
+
+- The **Installing chapter** (`topics/installing.ditamap`) and its reuse closure: 11 topics reached by the map,
+  282 text blocks per side.
+- The en side copies the source topics verbatim. The zh side translates the prose and keeps the XML structure,
+  attributes, `@id`s, `conref`/`conkeyref`/`keyref`/`href` references and code-like inline elements unchanged.
+- The zh feed matches the en feed block for block in element and id sequence (0 mismatches, 282 = 282); every zh block
+  is `zh-CN`. Line numbers differ with the Chinese text; pairing uses ids and positions, not lines.
+- Subset adaptations, noted in the files: a subset root map `guide.ditamap` per side; `resources/source-files.ditamap`
+  trimmed to the keys the subset uses (the full map defines about 230 topic keys), plus the
+  `build-using-dita-command` keydef the full project defines in `publishing.ditamap`; the trailing mapref to
+  `dita-ot-day-video-keys.ditamap` removed from `resources/external-links.ditamap`; the coderef target
+  `samples/properties/docs-build-html5.properties` copied; `xml:lang="en"` changed to `zh-CN` on the two zh topics that
+  declare it (otherwise their blocks are excluded by language); two linktexts that reach the prose translated
+  (`semver`, `PATH`).
+- `dita-command-arguments` is pulled in `resource-only`: in the full project the Parameters chapter reaches it, and
+  `conref-task.dita` conkeyrefs its parml. Without it the reused text has nowhere to be reported (see limits).
+
+### Structural baseline
+
+`dita-check` reports the same 35 structural findings on both sides: 18 `missing-reference` errors (10 point at
+`parameters-base.dita`, which is missing in the upstream repository — the same pre-existing defect the 2026-12-26
+`docs` record shows; 8 are cross-chapter xref targets the subset cuts off: `using-project-files`,
+`configuring-proxies`, `pdf-themes`, `extending`, 2 each), 3 `duplicate-id` errors (three topics share the topic id
+`ID`, an upstream pattern) and 14 `resource-only-target` warnings. Re-verified on the self-contained copies below
+(35 = 35, exit 1 before baselining). They were baselined with `--update-baseline` (24 entries per side) so the term
+findings alone decide the exit code. One usage note: `--update-baseline` also reads the `dita-check.json` of the
+working directory, so the baseline was recorded with a terms-free structural config; with the terms config in place
+the term findings would have been baselined too.
+
+### Results
+
+| Step | Exit | Observed |
+| --- | ---: | --- |
+| `dita-check` terms, en, baselined | 0 | 46 `terminology` warnings, all `plug-in`/`plug-ins` → `plugin` (a real inconsistency of the source text); the `click on` rule has 0 hits; warnings do not block (`failOn=error`) |
+| `dita-check` terms, zh, baselined | 1 | 1 `terminology` error, `缺省` → `默认` at `resources/conref-task.dita:77` — a planted probe; the rest of the translation uses `默认`; the `登陆` rule has 0 hits |
+| `dita-corpus --report --fail-on-unmatched`, faithful translation | 0 | 282 pairs (21 by id, 261 by position), 0 unmatched, 0 flags; `unmatched.csv` is header only; 6 stderr warnings (3 per side) for the `parameters-base` conkeyrefs that fill in nothing, identical on both sides |
+| `dita-corpus --report --fail-on-unmatched`, probe: one extra zh paragraph | 3 | 17 unmatched rows (8 source, 9 target), all `run-differs` before the anchor `dita-in-path`; the run is listed whole, the pairs after the anchor do not shift; the file was restored afterwards |
+| `laelaps biconvert pairs.jsonl --to tmx --to csv --qa` | 0 | 339 units (335 HIGH, 4 MEDIUM), mean EN/ZH length ratio 2.173; TMX `srclang="en-US"`, `segtype="sentence"`, per-unit `x-dita-source`/`x-dita-target`/`x-dita-by` provenance; CSV carries the QA columns |
+
+The pairs feed starts `{"format":"dita-pairs","version":1,"src":"en-US","tgt":"zh-CN"}`. The 282 pairs become 339 units
+through sentence splitting inside each pair (never across pairs).
+
+### Findings reviewed
+
+- The 46 en warnings are the source documentation's own `plug-in`/`plugin` inconsistency (prose uses `plug-in`, the
+  registry and commands use `plugin`). The upstream checkout is read-only here; unifying it is an upstream decision,
+  not a tool fix.
+- The zh error is the planted probe: a zh term rule fires on real Chinese content and blocks with exit 1.
+- The 4 MEDIUM QA units are all correct translations, reviewed one by one:
+  - Unit 70 (`PUNCTUATION_UNBALANCED` + `WIDTH_MIXING`): full-width Chinese quotation marks and parentheses wrap
+    half-width inline code (`;`, `:`), which must stay half-width. Correct technical typography; the sentence-level
+    heuristic misreads it.
+  - Units 174, 178 and 299 (`TARGET_CONFLICT`): "install the plug-in" (twice in `conref-task.dita`) and "install
+    plug-ins" (`plugins-installing.dita`) translate to the same Chinese `插件`. Chinese does not mark plural, so the
+    identical target is correct; the conflict rule reads "slightly different sources, one target" as a conflict.
+- No tool defect; no code change and no new test was needed.
+
+### Limits and observations
+
+- **The zh side is a fresh translation, not an independently maintained language version.** The en side is verbatim
+  upstream text; this satisfies the chain trial, but pairing, terms and QA behaviour should be confirmed again on a
+  project whose two languages are maintained apart.
+- **Chapter subset, not full-project scale.** The 8 cross-chapter xref misses are the cut; a zh/en pair over the full
+  DITA-OT docs was not run. The packages were run from the workspace build, not re-run from npm-installed tarballs.
+- **A conref source must be reached by a map.** `dita-text` drops reused text silently when its source topic is not
+  reached by any map — on both sides at once, so no unmatched row appears. The subset must pull
+  `dita-command-arguments` in `resource-only` to keep its parml. A hidden content-loss point when cutting a chapter.
+- **Empty xref link text is not in the feed** (generated text, as the manual says); with the upstream target missing
+  the link text is empty anyway. Both sides agree, so pairing is unaffected, but the corpus has holes there.
+- **`xml:lang` must be updated with the translation**, or the blocks are excluded by language (the manual's `language`
+  rule).
+- **Position pairing trust**: 261 of 282 pairs are by position; the two sides are block-for-block identical here, so
+  it is safe. Reordered paragraphs without ids or numbers could still pair wrong without a flag (the known limit).
+- **QA heuristics on en→zh**: `TARGET_CONFLICT` fires on plural/article neutralisation, and
+  `WIDTH_MIXING`/`PUNCTUATION_UNBALANCED` on full-width punctuation around half-width inline code. Both are candidates
+  for relaxed rules on technical content; nothing was changed.
+- Not run: full-docs scale, `dita-mcp`, the extension side, macOS. Windows, CLI + laelaps only.
+
+### Evidence
+
+Outputs are outside this repository under `H:/AI/real-dita-projects/results/zh-en-ditaot-2027-01-01/`: `report.md`
+(the full record, in Chinese), `artifacts/` (feeds, pairs, reports, term findings, baselines, configs, TMX/CSV, stdout
+and stderr of every step) and self-contained copies `project-en/` and `project-zh/` (26 files each). The work copy is
+`H:/AI/real-dita-projects/work/zh-en-ditaot-2027-01-01/`. The probe paragraph was removed after its run; the pinned
+`docs` checkout stayed clean.
