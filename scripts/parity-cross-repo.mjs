@@ -11,8 +11,9 @@
 //   1. In the extension checkout: npm ci, npm run build:core, npx tsc -p tsconfig.test.json
 //      (the harness src/test/editor/completenessHarness.ts imports no vscode and compiles to dist-test/).
 //   2. Pack the extension's workspace core: npm pack -w @dita-viewer/core.
-//   3. Here: npm ci, then replace node_modules/@dita-viewer/core with the tarball's package/ folder, so the
-//      exact pin is answered by the extension's build instead of the registry. npm run build.
+//   3. Here, in a checkout you can throw away: node scripts/pin-local-core.mjs <tarball>, then
+//      npm install --no-package-lock, so the extension's build is installed instead of the registry's.
+//      npm run build.
 // The script refuses to run when the two cores are not the same version: a diff across different cores would
 // compare rules, not adapters.
 
@@ -40,7 +41,7 @@ const cliCoreVersion = JSON.parse(readFileSync(join(fixtureDir, '..', '..', 'pac
 const extCoreVersion = JSON.parse(readFileSync(join(ext, 'packages', 'core', 'package.json'), 'utf8')).version;
 if (cliCoreVersion !== extCoreVersion) {
   console.error(`core versions differ: dita-tools installs ${cliCoreVersion}, the extension workspace has ${extCoreVersion}.`);
-  console.error('Install the extension\'s packed core over node_modules/@dita-viewer/core first (see the header of this script).');
+  console.error('Install the extension\'s packed core first (see the header of this script).');
   process.exit(2);
 }
 

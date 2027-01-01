@@ -2,9 +2,9 @@ name: Cross-repo parity
 
 # The editor and the CLI share core's check rules and executor (runCheckSet). Each repository's own tests lock
 # the shared rule-parity fixture that ships with core; this job runs BOTH adapters over that fixture with ONE
-# core build — the extension workspace's, packed and installed over dita-tools' exact pin — so an adapter drift
+# core build — the extension workspace's, packed and put in place of dita-tools' exact pins — so an adapter drift
 # or a pin bump that integrates a core the tools were not built against fails here, before a release. The
-# override answers the pin whether or not that core version is on npm yet.
+# install then works whether or not that core version is on npm yet.
 
 on:
   push:
@@ -44,10 +44,10 @@ jobs:
         run: |
           npm pack -w @dita-viewer/core --pack-destination "$GITHUB_WORKSPACE"
           mv "$GITHUB_WORKSPACE"/dita-viewer-core-*.tgz "$GITHUB_WORKSPACE/core-parity.tgz"
-      - name: Install dita-tools with the extension's core over the exact pin
+      - name: Install dita-tools with the extension's core in place of the exact pins
         working-directory: dita-tools
         run: |
-          node -e "const fs=require('node:fs');const p=JSON.parse(fs.readFileSync('package.json','utf8'));p.overrides={...p.overrides,'@dita-viewer/core':'file:'+process.env.GITHUB_WORKSPACE+'/core-parity.tgz'};fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n')"
+          node scripts/pin-local-core.mjs "$GITHUB_WORKSPACE/core-parity.tgz"
           npm install --no-package-lock --ignore-scripts
           npm run build
       - name: Diff the two adapters over the shared fixture

@@ -28,7 +28,8 @@ test('the parity workflow runs both adapters over one core build, on dev and on 
   const runs = steps.map((s) => s.run).filter(Boolean);
   const joined = runs.join('\n');
   assert.match(joined, /npm pack -w @dita-viewer\/core/, 'packs the extension workspace core');
-  assert.match(joined, /overrides/, 'answers the exact pin with the packed core, published or not');
+  const pin = joined.indexOf('node scripts/pin-local-core.mjs');
+  assert.ok(pin >= 0 && pin < joined.indexOf('npm install'), 'replaces the exact pins with the packed core before installing');
   assert.match(joined, /npm run build/, 'builds dita-tools against that core');
   const diff = runs.findIndex((r) => /parity-cross-repo\.mjs/.test(r));
   const install = runs.findIndex((r) => /npm install/.test(r));
@@ -51,6 +52,27 @@ test('the parity script refuses to diff two different core versions', () => {
     }
     assert.equal(status, 2, 'exits 2, not a diff result');
     assert.match(stderr, /core versions differ/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the pin script points every core dependency at the tarball and nothing else', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dita-parity-pin-'));
+  try {
+    const manifest = (name, dependencies) => {
+      fs.mkdirSync(path.join(dir, 'packages', name), { recursive: true });
+      fs.writeFileSync(path.join(dir, 'packages', name, 'package.json'), JSON.stringify({ name, dependencies }));
+    };
+    manifest('uses-core', { '@dita-viewer/core': '1.0.0', other: '2.0.0' });
+    manifest('no-core', { other: '2.0.0' });
+    fs.writeFileSync(path.join(dir, 'core.tgz'), '');
+    const script = path.join(root, 'scripts', 'pin-local-core.mjs');
+    execFileSync(process.execPath, [script, 'core.tgz'], { cwd: dir });
+    const read = (name) => JSON.parse(fs.readFileSync(path.join(dir, 'packages', name, 'package.json'), 'utf8')).dependencies;
+    const tarball = `file:${path.join(fs.realpathSync(dir), 'core.tgz')}`;
+    assert.deepEqual(read('uses-core'), { '@dita-viewer/core': tarball, other: '2.0.0' });
+    assert.deepEqual(read('no-core'), { other: '2.0.0' });
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
