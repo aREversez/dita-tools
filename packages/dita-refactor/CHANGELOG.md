@@ -2,6 +2,13 @@
 
 All notable changes to `dita-refactor`.
 
+## 0.8.4 - 2027-01-01
+
+### Changed
+
+- `@dita-viewer/core` 1.12.0 and `dita-project` 0.7.1. What is repaired and what is listed as `kind: 'submodule'` is
+  the same.
+
 ## 0.8.3 - 2026-12-31
 
 ### Changed

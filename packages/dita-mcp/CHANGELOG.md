@@ -2,6 +2,16 @@
 
 All notable changes to `dita-mcp`.
 
+## 0.18.0 - 2027-01-01
+
+### Output
+
+- `check` and `project_diagnostics` use `@dita-viewer/core` 1.12.0, `dita-project` 0.7.1, `dita-refactor` 0.8.4 and
+  `dita-search` 0.6.0: the `invalid-id-reference` finding for a keyref element absent from the key's topic (also
+  without a topic id in the key's `href`), the `conref-cycle` finding from every member of a range that loops back
+  into it, and a glossary entry's `glossterm` as `topicTitle` come from core. `search` reads the glossary and
+  `key/elementid` text the feed now fills in.
+
 ## 0.17.0 - 2026-12-31
 
 ### Changed

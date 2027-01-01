@@ -10,6 +10,20 @@ never in a patch release. A project that keeps a baseline should read that entry
 
 Until 1.0.0 a minor release may also change the command line or the config file; the entry says so under "Changed".
 
+## 0.20.0 - 2027-01-01
+
+### Output
+
+- `@dita-viewer/core` 1.12.0 reports a `keyref` whose element is not in the key's topic as `invalid-id-reference`,
+  also when the key's `href` names no topic id; a reference from inside a `conrefend` range back into the range is a
+  `conref-cycle` from every member of the range, not only the first; and a glossary entry's findings carry its
+  `glossterm` as `topicTitle`. A baseline from an earlier version can gain these findings; review them and run
+  `--update-baseline` once.
+
+### Changed
+
+- `dita-project` 0.7.1 and `dita-text` 0.10.0.
+
 ## 0.19.0 - 2026-12-31
 
 ### Output

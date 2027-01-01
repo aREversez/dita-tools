@@ -33,16 +33,16 @@ The version on npm equals the version in `packages/<name>/package.json` for all 
 
 | Package | Version | `bin` (`./dist/cli.js`) | `exports` | Dependencies in this repo (exact pins) |
 | --- | --- | --- | --- | --- |
-| `dita-project` | 0.7.0 | none | library | none |
-| `dita-refactor` | 0.8.3 | none | library | project 0.7.0 |
-| `dita-text` | 0.9.3 | `dita-text` | library | project 0.7.0 |
-| `dita-check` | 0.19.0 | `dita-check` | `./terminology`, `package.json` | project 0.7.0, text 0.9.3 |
-| `dita-fix` | 0.8.3 | `dita-fix` | `package.json` only | project 0.7.0, refactor 0.8.3 |
-| `dita-search` | 0.5.4 | `dita-search` | library | text 0.9.3 |
-| `dita-corpus` | 0.4.3 | `dita-corpus` | library | text 0.9.3 |
-| `dita-mcp` | 0.17.0 | `dita-mcp` (MCP server over stdio) | `package.json` only | project 0.7.0, refactor 0.8.3, search 0.5.4 |
+| `dita-project` | 0.7.1 | none | library | none |
+| `dita-refactor` | 0.8.4 | none | library | project 0.7.1 |
+| `dita-text` | 0.10.0 | `dita-text` | library | project 0.7.1 |
+| `dita-check` | 0.20.0 | `dita-check` | `./terminology`, `package.json` | project 0.7.1, text 0.10.0 |
+| `dita-fix` | 0.8.4 | `dita-fix` | `package.json` only | project 0.7.1, refactor 0.8.4 |
+| `dita-search` | 0.6.0 | `dita-search` | library | text 0.10.0 |
+| `dita-corpus` | 0.5.0 | `dita-corpus` | library | text 0.10.0 |
+| `dita-mcp` | 0.18.0 | `dita-mcp` (MCP server over stdio) | `package.json` only | project 0.7.1, refactor 0.8.4, search 0.6.0 |
 
-All but `dita-corpus` also pin `@dita-viewer/core` 1.11.0. `dita-mcp` pins `@modelcontextprotocol/sdk` 1.32.2 and `zod`
+All but `dita-corpus` also pin `@dita-viewer/core` 1.12.0. `dita-mcp` pins `@modelcontextprotocol/sdk` 1.32.2 and `zod`
 4.6.7.
 
 ### 2.2 Releasing and versions

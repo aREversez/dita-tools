@@ -2,6 +2,14 @@
 
 All notable changes to `dita-search`.
 
+## 0.6.0 - 2027-01-01
+
+### Output
+
+- `dita-text` 0.10.0 and `@dita-viewer/core` 1.12.0: glossary keyrefs and `key/elementid` keyrefs read their text, so
+  the blocks and chunks carry it and a query can find it. An index built before this release holds the old blocks;
+  build it again to search the filled-in text.
+
 ## 0.5.4 - 2026-12-31
 
 ### Changed

@@ -2,6 +2,22 @@
 
 All notable changes to `dita-text`.
 
+## 0.10.0 - 2027-01-01
+
+### Output
+
+- `@dita-viewer/core` 1.12.0 fills in an empty `<term keyref>` or `<abbreviated-form keyref>` whose key names a
+  glossary entry: the term takes the entry's `glossterm`, the abbreviated form its `glossAcronym` (else the
+  `glossterm`), and the text follows a `conref`/`conkeyref` chain in the entry. A `keyref="key/elementid"` resolves
+  through its key instead of being reported `undefinedKey`. The `noText` and `undefinedKey` warnings for those refs
+  are gone. Checked on the real projects before the release: the userguide's 138 glossary `noText` refs (98 with
+  `editor-sa.ditaval`) and the built DITA-OT docs' 8 `key/elementid` refs now read their text, with unchanged block
+  counts.
+
+### Changed
+
+- `dita-project` 0.7.1.
+
 ## 0.9.3 - 2026-12-31
 
 ### Changed

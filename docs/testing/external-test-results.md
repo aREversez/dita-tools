@@ -756,3 +756,33 @@ projects. Run by one AI agent session.
   a target a DITAVAL removes did not occur here; a baseline recorded with the earlier wording is covered by the unit
   test in `packages/dita-check`.
 - No new defect found.
+
+## Core 1.12.0 pre-release smoke run (2027-01-01)
+
+Status: recorded. Before tagging `@dita-viewer/core` 1.12.0, the unreleased core was built in `vs-code-dita-viewer`
+(`npm run build:core`), its `dist` and `package.json` copied over `dita-tools/node_modules/@dita-viewer/core`, and
+dita-tools built and verified against it (`npm run verify` green; core's own tests 1567 passing). The tools were then
+run on the pinned batch-1 projects with that build (Node v22.23.4 on Windows). `npm ci` restored the published core
+afterwards. Read-only tasks only; the checkouts stayed clean; outputs are under
+`results/<id>/2027-01-01-unreleased-core/` outside this repository. Run by one AI agent session. This is a smoke run,
+not a full acceptance round.
+
+- `userguide` (`fbb948f`), `dita-text --map DITA/UserManual.ditamap`: 49570 blocks from 2576 topics, **0** `noText`
+  (round 1: 138 on 12 `glossentry-*` keys). With `DITA/ditaval/editor-sa.ditaval`: 38073 blocks from 2118 topics,
+  **0** `noText` (round 1: 98 on 4 keys). Block counts unchanged; the glossary text is filled in (e.g.
+  `reusables-transforming-documents.dita:715` now reads the `glossentry-dita-ot` term). `UG-ABBREV-1` is closed.
+- `docs` built work copy (`d3d6f54`), `dita-text --map userguide-book.ditamap`: 4773 blocks from 240 topics, **0**
+  `undefinedKey` (round 1: 8 on `key/elementid` keyrefs). Block counts unchanged. `DOCS-KEYREF-1` is closed.
+- `userguide`, `dita-check DITA/maps/glossary.ditamap`: findings inside `glossentry` topics now carry the entry's
+  `glossterm` as `topicTitle` (e.g. `root-map_glossentry.dita` → "Root Map", `glossentry-wh-publishing-template.dita`
+  → "Oxygen Publishing Template"); round 1 gave none. (The standalone glossary map also reports many `undefined-key`
+  / `unreferenced-link` findings because it lacks the product key space and the full map context; that is expected
+  for this probe, not a defect.)
+- No regression in the check counts: `docs` built `userguide-book.ditamap` 75 findings (67 `duplicate-id`, 2
+  `filtered-reference`, 6 `missing-navtitle`); `dita-techcomm` work copy main map + DITAVAL 51 (8 `duplicate-id`, 22
+  `undefined-key`, 4 `duplicate-key`, 17 `unreferenced-link`); `userguide` `DITA/UserManual.ditamap` 97, all
+  `duplicate-key` warnings (exit 0). All match the 2026-12-26 records. `dita-search chunks` on the built `docs`
+  gives the same 846 chunks (225 topic, 617 section, 2 code, 2 group).
+- The `conrefend` range loop has no real-project case among these projects; it is covered by core's synthetic
+  fixtures (`packages/core/test`). No unexpected `conref-cycle` appeared in any real run.
+- No new defect found.

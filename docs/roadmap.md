@@ -1,7 +1,7 @@
 # Roadmap
 
-Written 2026-12-22 against `dev` at `c258ced` (`npm run verify` green on Linux). Last checked 2026-12-29 against
-`dev` at `af5bf8e`. It merges the open items of the earlier tool roadmap with a review plan, keeping only what the
+Written 2026-12-22 against `dev` at `c258ced` (`npm run verify` green on Linux). Last checked 2027-01-01 against
+`dev` at `eaf16d0`. It merges the open items of the earlier tool roadmap with a review plan, keeping only what the
 code, the tests or a real run supports.
 
 Update this file in the commit that changes an item's state. **Now**, **Next** and **Later** hold open work only; what is
@@ -17,18 +17,18 @@ version table, the prose here and that data to the packages and their CHANGELOGs
 
 | Package | Released | State |
 | --- | --- | --- |
-| `dita-project` | 0.7.0 | Shared project loading |
-| `dita-refactor` | 0.8.3 | Shared repair and rename |
-| `dita-text` | 0.9.3 | Text feed and search blocks |
-| `dita-check` | 0.19.0 | CI check; publication titles and a `summary` in the `--json` report; `dita-check/terminology` library entry |
-| `dita-fix` | 0.8.3 | Repair and rename command |
-| `dita-mcp` | 0.17.0 | Agent interface; per-call `dita-check.json` discovery and `config`/`filters` in `search`; `project_diagnostics` and publication titles checked on real projects (limits in [results](testing/external-test-results.md)) |
-| `dita-search` | 0.5.4 | Keyword search and chunks; tried on a real project, findings closed, baseline recorded |
-| `dita-corpus` | 0.4.3 | Bilingual pairs; run on `demo-project` and `userguide` (2026-12-28), two findings fixed (see [results](testing/external-test-results.md)) |
+| `dita-project` | 0.7.1 | Shared project loading |
+| `dita-refactor` | 0.8.4 | Shared repair and rename |
+| `dita-text` | 0.10.0 | Text feed and search blocks |
+| `dita-check` | 0.20.0 | CI check; publication titles and a `summary` in the `--json` report; `dita-check/terminology` library entry |
+| `dita-fix` | 0.8.4 | Repair and rename command |
+| `dita-mcp` | 0.18.0 | Agent interface; per-call `dita-check.json` discovery and `config`/`filters` in `search`; `project_diagnostics` and publication titles checked on real projects (limits in [results](testing/external-test-results.md)) |
+| `dita-search` | 0.6.0 | Keyword search and chunks; tried on a real project, findings closed, baseline recorded |
+| `dita-corpus` | 0.5.0 | Bilingual pairs; run on `demo-project` and `userguide` (2026-12-28), two findings fixed (see [results](testing/external-test-results.md)) |
 
-The shared check rules of `dita-check` and `dita-mcp` live in `@dita-viewer/core` 1.11.0, wired through
-`dita-project` 0.7.0, released on 2026-12-31 with the other packages; every package that depends on `dita-project`
-pins 0.7.0 and every package that uses core pins 1.11.0.
+The shared check rules of `dita-check` and `dita-mcp` live in `@dita-viewer/core` 1.12.0, wired through
+`dita-project` 0.7.1, released on 2027-01-01 with the other packages; every package that depends on `dita-project`
+pins 0.7.1 and every package that uses core pins 1.12.0.
 
 CI runs `npm run verify` on Linux, macOS and Windows with Node 20 and 22, and a `pack` job packs the workspace
 packages together and installs those tarballs in each `check:pack`, so a pin to an unreleased version does not fail
@@ -47,7 +47,7 @@ it. Each release workflow still runs `check:pack` from the registry's dependenci
 
 ## Now
 
-No feature is being built, and nothing is waiting for a release: what the 2026-12-31 `@dita-viewer/core` 1.11.0
+No feature is being built, and nothing is waiting for a release: what the 2027-01-01 `@dita-viewer/core` 1.12.0
 release contains is recorded under [History](#history-closed-items). The `dita-project` packaging note (one root
 entry, no subpaths) is left as it is. The maintainer read the [maintainer handbook](maintainer/README.md) on
 2026-12-28 and found that it works.
@@ -57,36 +57,6 @@ entry, no subpaths) is left as it is. The maintainer read the [maintainer handbo
 Nothing is scheduled.
 
 ## Later, each needs a definition or a demand first
-
-- **Loops through a `conrefend` range.** A reference inside a range that points back at the element pulling the range
-  is reported only when it is the range's first element. From the second element on, `dita-check` reports nothing and
-  `dita-text` gives no warning, whether the range is pulled by `conref` or `conkeyref`. Synthetic fixtures with the
-  released 0.14.0 and 0.8.0, core 1.8.0 (2026-12-27): `a.dita` has
-  `<li id="pull" conref="b.dita#b/s" conrefend="b.dita#b/e"/>`; in `b.dita`, the middle item `m` or the last item `e`
-  of the range from `s` to `e` has `conref="a.dita#a/pull"`. The content is not empty there: for that item core
-  resolves only the first element of the range, so the range's first item's text appears a second time in its place.
-  Empty content in a loop through a range was not reproduced without a `(cycle)` warning. To decide first: whether
-  such a reference is a loop (core expands a `conrefend` range only for `conref`, not `conkeyref`, and does not
-  follow the target's `conrefend`) and what it should report.
-
-- **`topicTitle` of a glossary entry.** `dita-check --json` gave none for a `glossentry` (synthetic check,
-  2026-12-26): core's title lookup does not take `glossterm`. The fix belongs in core, as does the cause of the
-  extraction gaps closed below (core's tag map gives `glossterm`, `pt`, `pd` and others base types of their own,
-  unlike their DTD classes).
-
-- **Keyrefs to glossary entries.** `dita-text` and `dita-search` fill nothing for `<term keyref="..."/>` and
-  `<abbreviated-form keyref="..."/>` that point at a `glossref` key, and warn `noText`, because core's `resolveTopic`
-  has no text for that key. The userguide round-1 run (2026-12-26) found 138 such refs unfiltered and 98 with
-  `editor-sa.ditaval`, most of them on `term` ([results](testing/external-test-results.md)). The fix belongs in core;
-  reproduce it in a synthetic fixture there first.
-
-- **`key/elementid` keyrefs.** `dita-text` and `dita-search` report `keyref="key/elementid"` as `undefinedKey` even
-  when the key is defined: core's `resolveTopicXml` looks up the whole value in the key map. The built `docs` round-1
-  run (2026-12-26) found 8 such refs (`parameters-base/...`, `plugin-messages/step_create-message-xml`;
-  [results](testing/external-test-results.md)). The lookup fix belongs in core; reproduce it in a synthetic fixture
-  there first. It does not by itself put text in an empty `<xref>` (generated link text is a documented limit of the
-  feed). Separately, `dita-check` reports nothing when the key is defined and the element id does not exist, although
-  it reports the same mistake written as an `href`.
 
 - **Leaving UI elements out of the term check** (`uicontrol`, `wintitle`). Waits for a project with a word that is wrong
   in prose and required in labels.
@@ -119,6 +89,20 @@ digest, lock); one project per server process; a deterministic fixture generator
 ## History: closed items
 
 The labels (N4 to N6, X2 to X6) are the ones commit messages and earlier notes use. Nothing here is open.
+
+The 2027-01-01 release of `@dita-viewer/core` 1.12.0 closes the four glossary and range items that were in Later:
+an empty `<term keyref>` or `<abbreviated-form keyref>` takes its text from the glossary entry its key names
+(following a `conref`/`conkeyref` chain in the entry), `keyref="key/elementid"` resolves through its key (and a
+keyref element absent from the key's topic is `invalid-id-reference`, also without a topic id in the key's `href`),
+a glossary entry is titled by its `glossterm` (`topicTitle`, crawl titles and the outline), and a `conkeyref` range
+is pulled whole with a loop through any member of a range reported as `conref-cycle`. Wired through `dita-project`
+0.7.1; `dita-text` 0.10.0, `dita-check` 0.20.0, `dita-search` 0.6.0, `dita-mcp` 0.18.0 and `dita-corpus` 0.5.0 carry
+the new output, the other packages the new pins. Smoke-run on the real projects before tagging (2027-01-01): the
+userguide's 138 glossary `noText` refs (98 with `editor-sa.ditaval`) and the built docs' 8 `key/elementid` refs read
+their text with unchanged block counts, glossentry findings carry their `glossterm` as `topicTitle`, and the check
+counts of all three batch-1 projects match the 2026-12-26 baseline
+([results](testing/external-test-results.md#core-1120-pre-release-smoke-run-2027-01-01)). The range loop has no
+real-project case; core's synthetic fixtures cover it.
 
 The 2026-12-31 release of `@dita-viewer/core` 1.11.0 moves the `conkeyref` element address, `@longdescref` target,
 non-UTF-8 file warning and content reference loop rules into core, wired in `dita-project` 0.7.0, so the editor's
