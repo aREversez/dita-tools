@@ -26,6 +26,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: dita-tools
+          # A scheduled run starts from the default branch; test dev, as for the extension.
+          ref: ${{ github.event_name == 'schedule' && 'dev' || '' }}
       - uses: actions/checkout@v4
         with:
           repository: aREversez/VS-Code-DITA-Viewer

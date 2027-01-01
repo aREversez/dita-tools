@@ -25,6 +25,8 @@ test('the parity workflow runs both adapters over one core build, on dev and on 
   const ext = checkouts.find((s) => s.with && s.with.repository === 'aREversez/VS-Code-DITA-Viewer');
   assert.ok(ext, 'checks out the extension repository');
   assert.equal(ext.with.ref, 'dev');
+  const own = checkouts.find((s) => s !== ext);
+  assert.match(String(own.with.ref), /schedule.*'dev'/, 'a scheduled run, which starts on the default branch, tests dev too');
   const runs = steps.map((s) => s.run).filter(Boolean);
   const joined = runs.join('\n');
   assert.match(joined, /npm pack -w @dita-viewer\/core/, 'packs the extension workspace core');
