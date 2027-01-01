@@ -68,8 +68,9 @@ Nothing is scheduled.
   ranking on the real-project baseline shows that keyword search is not enough. Collect real failure cases first
   (synonyms, word forms, long blocks, Chinese single-character noise, telling publications apart) before changing BM25.
 - **A persistent index.** Only if a real project takes over 10 s to build or over 1 GB. The userguide took 20 to
-  25 s to build (48.7 MB index, about 7 s per command-line query) on a Linux cloud machine on 2026-12-26; measure on
-  the maintainer's machine before deciding.
+  25 s to build (48.7 MB index, about 7 s per command-line query) on a Linux cloud machine on 2026-12-26, and 22 s
+  (48.8 MB, 56,931 blocks) on the maintainer's Windows machine on 2027-01-01. The over-10 s condition is met on both,
+  so what remains is a definition (a store behind the `SearchIndex` interface), not a measurement.
 - **Reading files that are not UTF-8.** Today they are skipped with a warning, never transcoded. Added only if a real
   project needs it.
 
