@@ -61,3 +61,22 @@ test('no package builds another by hand any more', () => {
     assert.match(pkg.manifest.scripts.build, /^tsc -b /, pkg.manifest.name);
   }
 });
+
+// `@dita-viewer/core/internal` carries no semver promise: any core release may rename or remove a name in it. A
+// package that imports it is safe only while it depends on the one core version it was built and tested with.
+test('a package that imports core internals pins core to an exact version', () => {
+  const importsInternal = (dir) =>
+    fs
+      .readdirSync(path.join(dir, 'src'), { recursive: true })
+      .filter((f) => f.endsWith('.ts'))
+      .some((f) => /['"]@dita-viewer\/core\/internal['"]/.test(fs.readFileSync(path.join(dir, 'src', f), 'utf8')));
+  const users = packages.filter((p) => importsInternal(p.dir));
+  assert.ok(users.length > 0, 'no package imports core internals: drop this test with the last import');
+  for (const pkg of users) {
+    for (const section of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) {
+      const range = pkg.manifest[section]?.['@dita-viewer/core'];
+      if (range !== undefined) assert.match(range, /^\d+\.\d+\.\d+$/, `${pkg.manifest.name} ${section}`);
+    }
+    assert.ok(pkg.manifest.dependencies?.['@dita-viewer/core'], `${pkg.manifest.name} does not depend on core`);
+  }
+});
