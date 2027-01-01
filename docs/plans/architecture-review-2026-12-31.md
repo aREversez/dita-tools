@@ -199,9 +199,10 @@ Translation QA trial 1 (synthetic en/zh pair, this machine, released packages):
   English, `Use "应用" instead of "应用程序"` in Chinese), exit 0.
 - `dita-corpus`: 3 pairs (2 by id, 1 by position), 0 unmatched blocks, 1 pair flagged `numbers-differ` (4 GB vs
   8 GB). The pairs feed carries `"src":"en-US","tgt":"zh-CN"` in its format record.
-- `laelaps biconvert pairs.jsonl -o corpus`: 3 units exported, wrote `corpus.tmx` and `corpus.csv`. (The repository's
-  `.venv` points at a missing Python; the step ran with a temporary embedded Python 3.11.9 using the venv's
-  `site-packages`.)
+- `laelaps biconvert pairs.jsonl -o corpus`: 3 units exported, wrote `corpus.tmx` and `corpus.csv`. The step ran with
+  a temporary embedded Python 3.11.9 using the repository's `.venv` `site-packages`. The earlier note that the `.venv`
+  points at a missing Python was wrong and is withdrawn (2027-01-01): the repository's `.venv` is a working Python
+  3.12.10 environment.
 
 Translation QA trial 2 (real `clever-tank` de-DE / `clever-tank-en` en-US pair in `dita-external-suite/projects`):
 
@@ -264,7 +265,7 @@ Phases are ordered by dependency, not by date. Each ends when its exit test pass
 | --- | --- | --- | --- |
 | Now | 1. Safety in the extension and core 1.9 | Encoding guard in the extension's fix and rename flows; submodule protection in core; settle the loop rule (move the fuller rule into core under one category); release core; bump `dita-tools` and drop redundant filters | A GBK topic's bytes are unchanged after fix and rename; no pre-ticked submodule repair; one error per loop reference |
 | Mid | 2. Rule parity | Move remaining pure rules to core; add one shared fixture tested by both repositories | Same findings from Validate and dita-check for the same checks and DITAVAL |
-| Mid | 3. Translation QA | Recipe is in the manual; chain ran on a synthetic zh/en pair and a real de/en pair; run it on a real zh/en pair and fix the laelaps venv note | Unmatched and term findings reviewed on a real zh/en pair, limits recorded |
+| Mid | 3. Translation QA | Recipe is in the manual; chain ran on a synthetic zh/en pair and a real de/en pair; run it on a real zh/en pair | Unmatched and term findings reviewed on a real zh/en pair, limits recorded |
 | Long | 4. Editor integration | Read maps and filters from `dita-check.json`; run the CLI; register MCP | CI findings open at the right line in VS Code |
 | Long | 5. On demand only | Key or ID rename, review viewer, embeddings, persistent index | A real project shows the need |
 
@@ -331,8 +332,8 @@ The draft's task, unchanged. It is small, it prevents a wrong rewrite, and `dita
   resolves again.
 - **Translation trial 1 (synthetic en/zh):** `dita-check --json` with a `terms` file per language; `dita-corpus`
   with `--out pairs.jsonl --report unmatched.csv`; `laelaps biconvert pairs.jsonl -o corpus --to tmx --to csv`
-  (3 units). laelaps ran with a temporary embedded Python 3.11.9 because the repository `.venv` points at a missing
-  base Python; no repository files were changed.
+  (3 units). laelaps ran with a temporary embedded Python 3.11.9 (the `.venv` is a working Python 3.12.10 environment
+  as checked on 2027-01-01; the earlier missing-Python note was wrong); no repository files were changed.
 - **Translation trial 2 (real de/en `clever-tank`):** `dita-corpus` with the two `clevertank.ditamap` files as
   source and target maps (280 pairs, 380 unmatched blocks in 2 files); `laelaps biconvert` exported 329 units to TMX
   and CSV.
