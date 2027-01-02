@@ -1,4 +1,5 @@
 import * as assert from 'node:assert';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
@@ -38,5 +39,14 @@ describe('the rules for the tarball', () => {
 
   it('say all of what is wrong, not the first', () => {
     assert.strictEqual(problems(['README.md', 'src/a.ts', 'test/b.ts'], manifest).length >= 4, true);
+  });
+
+  it('the export list check:pack compares against is the built package export list', () => {
+    const script = readFileSync(join(__dirname, '..', '..', 'scripts', 'check-pack.cjs'), 'utf8');
+    const block = /const names = \[([\s\S]*?)\];/.exec(script);
+    assert.ok(block, 'check-pack.cjs has no names list');
+    const listed = [...block[1].matchAll(/'([^']+)'/g)].map((m) => m[1]).sort();
+    const built = Object.keys(createRequire(__filename)(join(__dirname, '..', '..', 'dist', 'index.js')) as Record<string, unknown>).sort();
+    assert.deepStrictEqual(listed, built);
   });
 });
