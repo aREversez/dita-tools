@@ -1,7 +1,7 @@
 # Roadmap
 
-Written 2026-12-22 against `dev` at `c258ced` (`npm run verify` green on Linux). Last checked 2027-01-01 against
-`dev` at `a523433`. It merges the open items of the earlier tool roadmap with a review plan, keeping only what the
+Written 2026-12-22 against `dev` at `c258ced` (`npm run verify` green on Linux). Last checked 2027-01-02 against
+`dev` at `06fb6ef`. It merges the open items of the earlier tool roadmap with a review plan, keeping only what the
 code, the tests or a real run supports.
 
 Update this file in the commit that changes an item's state. **Now**, **Next** and **Later** hold open work only; what is
@@ -28,7 +28,7 @@ version table, the prose here and that data to the packages and their CHANGELOGs
 
 The shared check rules of `dita-check` and `dita-mcp` live in `@dita-viewer/core`, wired through `dita-project`.
 The 2027-01-01 release pins core 1.12.0 and `dita-project` 0.7.1; on `dev` the packages pin core 1.13.0 (the
-shared check executor, not on npm yet) and carry `dita-project`'s unreleased delegation to it.
+shared check executor, released on npm on 2027-01-01) and carry `dita-project`'s unreleased delegation to it.
 
 CI runs `npm run verify` on Linux, macOS and Windows with Node 20 and 22, and a `pack` job packs the workspace
 packages together and installs those tarballs in each `check:pack`, so a pin to an unreleased version does not fail
@@ -47,29 +47,20 @@ it. Each release workflow still runs `check:pack` from the registry's dependenci
 
 ## Now
 
-The shared check executor work is on `dev`, complete and waiting for `@dita-viewer/core` 1.13.0 to be released:
-`dita-check` and `dita-mcp` run core's `runCheckSet`, `dita-project` delegates the build preset, DITAVAL parsing
-and exact-case reading to core, all five config readers accept the optional `profiling` key, and the `rule-parity`
-fixture ships with core as the single source both repositories test against. A cross-repository parity job
-(`.github/workflows/parity.yml`, dev pushes, PRs to dev and weekly) diffs the editor's production runner and
-`dita-check` over that fixture with one core build. The packages already pin 1.13.0, which is not on npm yet:
-release core first, then the packages in the order each RELEASING.md gives, and refresh the lockfile's core
-integrity from the published tarball (`npm run bump-core`). What the 2027-01-01 `@dita-viewer/core` 1.12.0
-release contains is recorded under [History](#history-closed-items). The `dita-project` packaging note (one root
-entry, no subpaths) is left as it is. The maintainer read the [maintainer handbook](maintainer/README.md) on
-2026-12-28 and found that it works.
+The shared check executor work is on `dev`, complete. `@dita-viewer/core` 1.13.0 was released on 2027-01-01 and
+the packages pin it: `dita-check` and `dita-mcp` run core's `runCheckSet`, `dita-project` delegates the build preset,
+DITAVAL parsing and exact-case reading to core, all five config readers accept the optional `profiling` key, and
+the `rule-parity` fixture ships with core as the single source both repositories test against. A cross-repository
+parity job (`.github/workflows/parity.yml`, dev pushes, PRs to dev and weekly) diffs the editor's production runner
+and `dita-check` over that fixture with one core build. The remaining step is releasing the packages in `dev` in
+the order each `RELEASING.md` gives; the lockfile's core 1.13.0 integrity is already refreshed from the published
+tarball. What the 2027-01-01 `@dita-viewer/core` 1.12.0 release contains is recorded under
+[History](#history-closed-items). The `dita-project` packaging note (one root entry, no subpaths) is left as it
+is. The maintainer read the [maintainer handbook](maintainer/README.md) on 2026-12-28 and found that it works.
 
 ## Next
 
-Editor integration (phase 4 of the [architecture review](plans/architecture-review-2026-12-31.md)) is on the VS Code
-extension's `dev` branch, unreleased: Check for Completeness applies the DITAVAL `dita-check.json` gives a map, **Run
-dita-check** lists the installed tool's findings in the Problems panel, and an installed `dita-mcp` is offered to the
-editor's agents, read-only. The editor's runner was tried on a synthetic fixture with `dita-check` 0.20.0 and
-`dita-mcp` 0.18.0 (same findings and lines as the command line). Open: the phase's exit test in a real VS Code window,
-including that VS Code lists and starts the server.
-
-The editor reads only `maps` and `root` from the config file, so its own Check for Completeness still takes its check
-switches from the VS Code settings.
+Nothing is scheduled.
 
 ## Later, each needs a definition or a demand first
 
@@ -128,6 +119,17 @@ warnings from the source's own `plug-in`/`plugin` inconsistency, 1 planted zh er
 and `laelaps biconvert --qa` (339 units; the 4 MEDIUM units reviewed as correct translations). No tool defect. The zh
 side is a fresh translation, not an independently maintained version; the limits are recorded in
 [results](testing/external-test-results.md#translation-qa-chain-on-a-real-zhen-pair-2027-01-01).
+
+Editor integration (phase 4 of the [architecture review](plans/architecture-review-2026-12-31.md)) is on the VS Code
+extension's `dev` branch, unreleased, and its exit test passed in a real VS Code 1.151.1 window on 2027-01-02:
+**Run dita-check** ran `dita-check` 0.20.0 on the real `project-en` copy (config `guide.ditamap` + `terms.en.json`)
+and its 81 findings (21 errors, 60 warnings) in 7 files landed in the Problems panel at the same lines as
+`dita-check --json`, labelled `dita-check 0.20.0, 11:21 AM`; VS Code listed the extension's `dita-mcp` 0.18.0 server,
+started it read-only (`Discovered 11 tools`, no `--allow-write`), and exposed its 11 `mcp_dita-mcp_*` tools. Check
+for Completeness applies the DITAVAL `dita-check.json` gives a map. The editor reads only `maps` and `root` from the
+config file, so its own Check for Completeness still takes its check switches from the VS Code settings. Limits are
+recorded in
+[results](testing/external-test-results.md#editor-integration-phase-4-exit-test-in-a-real-vs-code-window-2027-01-02).
 
 The 2026-12-31 release of `@dita-viewer/core` 1.11.0 moves the `conkeyref` element address, `@longdescref` target,
 non-UTF-8 file warning and content reference loop rules into core, wired in `dita-project` 0.7.0, so the editor's

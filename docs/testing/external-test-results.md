@@ -893,3 +893,76 @@ Outputs are outside this repository under `H:/AI/real-dita-projects/results/zh-e
 and stderr of every step) and self-contained copies `project-en/` and `project-zh/` (26 files each). The work copy is
 `H:/AI/real-dita-projects/work/zh-en-ditaot-2027-01-01/`. The probe paragraph was removed after its run; the pinned
 `docs` checkout stayed clean.
+
+## Editor integration phase 4 exit test in a real VS Code window (2027-01-02)
+
+Status: recorded. This is the exit test of phase 4 (Editor integration) in the
+[architecture review](../plans/architecture-review-2026-12-31.md): "CI findings open at the right line in VS Code",
+including that VS Code lists and starts the `dita-mcp` server. Run by one AI agent session on Windows, in a real
+VS Code 1.151.1 window with the extension under development and the workspace-built tools. No tool or extension
+defect was found; no code changed.
+
+| Side | Value |
+| --- | --- |
+| Extension | VS-Code-DITA-Viewer `dev` at `c714dcd0` (1.1.0), built into `dist/`; no repository files changed |
+| Packages | `dita-tools` workspace build at `06fb6ef` (`dev`): `dita-check` 0.20.0 and `dita-mcp` 0.18.0 run from each package's `dist/cli.js`, with workspace `@dita-viewer/core` 1.13.0 |
+| VS Code | 1.151.1 win32-x64 (cached in `.vscode-test`), fresh profile, launched with `--disable-workspace-trust` (`workspace.isTrusted` was `true`) |
+| Node.js | v26.10.0 (`C:\Program Files\nodejs\node.exe`, found on PATH by the extension) |
+| Project | `H:/AI/real-dita-projects/results/zh-en-ditaot-2027-01-01/project-en`: the English side of the real zh/en pair (26 files, DITA-OT Installing chapter), with `dita-check.json` (`maps: ["guide.ditamap"]`, `terms: ["terms.en.json"]`); no `.git` above it, so the root is the project folder; unchanged by the run |
+
+### How it was run
+
+A temporary mocha probe inside the real VS Code extension host, the same method as the architecture review's GBK
+probe; no repository files were changed. It activated the extension, set `dita-viewer.ditaCheck.path` and
+`dita-viewer.ditaMcp.path` to the two package folders, executed `ditaViewer.runDitaCheck`, read the Problems
+diagnostics with `vscode.languages.getDiagnostics()`, opened one finding, and compared every diagnostic with the
+report of `dita-check --json --config <config> --root <project-en>` run directly. For MCP it waited for VS Code's
+registry to create the server entry, started only that server through VS Code's own `workbench.mcp.startServer`
+(server id `areversez.dita-viewer/dita-mcp`, `waitForLiveTools: true`), read `vscode.lm.tools`, invoked
+`mcp_dita-mcp_project_diagnostics` through `vscode.lm.invokeTool`, and inspected the VS Code server log and the
+spawned process.
+
+### Results
+
+- **Run dita-check.** The command finished in 0.56 s and put 81 diagnostics in 7 files in the Problems panel: 21
+  errors, 60 warnings, 0 info (3 `duplicate-id`, 18 `missing-reference`, 14 `resource-only-target`, 46 `terminology`).
+  The 81 (file, 1-based line, severity, category, message) tuples equal the CLI's `--json` report exactly
+  (`match: true`; the CLI exited 1 for findings, which the command accepted as a report). Their source label was
+  `dita-check 0.20.0, 11:21 AM`. The opened finding at `parameters/dita-command-arguments.dita:156` is the
+  `missing-reference` error for `../parameters/parameters-base.dita`, and the line text at that line is
+  `<xref keyref="parameters-base/args.input"/>.</pd>`.
+- **MCP listed and started.** Before any start command, VS Code created the server's log
+  `mcpServer.areversez.dita-viewerdita-mcp.log` in the window log folder, showing the extension's definition in its
+  server list. Starting it through `workbench.mcp.startServer` succeeded; the log then read `Starting server dita-mcp`,
+  `Connection state: Running` and `Discovered 11 tools`. `vscode.lm.tools` then contained the 11 read-only
+  `mcp_dita-mcp_*` tools (`check`, `project_diagnostics`, `where_used`, `refs_of`, `unreferenced`, `map_outline`,
+  `key_lookup`, `list_keys`, `rename_preview`, `links_preview`, `search`; no `rename_apply` or `links_apply`). The
+  process VS Code spawned was
+  `"C:\Program Files\nodejs\node.exe" H:\AI\dita-tools\packages\dita-mcp\dist\cli.js --root <project-en> --config <project-en>\dita-check.json`
+  with no `--allow-write`, and the `mcp_dita-mcp_project_diagnostics` call succeeded. Only the extension's server
+  (`areversez.dita-viewer/dita-mcp`) was started; the built-in `rea` server was left stopped.
+
+### Limits and observations
+
+- The run was driven by an extension-host probe, not by clicking the Problems panel or the MCP view; it read the
+  diagnostics VS Code holds and used VS Code's own MCP registry, start command and tool list.
+- Workspace trust was disabled at launch (`--disable-workspace-trust`), so `workspace.isTrusted` was true; the
+  untrusted refusal paths of **Run dita-check** and the MCP provider were not exercised in this window (unit tests
+  cover them).
+- The tools were the workspace build, selected through `dita-viewer.ditaCheck.path` and `dita-viewer.ditaMcp.path`,
+  not a package installed in the project. The global PATH copies are older (`dita-check` 0.15.0, `dita-mcp` 0.13.0)
+  and were not used.
+- Only the phase 4 exit criterion was re-exercised on the real project: CI findings in the Problems panel and
+  offering/starting `dita-mcp`. The config DITAVAL fallback in Check for Completeness and the trust gates remain
+  covered by the extension's unit tests, not re-run in this window.
+- The project is the self-contained English side of the DITA-OT Installing-chapter pair, not a full upstream
+  checkout. The extension work is still unreleased on the extension's `dev` branch, and no durable e2e test was added
+  to the extension repository for this run.
+
+### Evidence
+
+Probe outputs are outside this repository under
+`H:/AI/real-dita-projects/results/zh-en-ditaot-2027-01-01/editor-exit-2027-01-02/`: `summary.json` (settings,
+diagnostic count, CLI comparison, tool list, process list, log excerpt), `diagnostics.json`, `cli.json`,
+`mcp-server.log`, `probe-index.js` and `probe-runner.cjs`. The working copies in `project-en/` and `project-zh/` and
+the temporary probe files elsewhere were left as found.
