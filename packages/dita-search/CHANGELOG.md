@@ -2,6 +2,41 @@
 
 All notable changes to `dita-search`.
 
+## 0.7.0 - 2027-01-02
+
+### Changed
+
+- `@dita-viewer/core` 1.13.0, `dita-project` 0.8.0 (its delegation to core; see its changelog) and `dita-text`
+  0.11.0. What is searched and found is the same.
+- `dita-check.json` accepts the optional `profiling` key (see `dita-check`'s changelog), so one config file works
+  across the tools; `dita-search` reads and shape-checks it, and does not run the profiling checks.
+
+## 0.6.0 - 2027-01-01
+
+### Output
+
+- `dita-text` 0.10.0 and `@dita-viewer/core` 1.12.0: glossary keyrefs and `key/elementid` keyrefs read their text, so
+  the blocks and chunks carry it and a query can find it. An index built before this release holds the old blocks;
+  build it again to search the filled-in text.
+
+## 0.5.4 - 2026-12-31
+
+### Changed
+
+- `@dita-viewer/core` 1.11.0 and `dita-text` 0.9.3. What is searched and found is the same.
+
+## 0.5.3 - 2026-12-31
+
+### Changed
+
+- `@dita-viewer/core` 1.10.0 and `dita-text` 0.9.2. What is searched and found is the same.
+
+## 0.5.2 - 2026-12-31
+
+### Changed
+
+- `@dita-viewer/core` 1.9.0 and `dita-text` 0.9.1. What is searched and found is the same.
+
 ## 0.5.1 - 2026-12-28
 
 ### Changed

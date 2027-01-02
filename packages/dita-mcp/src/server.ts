@@ -7,11 +7,11 @@ import { nodePlatform } from '@dita-viewer/core/node';
 import { z } from 'zod';
 import { existsSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, isAbsolute } from 'node:path';
+import { dirname, isAbsolute, resolve } from 'node:path';
 import { UsageError } from './args';
 import { confine, readCeiling } from './ceiling';
 import { checkProject, type FindingCategory } from './check';
-import type { Config } from './config';
+import { discoverConfig, type Config, type ConfigDiscovery } from './config';
 import { projectDiagnostics } from './diagnostics';
 import { samePath, spellingOnDisk } from 'dita-project';
 import { keyLookup, listKeys } from './keys';
@@ -126,8 +126,44 @@ export function createServer(options: ServerOptions): McpServer {
     };
   };
 
-  const scopeOf = async (args: { root?: string; maps?: string[]; ditaval?: string }): Promise<ScopeArgs> =>
-    confine(await fitRoot(await placed(scopeFromArgs(args, options)), options.config, options.cwd), options.config, options.cwd, ceiling);
+  /**
+   * The config a call is read with: the server's own, else the one of the project the call names, read again on
+   * every call. It never moves the ceiling, which is what the person who started the server decided.
+   */
+  const configFor = ({ root, maps }: ScopeArgs): ConfigDiscovery => {
+    if (options.config !== undefined) return { config: options.config };
+    const named = root === undefined ? undefined : resolve(options.cwd, root);
+    const first = maps?.[0] === undefined ? undefined : resolve(named ?? options.cwd, maps[0]);
+    return discoverConfig(named, first, ceiling);
+  };
+
+  /**
+   * Fits the scope and reads the config of the call. A call that names no root may have its root widened by fitRoot
+   * (maps/ beside topics/ outside a repository); the config may sit at that wider root, so it is looked for again
+   * there. A config with a root of its own decides the root; otherwise the call keeps the root fitting widened to,
+   * which is the folder the config was found in and holds the DITAVAL files the config names.
+   */
+  const fittedWithConfig = async (asked: ScopeArgs): Promise<{ fitted: ScopeArgs; config: Config | undefined }> => {
+    let lookup = configFor(asked);
+    let config = lookup.config;
+    let args = lookup.candidates === undefined ? asked : { ...asked, configCandidates: lookup.candidates };
+    const fit = (found: Config | undefined): Promise<ScopeArgs> => fitRoot(args, found, options.cwd);
+    let fitted = await fit(config);
+    if (config === undefined && asked.root === undefined && fitted.root !== undefined) {
+      lookup = configFor({ root: fitted.root, maps: fitted.maps ?? asked.maps });
+      config = lookup.config;
+      if (lookup.candidates !== undefined) args = { ...args, configCandidates: lookup.candidates };
+      if (config?.root !== undefined) fitted = await fitRoot(args, config, options.cwd);
+    }
+    return { fitted, config };
+  };
+
+  /** The scope of a call, and the config that fills in what the call leaves out. */
+  const scopeOf = async (args: { root?: string; maps?: string[]; ditaval?: string }): Promise<{ scope: ScopeArgs; config: Config | undefined }> => {
+    const asked = await placed(scopeFromArgs(args, options));
+    const { fitted, config } = await fittedWithConfig(asked);
+    return { scope: confine(fitted, config, options.cwd, ceiling), config };
+  };
 
   /** The root and map of a question about keys, which is about one map: a key space belongs to a single map. */
   const keyScope = async (args: { map?: string; root?: string; ditaval?: string }) => {
@@ -152,8 +188,9 @@ export function createServer(options: ServerOptions): McpServer {
       maps: map === undefined ? undefined : [map],
       ditaval: args.ditaval,
     });
-    const fitted = confine(await fitRoot(asked, options.config, options.cwd), options.config, options.cwd, ceiling);
-    return { root: fitted.root, map: fitted.maps?.[0], ditaval: fitted.ditaval, rootGuessed: fitted.rootGuessed };
+    const { fitted, config } = await fittedWithConfig(asked);
+    const confined = confine(fitted, config, options.cwd, ceiling);
+    return { scope: { root: confined.root, map: confined.maps?.[0], ditaval: confined.ditaval, rootGuessed: confined.rootGuessed }, config };
   };
 
   server.registerTool(
@@ -178,13 +215,14 @@ export function createServer(options: ServerOptions): McpServer {
       annotations: readOnly,
     },
     (args) =>
-      call(async () =>
-        checkProject(
-          { ...(await scopeOf(args)), severity: args.severity, category: args.category as FindingCategory | undefined, filePrefix: args.filePrefix, offset: args.offset, limit: args.limit },
-          options.config,
+      call(async () => {
+        const { scope, config } = await scopeOf(args);
+        return checkProject(
+          { ...scope, severity: args.severity, category: args.category as FindingCategory | undefined, filePrefix: args.filePrefix, offset: args.offset, limit: args.limit },
+          config,
           options.cwd,
-        ),
-      ),
+        );
+      }),
   );
 
   server.registerTool(
@@ -204,8 +242,8 @@ export function createServer(options: ServerOptions): McpServer {
         const unnamed = requested.root === undefined && requested.maps === undefined && options.config?.root === undefined && !options.config?.maps?.length;
         const folders = unnamed ? (await workspaceFolders()).folders.filter(isProjectFolder) : [];
         if (folders.length === 1) requested = { ...requested, root: folders[0] };
-        const fitted = await fitRoot(requested, options.config, options.cwd);
-        return projectDiagnostics(fitted, options.config, options.cwd, {
+        const { fitted, config } = await fittedWithConfig(requested);
+        return projectDiagnostics(fitted, config, options.cwd, {
           ...(ceiling === undefined ? {} : { ceiling }),
           ...(folders.length > 1 ? { workspaceFolders: folders } : {}),
         });
@@ -221,7 +259,11 @@ export function createServer(options: ServerOptions): McpServer {
       inputSchema: { file: z.string().min(1).describe('The file to ask about, relative to the root.'), root: rootArg, maps: mapsArg, ditaval: ditavalArg, offset: offsetArg, limit: limitArg },
       annotations: readOnly,
     },
-    (args) => call(async () => whereUsed({ ...(await scopeOf(args)), file: args.file, offset: args.offset, limit: args.limit }, options.config, options.cwd)),
+    (args) =>
+      call(async () => {
+        const { scope, config } = await scopeOf(args);
+        return whereUsed({ ...scope, file: args.file, offset: args.offset, limit: args.limit }, config, options.cwd);
+      }),
   );
 
   server.registerTool(
@@ -233,7 +275,11 @@ export function createServer(options: ServerOptions): McpServer {
       inputSchema: { file: z.string().min(1).describe('The file to ask about, relative to the root.'), root: rootArg, maps: mapsArg, ditaval: ditavalArg, offset: offsetArg, limit: limitArg },
       annotations: readOnly,
     },
-    (args) => call(async () => refsOf({ ...(await scopeOf(args)), file: args.file, offset: args.offset, limit: args.limit }, options.config, options.cwd)),
+    (args) =>
+      call(async () => {
+        const { scope, config } = await scopeOf(args);
+        return refsOf({ ...scope, file: args.file, offset: args.offset, limit: args.limit }, config, options.cwd);
+      }),
   );
 
   server.registerTool(
@@ -241,7 +287,7 @@ export function createServer(options: ServerOptions): McpServer {
     {
       title: 'List files no map refers to',
       description:
-        'List the files under the given folders that no map, and no topic those maps reach, refers to, after the include and exclude filters. Answers what can be deleted and what the build forgets to include. Read-only.',
+        'List the files under the given folders that no map, and no topic those maps reach, refers to, after the include and exclude filters. Files that a CSS url(), an Oxygen .opt resource or an HTML href/src under the root names are listed apart in referencedOutsideDita, with the files that name them, because the publication build may still need them; only unreferenced is safe to delete. Answers what can be deleted and what the build forgets to include. Read-only.',
       inputSchema: {
         root: rootArg,
         maps: mapsArg,
@@ -255,21 +301,18 @@ export function createServer(options: ServerOptions): McpServer {
       annotations: readOnly,
     },
     (args) =>
-      call(async () =>
-        findUnreferenced(
-          {
-            ...(await scopeOf(args)),
-            folders: args.folders,
-            include: args.include,
-            exclude: args.exclude,
-            excludeFolders: args.excludeFolders,
-            offset: args.offset,
-            limit: args.limit,
-          },
-          options.config,
-          options.cwd,
-        ),
-      ),
+      call(async () => {
+        const { scope, config } = await scopeOf(args);
+        return findUnreferenced({
+          ...scope,
+          folders: args.folders,
+          include: args.include,
+          exclude: args.exclude,
+          excludeFolders: args.excludeFolders,
+          offset: args.offset,
+          limit: args.limit,
+        }, config, options.cwd);
+      }),
   );
 
   server.registerTool(
@@ -288,7 +331,11 @@ export function createServer(options: ServerOptions): McpServer {
       },
       annotations: readOnly,
     },
-    (args) => call(async () => keyLookup({ key: args.key, offset: args.offset, limit: args.limit, ...(await keyScope(args)) }, options.config, options.cwd)),
+    (args) =>
+      call(async () => {
+        const { scope, config } = await keyScope(args);
+        return keyLookup({ key: args.key, offset: args.offset, limit: args.limit, ...scope }, config, options.cwd);
+      }),
   );
 
   server.registerTool(
@@ -300,7 +347,11 @@ export function createServer(options: ServerOptions): McpServer {
       inputSchema: { root: rootArg, maps: mapsArg, ditaval: ditavalArg, offset: offsetArg, limit: limitArg },
       annotations: readOnly,
     },
-    (args) => call(async () => mapOutline({ ...(await scopeOf(args)), offset: args.offset, limit: args.limit }, options.config, options.cwd)),
+    (args) =>
+      call(async () => {
+        const { scope, config } = await scopeOf(args);
+        return mapOutline({ ...scope, offset: args.offset, limit: args.limit }, config, options.cwd);
+      }),
   );
 
   server.registerTool(
@@ -319,7 +370,11 @@ export function createServer(options: ServerOptions): McpServer {
       },
       annotations: readOnly,
     },
-    (args) => call(async () => listKeys({ prefix: args.prefix, offset: args.offset, limit: args.limit, ...(await keyScope(args)) }, options.config, options.cwd)),
+    (args) =>
+      call(async () => {
+        const { scope, config } = await keyScope(args);
+        return listKeys({ prefix: args.prefix, offset: args.offset, limit: args.limit, ...scope }, config, options.cwd);
+      }),
   );
 
   server.registerTool(
@@ -341,7 +396,11 @@ export function createServer(options: ServerOptions): McpServer {
       },
       annotations: readOnly,
     },
-    (args) => call(async () => renamePreview({ ...(await scopeOf(args)), renames: args.renames, offset: args.offset, limit: args.limit }, options.config, options.cwd)),
+    (args) =>
+      call(async () => {
+        const { scope, config } = await scopeOf(args);
+        return renamePreview({ ...scope, renames: args.renames, offset: args.offset, limit: args.limit }, config, options.cwd);
+      }),
   );
 
   server.registerTool(
@@ -360,7 +419,11 @@ export function createServer(options: ServerOptions): McpServer {
       },
       annotations: readOnly,
     },
-    (args) => call(async () => linksPreview({ ...(await scopeOf(args)), acceptCase: args.acceptCase, offset: args.offset, limit: args.limit }, options.config, options.cwd)),
+    (args) =>
+      call(async () => {
+        const { scope, config } = await scopeOf(args);
+        return linksPreview({ ...scope, acceptCase: args.acceptCase, offset: args.offset, limit: args.limit }, config, options.cwd);
+      }),
   );
 
   server.registerTool(
@@ -383,9 +446,10 @@ export function createServer(options: ServerOptions): McpServer {
       annotations: readOnly,
     },
     (args) =>
-      call(async () =>
-        search({ ...(await scopeOf(args)), query: args.query, in: args.in, kind: args.kind, lang: args.lang, offset: args.offset, limit: args.limit }, options.config, options.cwd, indexes),
-      ),
+      call(async () => {
+        const { scope, config } = await scopeOf(args);
+        return search({ ...scope, query: args.query, in: args.in, kind: args.kind, lang: args.lang, offset: args.offset, limit: args.limit }, config, options.cwd, indexes);
+      }),
   );
 
   if (options.allowWrite) {
@@ -406,9 +470,10 @@ export function createServer(options: ServerOptions): McpServer {
         annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
       },
       (args) =>
-        call(async () =>
-          applyRename({ ...(await scopeOf(args)), from: args.from, to: args.to, planDigest: args.planDigest }, options.config, options.cwd),
-        ),
+        call(async () => {
+          const { scope, config } = await scopeOf(args);
+          return applyRename({ ...scope, from: args.from, to: args.to, planDigest: args.planDigest }, config, options.cwd);
+        }),
     );
 
     server.registerTool(
@@ -426,7 +491,11 @@ export function createServer(options: ServerOptions): McpServer {
         },
         annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
       },
-      (args) => call(async () => linksApply({ ...(await scopeOf(args)), acceptCase: args.acceptCase, planDigest: args.planDigest }, options.config, options.cwd)),
+      (args) =>
+        call(async () => {
+          const { scope, config } = await scopeOf(args);
+          return linksApply({ ...scope, acceptCase: args.acceptCase, planDigest: args.planDigest }, config, options.cwd);
+        }),
     );
   }
 

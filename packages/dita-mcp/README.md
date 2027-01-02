@@ -93,14 +93,22 @@ root of a call that names none. A client that enables writing names it in the ar
 `dita-mcp` reads the same `dita-check.json` as [`dita-check`](https://www.npmjs.com/package/dita-check): `root`,
 `maps` (each with an optional `ditaval`) and `checks`. An agent and a CI job then look at one project instead of
 two definitions of it. `failOn` and `orphans` are dita-check's; they are accepted, checked for their shape and
-ignored here. `baseline` is read by the rename tools only to warn when a rename leaves its entries behind; it is
-not rewritten. The rename tools also say which keys still name a renamed path. The file is
+ignored here. `baseline` is read by the rename tools only when it lies inside the root, to warn when a rename leaves its
+entries behind; it is not rewritten. The rename tools also say which keys still name a renamed path. The file is
 read strictly, as dita-check reads it: an unknown key or check name is an error, not a silent default.
 
-The config file is read once, when the server starts: the one `--config` names, else `dita-check.json` in the folder the
-server starts in. The `root` or `maps` of a later call do not load another. When that folder is not the project, as with
-several projects or worktrees, pass `--config`; otherwise `rename_preview` cannot warn about what the project's config
-and baseline name. Restart the server after editing the file.
+A config file given at startup (the one `--config` names, else `dita-check.json` in the folder the server starts in) is
+read once and applies to every call; restart the server after editing it.
+
+A server started without one looks in the project of each call, and reads the file again every time: the nearest
+`dita-check.json` from the folder of the first map up to the root, which is the `root` of the call or `--root`, else the
+repository of that map (its folder outside a repository). For a map in a subfolder outside a repository, the search
+reaches the root that fitting widens it to, such as the folder holding `maps/` and `topics/`. When a call names no map
+and there is no config at or above the root (an aggregation folder holding projects in subfolders), the folders below
+the root are searched to a depth of three: a single `dita-check.json` found there is adopted, while several are not
+guessed between and are listed in the `no map` error so the call can name one of their folders or maps. Nothing
+outside `--root` is read for this, and a config found this way never widens what the server may read or write. A call
+that names neither a root nor a map finds none.
 
 Precedence for a call: what the call names, then the command line, then `dita-check.json`, then the repository
 of the first map.
@@ -129,9 +137,9 @@ replaces it.
 ### `check`
 
 Runs the completeness checks of core on the project's maps and every map and topic they reach: broken
-references, undefined keys, duplicate ids and keys, unreferenced links and the rest. It also reports what
-`dita-check` adds to core (a `conkeyref` whose element id the key target does not hold, a `longdescref` whose file is
-not there, a `conref-cycle` error for a content reference loop, a `non-utf8-file` warning for a map or topic in another encoding), and judges duplicate ids and keys per publication (two maps that no root map reaches together do not
+references, undefined keys, duplicate ids and keys, unreferenced links and the rest, including the rules shared
+with the editor (a `conkeyref` whose element id the key target does not hold, a `longdescref` whose file is
+not there, a `conref-cycle` error for a content reference loop, a `non-utf8-file` warning for a map or topic in another encoding). It judges duplicate ids and keys per publication (two maps that no root map reaches together do not
 report the same id or key); a content reference loop is judged per publication too, so another map's definition of a
 key neither hides nor invents one. The `checks` of `dita-check.json` switch them, so the answer matches what CI sees.
 
@@ -155,8 +163,8 @@ it, and `filePrefix` keeps findings under a file or folder of the root.
 A concise first look at an unfamiliar project, read-only, with no paging. It works with or without a map or
 `dita-check.json`; with no map it scans the root for candidate maps and reports that checks were not run. When
 neither the call nor the server names a root or a map, the root is the client's workspace folder if it has exactly
-one, else the folder the server runs in. Pass `root` to choose another. A `dita-check.json` in the workspace folder
-is not loaded this way: the config is the one the server started with.
+one, else the folder the server runs in. Pass `root` to choose another. A server started without a config reads the
+`dita-check.json` of that folder.
 
 ```json
 { "root": "/path/to/project" }
@@ -250,10 +258,18 @@ sits. Where several elements on one line cannot be told apart, their `keys` are 
 { "folders": ["docs"], "include": "*.dita", "exclude": "", "excludeFolders": ".git,out" }
 ```
 
-Answers `{ root, maps, folders, scanned, unreferenced, refused, warnings }`, the files relative to the root,
-sorted. Without arguments it searches the whole root with core's defaults: editor droppings, DITAVAL files and
-version-control folders are left out. A DITAVAL does not apply to this search -- core finds unreferenced files
-from the maps as they are -- and the answer says so in `warnings`.
+Answers `{ root, maps, folders, scanned, unreferenced, referencedOutsideDita, refused, warnings }`, the files relative
+to the root, sorted. Without arguments it searches the whole root with core's defaults: editor droppings, DITAVAL
+files and version-control folders are left out. A DITAVAL does not apply to this search -- core finds unreferenced
+files from the maps as they are -- and the answer says so in `warnings`.
+
+`unreferenced` is the safe-to-delete list. A candidate that a CSS `url()`, an Oxygen `.opt` resource (`href`/`src`)
+or an HTML `href`/`src` under the root names is moved out of it into `referencedOutsideDita`, a page of
+`{ file, referencedBy }` entries with the files that name it (relative to the root, sorted). Those files are still
+not referenced by any map, so the map view is unchanged, but a publication build may need them: only `unreferenced`
+is safe to delete. The scan uses the call's `excludeFolders` and skips remote URLs, fragments and empty values;
+references are resolved relative to the file that writes them, with `%20`-style escapes decoded. `offset` and `limit`
+page both lists.
 
 ### `key_lookup`
 
@@ -298,7 +314,8 @@ tokenizer). Every word of `query` must be in the block; `"quoted words"` must be
 ending in `*` is a prefix. There is no OR and no NOT. `in` (a path prefix), `kind` (`prose` or `code`) and `lang`
 (`en` matches `en-US`) narrow the hits.
 
-Answers `{ root, maps, builtAt, rebuilt, blocks, hits, notRead, warnings }`. `hits` is a page of blocks, each with `file`,
+Answers `{ root, maps, config, filters, builtAt, rebuilt, blocks, hits, notRead, warnings }`. `config` is the
+`dita-check.json` in effect, or `null`; `filters` gives the DITAVAL each map was read with, or `null`. `hits` is a page of blocks, each with `file`,
 `line`, `element`, `kind`, `score`, `topic` (its title), `section` (the titles it sits under), a `snippet` with `matches`
 (offsets into the snippet), `maps` (the root maps that publish it), `breadcrumbs` (every publication path that reaches
 the topic: `{ map, path }`, from the map's title down to the topic, one for each map and each place in a map, so a topic
@@ -383,7 +400,7 @@ though the baseline is not rewritten.
 | `is outside what this server may read` | The call asks past the limit of `--root` or `dita-check.json`. | Restart the server with a wider `--root`. A call cannot widen it. |
 | `--allow-write needs a limit` | Writing was enabled with no `--root` and no `root` in `dita-check.json`. | Add `--root <dir>` to the arguments of the server. |
 | `a relative path was looked for in` | A relative map or root is in neither the workspace folders nor the folder of the server. | Pass an absolute path. |
-| `no map: find the .ditamap` | No call, option or config file names a map. | Pass `maps`, start with `--map`, or list them in `dita-check.json`. |
+| `no map: find the .ditamap` | No call, option or config file names a map. When the root holds several subprojects, the error lists their `dita-check.json` files. | Pass `maps`, start with `--map`, list them in `dita-check.json`, or set `root` to one of the listed project folders. |
 | `the maps use different DITAVAL files` | One crawl takes one DITAVAL. | Name only maps that share it. |
 | `could not be read, so their text is not searched` | `search` left those topics out, for one because a file is not UTF-8. | Save the file as UTF-8 and change the `encoding` in its XML declaration to match. |
 | `is not valid UTF-8` | A file is in another encoding: `check` warns of it, and it is neither searched for references nor rewritten. | Save the file as UTF-8 and change the `encoding` in its XML declaration to match. |
@@ -407,6 +424,10 @@ though the baseline is not rewritten.
 - `project_diagnostics` is an overview, not a full report: inventory and path examples are capped at three and
   finding examples at five (one per category) and `.ditaval` paths at twenty, it does not run terminology (that is `dita-check`'s), and it does
   not apply a baseline or `orphans.ignore`.
+- `unreferenced` follows references from `.dita`, `.ditamap`, `.bookmap` and `.xml` files through core's crawl, and
+  from `.css` (`url()`), `.opt` and `.html` (`href`/`src`) files under the root. A file named only from another file
+  type, such as a JavaScript bundle or a `.properties` file, still appears in `unreferenced`; check those before
+  deleting. The `.css`, `.opt` and `.html` scan is conservative: a reference inside a comment still counts.
 - One crawl is one DITAVAL. Maps under different DITAVAL files cannot share the crawl that `where_used`,
   `key_lookup` and `rename_preview` are built on, and asking with such a set is an error rather than an answer
   about one of the two sets of content. `check` handles them, as dita-check does.

@@ -6,7 +6,8 @@ import type { CheckResult, Finding } from '../src/check';
 import { applyBaseline, createBaseline } from '../src/baseline';
 import { formatJson, formatText } from '../src/format';
 import { formatGithub, formatGitlab } from '../src/report';
-import { loadTerms, matchTerms, parseTerms, TERMINOLOGY_CATEGORY, TermsError, type TermRule } from '../src/terminology';
+import { matchTerms, parseTerms, TERMINOLOGY_CATEGORY, TermsError, type TermRule } from '../src/terminology';
+import { loadTerms } from '../src/termsFile';
 
 const record = (text: string, lang: string | null = 'en-US', file = 'a.dita', line = 3): FeedRecord => ({
   file,

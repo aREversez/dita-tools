@@ -7,6 +7,7 @@
 //     "maps": [ "docs/guide.ditamap",                 // a path, or a map with a DITAVAL of its own
 //               { "map": "docs/admin.ditamap", "ditaval": "docs/admin.ditaval" } ],
 //     "checks": { "reportUnreferencedLinks": false }, // switch checks on or off, by core's names
+//     "profiling": { "attributes": { "audience": ["admin", "user"] }, "singleValue": ["platform"] },
 //     "orphans": { "ignore": ["templates"] },         // report .dita files no map reaches; true for no exceptions
 //     "terms": ["terms.json"]                         // check forbidden terms: a path, or a list of paths
 //   }
@@ -17,6 +18,7 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import type { ProfilingPreferences } from '@dita-viewer/core';
 import { CHECK_FLAGS, isCheckFlag, type ChecksOverride, type MapEntry } from './check';
 import { isFailOn, type FailOn } from './exitCodes';
 import type { OrphanOptions } from './orphans';
@@ -37,15 +39,18 @@ export interface Config {
   /** Absolute paths. */
   maps?: MapEntry[];
   checks?: ChecksOverride;
+  /** The profiling attributes and values the project allows, and the attributes that may carry only one value. */
+  profiling?: ProfilingPreferences;
   /** Absolute paths in `ignore`. Not set: orphans are not looked for. */
   orphans?: OrphanOptions;
   /** Absolute paths to the term files. Not set: no terminology check. */
   terms?: string[];
 }
 
-const TOP_LEVEL_KEYS = ['root', 'failOn', 'baseline', 'maps', 'checks', 'orphans', 'terms'];
+const TOP_LEVEL_KEYS = ['root', 'failOn', 'baseline', 'maps', 'checks', 'profiling', 'orphans', 'terms'];
 const MAP_KEYS = ['map', 'ditaval'];
 const ORPHAN_KEYS = ['ignore'];
+const PROFILING_KEYS = ['attributes', 'singleValue'];
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -132,6 +137,28 @@ export function parseConfig(text: string, file: string): Config {
       checks[name as keyof ChecksOverride] = value as boolean;
     }
     config.checks = checks;
+  }
+
+  if (data.profiling !== undefined) {
+    const profiling = data.profiling;
+    if (!isObject(profiling)) return fail('profiling must be an object');
+    for (const key of Object.keys(profiling)) {
+      if (!PROFILING_KEYS.includes(key)) fail(`profiling: unknown key "${key}" (known: ${PROFILING_KEYS.join(', ')})`);
+    }
+    const attributes: Record<string, string[]> = {};
+    if (profiling.attributes !== undefined) {
+      if (!isObject(profiling.attributes)) return fail('profiling.attributes must be an object of attribute names to lists of values');
+      for (const [name, values] of Object.entries(profiling.attributes)) {
+        if (name === '') fail('profiling.attributes: an attribute name must not be empty');
+        if (!Array.isArray(values) || values.some((v) => typeof v !== 'string')) fail(`profiling.attributes.${name} must be a list of strings`);
+        attributes[name] = values as string[];
+      }
+    }
+    const singleValue = profiling.singleValue;
+    if (singleValue !== undefined && (!Array.isArray(singleValue) || singleValue.some((v) => typeof v !== 'string' || v === ''))) {
+      fail('profiling.singleValue must be a list of attribute names');
+    }
+    config.profiling = { attributes, singleValue: (singleValue ?? []) as string[] };
   }
 
   if (data.orphans !== undefined) {

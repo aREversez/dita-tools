@@ -2,6 +2,59 @@
 
 All notable changes to `dita-project`.
 
+## 0.8.0 - 2027-01-02
+
+### Changed
+
+- `@dita-viewer/core` 1.13.0. The shared check layer delegates to core instead of keeping its own copies:
+  `CHECK_OPTIONS` and `completenessOptions` resolve core's `build` preset through `resolveCheckOptions`,
+  `readCrawlFilter` parses with core's `parseCheckDitaval`, `exactCase` is core's, and `assertDitaMaps`,
+  `notingReader` and `publicationDuplicateFilter` are re-exported from core. The switches, the findings and the
+  error messages are the same; the editor's check run now uses the same functions (core's CHECK-PARITY.md).
+  `checkAdditions` keeps only the encoding and conref-cycle category constants and `normPath`.
+
+### Removed
+
+- `checkCrawl` and `CrawlCheckOptions`. `dita-check` and `dita-mcp` run core's `runCheckSet`, so nothing called them;
+  a caller of its own uses `runCheckSet` with the `build` preset.
+
+## 0.7.1 - 2027-01-01
+
+### Changed
+
+- `@dita-viewer/core` 1.12.0. What is loaded and checked is the same.
+
+## 0.7.0 - 2026-12-31
+
+### Changed
+
+- `@dita-viewer/core` 1.11.0. `checkCrawl` now takes the `conkeyref` element address, `@longdescref`
+  targets, content reference loops and the `non-utf8-file` warning from core's `runChecks`; the local conkeyref and
+  longdescref rules are removed. With `checkNonDita` off, a `conkeyref` address is no longer reported, as a direct
+  `conref` address is not.
+- `notingReader(host, notes)` and `ReadNotes` note only files that could not be read (`unreadable`); `notUtf8` and
+  `longdescTexts` are removed, and `CrawlCheckOptions.longdescTexts` with them. `ENCODING_CATEGORY` and
+  `ENCODING_MESSAGE` stay and match core's `non-utf8-file` finding.
+
+## 0.6.1 - 2026-12-31
+
+### Changed
+
+- `@dita-viewer/core` 1.10.0. What is loaded and checked is the same.
+
+## 0.6.0 - 2026-12-31
+
+### Changed
+
+- `@dita-viewer/core` 1.9.0. `checkCrawl` hands core `CheckEnv.conrefCycles` (the run's filter, `buildKeyMapFromMap`
+  and `resolveTopicXml`), so content reference loops are reported by core's rule under the same `conref-cycle`
+  category and per publication. Core runs its loop check only with `checkNonDita`; when that switch is off,
+  `checkCrawl` calls core's `conrefCycleIssues` itself, so loops are still reported. The local copy of the loop rule
+  and the `ConrefCycleIssue` type are removed; `CONREF_CYCLE_CATEGORY` stays.
+- The filter that dropped two false findings of core 1.8.0 (`invalid-conref-form` for a `conkeyref` with a
+  `conrefend`, and `link-key-without-target` for a key whose definition has an `href`) is removed: core 1.9.0 no
+  longer reports either.
+
 ## 0.5.0 - 2026-12-28
 
 ### Fixed

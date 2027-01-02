@@ -9,14 +9,16 @@ or pipeline when a reference, a key, an id or a house-style term is wrong.
 
 `dita-check` runs the completeness checks of `@dita-viewer/core` on the map and on every map and topic it reaches:
 broken `href`, `conref`, `conrefend`, `xref`, `data` and `longdescref`; undefined keys; missing images; links to
-topics no map reaches; table layout; XML and DITA structure; and so on. On top of core's defaults it adds:
+topics no map reaches; table layout; XML and DITA structure; and so on. The editor and `dita-check` share core's
+rules, so both report:
 
-- duplicate topic ids and duplicate keys (judged per publication);
 - an `invalid-id-reference` error when a `conkeyref`'s key resolves to a file that does not hold the named element id;
 - a `conref-cycle` error when content references lead back to themselves (the case `dita-text` warns as `(cycle)`);
 - a `missing-resource` error for a `@longdescref` or `<longdescref href>` whose file is missing;
-- a `non-utf8-file` warning for a map or topic in another encoding;
-- optionally, topics no map reaches (`orphans`) and forbidden terms (`terms`).
+- a `non-utf8-file` warning for a map or topic in another encoding.
+
+On top of those, `dita-check` adds duplicate topic ids and duplicate keys (judged per publication), and optionally
+topics no map reaches (`orphans`) and forbidden terms (`terms`).
 
 It does **not** validate against a DTD or RELAX NG schema. Keep DITA-OT or a schema validator in the build for that.
 
@@ -27,7 +29,7 @@ Every finding carries a category in square brackets. Common categories:
 | `missing-reference`, `missing-resource`, `incorrect-case-reference` | A file the project names is not there, or the name differs in case. These are the categories `dita-fix links` may repair. |
 | `undefined-key` | A `keyref`/`conkeyref` matches no key definition reachable from the map. |
 | `duplicate-id`, `duplicate-key` | The same id or key is defined twice in one publication. |
-| `unreferenced-link` | A link target is not listed in any map. |
+| `unreferenced-link` | A link target is not listed in any map. The message says when a DITAVAL removed the target from the maps. |
 | `unreferenced-file` | With `orphans`: a `.dita` file no map reaches (line 1). |
 | `invalid-id-reference` | A `conkeyref` names an element id its target does not hold. |
 | `conref-cycle` | A `conref` or `conkeyref` leads back to itself, so the content is not included. |
@@ -35,6 +37,7 @@ Every finding carries a category in square brackets. Common categories:
 | `validation`, `File could not be read` | The file is there and cannot be opened, so nothing in it was checked. |
 | `terminology` | With `terms`: a forbidden term, with the replacement in the message. |
 | `orphan-scan-incomplete` | With `orphans`: a folder could not be read, so the orphan search was partial. |
+| `profiling-preference` | With `reportProfilingPreferences`: an attribute or value the configured `profiling` does not define. |
 
 The rest of the categories and messages come from core. `scripts/troubleshooting.test.cjs` keeps the quoted messages
 in the package READMEs in sync with the code.
@@ -69,7 +72,7 @@ break a build that passed.
 | Format | Use |
 | --- | --- |
 | `text` (default) | One line per finding `file:line: severity: message [category]`, then a count. Clickable in most editors and CI logs. |
-| `json` | Structured data for scripts: `maps`, `findings`, `refused`, and optionally `baseline` and `scope`. |
+| `json` | Structured data for scripts: `maps`, `summary` (counts by severity and category), `findings`, `refused`, and optionally `baseline` and `scope`. |
 | `github` | GitHub annotations (`::error`, `::warning`, `::notice`), up to ten of each severity, then text lines. |
 | `gitlab` | GitLab Code Quality JSON array. |
 
@@ -94,9 +97,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: aREversez/dita-tools/packages/dita-check@dita-check-0.15.0
+      - uses: aREversez/dita-tools/packages/dita-check@dita-check-<version>
         with:
-          version: 0.15.0
+          version: <version>
           maps: |
             docs/guide.ditamap
             docs/admin.ditamap
@@ -113,7 +116,7 @@ tested.
 dita-check:
   image: node:22
   script:
-    - npx dita-check@0.15.0 docs/guide.ditamap --format gitlab --output gl-code-quality-report.json
+    - npx dita-check@<version> docs/guide.ditamap --format gitlab --output gl-code-quality-report.json
   artifacts:
     when: always
     reports:
@@ -175,6 +178,64 @@ A recipe that goes from "nothing" to "CI fails on new problems":
 When upgrading `dita-check` across a release whose changelog says a check reports more (or less), run
 `--update-baseline` once and review the baseline diff in the same commit, so new findings are decided on rather than
 silently absorbed.
+
+## A check before a release, start to finish
+
+The project:
+
+```
+guide/
+  dita-check.json            { "root": ".", "maps": ["maps/guide.ditamap"], "orphans": true }
+  maps/guide.ditamap         lists welcome.dita and setup/installation.dita
+  topics/welcome.dita        links to installation.dita, which is in setup/
+  topics/setup/installation.dita
+  topics/old-notes.dita      in no map
+```
+
+**1. Check.** The exit code is `1`, so the release waits.
+
+```
+$ npx dita-check
+topics/old-notes.dita:1: warning: File is not reached from the maps that were checked: no map lists it and no reached file links to it [unreferenced-file]
+topics/welcome.dita:6: error: Referenced topic not found: installation.dita [missing-reference]
+topics/welcome.dita:6: warning: Link target is not referenced in any map: installation.dita [unreferenced-link]
+3 issues: 1 error, 2 warnings
+...
+```
+
+**2. Preview the repair.** Read the edits before you let anything write.
+
+```
+$ npx dita-fix links
+3 files read; 1 reference to 1 missing file.
+
+Would repair 1 missing file, 1 reference:
+  topics/installation.dita -> topics/setup/installation.dita  (1 reference)
+
+Edits:
+  topics/welcome.dita:6:24  installation.dita -> setup/installation.dita
+
+Dry run: nothing was written. Run again with --write to apply.
+```
+
+**3. Write, then check again.** The exit code is now `0`.
+
+```
+$ npx dita-fix links --write
+...
+Done. Review the changes with your version control.
+
+$ npx dita-check
+topics/old-notes.dita:1: warning: File is not reached from the maps that were checked: no map lists it and no reached file links to it [unreferenced-file]
+1 issue: 1 warning
+...
+```
+
+**4. Decide on what is left.** The warning does not block the release, but someone has to answer it: add
+`old-notes.dita` to a map, delete it, or list it in `orphans.ignore`.
+
+If the release is filtered, check what you ship: `dita-check maps/guide.ditamap --ditaval <file>`. The last line of the
+report says schema validity is not checked, so the build still needs DITA-OT or a validator.
 
 ## Topics no map reaches (`orphans`)
 
@@ -254,6 +315,42 @@ key, so the same config works in CI and in `dita-fix`, `dita-text`, `dita-search
 
 When `terms` is set, `dita-check` reads the project a second time for the feed; on a large project that is visible in
 run time. The performance check in `scripts/perf` budgets for it.
+
+## Profiling preferences (`profiling`)
+
+`reportProfilingPreferences` compares the profiling attributes in the content against what the project allows. It is
+off by default; turn it on under `checks` and say what the project allows in `profiling`:
+
+```json
+{
+  "checks": { "reportProfilingPreferences": true },
+  "profiling": {
+    "attributes": { "audience": ["admin", "user"], "platform": [] },
+    "singleValue": ["platform"]
+  }
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `attributes` | Each profiling attribute mapped to the values it may carry. An empty list defines the attribute without restricting its values. |
+| `singleValue` | Attributes that may carry only one value at a time. |
+
+What the check reports, all category `profiling-preference`:
+
+- An attribute the lists do not define: a warning naming the attribute and the element it sits on.
+- A value outside the attribute's list: a warning naming the attribute and the value.
+- A single-value attribute carrying several values: a warning.
+- With the check on and no attributes configured: one info finding saying the preferences are not configured.
+
+Two exceptions match Oxygen: `@rev` is never judged against the preferences, and where a subject scheme enumerates
+an attribute, the scheme's values take the place of the configured list; a value the scheme rejects is an error of
+category `subject-scheme-violation`.
+
+The key is read strictly like the rest of the file: an unknown key, an empty attribute name, a value that is not a
+list of strings, or an empty `singleValue` entry exits with 2 and names the file and the key. All tools that read
+`dita-check.json` accept `profiling`, so the same config works in CI and in `dita-fix`, `dita-text`, `dita-search`
+and `dita-mcp`; `dita-check` and `dita-mcp` are the ones that run the check.
 
 ## Several maps in one run
 

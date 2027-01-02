@@ -1,5 +1,6 @@
 import { titleAdder } from 'dita-project';
 import type { CheckResult, Finding } from './check';
+import { byCode } from './order';
 
 /** What the baseline did to a result: how many findings it covered and how many entries of it no longer occur. */
 export interface BaselineSummary {
@@ -52,8 +53,8 @@ export function summaryLines(result: CheckResult, baseline?: BaselineSummary): s
   return lines;
 }
 
-// What each switch looks for, in the words of the report. `reportProfilingPreferences` is not here: it
-// needs something from the caller that dita-check does not give core, so it finds nothing.
+// What each switch looks for, in the words of the report. `reportProfilingPreferences` compares against the
+// `profiling` preferences the config gives; without them it only says they are not configured.
 const LOOKED_FOR = [
   ['checkNonDita', 'images and other files'],
   ['checkNonDita', 'the spelling and form of references'],
@@ -67,6 +68,7 @@ const LOOKED_FOR = [
   ['reportMultipleRefs', 'topics referenced more than once'],
   ['reportOutsideMapFolder', 'references outside the map folder'],
   ['identifyProfilingConflicts', 'profiling conflicts'],
+  ['reportProfilingPreferences', 'profiling preferences'],
 ] as const;
 
 /** The checks that are on unless a config file says otherwise; one of these switched off is worth saying. */
@@ -115,13 +117,21 @@ export function formatJson(result: CheckResult, baseline?: BaselineSummary): str
     terms: s.terms === true,
     termsSkipped: s.termsSkipped ?? 0,
   };
+  // Counts of the findings below (with a baseline, the new ones), so that a gate need not add them up itself.
+  const severity: Record<Finding['severity'], number> = { error: 0, warning: 0, info: 0 };
+  const category = new Map<string, number>();
+  for (const f of result.findings) {
+    severity[f.severity]++;
+    category.set(f.category, (category.get(f.category) ?? 0) + 1);
+  }
+  const summary = { total: result.findings.length, severity, category: Object.fromEntries([...category].sort(([a], [b]) => byCode(a, b))) };
   const titled = titleAdder(result.root);
   const findings = result.findings.map((f) => {
     const title = result.resolvedTitles?.get(f);
     return title === undefined ? titled(f, f.file) : { ...f, topicTitle: title };
   });
   return JSON.stringify(
-    { maps: result.maps, ...(baseline ? { baseline: { known: baseline.known, stale: baseline.stale } } : {}), findings, refused: result.refused, ...(scope ? { scope } : {}) },
+    { maps: result.maps, ...(baseline ? { baseline: { known: baseline.known, stale: baseline.stale } } : {}), summary, findings, refused: result.refused, ...(scope ? { scope } : {}) },
     null,
     2,
   );

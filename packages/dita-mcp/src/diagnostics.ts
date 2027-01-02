@@ -15,7 +15,6 @@ import {
   analysisBoundary,
   analyzeRun,
   CHECK_FLAGS,
-  encodingFinding,
   findingKey,
   reachRun,
   type AnalysisRun,
@@ -668,7 +667,6 @@ async function projectDiagnosticsIn(
     const boundary = analysisBoundary(root);
     setReadRoots([root]);
     try {
-      const notUtf8 = new Set<string>();
       for (const run of runs) {
         if (run.status !== 'pending') continue;
         const input: AnalysisRun = {
@@ -676,7 +674,7 @@ async function projectDiagnosticsIn(
           ...(run.ditaval === undefined ? {} : { ditaval: run.ditaval, filter: run.filter }),
         };
         try {
-          const outcome = await analyzeRun(input, root, boundary.host, config?.checks);
+          const outcome = await analyzeRun(input, root, boundary.host, config?.checks, config?.profiling);
           run.status = 'analyzed';
           run.findings = outcome.findings.length;
           successful++;
@@ -684,7 +682,6 @@ async function projectDiagnosticsIn(
             addFinding(found, f);
             if (!titleOf.has(findingKey(f))) titleOf.set(findingKey(f), outcome.titleOf);
           }
-          for (const path of outcome.notUtf8) notUtf8.add(path);
           for (const path of outcome.unreadable) unreadableAbs.add(path);
           for (const entry of run.entries) entry.status = 'analyzed';
           if (!anyDitaval) reachable = outcome;
@@ -712,7 +709,6 @@ async function projectDiagnosticsIn(
           );
         }
       }
-      for (const path of notUtf8) addFinding(found, encodingFinding(root, path));
       refusedAbs = boundary.refused();
     } finally {
       setReadRoots(undefined);

@@ -13,6 +13,7 @@ import { nodePlatform } from '@dita-viewer/core/node';
 import type { Config } from './config';
 import { exclusive } from './exclusive';
 import { byCode } from './order';
+import { scanOutsideReferences } from './outsideRefs';
 import { pageOf, type Page } from './paging';
 import { asOnDisk, enforceRoots, exactCase, insideRoot, reportPath, titleAdder } from 'dita-project';
 import { resolveScope, type ScopeArgs } from './project';
@@ -42,6 +43,13 @@ export interface UnreferencedArgs extends ScopeArgs {
   limit?: number;
 }
 
+export interface ReferencedOutsideDita {
+  /** Relative to the root. */
+  file: string;
+  /** The CSS, .opt and HTML files under the root that name it, relative to the root, sorted. */
+  referencedBy: string[];
+}
+
 export interface UnreferencedResult {
   /** Absolute. */
   root: string;
@@ -53,6 +61,11 @@ export interface UnreferencedResult {
   scanned: number;
   /** Relative to the root, sorted. */
   unreferenced: Page<string>;
+  /**
+   * Files no map reaches, but a CSS url(), an Oxygen .opt resource or an HTML src/href under the root names;
+   * not safe to delete. Paged with the same offset and limit as `unreferenced`.
+   */
+  referencedOutsideDita: Page<ReferencedOutsideDita>;
   /** Path to title, for the files of this page that have one; absent when none has. */
   topicTitles?: Record<string, string>;
   /** What the analysis tried to read outside the root and was refused, relative to the root. */
@@ -96,8 +109,26 @@ export async function findUnreferenced(args: UnreferencedArgs, config: Config | 
 
   warnings.push(...rootNote(scope, boundary.refused()));
 
-  const unreferenced = found.unreferenced.map((p) => reportPath(scope.root, p)).sort(byCode);
+  const outside = await scanOutsideReferences({
+    root: scope.root,
+    host: boundary.host,
+    candidates: found.unreferenced,
+    excludeFolders: filters.excludeFolders,
+    caseSensitive: nodePlatform.path.caseSensitive,
+  });
+  const unreferenced = found.unreferenced
+    .filter((p) => !outside.has(p))
+    .map((p) => reportPath(scope.root, p))
+    .sort(byCode);
+  const outsideDita = found.unreferenced
+    .filter((p) => outside.has(p))
+    .map((p): ReferencedOutsideDita => ({
+      file: reportPath(scope.root, p),
+      referencedBy: outside.get(p)!.map((source) => reportPath(scope.root, source)).sort(byCode),
+    }))
+    .sort((a, b) => byCode(a.file, b.file));
   const page = pageOf(unreferenced, args.offset, args.limit);
+  const outsidePage = pageOf(outsideDita, args.offset, args.limit);
   // Beside the list and not in it: the items stay the paths they were.
   const titled = titleAdder(scope.root);
   const titles = page.items.flatMap((file) => {
@@ -111,6 +142,7 @@ export async function findUnreferenced(args: UnreferencedArgs, config: Config | 
     folders: folders.map((f) => reportPath(scope.root, f) || '.'),
     scanned: found.scanned,
     unreferenced: page,
+    referencedOutsideDita: outsidePage,
     ...(titles.length === 0 ? {} : { topicTitles: Object.fromEntries(titles) }),
     refused: boundary.refused().map((p) => reportPath(scope.root, p)),
     warnings,

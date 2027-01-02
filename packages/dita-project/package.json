@@ -1,6 +1,6 @@
 {
   "name": "dita-project",
-  "version": "0.5.0",
+  "version": "0.8.0",
   "description": "What dita-check, dita-fix, dita-mcp and dita-text share to load and check a DITA project: the root, the read boundary, DITAVAL, paths, file-name case and the checks. A library for those tools, not a command.",
   "keywords": [
     "dita",
@@ -44,7 +44,7 @@
     "check:pack": "node scripts/check-pack.cjs"
   },
   "dependencies": {
-    "@dita-viewer/core": "1.8.0"
+    "@dita-viewer/core": "1.13.0"
   },
   "publishConfig": {
     "access": "public"

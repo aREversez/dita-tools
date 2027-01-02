@@ -9,6 +9,7 @@
 // The file lists entries sorted by character code and holds no line numbers, so that regenerating it after an
 // unrelated edit changes nothing, and a real change shows in a code review as one line per entry.
 
+import { MESSAGE_TEMPLATES } from '@dita-viewer/core';
 import { readFileSync } from 'node:fs';
 import type { Finding } from './check';
 import { byCode } from './order';
@@ -32,6 +33,16 @@ export interface Baseline {
 export class BaselineError extends Error {}
 
 const keyOf = (e: { file: string; category: string; message: string }): string => JSON.stringify([e.file, e.category, e.message]);
+
+// Core 1.9.0 words an unreferenced link differently when the DITAVAL removed its target. It is the same finding a
+// baseline recorded before, so the two wordings are matched as one.
+const NOT_IN_MAP = MESSAGE_TEMPLATES['ref.linkNotInMap'].split('{0}')[0];
+const FILTERED_OUT = MESSAGE_TEMPLATES['ref.linkFiltered'].split('{0}')[0];
+
+const matchKeyOf = (e: { file: string; category: string; message: string }): string =>
+  e.category === 'unreferenced-link' && e.message.startsWith(FILTERED_OUT)
+    ? keyOf({ ...e, message: NOT_IN_MAP + e.message.slice(FILTERED_OUT.length) })
+    : keyOf(e);
 
 export function createBaseline(findings: readonly Finding[]): Baseline {
   const counts = new Map<string, BaselineEntry>();
@@ -118,10 +129,11 @@ export interface Applied {
  * occurrences on the later lines are the new ones: code tends to be added below what was there.
  */
 export function applyBaseline(findings: readonly Finding[], baseline: Baseline): Applied {
-  const allowed = new Map(baseline.findings.map((e) => [keyOf(e), e.count]));
+  const allowed = new Map<string, number>();
+  for (const e of baseline.findings) allowed.set(matchKeyOf(e), (allowed.get(matchKeyOf(e)) ?? 0) + e.count);
   const byKey = new Map<string, Finding[]>();
   for (const f of findings) {
-    const key = keyOf(f);
+    const key = matchKeyOf(f);
     const group = byKey.get(key);
     if (group) group.push(f);
     else byKey.set(key, [f]);

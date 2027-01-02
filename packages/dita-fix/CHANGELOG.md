@@ -2,6 +2,44 @@
 
 All notable changes to `dita-fix`.
 
+## 0.9.0 - 2027-01-02
+
+### Changed
+
+- `@dita-viewer/core` 1.13.0, `dita-project` 0.8.0 and `dita-refactor` 0.8.5 (their delegation to core; see
+  `dita-project`'s changelog). What `links` repairs and what it lists as inside a git submodule is the same.
+- `dita-check.json` accepts the optional `profiling` key (see `dita-check`'s changelog), so one config file works
+  across the tools; `dita-fix` reads and shape-checks it, and does not run the profiling checks.
+
+## 0.8.4 - 2027-01-01
+
+### Changed
+
+- `@dita-viewer/core` 1.12.0, `dita-project` 0.7.1 and `dita-refactor` 0.8.4. What `links` repairs and what it lists
+  as inside a git submodule is the same.
+
+## 0.8.3 - 2026-12-31
+
+### Changed
+
+- `@dita-viewer/core` 1.11.0, `dita-project` 0.7.0 and `dita-refactor` 0.8.3. What `links` repairs and what it lists as
+  inside a git submodule is the same.
+
+## 0.8.2 - 2026-12-31
+
+### Changed
+
+- `@dita-viewer/core` 1.10.0, `dita-project` 0.6.1 and `dita-refactor` 0.8.2. What `links` repairs and what it lists as
+  inside a git submodule is the same.
+
+## 0.8.1 - 2026-12-31
+
+### Changed
+
+- `@dita-viewer/core` 1.9.0, `dita-project` 0.6.0 and `dita-refactor` 0.8.1. Link repair uses core's submodule
+  protection (`parseGitmodules`, `protectedFolders`); what `links` repairs and what it lists as inside a git submodule
+  is the same.
+
 ## 0.8.0 - 2026-12-28
 
 ### Fixed

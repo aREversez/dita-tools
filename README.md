@@ -26,6 +26,19 @@ For a longer, task-oriented walk through every tool, see the [user manual](docs/
 | Get the text out for terminology or translation work | [`dita-text`](packages/dita-text) |
 | Pair two language versions for a translation memory | [`dita-corpus`](packages/dita-corpus) |
 
+## What the tools do not do
+
+| Job | Tool | What it does | What it does not replace |
+| --- | --- | --- | --- |
+| Check a project before a build | `dita-check` | References, keys, duplicate ids, forbidden terms in the sources | Schema validation and the build itself (DITA-OT, a RELAX NG validator); translation checks |
+| Repair and rename | `dita-fix` | Repoints a reference when one file of that name exists; rewrites references on a rename | Fixing undefined keys or ids; choosing between candidates; version control |
+| Let an agent work | `dita-mcp` | Answers questions about the project; writes only with `--allow-write` | Your review of what it changes; validation |
+| Find text | `dita-search` | Keyword search and chunks | Search by meaning; an index server |
+| Extract text | `dita-text` | Blocks of text from topics | The titles a map holds; text inside images |
+| Pair two languages | `dita-corpus` | Pairs blocks by `@id` or position and lists the rest | Sentence alignment, TMX output, judging the translation |
+
+The limits of each are in its package README.
+
 ## How the tools are used
 
 The tools are small on their own, and they are meant to be picked up for a job you already have: a broken link found
@@ -319,7 +332,7 @@ package, and the badges above always show what is on npm.
 Every package pins `@dita-viewer/core` to one exact version, so that what a package was tested with is what it is published with. To move all of them at once:
 
 ```
-npm run bump-core -- 1.8.0
+npm run bump-core -- 1.9.0
 npm run verify
 ```
 

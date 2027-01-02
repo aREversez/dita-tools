@@ -638,7 +638,7 @@ agent session, Node v26.13.1 on Windows.
 | Side | Value |
 | --- | --- |
 | dita-tools | workspace build at `7ddef06c8ad738fb3f0ceaeef492dc71be199d17` (`dev`) |
-| Packages | `dita-corpus` 0.3.0 (the two fixes below are Unreleased), `dita-text` 0.8.0 |
+| Packages | workspace at that commit, numbered `dita-corpus` 0.3.0 and `dita-text` 0.8.0; the fixes below are released in `dita-corpus` 0.4.0 and `dita-text` 0.9.0 |
 | `@dita-viewer/core` | 1.8.0 |
 | Environment | Node v26.13.1, win32 |
 | `demo-project` | `1557705b18531d2251dbf0ae9e6a9aaaefca1f9e` (clean checkout) |
@@ -697,6 +697,10 @@ were re-run on `d926b4a`: the pairs files are byte-identical to those of `baaff3
 pairs; flags 0, 10, 0, 0 and 1). The two no-DITAVAL cases were run on Linux (Node 22.24.0); the three DITAVAL cases
 on Windows (Node v26.13.1) against the same work copy.
 
+The fixes were released on 2026-12-28. The five cases of the table were run again with the packages installed from npm
+(`dita-corpus` 0.4.0, which brings `dita-text` 0.9.0 and `dita-project` 0.5.0; Linux, Node 22.24.0): the pair,
+unmatched and flag counts of the after-fix rows are unchanged.
+
 ### Limits and observations
 
 - **A shared DITAVAL above a side's root is refused.** On `userguide`, `--tgt-ditaval
@@ -723,3 +727,242 @@ on Windows (Node v26.13.1) against the same work copy.
   on the target side`.
 - The known limit of position pairing remains: two paragraphs swapped in translation with no number or key in them
   are not flagged. No such pair was found in the samples; sampling is not exhaustive.
+
+## dita-mcp search without the project's DITAVAL (2026-12-28, fixed 2026-12-29)
+
+Observed on a private multi-variant corpus: a server started outside the project, without `--config`, indexed content
+the publications filter out, while `dita-search` run in the project folder did not. The cause was that the config was
+looked for only at startup. Fixed by looking in the project of each call. The fix is covered by synthetic fixtures
+(`packages/dita-mcp/test/discovery.test.ts`); it has not been re-run on that corpus.
+
+## Core 1.9.0 regression on three real projects (2026-12-31)
+
+Status: recorded. After the move of the `conref-cycle` and submodule rules to `@dita-viewer/core` 1.9.0 and the
+2026-12-31 release, the local `dita-check` 0.17.0 build was run again on the pinned read-only checkouts (core 1.9.0,
+Node v26.10.0 on Windows). The checkouts stayed clean; baseline files were written to a temporary folder outside the
+projects. Run by one AI agent session.
+
+- `docs` (`d3d6f54`): `userguide.ditamap` gives 409 findings (342 `missing-reference`, 59 `duplicate-id`, 6
+  `missing-navtitle`, 2 `filtered-reference`); `userguide.ditamap` + `userguide-book.ditamap` gives the same 409, and
+  `userguide-book.ditamap` with `resources/html.ditaval` gives 409 with the same categories. 0 `conref-cycle`.
+- `userguide` (`fbb948f`): `DITA/UserManual.ditamap` gives 97 findings, all `duplicate-key` (exit 0); with
+  `chapter-getting-started` and `chapter-introduction` the same 97. 0 `conref-cycle`.
+- `DITA-Mini-Manual` (`35643ec`): `map_AustinMini.ditamap` 9 findings, `map_MorrisMini.ditamap` 9, both 10
+  (`duplicate-id`, `duplicate-key`, `validation`). 0 `conref-cycle`.
+- All counts and categories match the 2026-12-26 and 2026-12-27 records above.
+- Baseline round-trip: `--update-baseline` then `--baseline` reported 0 findings and exit 0 on `docs`
+  `userguide.ditamap` (409 findings in 250 entries), `userguide` `DITA/UserManual.ditamap` (97 in 42) and
+  `DITA-Mini-Manual` both maps (10 in 10). None of the runs has an `unreferenced-link` finding, so the new wording for
+  a target a DITAVAL removes did not occur here; a baseline recorded with the earlier wording is covered by the unit
+  test in `packages/dita-check`.
+- No new defect found.
+
+## Core 1.12.0 pre-release smoke run (2027-01-01)
+
+Status: recorded. Before tagging `@dita-viewer/core` 1.12.0, the unreleased core was built in `vs-code-dita-viewer`
+(`npm run build:core`), its `dist` and `package.json` copied over `dita-tools/node_modules/@dita-viewer/core`, and
+dita-tools built and verified against it (`npm run verify` green; core's own tests 1567 passing). The tools were then
+run on the pinned batch-1 projects with that build (Node v22.23.4 on Windows). `npm ci` restored the published core
+afterwards. Read-only tasks only; the checkouts stayed clean; outputs are under
+`results/<id>/2027-01-01-unreleased-core/` outside this repository. Run by one AI agent session. This is a smoke run,
+not a full acceptance round.
+
+- `userguide` (`fbb948f`), `dita-text --map DITA/UserManual.ditamap`: 49570 blocks from 2576 topics, **0** `noText`
+  (round 1: 138 on 12 `glossentry-*` keys). With `DITA/ditaval/editor-sa.ditaval`: 38073 blocks from 2118 topics,
+  **0** `noText` (round 1: 98 on 4 keys). Block counts unchanged; the glossary text is filled in (e.g.
+  `reusables-transforming-documents.dita:715` now reads the `glossentry-dita-ot` term). `UG-ABBREV-1` is closed.
+- `docs` built work copy (`d3d6f54`), `dita-text --map userguide-book.ditamap`: 4773 blocks from 240 topics, **0**
+  `undefinedKey` (round 1: 8 on `key/elementid` keyrefs). Block counts unchanged. `DOCS-KEYREF-1` is closed.
+- `userguide`, `dita-check DITA/maps/glossary.ditamap`: findings inside `glossentry` topics now carry the entry's
+  `glossterm` as `topicTitle` (e.g. `root-map_glossentry.dita` → "Root Map", `glossentry-wh-publishing-template.dita`
+  → "Oxygen Publishing Template"); round 1 gave none. (The standalone glossary map also reports many `undefined-key`
+  / `unreferenced-link` findings because it lacks the product key space and the full map context; that is expected
+  for this probe, not a defect.)
+- No regression in the check counts: `docs` built `userguide-book.ditamap` 75 findings (67 `duplicate-id`, 2
+  `filtered-reference`, 6 `missing-navtitle`); `dita-techcomm` work copy main map + DITAVAL 51 (8 `duplicate-id`, 22
+  `undefined-key`, 4 `duplicate-key`, 17 `unreferenced-link`); `userguide` `DITA/UserManual.ditamap` 97, all
+  `duplicate-key` warnings (exit 0). All match the 2026-12-26 records. `dita-search chunks` on the built `docs`
+  gives the same 846 chunks (225 topic, 617 section, 2 code, 2 group).
+- The `conrefend` range loop has no real-project case among these projects; it is covered by core's synthetic
+  fixtures (`packages/core/test`). No unexpected `conref-cycle` appeared in any real run.
+- No new defect found.
+
+## Translation QA chain on a real zh/en pair (2027-01-01)
+
+Status: recorded. This is the real zh/en trial the exit test of phase 3 (Translation QA) in the
+[architecture review](../plans/architecture-review-2026-12-31.md) asks for: "Unmatched and term findings reviewed on a
+real zh/en pair, limits recorded." The chain had run on a synthetic en/zh pair (trial 1) and on the real de/en
+`clever-tank` pair (trial 2) before; this is the first real zh/en pair. Run by one AI agent session, Node v22.23.4 on
+Windows. No tool defect was found; no code changed.
+
+| Side | Value |
+| --- | --- |
+| dita-tools | workspace build at `a523433447c9e9ba82b5cf0f2ce403dbeb267421` (`dev`, clean tree); the packages carry their released versions |
+| Packages | `dita-check` 0.20.0, `dita-corpus` 0.5.0, `dita-text` 0.10.0, run from each package's `dist/cli.js` |
+| `@dita-viewer/core` | 1.12.0 |
+| `laelaps` | `ed66227` (0.1.0); `biconvert` from the repository `.venv` (Python 3.12.10) |
+| Environment | Node v22.23.4, npm 10.9.9, win32 |
+| English source | `docs` (`d3d6f54ab4b7c1755a6d67bbaf1692826d59fc0d`, DITA-OT documentation, Apache-2.0); the checkout stayed clean |
+
+### How the pair was built
+
+No maintained zh/en bilingual DITA project was available on this machine, so the zh side was made by translating part
+of the DITA-OT documentation:
+
+- The **Installing chapter** (`topics/installing.ditamap`) and its reuse closure: 11 topics reached by the map,
+  282 text blocks per side.
+- The en side copies the source topics verbatim. The zh side translates the prose and keeps the XML structure,
+  attributes, `@id`s, `conref`/`conkeyref`/`keyref`/`href` references and code-like inline elements unchanged.
+- The zh feed matches the en feed block for block in element and id sequence (0 mismatches, 282 = 282); every zh block
+  is `zh-CN`. Line numbers differ with the Chinese text; pairing uses ids and positions, not lines.
+- Subset adaptations, noted in the files: a subset root map `guide.ditamap` per side; `resources/source-files.ditamap`
+  trimmed to the keys the subset uses (the full map defines about 230 topic keys), plus the
+  `build-using-dita-command` keydef the full project defines in `publishing.ditamap`; the trailing mapref to
+  `dita-ot-day-video-keys.ditamap` removed from `resources/external-links.ditamap`; the coderef target
+  `samples/properties/docs-build-html5.properties` copied; `xml:lang="en"` changed to `zh-CN` on the two zh topics that
+  declare it (otherwise their blocks are excluded by language); two linktexts that reach the prose translated
+  (`semver`, `PATH`).
+- `dita-command-arguments` is pulled in `resource-only`: in the full project the Parameters chapter reaches it, and
+  `conref-task.dita` conkeyrefs its parml. Without it the reused text has nowhere to be reported (see limits).
+
+### Structural baseline
+
+`dita-check` reports the same 35 structural findings on both sides: 18 `missing-reference` errors (10 point at
+`parameters-base.dita`, which is missing in the upstream repository — the same pre-existing defect the 2026-12-26
+`docs` record shows; 8 are cross-chapter xref targets the subset cuts off: `using-project-files`,
+`configuring-proxies`, `pdf-themes`, `extending`, 2 each), 3 `duplicate-id` errors (three topics share the topic id
+`ID`, an upstream pattern) and 14 `resource-only-target` warnings. Re-verified on the self-contained copies below
+(35 = 35, exit 1 before baselining). They were baselined with `--update-baseline` (24 entries per side) so the term
+findings alone decide the exit code. One usage note: `--update-baseline` also reads the `dita-check.json` of the
+working directory, so the baseline was recorded with a terms-free structural config; with the terms config in place
+the term findings would have been baselined too.
+
+### Results
+
+| Step | Exit | Observed |
+| --- | ---: | --- |
+| `dita-check` terms, en, baselined | 0 | 46 `terminology` warnings, all `plug-in`/`plug-ins` → `plugin` (a real inconsistency of the source text); the `click on` rule has 0 hits; warnings do not block (`failOn=error`) |
+| `dita-check` terms, zh, baselined | 1 | 1 `terminology` error, `缺省` → `默认` at `resources/conref-task.dita:77` — a planted probe; the rest of the translation uses `默认`; the `登陆` rule has 0 hits |
+| `dita-corpus --report --fail-on-unmatched`, faithful translation | 0 | 282 pairs (21 by id, 261 by position), 0 unmatched, 0 flags; `unmatched.csv` is header only; 6 stderr warnings (3 per side) for the `parameters-base` conkeyrefs that fill in nothing, identical on both sides |
+| `dita-corpus --report --fail-on-unmatched`, probe: one extra zh paragraph | 3 | 17 unmatched rows (8 source, 9 target), all `run-differs` before the anchor `dita-in-path`; the run is listed whole, the pairs after the anchor do not shift; the file was restored afterwards |
+| `laelaps biconvert pairs.jsonl --to tmx --to csv --qa` | 0 | 339 units (335 HIGH, 4 MEDIUM), mean EN/ZH length ratio 2.173; TMX `srclang="en-US"`, `segtype="sentence"`, per-unit `x-dita-source`/`x-dita-target`/`x-dita-by` provenance; CSV carries the QA columns |
+
+The pairs feed starts `{"format":"dita-pairs","version":1,"src":"en-US","tgt":"zh-CN"}`. The 282 pairs become 339 units
+through sentence splitting inside each pair (never across pairs).
+
+### Findings reviewed
+
+- The 46 en warnings are the source documentation's own `plug-in`/`plugin` inconsistency (prose uses `plug-in`, the
+  registry and commands use `plugin`). The upstream checkout is read-only here; unifying it is an upstream decision,
+  not a tool fix.
+- The zh error is the planted probe: a zh term rule fires on real Chinese content and blocks with exit 1.
+- The 4 MEDIUM QA units are all correct translations, reviewed one by one:
+  - Unit 70 (`PUNCTUATION_UNBALANCED` + `WIDTH_MIXING`): full-width Chinese quotation marks and parentheses wrap
+    half-width inline code (`;`, `:`), which must stay half-width. Correct technical typography; the sentence-level
+    heuristic misreads it.
+  - Units 174, 178 and 299 (`TARGET_CONFLICT`): "install the plug-in" (twice in `conref-task.dita`) and "install
+    plug-ins" (`plugins-installing.dita`) translate to the same Chinese `插件`. Chinese does not mark plural, so the
+    identical target is correct; the conflict rule reads "slightly different sources, one target" as a conflict.
+- No tool defect; no code change and no new test was needed.
+
+### Limits and observations
+
+- **The zh side is a fresh translation, not an independently maintained language version.** The en side is verbatim
+  upstream text; this satisfies the chain trial, but pairing, terms and QA behaviour should be confirmed again on a
+  project whose two languages are maintained apart.
+- **Chapter subset, not full-project scale.** The 8 cross-chapter xref misses are the cut; a zh/en pair over the full
+  DITA-OT docs was not run. The packages were run from the workspace build, not re-run from npm-installed tarballs.
+- **A conref source must be reached by a map.** `dita-text` drops reused text silently when its source topic is not
+  reached by any map — on both sides at once, so no unmatched row appears. The subset must pull
+  `dita-command-arguments` in `resource-only` to keep its parml. A hidden content-loss point when cutting a chapter.
+- **Empty xref link text is not in the feed** (generated text, as the manual says); with the upstream target missing
+  the link text is empty anyway. Both sides agree, so pairing is unaffected, but the corpus has holes there.
+- **`xml:lang` must be updated with the translation**, or the blocks are excluded by language (the manual's `language`
+  rule).
+- **Position pairing trust**: 261 of 282 pairs are by position; the two sides are block-for-block identical here, so
+  it is safe. Reordered paragraphs without ids or numbers could still pair wrong without a flag (the known limit).
+- **QA heuristics on en→zh**: `TARGET_CONFLICT` fires on plural/article neutralisation, and
+  `WIDTH_MIXING`/`PUNCTUATION_UNBALANCED` on full-width punctuation around half-width inline code. Both are candidates
+  for relaxed rules on technical content; nothing was changed.
+- Not run: full-docs scale, `dita-mcp`, the extension side, macOS. Windows, CLI + laelaps only.
+
+### Evidence
+
+Outputs are outside this repository under `H:/AI/real-dita-projects/results/zh-en-ditaot-2027-01-01/`: `report.md`
+(the full record, in Chinese), `artifacts/` (feeds, pairs, reports, term findings, baselines, configs, TMX/CSV, stdout
+and stderr of every step) and self-contained copies `project-en/` and `project-zh/` (26 files each). The work copy is
+`H:/AI/real-dita-projects/work/zh-en-ditaot-2027-01-01/`. The probe paragraph was removed after its run; the pinned
+`docs` checkout stayed clean.
+
+## Editor integration phase 4 exit test in a real VS Code window (2027-01-02)
+
+Status: recorded. This is the exit test of phase 4 (Editor integration) in the
+[architecture review](../plans/architecture-review-2026-12-31.md): "CI findings open at the right line in VS Code",
+including that VS Code lists and starts the `dita-mcp` server. Run by one AI agent session on Windows, in a real
+VS Code 1.151.1 window with the extension under development and the workspace-built tools. No tool or extension
+defect was found; no code changed.
+
+| Side | Value |
+| --- | --- |
+| Extension | VS-Code-DITA-Viewer `dev` at `c714dcd0` (1.1.0), built into `dist/`; no repository files changed |
+| Packages | `dita-tools` workspace build at `06fb6ef` (`dev`): `dita-check` 0.20.0 and `dita-mcp` 0.18.0 run from each package's `dist/cli.js`, with workspace `@dita-viewer/core` 1.13.0 |
+| VS Code | 1.151.1 win32-x64 (cached in `.vscode-test`), fresh profile, launched with `--disable-workspace-trust` (`workspace.isTrusted` was `true`) |
+| Node.js | v26.10.0 (`C:\Program Files\nodejs\node.exe`, found on PATH by the extension) |
+| Project | `H:/AI/real-dita-projects/results/zh-en-ditaot-2027-01-01/project-en`: the English side of the real zh/en pair (26 files, DITA-OT Installing chapter), with `dita-check.json` (`maps: ["guide.ditamap"]`, `terms: ["terms.en.json"]`); no `.git` above it, so the root is the project folder; unchanged by the run |
+
+### How it was run
+
+A temporary mocha probe inside the real VS Code extension host, the same method as the architecture review's GBK
+probe; no repository files were changed. It activated the extension, set `dita-viewer.ditaCheck.path` and
+`dita-viewer.ditaMcp.path` to the two package folders, executed `ditaViewer.runDitaCheck`, read the Problems
+diagnostics with `vscode.languages.getDiagnostics()`, opened one finding, and compared every diagnostic with the
+report of `dita-check --json --config <config> --root <project-en>` run directly. For MCP it waited for VS Code's
+registry to create the server entry, started only that server through VS Code's own `workbench.mcp.startServer`
+(server id `areversez.dita-viewer/dita-mcp`, `waitForLiveTools: true`), read `vscode.lm.tools`, invoked
+`mcp_dita-mcp_project_diagnostics` through `vscode.lm.invokeTool`, and inspected the VS Code server log and the
+spawned process.
+
+### Results
+
+- **Run dita-check.** The command finished in 0.56 s and put 81 diagnostics in 7 files in the Problems panel: 21
+  errors, 60 warnings, 0 info (3 `duplicate-id`, 18 `missing-reference`, 14 `resource-only-target`, 46 `terminology`).
+  The 81 (file, 1-based line, severity, category, message) tuples equal the CLI's `--json` report exactly
+  (`match: true`; the CLI exited 1 for findings, which the command accepted as a report). Their source label was
+  `dita-check 0.20.0, 11:21 AM`. The opened finding at `parameters/dita-command-arguments.dita:156` is the
+  `missing-reference` error for `../parameters/parameters-base.dita`, and the line text at that line is
+  `<xref keyref="parameters-base/args.input"/>.</pd>`.
+- **MCP listed and started.** Before any start command, VS Code created the server's log
+  `mcpServer.areversez.dita-viewerdita-mcp.log` in the window log folder, showing the extension's definition in its
+  server list. Starting it through `workbench.mcp.startServer` succeeded; the log then read `Starting server dita-mcp`,
+  `Connection state: Running` and `Discovered 11 tools`. `vscode.lm.tools` then contained the 11 read-only
+  `mcp_dita-mcp_*` tools (`check`, `project_diagnostics`, `where_used`, `refs_of`, `unreferenced`, `map_outline`,
+  `key_lookup`, `list_keys`, `rename_preview`, `links_preview`, `search`; no `rename_apply` or `links_apply`). The
+  process VS Code spawned was
+  `"C:\Program Files\nodejs\node.exe" H:\AI\dita-tools\packages\dita-mcp\dist\cli.js --root <project-en> --config <project-en>\dita-check.json`
+  with no `--allow-write`, and the `mcp_dita-mcp_project_diagnostics` call succeeded. Only the extension's server
+  (`areversez.dita-viewer/dita-mcp`) was started; the built-in `rea` server was left stopped.
+
+### Limits and observations
+
+- The run was driven by an extension-host probe, not by clicking the Problems panel or the MCP view; it read the
+  diagnostics VS Code holds and used VS Code's own MCP registry, start command and tool list.
+- Workspace trust was disabled at launch (`--disable-workspace-trust`), so `workspace.isTrusted` was true; the
+  untrusted refusal paths of **Run dita-check** and the MCP provider were not exercised in this window (unit tests
+  cover them).
+- The tools were the workspace build, selected through `dita-viewer.ditaCheck.path` and `dita-viewer.ditaMcp.path`,
+  not a package installed in the project. The global PATH copies are older (`dita-check` 0.15.0, `dita-mcp` 0.13.0)
+  and were not used.
+- Only the phase 4 exit criterion was re-exercised on the real project: CI findings in the Problems panel and
+  offering/starting `dita-mcp`. The config DITAVAL fallback in Check for Completeness and the trust gates remain
+  covered by the extension's unit tests, not re-run in this window.
+- The project is the self-contained English side of the DITA-OT Installing-chapter pair, not a full upstream
+  checkout. The extension work is still unreleased on the extension's `dev` branch, and no durable e2e test was added
+  to the extension repository for this run.
+
+### Evidence
+
+Probe outputs are outside this repository under
+`H:/AI/real-dita-projects/results/zh-en-ditaot-2027-01-01/editor-exit-2027-01-02/`: `summary.json` (settings,
+diagnostic count, CLI comparison, tool list, process list, log excerpt), `diagnostics.json`, `cli.json`,
+`mcp-server.log`, `probe-index.js` and `probe-runner.cjs`. The working copies in `project-en/` and `project-zh/` and
+the temporary probe files elsewhere were left as found.

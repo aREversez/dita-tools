@@ -17,6 +17,19 @@ and `conkeyref`. Every tool here starts from a map and follows those links, so i
 would see. Reading a project lives in one place (`dita-text` and `dita-project`) and changing it in one place
 (`dita-refactor`), which is why the command line and the AI agent always agree on the result.
 
+## What the tools do not do
+
+| Job | Tool | What it does | What it does not replace |
+| --- | --- | --- | --- |
+| Check a project before a build | `dita-check` | References, keys, duplicate ids, forbidden terms in the sources | Schema validation and the build itself (DITA-OT, a RELAX NG validator); translation checks |
+| Repair and rename | `dita-fix` | Repoints a reference when one file of that name exists; rewrites references on a rename | Fixing undefined keys or ids; choosing between candidates; version control |
+| Let an agent work | `dita-mcp` | Answers questions about the project; writes only with `--allow-write` | Your review of what it changes; validation |
+| Find text | `dita-search` | Keyword search and chunks | Search by meaning; an index server |
+| Extract text | `dita-text` | Blocks of text from topics | The titles a map holds; text inside images |
+| Pair two languages | `dita-corpus` | Pairs blocks by `@id` or position and lists the rest | Sentence alignment, TMX output, judging the translation |
+
+The limits of each are in its [package README](../../README.md#tools).
+
 ## Chapters
 
 | Chapter | What it covers |

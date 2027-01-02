@@ -30,14 +30,15 @@ note: 1 finding is a broken file reference that dita-fix links may be able to re
 
 ## What it checks
 
-Everything the completeness check of the VS Code DITA Viewer does by default (broken `href`, `conref` and
+Everything the completeness check of the VS Code DITA Viewer does (broken `href`, `conref` and
 `xref`, undefined keys, missing images, links to topics no map reaches, table layout and so on), plus
-**duplicate topic ids** and **duplicate keys**, which a build wants and the defaults leave off. Two things core
-leaves out are checked too: a `conkeyref` whose key resolves to a file but whose element id (`key/id` or
-`key/topic/id`) is not in it is an `invalid-id-reference` error, a content reference loop (two elements that `conref`
-or `conkeyref` each other, or a chain that leads back to itself, the case `dita-text` warns as `(cycle)`) is a
-`conref-cycle` error at each reference that closes it, and a `@longdescref` or `<longdescref href>` whose
-file is not there is a `missing-resource` error. A loop inside content a DITAVAL excludes is left out. A map or topic that is not UTF-8 (a GBK or UTF-16 file) is a
+**duplicate topic ids** and **duplicate keys**, which a build wants and the Oxygen defaults leave off. The editor
+and `dita-check` share core's rules, so both report a `conkeyref` whose key resolves to a file but whose element id
+(`key/id` or `key/topic/id`) is not in it as an `invalid-id-reference` error, a `@longdescref` or
+`<longdescref href>` whose file is not there as a `missing-resource` error, and a content reference loop (two
+elements that `conref` or `conkeyref` each other, or a chain that leads back to itself, the case `dita-text` warns as
+`(cycle)`) as a `conref-cycle` error at each reference that closes it, judged per publication; a loop inside content
+a DITAVAL excludes is left out. A map or topic that is not UTF-8 (a GBK or UTF-16 file) is a
 `non-utf8-file` warning: a build may read it, but `dita-text`, `dita-search` and `dita-corpus` leave its text out and
 `dita-fix` does not rewrite it. It does not fail the run unless `--fail-on warning` is given. A file that is there and
 cannot be read (a permission error, say) is a `validation` error, `File could not be read`: nothing in it was checked.
@@ -88,6 +89,7 @@ file `--config` names:
     { "map": "docs/admin.ditamap", "ditaval": "docs/admin.ditaval" }
   ],
   "checks": { "reportUnreferencedLinks": false, "reportMultipleRefs": true },
+  "profiling": { "attributes": { "audience": ["admin", "user"] }, "singleValue": ["platform"] },
   "orphans": { "ignore": ["docs/templates"] },
   "terms": ["terms.json"]
 }
@@ -100,6 +102,7 @@ file `--config` names:
 | `baseline` | A baseline file; see [The baseline](#the-baseline). |
 | `maps` | A path, or an object with a `map` and the `ditaval` that applies to it. |
 | `checks` | `true` or `false` per check; what is not named keeps its default. |
+| `profiling` | The profiling attributes and values the project allows; used by `reportProfilingPreferences`. See below. |
 | `orphans` | `true`, or an object with `ignore`: look for topics no map reaches; see [Topics no map reaches](#topics-no-map-reaches). Off unless set. |
 | `terms` | A path, or a list of paths, to term files; see [Terms](#terms). Off unless set. |
 
@@ -108,6 +111,17 @@ Paths are relative to the folder of the config file. The names under `checks` ar
 `reportUnreferencedReusable`, `reportTableProblems`, `identifyProfilingConflicts`, `reportProfilingPreferences`.
 Web links are not tested and nothing reaches the network. Core's switch for that, `includeRemote`, is refused when
 it is `true`.
+
+`profiling` says what the project allows, for `reportProfilingPreferences` (off by default; turn it on under
+`checks`). `attributes` maps each profiling attribute to the values it may carry — an empty list defines the
+attribute without restricting its values — and `singleValue` lists attributes that may carry only one value at a
+time. An attribute or a value the lists do not define is a warning, and so is a single-value attribute with several
+values; all are category `profiling-preference`. `@rev` is never judged against the lists, and a subject scheme
+enumeration takes the place of the list for the attribute it enumerates. With the check on and no attributes
+configured, the run reports one info finding saying the preferences are not configured. All tools that read
+`dita-check.json` accept `profiling`, so one config file works everywhere; `dita-check` and `dita-mcp` are the ones
+that run the check. See [Profiling preferences](../../docs/manual/03-ci-checks.md#profiling-preferences-profiling)
+in the manual.
 
 The file is read strictly. A key or a check name it does not know, an empty `maps` or `terms`, or a value of the
 wrong type exits with 2 and names the file and the key, because a typo would otherwise leave a check on that you
@@ -290,9 +304,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: aREversez/dita-tools/packages/dita-check@dita-check-0.15.0
+      - uses: aREversez/dita-tools/packages/dita-check@dita-check-0.16.0
         with:
-          version: 0.15.0
+          version: 0.16.0
           maps: |
             docs/guide.ditamap
             docs/admin.ditamap
@@ -302,7 +316,7 @@ jobs:
 The action is used by a tag of this repository, `dita-check-<version>`, which is also the tag that publishes that
 version to npm. Inputs: `maps` (one per line; leave it out to take them from the config file), `config`, `root`, `ditaval`, `baseline`,
 `fail-on`, `working-directory` and `version`. They are passed to the command as arguments, never as script text.
-Without the action, `npx dita-check@0.15.0 docs/guide.ditamap --format github` does the same.
+Without the action, `npx dita-check@0.21.0 docs/guide.ditamap --format github` does the same.
 
 ### GitLab
 
@@ -310,7 +324,7 @@ Without the action, `npx dita-check@0.15.0 docs/guide.ditamap --format github` d
 dita-check:
   image: node:22
   script:
-    - npx dita-check@0.15.0 docs/guide.ditamap --format gitlab --output gl-code-quality-report.json
+    - npx dita-check@0.21.0 docs/guide.ditamap --format gitlab --output gl-code-quality-report.json
   artifacts:
     when: always
     reports:
@@ -362,6 +376,7 @@ Paths in every report are relative to the root and use `/`, on every operating s
 ```json
 {
   "maps": ["docs/guide.ditamap"],
+  "summary": { "total": 1, "severity": { "error": 1, "warning": 0, "info": 0 }, "category": { "missing-reference": 1 } },
   "findings": [
     { "file": "docs/install.dita", "line": 15, "severity": "error", "category": "missing-reference", "message": "Referenced topic not found: troubleshooting.dita" }
   ],
@@ -375,10 +390,28 @@ bookmap, the main book title). When several maps of one run reach the file, the 
 run has no title for, such as a topic no map reaches, gets the title written in the file. The field is absent when there
 is none, and is no part of what the baseline matches.
 
+`summary` counts `findings`: `total`, `severity` (all three, also when zero) and `category` (only those found, sorted by name). A gate can read its verdict there.
+
 `maps` are the maps that were checked, relative to the root. With a baseline, `findings` holds only the new ones, and a `baseline` key with `known` and `stale` counts comes after `maps`. `scope` says how far the run looked: `files` (DITA files read), `filtered` (by a DITAVAL), `orphans` and
 `orphansSkipped` (folders that search could not read), `terms` (the terminology check was on) and `termsSkipped`
 (blocks with no `xml:lang`, which no rule was matched against). `line` starts at 1. Findings are sorted by file, line and category, comparing character codes, so the order does not depend on the
 language of the machine.
+
+## Library: `dita-check/terminology`
+
+The matcher of the terminology check, for a tool that already holds the text. It is the only part of the package that can
+be imported, and it reads no file.
+
+```js
+const { parseTerms, matchTerms } = require('dita-check/terminology');
+
+const rules = parseTerms('[{ "lang": "en", "forbidden": "click on", "use": "click" }]', 'terms.json');
+const findings = matchTerms([{ file: 'a.dita', line: 3, lang: 'en-US', text: 'Click on Save.' }], rules);
+// [{ file: 'a.dita', line: 3, severity: 'warning', category: 'terminology', message: 'Use "click" instead of "click on"' }]
+```
+
+The second argument of `parseTerms` only names the source in error messages; a wrong file throws `TermsError`. A record is
+a block of the [`dita-text`](../dita-text) feed, of which the matcher reads `file`, `line`, `lang` and `text`.
 
 ## Troubleshooting
 

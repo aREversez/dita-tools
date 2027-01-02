@@ -1,43 +1,48 @@
 // The check behind `dita-check`: the completeness checks of @dita-viewer/core on a map and everything it
 // reaches, inside a read root, reported as plain findings with root-relative paths.
+//
+// The check run itself — the DITAVAL grouping, the strict DITAVAL reading, the case-strict names, the UTF-16
+// decoding, the unreadable notes, the publication duplicate filter and the de-duplication — is core's
+// runCheckSet, the same run the editor uses (core's CHECK-PARITY.md). What stays here is the CLI's own: the
+// root and its read boundary, the orphans and terminology searches, the publication titles, the report shape
+// and the exit codes.
 
 import { existsSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import {
   analysisHostFromFileSystem,
+  buildKeyMapFromMap,
   crawlMaps,
   makeCrawlTitleResolver,
   isPathInside,
+  resolveTopicXml,
+  runCheckSet,
   setReadRoots,
-  type AnalysisHost,
   type CompletenessOptions,
-  type DitavalFilter,
   type IssueCategory,
+  type ProfilingPreferences,
 } from '@dita-viewer/core';
+import { notingReader, utf16Reader } from '@dita-viewer/core/internal';
 import { nodePlatform } from '@dita-viewer/core/node';
 import { buildFeed } from 'dita-text';
 import {
   asOnDisk,
-  assertDitaMaps,
   CHECK_FLAGS,
   CHECK_OPTIONS,
-  checkCrawl,
   completenessOptions,
   CONREF_CYCLE_CATEGORY,
   ENCODING_CATEGORY,
-  ENCODING_MESSAGE,
   enforceRoots,
   exactCase,
   findRoot,
   isCheckFlag,
-  notingReader,
   readCrawlFilter,
   reportPath,
   type CheckFlag,
   type ChecksOverride,
 } from 'dita-project';
 import type { Severity } from './exitCodes';
-import { utf16Text, withDenied } from './diskHost';
+import { withDenied } from './diskHost';
 import { byCode } from './order';
 import { findOrphans, ORPHAN_CATEGORY, ORPHAN_SCAN_CATEGORY, type OrphanOptions } from './orphans';
 import { matchTerms, TERMINOLOGY_CATEGORY, type TermRule } from './terminology';
@@ -70,6 +75,8 @@ export interface CheckOptions {
   root?: string;
   /** Rules of the terminology check; absent: no terminology check. */
   terms?: readonly TermRule[];
+  /** The profiling attributes and values the project allows; absent: none are configured. */
+  profiling?: ProfilingPreferences;
 }
 
 export interface CheckResult {
@@ -141,7 +148,7 @@ const UNREADABLE = { line: 1, severity: 'error', category: 'validation', message
  */
 export async function checkMaps(
   entries: readonly MapEntry[],
-  options: { root?: string; checks?: ChecksOverride; orphans?: OrphanOptions; terms?: readonly TermRule[]; titles?: boolean } = {},
+  options: { root?: string; checks?: ChecksOverride; orphans?: OrphanOptions; terms?: readonly TermRule[]; titles?: boolean; profiling?: ProfilingPreferences } = {},
 ): Promise<CheckResult> {
   if (entries.length === 0) throw new Error('no map given');
   const wanted = entries.map((e) => ({
@@ -174,16 +181,9 @@ export async function checkMaps(
     if (w.ditaval !== undefined) w.ditaval = asOnDisk(root, w.givenDitaval ?? w.ditaval, w.ditaval);
   }
 
-  // One run per DITAVAL file (and one for none); a map given twice with the same DITAVAL is one entry.
-  const runs = new Map<string, { ditaval?: string; maps: Map<string, string> }>();
-  for (const w of wanted) {
-    const key = w.ditaval ?? '';
-    const run = runs.get(key) ?? { ditaval: w.ditaval, maps: new Map<string, string>() };
-    if (!run.maps.has(w.map)) run.maps.set(w.map, w.given);
-    runs.set(key, run);
-  }
-  const filters = new Map<string, DitavalFilter>();
-  for (const run of runs.values()) if (run.ditaval !== undefined) filters.set(run.ditaval, readCrawlFilter(run.ditaval));
+  // A DITAVAL that cannot be read or is not one fails before any crawl, with the same words the run would
+  // throw with; the run reads each file again through the host, inside the boundary.
+  for (const ditaval of new Set(wanted.map((w) => w.ditaval).filter((d): d is string => d !== undefined))) readCrawlFilter(ditaval);
 
   const boundary = enforceRoots(exactCase(analysisHostFromFileSystem(nodePlatform), root), [root]);
   // Asked of the boundary, not of `isPathInside`: with a root reached through a link (macOS: /var) the root is
@@ -193,58 +193,54 @@ export async function checkMaps(
   // later core that widens one cannot open the other. It is process-wide state: put it back when done.
   setReadRoots([root]);
   try {
-    const found = new Map<string, Finding>();
-    // Asked of what the crawl reads, not of what it parsed: a UTF-16 file does not parse and is still to be named.
-    const notUtf8 = new Set<string>();
-    const read = new Set<string>();
-    // Core says nothing about a referenced topic it cannot open, so that is noted where the crawls read.
-    const unreadable = new Set<string>();
-    // A UTF-16 file with a byte order mark is decoded and checked, and still named as not UTF-8. It is read first
-    // through the root boundary, so that the boundary has had its say before the bytes are read again.
-    const readable: AnalysisHost = {
-      ...host,
-      readFile: async (path: string): Promise<string> => {
-        const text = await host.readFile(path);
-        const utf16 = text.includes('\uFFFD') ? utf16Text(path) : undefined;
-        if (utf16 === undefined) return text;
-        notUtf8.add(path);
-        return utf16;
+    // The host is already case-strict below the root, so the run does not wrap it again; the read boundary
+    // stays this tool's own wrapper (the editor has none).
+    const result = await runCheckSet(
+      {
+        maps: wanted.map((w) => ({ map: w.map, given: w.given, ...(w.ditaval === undefined ? {} : { ditaval: w.ditaval }) })),
+        config: { preset: 'build', checks: options.checks, ...(options.profiling === undefined ? {} : { profiling: options.profiling }) },
       },
-    };
-    const crawls: Array<Awaited<ReturnType<typeof crawlMaps>>> = [];
+      host,
+      {
+        conrefCycles: {
+          buildKeyMap: (map, filter) => buildKeyMapFromMap(map, { filter }),
+          resolveTopic: resolveTopicXml,
+        },
+      },
+    );
+    const found = new Map<string, Finding>();
+    const toFinding = (i: { file: string; line: number; severity: Severity; category: FindingCategory; message: string }): Finding => ({
+      file: reportPath(root, i.file),
+      line: i.line,
+      severity: i.severity,
+      category: i.category,
+      message: i.message,
+    });
     // The titles as each run's publications show them, and by finding key the run that reported the finding first.
-    const titleSources: Array<(path: string) => string | undefined> = [];
+    const titleSources = result.runs.map((run) => makeCrawlTitleResolver(run.crawl));
     const titleOf = new Map<string, (path: string) => string | undefined>();
-    for (const run of runs.values()) {
-      const longdescTexts = new Map<string, string>();
-      const reader = notingReader(readable, { unreadable, notUtf8, longdescTexts });
-      const crawl = await crawlMaps([...run.maps.keys()], reader, { filter: run.ditaval === undefined ? undefined : filters.get(run.ditaval) });
-      crawls.push(crawl);
-      const runTitles = makeCrawlTitleResolver(crawl);
-      titleSources.push(runTitles);
-      for (const f of crawl.fileRoots) read.add(f.file);
-      assertDitaMaps(crawl, Array.from(run.maps, ([map, given]) => ({ map, given })));
-      const filter = run.ditaval === undefined ? undefined : filters.get(run.ditaval);
-      const kept = await checkCrawl(crawl, { host, checks: options.checks, ditaval: run.ditaval, filter, longdescTexts });
-      for (const i of kept) {
-        const f: Finding = { file: reportPath(root, i.file), line: i.line, severity: i.severity, category: i.category, message: i.message };
-        const key = JSON.stringify([f.file, f.line, f.severity, f.category, f.message]);
-        found.set(key, f);
-        if (!titleOf.has(key)) titleOf.set(key, runTitles);
+    result.runs.forEach((run, index) => {
+      for (const issue of run.findings) {
+        const key = JSON.stringify([reportPath(root, issue.file), issue.line, issue.severity, issue.category, issue.message]);
+        if (!titleOf.has(key)) titleOf.set(key, titleSources[index]);
       }
-    }
-    for (const path of notUtf8) {
-      const f: Finding = { file: reportPath(root, path), line: 1, severity: 'warning', category: ENCODING_CATEGORY, message: ENCODING_MESSAGE };
+    });
+    for (const issue of result.findings) {
+      const f = toFinding(issue);
       found.set(JSON.stringify([f.file, f.line, f.severity, f.category, f.message]), f);
     }
+    // The files the runs could not read; the orphan crawl below may note more.
+    const unreadable = new Set<string>(result.unreadable);
     let searched = false;
     if (options.orphans !== undefined) {
       const reached = new Set<string>();
       // One crawl without a filter reaches everything any map lists; the runs above already did that when none used a DITAVAL.
-      const unfiltered = [...runs.values()].every((r) => r.ditaval === undefined)
+      // Its UTF-16 decoding and unreadable notes match the runs'; a file it alone finds not UTF-8 is not a finding
+      // (the runs' warnings were reported already), but one it cannot read still stops the orphan search.
+      const unfiltered = result.runs.every((run) => run.ditaval === undefined)
         ? undefined
-        : await crawlMaps(wanted.map((w) => w.map), notingReader(readable, { unreadable }));
-      for (const crawl of unfiltered === undefined ? crawls : [unfiltered]) {
+        : await crawlMaps(wanted.map((w) => w.map), notingReader(utf16Reader(host, new Set<string>()), { unreadable }));
+      for (const crawl of unfiltered === undefined ? result.runs.map((run) => run.crawl) : [unfiltered]) {
         for (const original of crawl.visited.values()) reached.add(original);
         for (const ref of crawl.refs) if (ref.target) reached.add(ref.target);
       }
@@ -280,12 +276,12 @@ export async function checkMaps(
     const maps = [...new Set(wanted.map((w) => reportPath(root, w.map)))];
     const orphansSkipped = findings.filter((f) => f.category === ORPHAN_SCAN_CATEGORY).length;
     const scope: Scope = {
-      files: read.size,
+      files: result.filesRead.length,
       checks: completenessOptions(options.checks, []),
       orphans: searched,
       ...(orphansSkipped > 0 ? { orphansSkipped } : {}),
       ...(options.orphans !== undefined && !searched ? { orphansLeftOut: true } : {}),
-      filtered: filters.size > 0,
+      filtered: result.runs.some((run) => run.ditaval !== undefined),
       ...(options.terms === undefined ? {} : { terms: true }),
       ...(termsSkipped > 0 ? { termsSkipped } : {}),
     };
@@ -312,5 +308,5 @@ export async function checkMaps(
 }
 
 export async function check(mapPath: string, options: CheckOptions = {}): Promise<CheckResult> {
-  return checkMaps([{ map: mapPath, ditaval: options.ditaval }], { root: options.root, checks: options.checks, terms: options.terms });
+  return checkMaps([{ map: mapPath, ditaval: options.ditaval }], { root: options.root, checks: options.checks, terms: options.terms, profiling: options.profiling });
 }

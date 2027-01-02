@@ -10,6 +10,90 @@ never in a patch release. A project that keeps a baseline should read that entry
 
 Until 1.0.0 a minor release may also change the command line or the config file; the entry says so under "Changed".
 
+## 0.21.0 - 2027-01-02
+
+### Output
+
+- The check run is core's `runCheckSet` (`@dita-viewer/core` 1.13.0), the same run the editor uses: grouping by
+  DITAVAL, the crawl, the checks and the de-duplication happen in core, and a finding keeps the title of the run
+  that first reported it. The findings and their messages are the same as before. With
+  `reportProfilingPreferences` on, the report's "looked for" line now says `profiling preferences`.
+
+### Changed
+
+- `dita-check.json` accepts an optional `profiling` key: `attributes` maps each profiling attribute to the values
+  it may carry (an empty list defines the attribute without restricting its values), and `singleValue` lists
+  attributes that may carry only one value at a time. `reportProfilingPreferences` (off by default) compares
+  against them. Read strictly like the rest of the file; `dita-fix`, `dita-text`, `dita-search` and `dita-mcp`
+  accept the key too. See the README and the manual's "Profiling preferences" section.
+- `dita-project` 0.8.0 and `dita-text` 0.11.0. `dita-project` delegates the shared check layer to core (see its
+  changelog); the `rule-parity` fixture now ships with core and is resolved through the pin, not copied into this
+  package.
+
+## 0.20.0 - 2027-01-01
+
+### Output
+
+- `@dita-viewer/core` 1.12.0 reports a `keyref` whose element is not in the key's topic as `invalid-id-reference`,
+  also when the key's `href` names no topic id; a reference from inside a `conrefend` range back into the range is a
+  `conref-cycle` from every member of the range, not only the first; and a glossary entry's findings carry its
+  `glossterm` as `topicTitle`. A baseline from an earlier version can gain these findings; review them and run
+  `--update-baseline` once.
+
+### Changed
+
+- `dita-project` 0.7.1 and `dita-text` 0.10.0.
+
+## 0.19.0 - 2026-12-31
+
+### Output
+
+- `@dita-viewer/core` 1.11.0 reports the `conkeyref` element address, `@longdescref` targets, content
+  reference loops and non-UTF-8 files itself; the findings and their categories and messages are unchanged. With
+  `checkNonDita` off, a `conkeyref` address is no longer reported, as a direct `conref` address is not. A UTF-16 file
+  with a byte order mark is still decoded by `dita-check` so that it can be checked, and named as `non-utf8-file`.
+
+### Changed
+
+- `dita-project` 0.7.0 and `dita-text` 0.9.3. `checkCrawl` passes the crawl and host to core; the local conkeyref and
+  longdescref rules and the `longdescTexts` map are removed.
+
+## 0.18.0 - 2026-12-31
+
+### Output
+
+- A link to a topic that only a DITAVAL-excluded `reltable` row names is still an `unreferenced-link` warning, and its
+  message says no map references it instead of that the profiling filters removed it. A baseline that records either
+  wording still covers it, so no baseline needs regenerating.
+
+### Changed
+
+- `@dita-viewer/core` 1.10.0, `dita-project` 0.6.1 and `dita-text` 0.9.2. Content reference loops and the other checks
+  report the same findings, apart from the message above.
+
+## 0.17.0 - 2026-12-31
+
+### Output
+
+- A link to a topic that the run's DITAVAL removed from the maps is still an `unreferenced-link` warning, and its
+  message now says the profiling filters removed it instead of that no map references it. A baseline that records the
+  earlier wording still covers it, so no baseline needs regenerating.
+
+### Changed
+
+- `@dita-viewer/core` 1.9.0, `dita-project` 0.6.0 and `dita-text` 0.9.1: content reference loops are reported by
+  core's rule (through the host callbacks `dita-project` supplies), with the same `conref-cycle` findings, and the
+  filter for the two false findings of core 1.8.0 is gone.
+
+## 0.16.0 - 2026-12-29
+
+### Added
+
+- `dita-check/terminology`, a library entry with `matchTerms` and `parseTerms`, so that a tool can check text it holds
+  in memory. It reads no file and imports nothing of Node at run time.
+- The `--json` report has a `summary`: `total`, the counts by `severity`, and the counts by `category`. With a
+  baseline they count the new findings, as `findings` does.
+
 ## 0.15.0 - 2026-12-28
 
 ### Output

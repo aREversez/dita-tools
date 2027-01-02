@@ -328,16 +328,30 @@ describe('the project diagnostics tool', () => {
   it('crawls once for an unfiltered project and groups maps that share a DITAVAL', async () => {
     const core = createRequire(__filename)('@dita-viewer/core') as {
       crawlMaps: typeof import('@dita-viewer/core').crawlMaps;
+      runCheckSet: typeof import('@dita-viewer/core').runCheckSet;
     };
-    const descriptor = Object.getOwnPropertyDescriptor(core, 'crawlMaps');
-    const original = core.crawlMaps;
+    // The check run's crawls happen inside core's runCheckSet, one per DITAVAL group of the request; the
+    // unfiltered crawl for unreferenced files still calls crawlMaps directly. Count both where they are
+    // observable: the groups a runCheckSet call stands for, plus the direct crawlMaps calls.
+    const crawlDescriptor = Object.getOwnPropertyDescriptor(core, 'crawlMaps');
+    const runDescriptor = Object.getOwnPropertyDescriptor(core, 'runCheckSet');
+    const originalCrawl = core.crawlMaps;
+    const originalRun = core.runCheckSet;
     let calls = 0;
     Object.defineProperty(core, 'crawlMaps', {
       configurable: true,
       enumerable: true,
       value: (...args: Parameters<typeof import('@dita-viewer/core').crawlMaps>) => {
         calls++;
-        return original(...args);
+        return originalCrawl(...args);
+      },
+    });
+    Object.defineProperty(core, 'runCheckSet', {
+      configurable: true,
+      enumerable: true,
+      value: (...args: Parameters<typeof import('@dita-viewer/core').runCheckSet>) => {
+        calls += new Set(args[0].maps.map((m) => m.ditaval ?? '')).size;
+        return originalRun(...args);
       },
     });
     try {
@@ -364,8 +378,10 @@ describe('the project diagnostics tool', () => {
         rmSync(dir, { recursive: true, force: true });
       }
     } finally {
-      if (descriptor !== undefined) Object.defineProperty(core, 'crawlMaps', descriptor);
+      if (crawlDescriptor !== undefined) Object.defineProperty(core, 'crawlMaps', crawlDescriptor);
       else delete (core as { crawlMaps?: unknown }).crawlMaps;
+      if (runDescriptor !== undefined) Object.defineProperty(core, 'runCheckSet', runDescriptor);
+      else delete (core as { runCheckSet?: unknown }).runCheckSet;
     }
   });
 

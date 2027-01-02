@@ -66,6 +66,11 @@ test('the five readers list the same keys under "orphans"', () => {
   for (const tool of TOOLS) assert.deepEqual(keys[tool], keys['dita-check'], `${tool} lists other keys than dita-check`);
 });
 
+test('the five readers list the same keys under "profiling"', () => {
+  const keys = Object.fromEntries(TOOLS.map((tool) => [tool, listIn(sourceOf(tool), 'PROFILING_KEYS')]));
+  for (const tool of TOOLS) assert.deepEqual(keys[tool], keys['dita-check'], `${tool} lists other keys than dita-check`);
+});
+
 test('a file that uses every key is accepted by all five', () => {
   const full = {
     root: '.',
@@ -73,6 +78,7 @@ test('a file that uses every key is accepted by all five', () => {
     baseline: 'dita-check-baseline.json',
     maps: ['guide.ditamap', { map: 'other.ditamap', ditaval: 'web.ditaval' }],
     checks: { ...Object.fromEntries(SWITCHABLE.map((id) => [id, false])), includeRemote: false },
+    profiling: { attributes: { audience: ['admin', 'user'], region: [] }, singleValue: ['platform'] },
     orphans: { ignore: ['drafts'] },
     terms: ['terms.json'],
   };
@@ -81,6 +87,8 @@ test('a file that uses every key is accepted by all five', () => {
   assert.deepEqual(Object.keys(full).sort(), [...listed].sort(), 'dita-check lists a key this test does not use: add it to `full`');
   const nested = listIn(sourceOf('dita-check'), 'ORPHAN_KEYS');
   assert.deepEqual(Object.keys(full.orphans).sort(), [...nested].sort(), 'dita-check lists an orphans key this test does not use: add it to `full`');
+  const profilingNested = listIn(sourceOf('dita-check'), 'PROFILING_KEYS');
+  assert.deepEqual(Object.keys(full.profiling).sort(), [...profilingNested].sort(), 'dita-check lists a profiling key this test does not use: add it to `full`');
   for (const tool of TOOLS) assert.equal(verdict(tool, full), true, `${tool} refuses a file dita-check takes: ${verdict(tool, full)}`);
 });
 
@@ -94,6 +102,9 @@ const CASES = [
   ['terms as one path', { terms: 'terms.json' }, true],
   ['terms as a list of paths', { terms: ['terms.json', 'more-terms.json'] }, true],
   ['includeRemote false, which says what is true', { checks: { includeRemote: false } }, true],
+  ['profiling with attributes and singleValue', { profiling: { attributes: { audience: ['admin'] }, singleValue: ['audience'] } }, true],
+  ['profiling with an empty value list, which allows any value', { profiling: { attributes: { region: [] } } }, true],
+  ['profiling as an empty object', { profiling: {} }, true],
 
   ['an unknown top-level key', { foo: 1 }, false],
   ['a misspelled key', { failon: 'error' }, false],
@@ -111,6 +122,13 @@ const CASES = [
   ['includeRemote true, since web links are not tested', { checks: { includeRemote: true } }, false],
   ['an unknown key under orphans', { orphans: { skip: [] } }, false],
   ['orphans.ignore that is not a list of paths', { orphans: { ignore: [''] } }, false],
+  ['profiling that is not an object', { profiling: 5 }, false],
+  ['an unknown key under profiling', { profiling: { attrs: {} } }, false],
+  ['profiling.attributes that is not an object', { profiling: { attributes: [] } }, false],
+  ['an attribute value list that is not a list of strings', { profiling: { attributes: { audience: [1] } } }, false],
+  ['an empty attribute name', { profiling: { attributes: { '': ['x'] } } }, false],
+  ['profiling.singleValue that is not a list of names', { profiling: { singleValue: [''] } }, false],
+  ['profiling.singleValue that is not a list', { profiling: { singleValue: 'platform' } }, false],
   ['terms that is not a path or a list', { terms: 5 }, false],
   ['terms that is an empty path', { terms: '' }, false],
   ['terms that is an empty list', { terms: [] }, false],

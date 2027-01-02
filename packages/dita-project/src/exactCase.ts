@@ -4,71 +4,20 @@
 //
 // Only the part of a path below the root is compared. What is above it is not part of the project, and its
 // spelling is whatever the person typed to get there.
+//
+// The async host wrapper itself is core's, so the editor wraps its host the same way (core's CHECK-PARITY.md);
+// what stays here are the synchronous probes the fix and refactor tools use.
 
 import { existsSync, readdirSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, normalize, relative, sep } from 'node:path';
-import type { AnalysisHost } from '@dita-viewer/core';
+
+export { exactCase } from '@dita-viewer/core/internal';
 
 /** The names of `path` below `root`, or undefined when it is not below it (the read boundary deals with that). */
 function namesBelow(root: string, path: string): string[] | undefined {
   const rel = relative(root, path);
   if (rel === '' || rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) return undefined;
   return rel.split(sep);
-}
-
-/**
- * `host` with names that must be spelled as they are on disk: a file or folder written in another case does not
- * exist and cannot be read, and paths that differ only in case are different paths.
- */
-export function exactCase(host: AnalysisHost, root: string): AnalysisHost {
-  const listings = new Map<string, Promise<Set<string> | undefined>>();
-  const namesIn = (dir: string): Promise<Set<string> | undefined> => {
-    let names = listings.get(dir);
-    if (!names) {
-      names = (async () => {
-        const entries = await host.readDir?.(dir);
-        return entries && new Set(entries);
-      })();
-      listings.set(dir, names);
-    }
-    return names;
-  };
-
-  const spelledAsOnDisk = async (path: string): Promise<boolean> => {
-    const names = namesBelow(root, path);
-    if (!names) return true;
-    let dir = path;
-    for (let i = names.length - 1; i >= 0; i--) {
-      dir = dirname(dir);
-      const found = await namesIn(dir);
-      // A folder that cannot be listed cannot be compared: leave the answer to the host.
-      if (found && !found.has(names[i])) return false;
-    }
-    return true;
-  };
-
-  const strict: AnalysisHost = {
-    ...host,
-    path: { ...host.path, caseSensitive: true },
-    readFile: async (path) => {
-      if (!(await spelledAsOnDisk(path))) throw new Error(`no such file: ${path}`);
-      return host.readFile(path);
-    },
-    exists: async (path) => (await spelledAsOnDisk(path)) && host.exists(path),
-  };
-  if (host.isDirectory) {
-    const isDirectory = host.isDirectory.bind(host);
-    strict.isDirectory = async (path) => (await spelledAsOnDisk(path)) && isDirectory(path);
-  }
-  if (host.readDir) {
-    const readDir = host.readDir.bind(host);
-    strict.readDir = async (path) => ((await spelledAsOnDisk(path)) ? readDir(path) : undefined);
-  }
-  if (host.listDir) {
-    const listDir = host.listDir.bind(host);
-    strict.listDir = async (path) => ((await spelledAsOnDisk(path)) ? listDir(path) : undefined);
-  }
-  return strict;
 }
 
 /**

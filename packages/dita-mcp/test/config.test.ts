@@ -1,6 +1,8 @@
 import * as assert from 'node:assert';
-import { resolve } from 'node:path';
-import { parseConfig } from '../src/config';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { discoverConfig, parseConfig } from '../src/config';
 
 const file = resolve('project', 'dita-check.json');
 const base = resolve('project');
@@ -60,5 +62,54 @@ describe('dita-check.json', () => {
 
   it('says which file is wrong', () => {
     assert.throws(() => parseConfig('{', file), new RegExp(file.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  });
+});
+
+describe('discovering a config below the root', () => {
+  const made: string[] = [];
+  const folder = (files: Record<string, string>): string => {
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), 'dita-mcp-config-')));
+    made.push(dir);
+    for (const [path, text] of Object.entries(files)) {
+      mkdirSync(dirname(join(dir, path)), { recursive: true });
+      writeFileSync(join(dir, path), text);
+    }
+    return dir;
+  };
+
+  after(() => {
+    for (const dir of made) rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('takes the only config in a subfolder when no map is named', () => {
+    const dir = folder({ 'proj/dita-check.json': '{"maps":["book.ditamap"]}' });
+    const found = discoverConfig(dir, undefined, undefined);
+    assert.strictEqual(found.config?.file, join(dir, 'proj', 'dita-check.json'));
+    assert.strictEqual(found.candidates, undefined);
+  });
+
+  it('lists the configs of several subprojects instead of picking one', () => {
+    const dir = folder({
+      'a/dita-check.json': '{"maps":["a.ditamap"]}',
+      'b/dita-check.json': '{"maps":["b.ditamap"]}',
+    });
+    const found = discoverConfig(dir, undefined, undefined);
+    assert.strictEqual(found.config, undefined);
+    assert.deepStrictEqual(found.candidates, [join(dir, 'a', 'dita-check.json'), join(dir, 'b', 'dita-check.json')]);
+  });
+
+  it('does not search downward when a map is named', () => {
+    const dir = folder({ 'proj/dita-check.json': '{"maps":["book.ditamap"]}' });
+    const found = discoverConfig(dir, join(dir, 'other.ditamap'), undefined);
+    assert.strictEqual(found.config, undefined);
+    assert.strictEqual(found.candidates, undefined);
+  });
+
+  it('stops at the ceiling and at the depth limit', () => {
+    const outside = folder({ 'b/dita-check.json': '{"maps":["b.ditamap"]}' });
+    assert.deepStrictEqual(discoverConfig(outside, undefined, join(outside, 'a')), {});
+
+    const deep = folder({ 'a/b/c/d/dita-check.json': '{"maps":["d.ditamap"]}' });
+    assert.deepStrictEqual(discoverConfig(deep, undefined, undefined), {});
   });
 });

@@ -2,6 +2,49 @@
 
 All notable changes to `dita-text`.
 
+## 0.11.0 - 2027-01-02
+
+### Changed
+
+- `@dita-viewer/core` 1.13.0 and `dita-project` 0.8.0 (its delegation to core; see its changelog). What is read and
+  printed is the same.
+- `dita-check.json` accepts the optional `profiling` key (see `dita-check`'s changelog), so one config file works
+  across the tools; `dita-text` reads and shape-checks it, and does not run the profiling checks.
+
+## 0.10.0 - 2027-01-01
+
+### Output
+
+- `@dita-viewer/core` 1.12.0 fills in an empty `<term keyref>` or `<abbreviated-form keyref>` whose key names a
+  glossary entry: the term takes the entry's `glossterm`, the abbreviated form its `glossAcronym` (else the
+  `glossterm`), and the text follows a `conref`/`conkeyref` chain in the entry. A `keyref="key/elementid"` resolves
+  through its key instead of being reported `undefinedKey`. The `noText` and `undefinedKey` warnings for those refs
+  are gone. Checked on the real projects before the release: the userguide's 138 glossary `noText` refs (98 with
+  `editor-sa.ditaval`) and the built DITA-OT docs' 8 `key/elementid` refs now read their text, with unchanged block
+  counts.
+
+### Changed
+
+- `dita-project` 0.7.1.
+
+## 0.9.3 - 2026-12-31
+
+### Changed
+
+- `@dita-viewer/core` 1.11.0 and `dita-project` 0.7.0. What is read and printed is the same.
+
+## 0.9.2 - 2026-12-31
+
+### Changed
+
+- `@dita-viewer/core` 1.10.0 and `dita-project` 0.6.1. What is read and printed is the same.
+
+## 0.9.1 - 2026-12-31
+
+### Changed
+
+- `@dita-viewer/core` 1.9.0 and `dita-project` 0.6.0. What is read and printed is the same.
+
 ## 0.9.0 - 2026-12-28
 
 ### Added

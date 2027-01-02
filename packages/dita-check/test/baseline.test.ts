@@ -1,9 +1,12 @@
 import * as assert from 'node:assert';
+import { formatMessage, MESSAGE_TEMPLATES } from '@dita-viewer/core';
 import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { applyBaseline, BaselineError, createBaseline, loadBaseline, parseBaseline, serializeBaseline } from '../src/baseline';
 import type { Finding } from '../src/check';
+
+const msg = (code: keyof typeof MESSAGE_TEMPLATES, arg: string) => ({ code, args: [arg] });
 
 const f = (file: string, line: number, category: Finding['category'], message: string, severity: Finding['severity'] = 'error'): Finding => ({
   file,
@@ -49,6 +52,16 @@ describe('serializeBaseline', () => {
 
 describe('applyBaseline', () => {
   const baseline = createBaseline([broken(3), other]);
+
+  it('keeps covering a filtered link recorded before its message named the filters', () => {
+    const before = f('a.dita', 4, 'unreferenced-link', formatMessage(msg('ref.linkNotInMap', 'b.dita')), 'warning');
+    const after = f('a.dita', 4, 'unreferenced-link', formatMessage(msg('ref.linkFiltered', 'b.dita')), 'warning');
+    assert.deepStrictEqual(applyBaseline([after], createBaseline([before])), { fresh: [], known: 1, stale: 0 });
+    // The other direction: a baseline written with a DITAVAL, then a run without it.
+    assert.deepStrictEqual(applyBaseline([before], createBaseline([after])), { fresh: [], known: 1, stale: 0 });
+    // Both wordings for one target are one finding, so their counts add up.
+    assert.deepStrictEqual(applyBaseline([after, after], createBaseline([before, after])), { fresh: [], known: 2, stale: 0 });
+  });
 
   it('knows every finding that is in the baseline', () => {
     assert.deepStrictEqual(applyBaseline([broken(3), other], baseline), { fresh: [], known: 2, stale: 0 });

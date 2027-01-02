@@ -2,6 +2,88 @@
 
 All notable changes to `dita-mcp`.
 
+## 0.19.0 - 2027-01-02
+
+### Output
+
+- `check` and `project_diagnostics` run core's `runCheckSet` (`@dita-viewer/core` 1.13.0), the same run the
+  editor and `dita-check` use; the findings and their order are the same. One deliberate change in
+  `project_diagnostics`: a UTF-16 map or topic is now decoded and checked (its findings are reported, and a
+  `non-utf8-file` warning names it), where before it failed the XML parse. Files that are there and cannot be
+  read stay a list and warnings, not findings.
+
+### Changed
+
+- `dita-check.json` accepts the optional `profiling` key (see `dita-check`'s changelog); `check` and
+  `project_diagnostics` pass it to the profiling checks.
+- `dita-project` 0.8.0, `dita-refactor` 0.8.5 and `dita-search` 0.7.0 (see their changelogs). `dita-project`
+  delegates the shared check layer to core.
+
+## 0.18.0 - 2027-01-01
+
+### Output
+
+- `check` and `project_diagnostics` use `@dita-viewer/core` 1.12.0, `dita-project` 0.7.1, `dita-refactor` 0.8.4 and
+  `dita-search` 0.6.0: the `invalid-id-reference` finding for a keyref element absent from the key's topic (also
+  without a topic id in the key's `href`), the `conref-cycle` finding from every member of a range that loops back
+  into it, and a glossary entry's `glossterm` as `topicTitle` come from core. `search` reads the glossary and
+  `key/elementid` text the feed now fills in.
+
+## 0.17.0 - 2026-12-31
+
+### Changed
+
+- `check` and `project_diagnostics` use `@dita-viewer/core` 1.11.0, `dita-project` 0.7.0, `dita-refactor` 0.8.3 and
+  `dita-search` 0.5.4: the `conkeyref` address, `longdescref`, content reference loop and `non-utf8-file` rules come
+  from core, with the same findings as before. With `checkNonDita` off, a `conkeyref` address is no longer reported,
+  as a direct `conref` address is not. `RunOutcome.notUtf8` and `encodingFinding` are removed.
+
+## 0.16.0 - 2026-12-31
+
+### Output
+
+- `check` and `project_diagnostics` use `@dita-viewer/core` 1.10.0, `dita-project` 0.6.1, `dita-refactor` 0.8.2 and
+  `dita-search` 0.5.3: a link to a topic that only a DITAVAL-excluded `reltable` row names is an `unreferenced-link`
+  whose message says no map references it instead of that the profiling filters removed it.
+
+## 0.15.0 - 2026-12-31
+
+### Added
+
+- `unreferenced` answers with `referencedOutsideDita`, a page of `{ file, referencedBy }` entries: files no map
+  reaches that a CSS `url()`, an Oxygen `.opt` resource (`href`/`src`) or an HTML `href`/`src` under the root names,
+  with the files that name them. The scan respects `excludeFolders`, resolves relative paths against the file that
+  writes them and decodes percent-escapes.
+
+### Fixed
+
+- `unreferenced` no longer lists a published asset that only a CSS, `.opt` or HTML file under the root references as
+  deletable; it is listed in `referencedOutsideDita` instead.
+- A server started without a config now finds the `dita-check.json` of the only project in a subfolder when a call
+  names an aggregation root and no map, instead of failing with `no map`. When several subprojects have configs, the
+  `no map` error lists their `dita-check.json` paths rather than picking one.
+
+### Changed
+
+- `check` and `project_diagnostics` use `@dita-viewer/core` 1.9.0, `dita-project` 0.6.0, `dita-refactor` 0.8.1 and
+  `dita-search` 0.5.2: content reference loops are reported by core's rule (the same `conref-cycle` findings), and an
+  `unreferenced-link` whose target a DITAVAL removed from the maps says the profiling filters removed it.
+
+## 0.14.0 - 2026-12-29
+
+### Fixed
+
+- A server started without a config no longer ignores the `dita-check.json` of the project a call names, so `search`
+  and the other tools apply its DITAVAL files, maps and checks as the command line does. A wrong config file in that
+  project is now a tool error. The config is also looked for at the wider root `fitRoot` gives a map in a subfolder
+  outside a repository, so a project with `maps/` beside `topics/` finds the `dita-check.json` at its root.
+- The rename tools no longer read a `baseline` in `dita-check.json` that lies outside the root; before, a config found
+  for a call could make `rename_preview` and `rename_apply` read a file outside `--root`.
+
+### Added
+
+- `search` answers with `config` (the file in effect, or `null`) and `filters` (the DITAVAL of each map, or `null`).
+
 ## 0.13.0 - 2026-12-28
 
 ### Fixed

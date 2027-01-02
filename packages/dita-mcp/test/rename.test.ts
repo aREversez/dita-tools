@@ -471,6 +471,23 @@ describe('the rename tools with a baseline', () => {
     }
   });
 
+  it('does not read a baseline outside the root, nor warn about it', async () => {
+    const outer = mkdtempSync(join(tmpdir(), 'dita-mcp-baseline-outside-'));
+    const dir = join(outer, 'project');
+    try {
+      mkdirSync(dir);
+      writeFileSync(join(outer, 'outside.json'), JSON.stringify({ version: 1, findings: [{ file: 'a.dita', category: 'c', message: 'm', count: 3 }] }));
+      writeFileSync(join(dir, 'guide.ditamap'), '<map><topicref href="a.dita"/></map>');
+      writeFileSync(join(dir, 'a.dita'), '<topic id="a"><title>A</title></topic>');
+      writeFileSync(join(dir, 'dita-check.json'), JSON.stringify({ maps: ['guide.ditamap'], baseline: '../outside.json' }));
+      const config = loadConfig(join(dir, 'dita-check.json'));
+      const preview = await renamePreview({ root: dir, renames: [{ from: 'a.dita', to: 'b.dita' }] }, config, dir);
+      assert.ok(!preview.warnings.some((w) => w.includes('outside.json')), preview.warnings.join('\n'));
+    } finally {
+      rmSync(outer, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+    }
+  });
+
   it('reads a baseline inside the renamed folder before the folder moves', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'dita-mcp-baseline-'));
     try {

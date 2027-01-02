@@ -1,6 +1,6 @@
 # 08 版本与发布
 
-依据：`scripts/release.cjs`、`scripts/bump-core.cjs`、`.github/workflows/release-*.yml`、各包 `RELEASING.md`（`bb2d9cc`）。发布和升级版本只由维护者决定。
+依据：`scripts/release.cjs`、`scripts/bump-core.cjs`、`.github/workflows/release-*.yml`、各包 `RELEASING.md`（`bb2d9cc`；发布前的依赖源码检查为 `d926b4a`）。发布和升级版本只由维护者决定。
 
 ## 版本规则
 
@@ -30,6 +30,7 @@ npm run verify
 ## 失败时
 
 - 脚本在推送第一个标签前做完所有检查，检查失败则什么都不推送。
+- 其中一项：某个包依赖一个已发布的版本，而该依赖的 `src` 在打标签后又改过，则拒绝发布。处理办法是给依赖也提升版本号并更新依赖版本。原因：依赖方是用 workspace 源码测试的，用户装到的却是 npm 上的旧版本。
 - 工作流失败或超时：在 GitHub 上重跑工作流，再执行一次 `npm run release`。已发布的包会跳过。
 - 已发布的版本号不能重用。
 - 第一次发布一个新包需要额外的一次性设置，见该包的 `RELEASING.md`。

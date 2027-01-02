@@ -65,7 +65,7 @@ try {
   const names = [
     'findRoot', 'enforceRoots', 'readCrawlFilter', 'reportPath', 'insideRoot', 'samePath',
     'asOnDisk', 'exactCase', 'exactExists', 'spellingOnDisk', 'rootNote', 'fitRoot', 'decodedWithoutLoss', 'titleAdder', 'topicTitle',
-    'assertDitaMaps', 'CHECK_FLAGS', 'CHECK_OPTIONS', 'checkCrawl', 'completenessOptions', 'isCheckFlag', 'notingReader',
+    'assertDitaMaps', 'CHECK_FLAGS', 'CHECK_OPTIONS', 'completenessOptions', 'isCheckFlag', 'notingReader',
     'ENCODING_CATEGORY', 'ENCODING_MESSAGE', 'CONREF_CYCLE_CATEGORY', 'normPath',
   ];
   const exported = use(`const m = require('dita-project'); console.log(JSON.stringify(Object.keys(m).sort()))`);

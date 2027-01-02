@@ -14,7 +14,7 @@ import { formatJson, formatText } from './format';
 import { formatGithub, formatGitlab } from './report';
 import { plan } from './plan';
 import { repairLines } from './repair';
-import { loadTerms } from './terminology';
+import { loadTerms } from './termsFile';
 
 const USAGE = `usage: dita-check [<map>...] [options]
 
@@ -60,7 +60,7 @@ async function main(argv: string[]): Promise<number> {
   const baseline = baselineFile !== undefined && !run.updateBaseline ? readBaseline(baselineFile) : undefined;
   const termRules = run.terms === undefined ? undefined : run.terms.flatMap((file) => loadTerms(file));
 
-  const result = await checkMaps(run.entries, { root: run.root, checks: run.checks, orphans: run.orphans, terms: termRules, titles: args.format === 'json' });
+  const result = await checkMaps(run.entries, { root: run.root, checks: run.checks, orphans: run.orphans, terms: termRules, titles: args.format === 'json', profiling: run.profiling });
 
   if (run.updateBaseline && baselineFile !== undefined) {
     const written = createBaseline(result.findings);

@@ -73,6 +73,9 @@ try {
   const deep = spawnSync(process.execPath, ['-e', "require('dita-check/dist/check')"], { cwd: project, encoding: 'utf8' });
   check(deep.status !== 0 && /ERR_PACKAGE_PATH_NOT_EXPORTED/.test(deep.stderr), 'a module inside the package cannot be imported');
 
+  const library = spawnSync(process.execPath, ['-e', "process.exit(typeof require('dita-check/terminology').matchTerms === 'function' ? 0 : 1)"], { cwd: project, encoding: 'utf8' });
+  check(library.status === 0, 'matchTerms can be imported from dita-check/terminology');
+
   check(existsSync(join(project, 'node_modules', '.bin', process.platform === 'win32' ? 'dita-check.cmd' : 'dita-check')), 'npm links the command into node_modules/.bin');
 } finally {
   rmSync(work, { recursive: true, force: true });

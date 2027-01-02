@@ -20,7 +20,7 @@ root 是允许读取和写入的范围，确定顺序：
 
 出现“大量文件缺失”时，先检查 root 是不是太窄。指定 `--root` 可避免猜测。
 
-例外：`dita-refactor` 判断断链目标是否在 git submodule 内时，会读取缺失文件各级上层目录中的 `.gitmodules`，可以超出 root（`dita-fix links`、`dita-mcp` 的 `links_preview`/`links_apply`）。
+例外：`dita-refactor` 判断断链目标是否在 git submodule 内时，会读取缺失文件各级上层目录中的 `.gitmodules`（可以超出 root，涉及 `dita-fix links`、`dita-mcp` 的 `links_preview`/`links_apply`）；解析交给 core 的 `parseGitmodules`，是否受保护由 core 的 `proposeFixes`（`protectedFolders`）判定。
 
 ## DITAVAL
 
@@ -46,8 +46,9 @@ root 是允许读取和写入的范围，确定顺序：
 ## 文件名与编码
 
 - 文件名**区分大小写**，在 Windows 和 macOS 上也一样。引用写成 `Intro.dita` 而磁盘上是 `intro.dita` 会报缺失，与 Linux CI 一致。
-- 非 UTF-8 文件（如 GBK、UTF-16）：`dita-check` 报 `non-utf8-file` 警告；`dita-text` 等跳过其正文；`dita-fix` 不改写。不做转码。
-- 内容引用循环（`conref`/`conkeyref` 指回自身）：`dita-check` 报 `conref-cycle` 错误（与 `dita-text` 的 `(cycle)` 一致）；被 DITAVAL 排除的内容不报。
+- 非 UTF-8 文件（如 GBK、UTF-16）：规则在 core，宿主提供字节判断 `AnalysisHost.isUtf8`；`dita-check` 与编辑器报 `non-utf8-file` 警告；`dita-text` 等跳过其正文；`dita-fix` 不改写。不做转码。`dita-check` 仍自行解码带 BOM 的 UTF-16 文件以便继续检查，并把它报为 `non-utf8-file`。
+- 内容引用循环（`conref`/`conkeyref` 指回自身）：规则在 core 的 `conrefCycleIssues`，`dita-check`/`dita-mcp` 调用 `runCheckSet` 时通过 `env.conrefCycles` 提供 key map 和主题解析器；`dita-check`/`dita-mcp` 与编辑器都按出版物报 `conref-cycle` 错误（与 `dita-text` 的 `(cycle)` 一致），被 DITAVAL 排除的内容不报；`checkNonDita` 关闭时仍会报告。
+- `conkeyref` 元素地址、`@longdescref` 目标与 `non-utf8-file` 规则同样在 core（`conkeyrefAddressIssues`、`longdescrefIssues`、`encodingIssues`），由 `runChecks` 从 crawl 与宿主回调执行，编辑器和 CLI 对同一组检查与 DITAVAL 得到相同发现；`dita-project` 只保留按出版物过滤重复 id/key 的规则。
 
 ## 基线匹配
 

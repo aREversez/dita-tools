@@ -5,11 +5,15 @@
 // It is read the same way dita-check reads it: strictly, so a key or a check name it does not know is an error
 // and not ignored, because a typo would otherwise leave a check on that someone meant to turn off. "failOn",
 // "baseline" is read only by a rename; "orphans" and "terms" are dita-check's alone, accepted and checked for
-// their shape.
+// their shape. "profiling" is the project's profiling preferences, which the check and the diagnostics compare
+// documents against.
 
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { isPathInside, type ProfilingPreferences } from '@dita-viewer/core';
+import { findRoot } from 'dita-project';
 import { CHECK_FLAGS, isCheckFlag, type ChecksOverride, type MapEntry } from './check';
+import { byCode } from './order';
 
 export const CONFIG_FILE_NAME = 'dita-check.json';
 
@@ -24,6 +28,8 @@ export interface Config {
   /** Absolute paths. */
   maps?: MapEntry[];
   checks?: ChecksOverride;
+  /** The profiling attributes and values the project allows, and the attributes that may carry only one value. */
+  profiling?: ProfilingPreferences;
   /** Absolute. Only read by a rename, to say which of its entries the rename leaves behind. */
   baseline?: string;
   /** Absolute. Not used by dita-mcp; kept so that a rename can say when it moves a file the config names. */
@@ -32,9 +38,10 @@ export interface Config {
   terms?: string[];
 }
 
-const TOP_LEVEL_KEYS = ['root', 'failOn', 'baseline', 'maps', 'checks', 'orphans', 'terms'];
+const TOP_LEVEL_KEYS = ['root', 'failOn', 'baseline', 'maps', 'checks', 'profiling', 'orphans', 'terms'];
 const MAP_KEYS = ['map', 'ditaval'];
 const ORPHAN_KEYS = ['ignore'];
+const PROFILING_KEYS = ['attributes', 'singleValue'];
 const FAIL_ON_VALUES = ['error', 'warning'];
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -43,6 +50,77 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 export function findConfig(dir: string): string | undefined {
   const file = join(dir, CONFIG_FILE_NAME);
   return existsSync(file) ? file : undefined;
+}
+
+/** What discovery found: one config to use, or the configs of several subprojects that made the choice ambiguous. */
+export interface ConfigDiscovery {
+  config?: Config;
+  /** Absolute paths of the configs found below the root when there was more than one. */
+  candidates?: string[];
+}
+
+/** How many folder levels below the root a subproject config is looked for. */
+const MAX_SUBPROJECT_DEPTH = 3;
+
+/** Folders never descended into when looking for a subproject config. */
+const SKIP_DOWNWARD = new Set(['node_modules']);
+
+/** The nearest config of each branch below `top`, up to `MAX_SUBPROJECT_DEPTH` levels, inside `ceiling`. */
+function findConfigsBelow(top: string, ceiling: string | undefined): string[] {
+  const found: string[] = [];
+  let level = [top];
+  for (let depth = 1; depth <= MAX_SUBPROJECT_DEPTH && level.length > 0; depth++) {
+    const next: string[] = [];
+    for (const dir of level) {
+      let entries;
+      try {
+        entries = readdirSync(dir, { withFileTypes: true });
+      } catch {
+        continue;
+      }
+      for (const entry of entries) {
+        if (!entry.isDirectory()) continue;
+        if (entry.name.startsWith('.') || SKIP_DOWNWARD.has(entry.name)) continue;
+        const child = join(dir, entry.name);
+        if (ceiling !== undefined && !isPathInside(ceiling, child)) continue;
+        const file = findConfig(child);
+        if (file !== undefined) found.push(file);
+        else next.push(child);
+      }
+    }
+    level = next;
+  }
+  return found.sort(byCode);
+}
+
+/**
+ * The config of the project a call is about, for a server that was started without one: the nearest
+ * dita-check.json from the folder of the first map up to the root, which is the one the call names, else the
+ * repository of that map (its folder outside a repository). Both paths are absolute. Nothing outside `ceiling`
+ * is read.
+ *
+ * When no map is named and no config lies at or above the root (an aggregation folder holding the projects in
+ * subfolders), the folders below the root are searched to a bounded depth. One config there is adopted; several
+ * are returned as `candidates` and none is used, so the caller can list them in its error.
+ */
+export function discoverConfig(root: string | undefined, map: string | undefined, ceiling: string | undefined): ConfigDiscovery {
+  const top = root ?? (map === undefined ? undefined : findRoot(map));
+  if (top === undefined) return {};
+  let dir = map !== undefined && isPathInside(top, map) ? dirname(map) : top;
+  for (;;) {
+    if (ceiling === undefined || isPathInside(ceiling, dir)) {
+      const file = findConfig(dir);
+      if (file !== undefined) return { config: loadConfig(file) };
+    }
+    const parent = dirname(dir);
+    if (parent === dir || !isPathInside(top, parent)) break;
+    dir = parent;
+  }
+  if (map !== undefined) return {};
+  const below = findConfigsBelow(top, ceiling);
+  if (below.length === 1) return { config: loadConfig(below[0]) };
+  if (below.length > 1) return { candidates: below };
+  return {};
 }
 
 export function loadConfig(file: string): Config {
@@ -124,6 +202,28 @@ export function parseConfig(text: string, file: string): Config {
       checks[name as keyof ChecksOverride] = value as boolean;
     }
     config.checks = checks;
+  }
+
+  if (data.profiling !== undefined) {
+    const profiling = data.profiling;
+    if (!isObject(profiling)) return fail('profiling must be an object');
+    for (const key of Object.keys(profiling)) {
+      if (!PROFILING_KEYS.includes(key)) fail(`profiling: unknown key "${key}" (known: ${PROFILING_KEYS.join(', ')})`);
+    }
+    const attributes: Record<string, string[]> = {};
+    if (profiling.attributes !== undefined) {
+      if (!isObject(profiling.attributes)) return fail('profiling.attributes must be an object of attribute names to lists of values');
+      for (const [name, values] of Object.entries(profiling.attributes)) {
+        if (name === '') fail('profiling.attributes: an attribute name must not be empty');
+        if (!Array.isArray(values) || values.some((v) => typeof v !== 'string')) fail(`profiling.attributes.${name} must be a list of strings`);
+        attributes[name] = values as string[];
+      }
+    }
+    const singleValue = profiling.singleValue;
+    if (singleValue !== undefined && (!Array.isArray(singleValue) || singleValue.some((v) => typeof v !== 'string' || v === ''))) {
+      fail('profiling.singleValue must be a list of attribute names');
+    }
+    config.profiling = { attributes, singleValue: (singleValue ?? []) as string[] };
   }
 
   // Not used here, but a file that dita-check refuses must not be accepted: the two read one project.

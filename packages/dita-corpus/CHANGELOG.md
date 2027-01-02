@@ -2,6 +2,37 @@
 
 All notable changes to `dita-corpus`.
 
+## 0.5.1 - 2027-01-02
+
+### Changed
+
+- `dita-text` 0.11.0. The pairs are the same.
+
+## 0.5.0 - 2027-01-01
+
+### Output
+
+- `dita-text` 0.10.0: a pair's text carries the glossary and `key/elementid` text the feed now fills in; a glossary
+  keyref that read empty before reads its term now.
+
+## 0.4.3 - 2026-12-31
+
+### Changed
+
+- `dita-text` 0.9.3. The pairs are the same.
+
+## 0.4.2 - 2026-12-31
+
+### Changed
+
+- `dita-text` 0.9.2. The pairs are the same.
+
+## 0.4.1 - 2026-12-31
+
+### Changed
+
+- `dita-text` 0.9.1. The pairs are the same.
+
 ## 0.4.0 - 2026-12-28
 
 ### Fixed

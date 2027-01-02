@@ -15,9 +15,10 @@
 // are right. URLs are not prose and are skipped. Repeats of a rule in one block are one finding, with the count in its
 // message only when it is above one. The message holds the rule's words and the replacement and no path or line, so a
 // baseline entry depends on the file, the rule and the replacement.
+//
+// This module is the package's one library entry, `dita-check/terminology`. It imports nothing at run time, so that it
+// works on text held in memory: reading a term file is termsFile.ts.
 
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import type { FeedRecord } from 'dita-text';
 
 export const TERMINOLOGY_CATEGORY = 'terminology';
@@ -63,11 +64,10 @@ function phrases(value: unknown, where: string, min: number, fail: (message: str
   });
 }
 
-/** Reads a term file strictly: an unknown key, a missing field or a value of the wrong type is an error. */
+/** Parses the text of a term file strictly (`file` only names it in messages): an unknown key, a missing field or a value of the wrong type is an error. */
 export function parseTerms(text: string, file: string): TermRule[] {
-  const abs = resolve(file);
   const fail = (message: string): never => {
-    throw new TermsError(`${abs}: ${message}`);
+    throw new TermsError(`${file}: ${message}`);
   };
   let data: unknown;
   try {
@@ -110,16 +110,6 @@ export function parseTerms(text: string, file: string): TermRule[] {
     });
     return { lang: lang.trim(), forbidden, use, case: exact, allow, severity };
   });
-}
-
-export function loadTerms(file: string): TermRule[] {
-  let text: string;
-  try {
-    text = readFileSync(file, 'utf8');
-  } catch (err) {
-    throw new TermsError(`${file}: ${err instanceof Error ? err.message : String(err)}`);
-  }
-  return parseTerms(text, file);
 }
 
 interface CompiledForm {

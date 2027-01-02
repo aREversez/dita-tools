@@ -57,7 +57,7 @@
 在版本号升级与发布提交中：
 
 1. 各包 `CHANGELOG.md` 把 `Unreleased` 改为带日期的版本条目。
-2. 更新当前使用文档（根 README、`README.zh-CN.md`、`docs/manual/` 与 `zh-CN/`、`packages/*/README.md`）中出现的版本固定示例（如 `dita-check@0.13.0`）。
+2. 精确版本号只保留在 `packages/*/README.md` 的版本固定示例中（随包自身版本更新，如 `dita-check@0.16.0`）；`docs/manual/` 与 `zh-CN/` 的示例用 `<version>` 占位符，不写死版本，因此版本发布不需要改手册，手册只在行为变化时更新。若手册重新出现具体 `dita-*@x.y.z`，`docs:check` 仍会要求与该包 `package.json` 一致。
 3. 更新 `docs/roadmap.md` 的版本表**和**状态叙述，以及 `docs/status.json` 中相关 feature 的 `released` 与证据状态；检查是否还残留"未发布/在 dev 上"等旧描述；更新 `docs/plans/distribution-plan.md` 的版本表。
 4. 运行 `npm run docs:check` 与 `npm run verify`。
 5. 发布步骤本身见各包 `RELEASING.md`；未经维护者许可不发布、不升级版本。
@@ -78,7 +78,7 @@
 | 用户手册 | `docs/manual/README.md` 与 `zh-CN/README.md` 列出的章节文件存在；中英文章节集合一致；中文各章有合法的 `source` 注释 |
 | 根 README 表格 | 英文与中文 README 的工具表只列有 `bin` 的包，库表只列无 `bin` 的包，且覆盖全部 workspace 包 |
 | MCP 工具列表 | `packages/dita-mcp/README.md` 的 `## Tools` 标题与 `server.ts` 注册的工具一致；每个工具在 `docs/manual/05-ai-agent.md` 与 `zh-CN/05-ai-agent.md` 中被提到 |
-| 版本固定与示例 | 当前使用文档（根 README、`README.zh-CN.md`、`docs/manual/`、`packages/*/README.md`）中 `dita-*@x.y.z` 的版本等于对应包 `package.json` 版本；`npx dita-*` 示例指向有 `bin` 的 workspace 包。`docs/plans/`、CHANGELOG 与过程文档属于历史记录，不参与版本固定检查 |
+| 版本固定与示例 | 当前使用文档（根 README、`README.zh-CN.md`、`docs/manual/`、`packages/*/README.md`）中出现的具体 `dita-*@x.y.z` 版本等于对应包 `package.json` 版本；手册示例使用 `<version>` 占位符，不随版本发布变化；`npx dita-*` 示例指向有 `bin` 的 workspace 包。`docs/plans/`、CHANGELOG 与过程文档属于历史记录，不参与版本固定检查 |
 
 `docs/status.json` 是发布与证据状态的结构化数据：`features` 数组的每项包含 `name`、`label`、`package`、`released`（版本号或 `null`）、`evidence`（`source-only`、`unit`、`integration`、`synthetic-fixtures`、`real-project`、`user-feedback`）和 `realProjectAcceptance`（`open` 或 `done`）。`checkRoadmap` 用它核对 roadmap 正文与版本表，避免只检查表格而漏掉"表格已发布、正文未发布"的矛盾。
 

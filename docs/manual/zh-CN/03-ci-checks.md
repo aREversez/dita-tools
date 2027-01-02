@@ -8,14 +8,14 @@
 
 ## 检查什么
 
-`dita-check` 在 map 以及它到达的每个 map 和主题上运行 `@dita-viewer/core` 的完整性检查：断掉的 `href`、`conref`、`conrefend`、`xref`、`data` 和 `longdescref`；未定义的 key；缺失的图片；指向没有任何 map 到达的主题的链接；表格布局；XML 和 DITA 结构；等等。在 core 的默认检查之外，它还增加了：
+`dita-check` 在 map 以及它到达的每个 map 和主题上运行 `@dita-viewer/core` 的完整性检查：断掉的 `href`、`conref`、`conrefend`、`xref`、`data` 和 `longdescref`；未定义的 key；缺失的图片；指向没有任何 map 到达的主题的链接；表格布局；XML 和 DITA 结构；等等。编辑器与 `dita-check` 共用 core 的规则，因此两者都会报告：
 
-- 重复的主题 id 和重复的 key（按出版物判断）；
 - 当某个 `conkeyref` 的 key 解析到一个文件，而该文件并不包含所指名的元素 id 时，报告 `invalid-id-reference` 错误；
 - 当内容引用（`conref`、`conkeyref`）循环指回自身时，报告 `conref-cycle` 错误（即 `dita-text` 警告的 `(cycle)`）；
 - 当 `@longdescref` 或 `<longdescref href>` 指向的文件缺失时，报告 `missing-resource` 错误；
-- 当 map 或主题不是 UTF-8 编码时，报告 `non-utf8-file` 警告；
-- 可选地检查没有任何 map 到达的主题（`orphans`）和禁用词（`terms`）。
+- 当 map 或主题不是 UTF-8 编码时，报告 `non-utf8-file` 警告。
+
+在此之外，`dita-check` 还增加了重复的主题 id 和重复的 key（按出版物判断），以及可选的、检查没有任何 map 到达的主题（`orphans`）和禁用词（`terms`）。
 
 它**不**做 DTD 或 RELAX NG schema 校验。这部分仍交给构建里的 DITA-OT 或 schema 校验器。
 
@@ -26,7 +26,7 @@
 | `missing-reference`、`missing-resource`、`incorrect-case-reference` | 项目指名的文件不存在，或文件名仅大小写不同。这些是 `dita-fix links` 可能修复的类别。 |
 | `undefined-key` | `keyref`/`conkeyref` 没有匹配到从该 map 可达的任何 key 定义。 |
 | `duplicate-id`、`duplicate-key` | 同一个出版物里定义了两次相同的 id 或 key。 |
-| `unreferenced-link` | 链接目标没有被任何 map 列出。 |
+| `unreferenced-link` | 链接目标没有被任何 map 列出。若目标是 DITAVAL 从 map 中移除的，消息会说明这一点。 |
 | `unreferenced-file` | 开启 `orphans` 时：没有任何 map 到达的 `.dita` 文件（第 1 行）。 |
 | `invalid-id-reference` | `conkeyref` 指名的元素 id 在目标里不存在。 |
 | `conref-cycle` | `conref` 或 `conkeyref` 循环指回自身，引用的内容不会填入。 |
@@ -34,6 +34,7 @@
 | `validation`、`File could not be read` | 文件存在但打不开，因此没有检查其中任何内容。 |
 | `terminology` | 开启 `terms` 时：命中了禁用词，消息里会给出替换词。 |
 | `orphan-scan-incomplete` | 开启 `orphans` 时：某个文件夹无法读取，所以孤立主题的查找不完整。 |
+| `profiling-preference` | 开启 `reportProfilingPreferences` 时：配置的 `profiling` 未定义的属性或取值。 |
 
 其余类别和消息来自 core。`scripts/troubleshooting.test.cjs` 会让各包 README 里引用的消息与代码保持同步。
 
@@ -63,7 +64,7 @@ not checked: schema validity; topics no map reaches (set "orphans" in dita-check
 | 格式 | 用途 |
 | --- | --- |
 | `text`（默认） | 每条检查发现一行 `file:line: severity: message [category]`，最后是计数。在大多数编辑器和 CI 日志里都能直接跳转到源位置。 |
-| `json` | 给脚本用的结构化数据：`maps`、`findings`、`refused`，以及可选的 `baseline` 和 `scope`。 |
+| `json` | 给脚本用的结构化数据：`maps`、`summary`（按严重级别和类别计数）、`findings`、`refused`，以及可选的 `baseline` 和 `scope`。 |
 | `github` | GitHub 注解（`::error`、`::warning`、`::notice`），每种严重级别最多十条，然后跟文本行。 |
 | `gitlab` | GitLab Code Quality JSON 数组。 |
 
@@ -84,9 +85,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: aREversez/dita-tools/packages/dita-check@dita-check-0.15.0
+      - uses: aREversez/dita-tools/packages/dita-check@dita-check-<version>
         with:
-          version: 0.15.0
+          version: <version>
           maps: |
             docs/guide.ditamap
             docs/admin.ditamap
@@ -101,7 +102,7 @@ jobs:
 dita-check:
   image: node:22
   script:
-    - npx dita-check@0.15.0 docs/guide.ditamap --format gitlab --output gl-code-quality-report.json
+    - npx dita-check@<version> docs/guide.ditamap --format gitlab --output gl-code-quality-report.json
   artifacts:
     when: always
     reports:
@@ -150,6 +151,62 @@ dita-check docs/guide.ditamap --baseline dita-check-baseline.json               
 5. 基线清空后，去掉基线，让检查守住所有内容。
 
 升级 `dita-check` 时，如果变更日志说某个检查会报告更多（或更少）问题，运行一次 `--update-baseline`，并在同一个提交里审阅基线差异，这样新增的检查发现会经过判断，而不是被悄悄吸收。
+
+## 发布前检查：从头到尾走一遍
+
+示例项目：
+
+```
+guide/
+  dita-check.json            { "root": ".", "maps": ["maps/guide.ditamap"], "orphans": true }
+  maps/guide.ditamap         列出 welcome.dita 和 setup/installation.dita
+  topics/welcome.dita        链接到 installation.dita，而它实际在 setup/ 下
+  topics/setup/installation.dita
+  topics/old-notes.dita      不在任何 map 中
+```
+
+**1. 检查。** 退出码是 `1`，发布要等一下。
+
+```
+$ npx dita-check
+topics/old-notes.dita:1: warning: File is not reached from the maps that were checked: no map lists it and no reached file links to it [unreferenced-file]
+topics/welcome.dita:6: error: Referenced topic not found: installation.dita [missing-reference]
+topics/welcome.dita:6: warning: Link target is not referenced in any map: installation.dita [unreferenced-link]
+3 issues: 1 error, 2 warnings
+...
+```
+
+**2. 预览修复。** 在允许任何写入之前，先看清每一处修改。
+
+```
+$ npx dita-fix links
+3 files read; 1 reference to 1 missing file.
+
+Would repair 1 missing file, 1 reference:
+  topics/installation.dita -> topics/setup/installation.dita  (1 reference)
+
+Edits:
+  topics/welcome.dita:6:24  installation.dita -> setup/installation.dita
+
+Dry run: nothing was written. Run again with --write to apply.
+```
+
+**3. 写入，然后再检查一次。** 这次退出码是 `0`。
+
+```
+$ npx dita-fix links --write
+...
+Done. Review the changes with your version control.
+
+$ npx dita-check
+topics/old-notes.dita:1: warning: File is not reached from the maps that were checked: no map lists it and no reached file links to it [unreferenced-file]
+1 issue: 1 warning
+...
+```
+
+**4. 处理剩下的问题。** 这个警告不阻止发布，但需要有人作出决定：把 `old-notes.dita` 加进某个 map、删掉它，或列入 `orphans.ignore`。
+
+如果发布内容经过过滤，请检查实际交付的版本：`dita-check maps/guide.ditamap --ditaval <文件>`。报告最后一行说明没有做模式校验，因此构建时仍需要 DITA-OT 或校验器。
 
 ## 没有任何 map 到达的主题（`orphans`）
 
@@ -213,6 +270,36 @@ dita-check docs/guide.ditamap --baseline dita-check-baseline.json               
 术语文件和 `dita-check.json` 一样被严格读取：不是 JSON 的文件、类型错误、未知键或格式错误的规则都会以退出码 2 结束，并指出文件和规则。所有读取 `dita-check.json` 的工具都接受 `terms` 键，所以同一份配置在 CI 和 `dita-fix`、`dita-text`、`dita-search`、`dita-mcp` 里都能用。
 
 设置了 `terms` 时，`dita-check` 会为了构造文本流再读一遍项目；大项目上这会体现在运行时间上。`scripts/perf` 里的性能检查已为此预留预算。
+
+## Profiling 偏好（`profiling`）
+
+`reportProfilingPreferences` 把内容里的 profiling 属性与项目允许的取值做比较。它默认关闭；在 `checks` 里开启，并在 `profiling` 里写明项目允许什么：
+
+```json
+{
+  "checks": { "reportProfilingPreferences": true },
+  "profiling": {
+    "attributes": { "audience": ["admin", "user"], "platform": [] },
+    "singleValue": ["platform"]
+  }
+}
+```
+
+| 字段 | 含义 |
+| --- | --- |
+| `attributes` | 每个 profiling 属性映射到它允许携带的取值。空列表表示定义该属性但不限制取值。 |
+| `singleValue` | 一次只允许携带一个取值的属性。 |
+
+检查会报告什么（类别都是 `profiling-preference`）：
+
+- 列表未定义的属性：警告，消息里给出属性和所在元素。
+- 属性列表之外的取值：警告，消息里给出属性和取值。
+- 单值属性携带了多个取值：警告。
+- 检查开启但没有配置任何属性：一条 info 级别的检查发现，说明偏好未配置。
+
+有两处与 Oxygen 一致的例外：`@rev` 从不按偏好判断；某个属性被 subject scheme 枚举时，scheme 的取值取代配置的列表，被 scheme 拒绝的取值是 `subject-scheme-violation` 类别的错误。
+
+这个键和文件其余部分一样被严格读取：未知的键、空的属性名、不是字符串列表的取值、空的 `singleValue` 条目，都会以退出码 2 结束，并指出文件和键。所有读取 `dita-check.json` 的工具都接受 `profiling`，所以同一份配置在 CI 和 `dita-fix`、`dita-text`、`dita-search`、`dita-mcp` 里都能用；真正运行这项检查的是 `dita-check` 和 `dita-mcp`。
 
 ## 一次运行多个 map
 

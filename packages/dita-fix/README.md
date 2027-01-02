@@ -102,6 +102,18 @@ first to see whether the project has topics no map reaches.
   is left as it is, the error names it. Run it in a repository all the same, and review the result with your
   version control before you commit.
 
+## Limits
+
+- `links` repairs only a reference to a file that is not there. An undefined key, or a topic or element id that does
+  not exist in a file that does, is `dita-check`'s to report and yours to fix.
+- It does not guess: with several files of the name, or none, the reference is listed.
+- `links` looks only in files the maps reach. `rename` warns about references in other files under the root and does
+  not rewrite them.
+- `dita-check.json` and the baseline are never rewritten; a warning says what in them names the old path.
+- One `rename` moves one file or folder.
+- A write is atomic for each file, not across files.
+- No schema validation.
+
 ## The project
 
 `dita-fix` reads the same `dita-check.json` as `dita-check` and `dita-mcp`: `root`, and `maps` (each with an
