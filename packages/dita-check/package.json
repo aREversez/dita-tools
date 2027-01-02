@@ -1,6 +1,6 @@
 {
   "name": "dita-check",
-  "version": "0.20.0",
+  "version": "0.21.0",
   "description": "Fails a build when a DITA map has broken references, undefined keys or duplicate IDs.",
   "keywords": [
     "dita",
@@ -49,8 +49,8 @@
   },
   "dependencies": {
     "@dita-viewer/core": "1.13.0",
-    "dita-project": "0.7.1",
-    "dita-text": "0.10.0"
+    "dita-project": "0.8.0",
+    "dita-text": "0.11.0"
   },
   "publishConfig": {
     "access": "public"

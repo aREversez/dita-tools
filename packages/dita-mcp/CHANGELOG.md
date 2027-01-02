@@ -2,7 +2,7 @@
 
 All notable changes to `dita-mcp`.
 
-## Unreleased
+## 0.19.0 - 2027-01-02
 
 ### Output
 
@@ -16,7 +16,8 @@ All notable changes to `dita-mcp`.
 
 - `dita-check.json` accepts the optional `profiling` key (see `dita-check`'s changelog); `check` and
   `project_diagnostics` pass it to the profiling checks.
-- `dita-project` delegates the shared check layer to core (see its changelog).
+- `dita-project` 0.8.0, `dita-refactor` 0.8.5 and `dita-search` 0.7.0 (see their changelogs). `dita-project`
+  delegates the shared check layer to core.
 
 ## 0.18.0 - 2027-01-01
 

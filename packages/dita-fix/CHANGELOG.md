@@ -2,12 +2,12 @@
 
 All notable changes to `dita-fix`.
 
-## Unreleased
+## 0.9.0 - 2027-01-02
 
 ### Changed
 
-- `@dita-viewer/core` 1.13.0 and `dita-project`'s delegation to core (see its changelog). What `links` repairs
-  and what it lists as inside a git submodule is the same.
+- `@dita-viewer/core` 1.13.0, `dita-project` 0.8.0 and `dita-refactor` 0.8.5 (their delegation to core; see
+  `dita-project`'s changelog). What `links` repairs and what it lists as inside a git submodule is the same.
 - `dita-check.json` accepts the optional `profiling` key (see `dita-check`'s changelog), so one config file works
   across the tools; `dita-fix` reads and shape-checks it, and does not run the profiling checks.
 

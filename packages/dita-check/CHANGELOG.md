@@ -10,7 +10,7 @@ never in a patch release. A project that keeps a baseline should read that entry
 
 Until 1.0.0 a minor release may also change the command line or the config file; the entry says so under "Changed".
 
-## Unreleased
+## 0.21.0 - 2027-01-02
 
 ### Output
 
@@ -26,8 +26,9 @@ Until 1.0.0 a minor release may also change the command line or the config file;
   attributes that may carry only one value at a time. `reportProfilingPreferences` (off by default) compares
   against them. Read strictly like the rest of the file; `dita-fix`, `dita-text`, `dita-search` and `dita-mcp`
   accept the key too. See the README and the manual's "Profiling preferences" section.
-- `dita-project` delegates the shared check layer to core (see its changelog); the `rule-parity` fixture now
-  ships with core and is resolved through the pin, not copied into this package.
+- `dita-project` 0.8.0 and `dita-text` 0.11.0. `dita-project` delegates the shared check layer to core (see its
+  changelog); the `rule-parity` fixture now ships with core and is resolved through the pin, not copied into this
+  package.
 
 ## 0.20.0 - 2027-01-01
 

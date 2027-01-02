@@ -1,7 +1,7 @@
 # Roadmap
 
 Written 2026-12-22 against `dev` at `c258ced` (`npm run verify` green on Linux). Last checked 2027-01-02 against
-`dev` at `06fb6ef`. It merges the open items of the earlier tool roadmap with a review plan, keeping only what the
+`dev` at `2d38e36`. It merges the open items of the earlier tool roadmap with a review plan, keeping only what the
 code, the tests or a real run supports.
 
 Update this file in the commit that changes an item's state. **Now**, **Next** and **Later** hold open work only; what is
@@ -17,18 +17,18 @@ version table, the prose here and that data to the packages and their CHANGELOGs
 
 | Package | Released | State |
 | --- | --- | --- |
-| `dita-project` | 0.7.1 | Shared project loading |
-| `dita-refactor` | 0.8.4 | Shared repair and rename |
-| `dita-text` | 0.10.0 | Text feed and search blocks |
-| `dita-check` | 0.20.0 | CI check; publication titles and a `summary` in the `--json` report; `dita-check/terminology` library entry |
-| `dita-fix` | 0.8.4 | Repair and rename command |
-| `dita-mcp` | 0.18.0 | Agent interface; per-call `dita-check.json` discovery and `config`/`filters` in `search`; `project_diagnostics` and publication titles checked on real projects (limits in [results](testing/external-test-results.md)) |
-| `dita-search` | 0.6.0 | Keyword search and chunks; tried on a real project, findings closed, baseline recorded |
-| `dita-corpus` | 0.5.0 | Bilingual pairs; run on `demo-project` and `userguide` (2026-12-28), two findings fixed; the full translation QA chain ran on a real zh/en pair (2027-01-01). See [results](testing/external-test-results.md) |
+| `dita-project` | 0.8.0 | Shared project loading |
+| `dita-refactor` | 0.8.5 | Shared repair and rename |
+| `dita-text` | 0.11.0 | Text feed and search blocks |
+| `dita-check` | 0.21.0 | CI check; publication titles and a `summary` in the `--json` report; `dita-check/terminology` library entry; profiling preferences check and config key |
+| `dita-fix` | 0.9.0 | Repair and rename command |
+| `dita-mcp` | 0.19.0 | Agent interface; per-call `dita-check.json` discovery and `config`/`filters` in `search`; `project_diagnostics` and publication titles checked on real projects (limits in [results](testing/external-test-results.md)) |
+| `dita-search` | 0.7.0 | Keyword search and chunks; tried on a real project, findings closed, baseline recorded |
+| `dita-corpus` | 0.5.1 | Bilingual pairs; run on `demo-project` and `userguide` (2026-12-28), two findings fixed; the full translation QA chain ran on a real zh/en pair (2027-01-01). See [results](testing/external-test-results.md) |
 
-The shared check rules of `dita-check` and `dita-mcp` live in `@dita-viewer/core`, wired through `dita-project`.
-The 2027-01-01 release pins core 1.12.0 and `dita-project` 0.7.1; on `dev` the packages pin core 1.13.0 (the
-shared check executor, released on npm on 2027-01-01) and carry `dita-project`'s unreleased delegation to it.
+The shared check rules of `dita-check` and `dita-mcp` live in `@dita-viewer/core` 1.13.0, wired through
+`dita-project` 0.8.0, released on 2027-01-02 with the other packages; every package that depends on `dita-project`
+pins 0.8.0 and every package that uses core pins 1.13.0.
 
 CI runs `npm run verify` on Linux, macOS and Windows with Node 20 and 22, and a `pack` job packs the workspace
 packages together and installs those tarballs in each `check:pack`, so a pin to an unreleased version does not fail
@@ -47,16 +47,10 @@ it. Each release workflow still runs `check:pack` from the registry's dependenci
 
 ## Now
 
-The shared check executor work is on `dev`, complete. `@dita-viewer/core` 1.13.0 was released on 2027-01-01 and
-the packages pin it: `dita-check` and `dita-mcp` run core's `runCheckSet`, `dita-project` delegates the build preset,
-DITAVAL parsing and exact-case reading to core, all five config readers accept the optional `profiling` key, and
-the `rule-parity` fixture ships with core as the single source both repositories test against. A cross-repository
-parity job (`.github/workflows/parity.yml`, dev pushes, PRs to dev and weekly) diffs the editor's production runner
-and `dita-check` over that fixture with one core build. The remaining step is releasing the packages in `dev` in
-the order each `RELEASING.md` gives; the lockfile's core 1.13.0 integrity is already refreshed from the published
-tarball. What the 2027-01-01 `@dita-viewer/core` 1.12.0 release contains is recorded under
-[History](#history-closed-items). The `dita-project` packaging note (one root entry, no subpaths) is left as it
-is. The maintainer read the [maintainer handbook](maintainer/README.md) on 2026-12-28 and found that it works.
+No feature is being built, and nothing is waiting for a release: what the 2027-01-02 release of `@dita-viewer/core`
+1.13.0 and the packages contains is recorded under [History](#history-closed-items). The `dita-project` packaging
+note (one root entry, no subpaths) is left as it is. The maintainer read the
+[maintainer handbook](maintainer/README.md) on 2026-12-28 and found that it works.
 
 ## Next
 
@@ -96,6 +90,16 @@ digest, lock); one project per server process; a deterministic fixture generator
 ## History: closed items
 
 The labels (N4 to N6, X2 to X6) are the ones commit messages and earlier notes use. Nothing here is open.
+
+The 2027-01-02 release pins `@dita-viewer/core` 1.13.0 in all seven packages that use it, wired through
+`dita-project` 0.8.0: `dita-check` and `dita-mcp` run core's `runCheckSet`, `dita-project` delegates the build preset,
+DITAVAL parsing and exact-case reading to core and drops `checkCrawl`/`CrawlCheckOptions`, and all five config
+readers accept the optional `profiling` key (`dita-check` 0.21.0 checks profiling preferences against it). The
+`rule-parity` fixture ships with core as the single source both repositories test against; a cross-repository parity
+job (`.github/workflows/parity.yml`, dev pushes, PRs to dev and weekly) diffs the editor's production runner and
+`dita-check` over that fixture with one core build (9/9 cases identical locally on 2027-01-02). `dita-project` 0.8.0,
+`dita-refactor` 0.8.5, `dita-text` 0.11.0, `dita-check` 0.21.0, `dita-fix` 0.9.0, `dita-search` 0.7.0,
+`dita-corpus` 0.5.1 and `dita-mcp` 0.19.0 are released together.
 
 The 2027-01-01 release of `@dita-viewer/core` 1.12.0 closes the four glossary and range items that were in Later:
 an empty `<term keyref>` or `<abbreviated-form keyref>` takes its text from the glossary entry its key names

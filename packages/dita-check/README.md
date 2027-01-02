@@ -316,7 +316,7 @@ jobs:
 The action is used by a tag of this repository, `dita-check-<version>`, which is also the tag that publishes that
 version to npm. Inputs: `maps` (one per line; leave it out to take them from the config file), `config`, `root`, `ditaval`, `baseline`,
 `fail-on`, `working-directory` and `version`. They are passed to the command as arguments, never as script text.
-Without the action, `npx dita-check@0.20.0 docs/guide.ditamap --format github` does the same.
+Without the action, `npx dita-check@0.21.0 docs/guide.ditamap --format github` does the same.
 
 ### GitLab
 
@@ -324,7 +324,7 @@ Without the action, `npx dita-check@0.20.0 docs/guide.ditamap --format github` d
 dita-check:
   image: node:22
   script:
-    - npx dita-check@0.20.0 docs/guide.ditamap --format gitlab --output gl-code-quality-report.json
+    - npx dita-check@0.21.0 docs/guide.ditamap --format gitlab --output gl-code-quality-report.json
   artifacts:
     when: always
     reports:
