@@ -61,7 +61,15 @@ entry, no subpaths) is left as it is. The maintainer read the [maintainer handbo
 
 ## Next
 
-Nothing is scheduled.
+Editor integration (phase 4 of the [architecture review](plans/architecture-review-2026-12-31.md)) is on the VS Code
+extension's `dev` branch, unreleased: Check for Completeness applies the DITAVAL `dita-check.json` gives a map, **Run
+dita-check** lists the installed tool's findings in the Problems panel, and an installed `dita-mcp` is offered to the
+editor's agents, read-only. The editor's runner was tried on a synthetic fixture with `dita-check` 0.20.0 and
+`dita-mcp` 0.18.0 (same findings and lines as the command line). Open: the phase's exit test in a real VS Code window,
+including that VS Code lists and starts the server.
+
+The editor reads only `maps` and `root` from the config file, so its own Check for Completeness still takes its check
+switches from the VS Code settings.
 
 ## Later, each needs a definition or a demand first
 
